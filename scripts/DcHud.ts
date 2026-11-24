@@ -1,10 +1,10 @@
 /**
  * DcHud: client-side match HUD script, attached to the DcHud entity (ScreenSpace CustomUi panel
- * showing UI/DcHud.xaml). Plan p2-t3/p2-t4 (screen part): creates a 4-seat match and plays it AI-only on
- * screen, one action every STEP_SECONDS. All rules live in ./core; this file only calls matchController
- * and matchView (plus chooseIntent to drive the human seat as an AI, the same way the controller's stepAi does).
- * The view model is FLAT (no collections): s0..s19 = board spaces, p0..p3 = seat panels.
- * XAML and the field/push blocks below are generated from one script, keep them in sync.
+ * showing UI/DcHud.xaml). Plan p2-t3..p2-t6: creates a 4-seat match; AI seats step every STEP_SECONDS, the human seat
+ * is played by tapping XAML Buttons (Command="{Binding events.onX}" -> UiEvent -> @subscribe handler). All rules live
+ * in ./core; this file only calls matchController (humanOptions / applyHuman / stepAi) and matchView.
+ * The view model is FLAT (no collections): s0..s19 = board spaces, p0..p3 = seat panels, a0..a3 = action buttons,
+ * c0..c7 = chooser rows. XAML and the field/push/setter blocks below are generated from one script, keep them in sync.
  */
 import {
   Component,
@@ -13,20 +13,20 @@ import {
   NetworkingService,
   OnEntityStartEvent,
   OnWorldUpdateEvent,
+  UiEvent,
   UiViewModel,
   component,
   subscribe,
   uiViewModel,
 } from 'meta/worlds';
-import type {EventSubscription, Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
+import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {dcTexture} from './DcAssets';
-import {chooseIntent} from './core/ai';
 import {GAME_DATA} from './core/data';
-import {applyHuman, createMatch, drainEvents, matchResult, stepAi, whoActs} from './core/matchController';
+import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
-import {buildMatchView} from './core/matchView';
+import {buildMatchView, cardSpriteKey} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
-import {createRng} from './core/rng';
+import type {Intent, Seat} from './core/types';
 
 const MATCH_SEED = 12345;
 const MATCH_PLAYERS = 4;
@@ -34,6 +34,29 @@ const MATCH_PLAYERS = 4;
 const STEP_SECONDS = 0.6;
 /** Safety stop: a match never needs this many intents. */
 const MAX_STEPS = 5000;
+/** Chooser rows per page (the XAML pool size). */
+const CHOOSER_ROWS = 8;
+
+const onAct0 = new UiEvent('DcHud-onAct0');
+const onAct1 = new UiEvent('DcHud-onAct1');
+const onAct2 = new UiEvent('DcHud-onAct2');
+const onAct3 = new UiEvent('DcHud-onAct3');
+const onBribeMinus = new UiEvent('DcHud-onBribeMinus');
+const onBribePlus = new UiEvent('DcHud-onBribePlus');
+const onBribeAmount = new UiEvent('DcHud-onBribeAmount');
+const onChoose0 = new UiEvent('DcHud-onChoose0');
+const onChoose1 = new UiEvent('DcHud-onChoose1');
+const onChoose2 = new UiEvent('DcHud-onChoose2');
+const onChoose3 = new UiEvent('DcHud-onChoose3');
+const onChoose4 = new UiEvent('DcHud-onChoose4');
+const onChoose5 = new UiEvent('DcHud-onChoose5');
+const onChoose6 = new UiEvent('DcHud-onChoose6');
+const onChoose7 = new UiEvent('DcHud-onChoose7');
+const onChooserMore = new UiEvent('DcHud-onChooserMore');
+const onChooserBack = new UiEvent('DcHud-onChooserBack');
+const onPopupContinue = new UiEvent('DcHud-onPopupContinue');
+const onPlayAgain = new UiEvent('DcHud-onPlayAgain');
+
 
 @uiViewModel()
 export class DcHudViewModel extends UiViewModel {
@@ -384,6 +407,87 @@ export class DcHudViewModel extends UiViewModel {
   public s19P1: boolean = false;
   public s19P2: boolean = false;
   public s19P3: boolean = false;
+  public showStepper: boolean = false;
+  public bribeText: string = '';
+  public bribeRange: string = '';
+  public showChooser: boolean = false;
+  public chooserTitle: string = '';
+  public chooserMoreShow: boolean = false;
+  public chooserMoreText: string = '';
+  public showPopup: boolean = false;
+  public popupTitle: string = '';
+  public popupBody: string = '';
+  public popupTap: string = '';
+  public popupArt: Maybe<TextureAsset> = null;
+  public showEnd: boolean = false;
+  public endTitle: string = '';
+  public endReason: string = '';
+  public endL0: string = '';
+  public endL1: string = '';
+  public endL2: string = '';
+  public endL3: string = '';
+  public a0Show: boolean = false;
+  public a0Text: string = '';
+  public a0W: number = 510;
+  public a0H: number = 120;
+  public a1Show: boolean = false;
+  public a1Text: string = '';
+  public a1W: number = 510;
+  public a1H: number = 120;
+  public a2Show: boolean = false;
+  public a2Text: string = '';
+  public a2W: number = 510;
+  public a2H: number = 120;
+  public a3Show: boolean = false;
+  public a3Text: string = '';
+  public a3W: number = 510;
+  public a3H: number = 120;
+  public c0Show: boolean = false;
+  public c0Text: string = '';
+  public c0Sub: string = '';
+  public c1Show: boolean = false;
+  public c1Text: string = '';
+  public c1Sub: string = '';
+  public c2Show: boolean = false;
+  public c2Text: string = '';
+  public c2Sub: string = '';
+  public c3Show: boolean = false;
+  public c3Text: string = '';
+  public c3Sub: string = '';
+  public c4Show: boolean = false;
+  public c4Text: string = '';
+  public c4Sub: string = '';
+  public c5Show: boolean = false;
+  public c5Text: string = '';
+  public c5Sub: string = '';
+  public c6Show: boolean = false;
+  public c6Text: string = '';
+  public c6Sub: string = '';
+  public c7Show: boolean = false;
+  public c7Text: string = '';
+  public c7Sub: string = '';
+  /** Tap commands: XAML Buttons bind Command="{Binding events.onX}" (JungleSwing GameOverScreen pattern). */
+  override readonly events = {
+    onAct0,
+    onAct1,
+    onAct2,
+    onAct3,
+    onBribeMinus,
+    onBribePlus,
+    onBribeAmount,
+    onChoose0,
+    onChoose1,
+    onChoose2,
+    onChoose3,
+    onChoose4,
+    onChoose5,
+    onChoose6,
+    onChoose7,
+    onChooserMore,
+    onChooserBack,
+    onPopupContinue,
+    onPlayAgain,
+  };
 }
 
 function colorIndex(hex: string): number {
@@ -414,12 +518,24 @@ function pawnMask(sp: SpaceView): boolean[] {
 
 const EDITION = (GAME_DATA.editions.dungeon ?? Object.values(GAME_DATA.editions)[0]) as unknown as {
   sets: Record<string, {name: string}>;
+  moneyPrefix: string;
+  moneySuffix: string;
+  unit: string;
 };
+
+function money(n: number): string {
+  return `${EDITION.moneyPrefix}${n}${EDITION.moneySuffix}`;
+}
+
+function setNameOf(g: string): string {
+  return plain(EDITION.sets[g]?.name ?? g);
+}
 
 /** One event in words, or '' when it is not worth a ticker line. */
 function describeEvent(match: Match, m: MatchEvent): string {
   const n = (seat: number | null): string => (seat === null ? 'nobody' : (match.game.players[seat]?.name ?? '?'));
-  const setName = (g: string): string => EDITION.sets[g]?.name ?? g;
+  const setName = setNameOf;
+  const you = (seat: number | null): boolean => seat !== null && seat === match.humanSeat;
   const e = m.event;
   switch (e.type) {
     case 'rolled':
@@ -435,7 +551,7 @@ function describeEvent(match: Match, m: MatchEvent): string {
     case 'toll_paid':
       return `${n(e.seat)} paid ${e.amount} toll to ${n(e.owner)}`;
     case 'grace':
-      return `${n(e.seat)} was spared a toll by ${n(e.owner)}`;
+      return `${n(e.seat)} ${you(e.seat) ? 'were' : 'was'} spared a toll by ${n(e.owner)}`;
     case 'lucky':
       return `${n(e.seat)} found ${e.amount} gold`;
     case 'tough':
@@ -451,9 +567,11 @@ function describeEvent(match: Match, m: MatchEvent): string {
     case 'doublecross':
       return `${n(e.seat)} doublecrossed ${setName(e.set)} (${e.outcome === 'set_lost' ? 'set lost' : 'ogre lost'})`;
     case 'siege':
-      return `${n(e.seat)} besieged ${n(e.defender)}: ${e.win ? 'won' : 'failed'}`;
+      return `${n(e.seat)} besieged ${n(e.defender)} (${setName(e.from)} against ${setName(e.to)}): ${e.win ? 'won' : 'failed'}`;
+    case 'phase_ended':
+      return e.settled.length === 0 ? '' : `Bribes settled: ${e.settled.map((s) => `${n(s.who)} won ${setName(s.set)} for ${s.amount}`).join(', ')}`;
     case 'knocked_out':
-      return `${n(e.seat)} is knocked out`;
+      return `${n(e.seat)} ${you(e.seat) ? 'are' : 'is'} knocked out`;
     case 'timed_out':
       return `${n(e.seat)} ran out of time`;
     case 'game_over':
@@ -472,7 +590,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       const s = view.seats[0];
       vm.p0Show = s !== undefined;
       vm.p0Name = s ? s.name : '';
-      vm.p0Gold = s ? (s.isOut ? 'Knocked out' : s.goldText) : '';
+      vm.p0Gold = s ? (s.isOut ? 'Out' : s.goldText) : '';
       vm.p0Sets = s ? (s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`) : '';
       vm.p0Turn = s ? s.isTurn : false;
       vm.p0Opacity = s && s.isOut ? 0.4 : 1;
@@ -486,7 +604,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       const s = view.seats[1];
       vm.p1Show = s !== undefined;
       vm.p1Name = s ? s.name : '';
-      vm.p1Gold = s ? (s.isOut ? 'Knocked out' : s.goldText) : '';
+      vm.p1Gold = s ? (s.isOut ? 'Out' : s.goldText) : '';
       vm.p1Sets = s ? (s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`) : '';
       vm.p1Turn = s ? s.isTurn : false;
       vm.p1Opacity = s && s.isOut ? 0.4 : 1;
@@ -500,7 +618,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       const s = view.seats[2];
       vm.p2Show = s !== undefined;
       vm.p2Name = s ? s.name : '';
-      vm.p2Gold = s ? (s.isOut ? 'Knocked out' : s.goldText) : '';
+      vm.p2Gold = s ? (s.isOut ? 'Out' : s.goldText) : '';
       vm.p2Sets = s ? (s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`) : '';
       vm.p2Turn = s ? s.isTurn : false;
       vm.p2Opacity = s && s.isOut ? 0.4 : 1;
@@ -514,7 +632,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       const s = view.seats[3];
       vm.p3Show = s !== undefined;
       vm.p3Name = s ? s.name : '';
-      vm.p3Gold = s ? (s.isOut ? 'Knocked out' : s.goldText) : '';
+      vm.p3Gold = s ? (s.isOut ? 'Out' : s.goldText) : '';
       vm.p3Sets = s ? (s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`) : '';
       vm.p3Turn = s ? s.isTurn : false;
       vm.p3Opacity = s && s.isOut ? 0.4 : 1;
@@ -946,29 +1064,253 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     }
 }
 
-/** One AI action for whoever must act. The human seat (all seats are AI in this step) is driven by chooseIntent through applyHuman, mirroring stepAi. */
-function advance(match: Match): MatchEvent[] {
-  const a = whoActs(match);
-  if (a === null) return [];
-  if (!a.human) return stepAi(match);
-  const g = match.game;
-  const persona = g.players[a.seat]!.persona ?? 'balanced';
-  const rng = createRng(0);
-  rng.setState(match.botRng[a.seat]!);
-  const intent = chooseIntent(g, a.seat, persona, rng);
-  match.botRng[a.seat] = rng.getState();
-  const r = applyHuman(match, intent);
-  if (!r.ok) throw new Error(`human-seat AI intent rejected: seat=${a.seat} reason=${r.reason}`);
-  return r.events;
+
+/* ---------- human decision model (p2-t5) ---------- */
+
+/** One tappable option. kind 'chooser' opens the chooser overlay; kind 'bribe' confirms the stepper amount. */
+interface Entry {
+  label: string;
+  sub: string;
+  kind: 'intent' | 'chooser' | 'bribe';
+  intent: Intent | null;
 }
+
+interface Choices {
+  /** What the action buttons show (at most 4). */
+  entries: Entry[];
+  /** What the chooser overlay lists. */
+  rows: Entry[];
+  rowsTitle: string;
+  bribe: {min: number; max: number} | null;
+}
+
+interface Popup {
+  title: string;
+  body: string;
+  cardKey: string | null;
+}
+
+interface SlotView {
+  show: boolean;
+  text: string;
+  w: number;
+  h: number;
+}
+
+interface RowView {
+  show: boolean;
+  text: string;
+  sub: string;
+}
+
+const EMPTY_CHOICES: Choices = {entries: [], rows: [], rowsTitle: '', bribe: null};
+const FULL_W = 1032;
+const HALF_W = 510;
+
+/** Labels and options come from humanOptions (the legal intents) plus matchView's promptData; no rule is decided here. */
+function buildChoices(match: Match, view: MatchView): Choices {
+  const legal = humanOptions(match);
+  const pd = view.promptData;
+  const space = (i: number | undefined): string => (i === undefined ? '?' : plain(view.spaces[i]?.name ?? `space ${i}`));
+  const seatName = (s: Seat): string => match.game.players[s]?.name ?? '?';
+  const rc = pd !== null && pd.kind === 'reinforce' ? pd : null;
+  const mc = pd !== null && pd.kind === 'move_choice' ? pd : null;
+  const sw = pd !== null && pd.kind === 'swing' ? pd : null;
+  const th = pd !== null && pd.kind === 'thief' ? pd : null;
+  let entries: Entry[] = [];
+  const sieges: Entry[] = [];
+  let bribe: {min: number; max: number} | null = null;
+  const add = (label: string, intent: Intent, sub: string = ''): void => {
+    entries.push({label, sub, kind: 'intent', intent});
+  };
+  for (const l of legal) {
+    switch (l.type) {
+      case 'roll':
+        add('Roll', {type: 'roll'});
+        break;
+      case 'siege':
+        sieges.push({
+          label: `${setNameOf(l.from)} vs ${setNameOf(l.to)}`,
+          sub: `${seatName(l.owner)}  win ${Math.round(l.pWin * 100)}%  bonus +${l.att} v +${l.def}`,
+          kind: 'intent',
+          intent: {type: 'siege', from: l.from, to: l.to},
+        });
+        break;
+      case 'bribe':
+        bribe = {min: l.min, max: l.max};
+        entries.push({label: 'Bribe', sub: '', kind: 'bribe', intent: null});
+        break;
+      case 'buy':
+        add(pd !== null && pd.kind === 'buy' ? `Buy for ${money(pd.price)}` : 'Buy', {type: 'buy'});
+        break;
+      case 'pass':
+        add('Pass', {type: 'pass'});
+        break;
+      case 'reinforce': {
+        const price = rc === null ? undefined : l.castle ? rc.castlePrice : rc.price;
+        const what = l.castle ? 'castle' : EDITION.unit;
+        add(`Add ${what}${price !== undefined ? ` (${money(price)})` : ''}`, l.castle ? {type: 'reinforce', castle: true} : {type: 'reinforce'});
+        break;
+      }
+      case 'move_choice':
+        add(l.move ? `Move to ${space(mc?.dest)}` : `Stay, pay ${mc !== null ? money(mc.cost) : ''}`, {type: 'move_choice', move: l.move});
+        break;
+      case 'swing':
+        add(l.dir === 1 ? `Ahead: ${space(sw?.ahead)}` : l.dir === -1 ? `Back: ${space(sw?.back)}` : `Across: ${space(sw?.across)}`, {type: 'swing', dir: l.dir});
+        break;
+      case 'thief': {
+        const t = th?.targets.find((x) => x.seat === l.target);
+        add(`Steal from ${seatName(l.target)}`, {type: 'thief', target: l.target}, t !== undefined ? `${money(t.coins)}, ${t.sets === 1 ? '1 set' : `${t.sets} sets`}${l.preferred ? ', best target' : ''}` : '');
+        break;
+      }
+    }
+  }
+  let rows: Entry[] = sieges;
+  let rowsTitle = 'Siege which set?';
+  if (sieges.length > 0) entries.push({label: 'Siege...', sub: '', kind: 'chooser', intent: null});
+  if (entries.length > 4) {
+    rows = [...entries.filter((e) => e.kind === 'intent'), ...sieges];
+    rowsTitle = 'Choose an option';
+    entries = [{label: 'Choose...', sub: '', kind: 'chooser', intent: null}];
+  }
+  return {entries, rows, rowsTitle, bribe};
+}
+
+const EVENT_TITLES: Record<string, string> = {
+  toll_paid: 'Toll',
+  grace: 'Spared',
+  lucky: 'Lucky!',
+  tough: 'Ouch!',
+  thief: 'Thief!',
+  tribute: 'Tribute',
+  fee_paid: 'Fee',
+  doublecross: 'Doublecross!',
+  siege: 'Siege',
+  knocked_out: 'Knocked out',
+  bribe_raised: 'Outbid',
+  phase_ended: 'Bribes settled',
+  timed_out: 'Out of time',
+};
+
+/** The human's own routine actions go to the ticker; everything else that involves the human blocks with a popup. */
+const OWN_QUIET = new Set<string>(['rolled', 'moved', 'bribed', 'bribe_raised', 'bought', 'reinforced']);
+
+function popupFor(match: Match, m: MatchEvent, text: string): Popup | null {
+  if (!m.involvesHuman || m.kind === 'game_over' || text === '') return null;
+  const seat = (m.event as {seat?: number}).seat;
+  if (seat === match.humanSeat && OWN_QUIET.has(m.kind)) return null;
+  const tile = (m.event as {tile?: number}).tile;
+  const sp = tile !== undefined ? match.game.spaces[tile] : undefined;
+  return {title: EVENT_TITLES[m.kind] ?? 'Event', body: text, cardKey: sp !== undefined ? cardSpriteKey(sp) : null};
+}
+
+const END_REASONS: Record<string, string> = {
+  knockout: 'knockout',
+  rounds: 'the round limit',
+  suddenDeath: 'sudden death',
+};
+
+function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
+  {
+    const x = s[0]!;
+    vm.a0Show = x.show;
+    vm.a0Text = x.text;
+    vm.a0W = x.w;
+    vm.a0H = x.h;
+  }
+  {
+    const x = s[1]!;
+    vm.a1Show = x.show;
+    vm.a1Text = x.text;
+    vm.a1W = x.w;
+    vm.a1H = x.h;
+  }
+  {
+    const x = s[2]!;
+    vm.a2Show = x.show;
+    vm.a2Text = x.text;
+    vm.a2W = x.w;
+    vm.a2H = x.h;
+  }
+  {
+    const x = s[3]!;
+    vm.a3Show = x.show;
+    vm.a3Text = x.text;
+    vm.a3W = x.w;
+    vm.a3H = x.h;
+  }
+}
+
+function setChooserRows(vm: DcHudViewModel, r: RowView[]): void {
+  {
+    const x = r[0]!;
+    vm.c0Show = x.show;
+    vm.c0Text = x.text;
+    vm.c0Sub = x.sub;
+  }
+  {
+    const x = r[1]!;
+    vm.c1Show = x.show;
+    vm.c1Text = x.text;
+    vm.c1Sub = x.sub;
+  }
+  {
+    const x = r[2]!;
+    vm.c2Show = x.show;
+    vm.c2Text = x.text;
+    vm.c2Sub = x.sub;
+  }
+  {
+    const x = r[3]!;
+    vm.c3Show = x.show;
+    vm.c3Text = x.text;
+    vm.c3Sub = x.sub;
+  }
+  {
+    const x = r[4]!;
+    vm.c4Show = x.show;
+    vm.c4Text = x.text;
+    vm.c4Sub = x.sub;
+  }
+  {
+    const x = r[5]!;
+    vm.c5Show = x.show;
+    vm.c5Text = x.text;
+    vm.c5Sub = x.sub;
+  }
+  {
+    const x = r[6]!;
+    vm.c6Show = x.show;
+    vm.c6Text = x.text;
+    vm.c6Sub = x.sub;
+  }
+  {
+    const x = r[7]!;
+    vm.c7Show = x.show;
+    vm.c7Text = x.text;
+    vm.c7Sub = x.sub;
+  }
+}
+
 
 @component()
 export class DcHud extends Component {
   private viewModel: DcHudViewModel = new DcHudViewModel();
   private match: Match | null = null;
-  private tick: EventSubscription | null = null;
+  private seed: number = MATCH_SEED;
   private elapsed: number = 0;
   private ticker: string = 'Match starting';
+  private ended: boolean = false;
+  private halted: boolean = false;
+  private popups: Popup[] = [];
+  private slots: Array<Entry | null> = [null, null, null, null];
+  private rows: Entry[] = [];
+  private chooserOpen: boolean = false;
+  private chooserPage: number = 0;
+  private bribeAmount: number = 0;
+  private bribeMin: number = 0;
+  private bribeMax: number = 0;
+  private bribeKey: number = -1;
 
   @subscribe(OnEntityStartEvent, {execution: ExecuteOn.Everywhere})
   onStart(): void {
@@ -980,57 +1322,355 @@ export class DcHud extends Component {
       this.viewModel.ogreImage = dcTexture('ogre');
       this.viewModel.castleImage = dcTexture('castle');
       this.viewModel.pawnImage = dcTexture('pawn');
-      this.match = createMatch({seed: MATCH_SEED, players: MATCH_PLAYERS});
-      this.render();
+      this.startMatch();
       customUi.dataContext = this.viewModel;
-      console.log(`[DcMatch] started seed=${MATCH_SEED} players=${MATCH_PLAYERS}`);
-      this.tick = this.subscribe(OnWorldUpdateEvent, (ev: OnWorldUpdateEventPayload) => this.onTick(ev));
+      this.subscribe(OnWorldUpdateEvent, (ev: OnWorldUpdateEventPayload) => this.onTick(ev));
     } catch (e) {
       console.log(`[DcMatch] ERROR ${e instanceof Error ? e.message : String(e)}`);
     }
+  }
+
+  /** Runs a tap handler; a throw is logged, never propagated. */
+  private guard(fn: () => void): void {
+    try {
+      fn();
+    } catch (e) {
+      console.log(`[DcMatch] ERROR ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  private startMatch(): void {
+    this.match = createMatch({seed: this.seed, players: MATCH_PLAYERS});
+    this.ticker = 'Match starting';
+    this.popups = [];
+    this.ended = false;
+    this.halted = false;
+    this.chooserOpen = false;
+    this.chooserPage = 0;
+    this.elapsed = 0;
+    this.bribeKey = -1;
+    this.render();
+    console.log(`[DcMatch] started seed=${this.seed} players=${MATCH_PLAYERS}`);
+  }
+
+  /** True while the person must decide: their turn, nothing blocking, match running. */
+  private deciding(): boolean {
+    const match = this.match;
+    if (match === null || this.ended || this.halted || this.popups.length > 0) return false;
+    const a = whoActs(match);
+    return a !== null && a.human;
+  }
+
+  private layoutSlots(c: Choices, show: boolean): SlotView[] {
+    const slots: Array<Entry | null> = [null, null, null, null];
+    const dims = [
+      {w: HALF_W, h: 120},
+      {w: HALF_W, h: 120},
+      {w: HALF_W, h: 120},
+      {w: HALF_W, h: 120},
+    ];
+    const e = c.entries;
+    if (show) {
+      if (c.bribe !== null) {
+        slots[2] = e[0] ?? null;
+        slots[3] = e[1] ?? null;
+        dims[2] = {w: 624, h: 120};
+        dims[3] = {w: 396, h: 120};
+      } else if (e.length === 1) {
+        slots[0] = e[0] ?? null;
+        dims[0] = {w: FULL_W, h: 252};
+      } else if (e.length === 2) {
+        slots[0] = e[0] ?? null;
+        slots[1] = e[1] ?? null;
+        dims[0] = {w: HALF_W, h: 252};
+        dims[1] = {w: HALF_W, h: 252};
+      } else if (e.length === 3) {
+        slots[0] = e[0] ?? null;
+        slots[1] = e[1] ?? null;
+        slots[2] = e[2] ?? null;
+        dims[2] = {w: FULL_W, h: 120};
+      } else {
+        for (let i = 0; i < 4; i++) slots[i] = e[i] ?? null;
+      }
+    }
+    this.slots = slots;
+    return slots.map((s, i) => ({
+      show: s !== null,
+      text: s === null ? '' : s.kind === 'bribe' ? `Bribe ${money(this.bribeAmount)}` : s.label,
+      w: dims[i]!.w,
+      h: dims[i]!.h,
+    }));
   }
 
   private render(): void {
     const match = this.match;
     if (match === null) return;
+    const vm = this.viewModel;
     const view = buildMatchView(match.game, match.humanSeat);
-    pushView(this.viewModel, view);
-    this.viewModel.tickerText = this.ticker;
+    pushView(vm, view);
+    vm.tickerText = this.ticker;
+
+    const deciding = this.deciding();
+    const choices = deciding ? buildChoices(match, view) : EMPTY_CHOICES;
+    this.rows = choices.rows;
+    if (!deciding || this.rows.length === 0) this.chooserOpen = false;
+    const chooserShown = deciding && this.chooserOpen;
+    const actionShown = deciding && !chooserShown;
+
+    // bribe stepper: amount resets to the minimum whenever the match has advanced (a new bribe prompt)
+    if (deciding && choices.bribe !== null) {
+      this.bribeMin = choices.bribe.min;
+      this.bribeMax = choices.bribe.max;
+      if (this.bribeKey !== match.step) {
+        this.bribeKey = match.step;
+        this.bribeAmount = this.bribeMin;
+      }
+      this.bribeAmount = Math.min(this.bribeMax, Math.max(this.bribeMin, this.bribeAmount));
+      vm.bribeText = `Bribe ${money(this.bribeAmount)}`;
+      vm.bribeRange = `Allowed ${money(this.bribeMin)} to ${money(this.bribeMax)}`;
+    }
+    vm.showStepper = actionShown && choices.bribe !== null;
+    setActionSlots(vm, this.layoutSlots(choices, actionShown));
+
+    // chooser overlay
+    const pages = Math.max(1, Math.ceil(this.rows.length / CHOOSER_ROWS));
+    if (this.chooserPage >= pages) this.chooserPage = 0;
+    vm.showChooser = chooserShown;
+    vm.chooserTitle = choices.rowsTitle;
+    vm.chooserMoreShow = chooserShown && pages > 1;
+    vm.chooserMoreText = `More (${this.chooserPage + 1}/${pages})`;
+    const rowViews: RowView[] = [];
+    for (let i = 0; i < CHOOSER_ROWS; i++) {
+      const r = this.rows[this.chooserPage * CHOOSER_ROWS + i];
+      rowViews.push({show: chooserShown && r !== undefined, text: r !== undefined ? r.label : '', sub: r !== undefined ? r.sub : ''});
+    }
+    setChooserRows(vm, rowViews);
+
+    // event popup
+    const pop = this.popups[0];
+    vm.showPopup = pop !== undefined;
+    vm.popupTitle = pop !== undefined ? pop.title : '';
+    vm.popupBody = pop !== undefined ? pop.body : '';
+    vm.popupTap = this.popups.length > 1 ? `Tap to continue (${this.popups.length - 1} more)` : 'Tap to continue';
+    vm.popupArt = pop !== undefined && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
+
+    // match-end panel (after any popups are dismissed)
+    const result = matchResult(match);
+    const endShown = this.ended && result !== null && this.popups.length === 0;
+    vm.showEnd = endShown;
+    if (endShown && result !== null) {
+      const winnerName = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : '';
+      vm.endTitle = result.winner === null ? 'No winner' : result.humanWon ? 'You win!' : `${winnerName} wins`;
+      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.`;
+      const lines = view.seats.map((s) => `${s.name}  ${s.isOut ? 'Out' : s.goldText}  ${s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`}`);
+      vm.endL0 = lines[0] ?? '';
+      vm.endL1 = lines[1] ?? '';
+      vm.endL2 = lines[2] ?? '';
+      vm.endL3 = lines[3] ?? '';
+    }
   }
 
-  private stopTicking(): void {
-    this.tick?.disconnect();
-    this.tick = null;
+  /** Ticker, popups, end detection and redraw after any applied intent. */
+  private afterStep(match: Match, events: MatchEvent[]): void {
+    for (const m of events) {
+      const text = describeEvent(match, m);
+      if (text !== '') this.ticker = text;
+      const p = popupFor(match, m, text);
+      if (p !== null) this.popups.push(p);
+    }
+    drainEvents(match);
+    this.chooserOpen = false;
+    this.chooserPage = 0;
+    const result = matchResult(match);
+    if (result !== null && !this.ended) {
+      this.ended = true;
+      const winner = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : 'none';
+      console.log(`[DcMatch] ended winner=${winner} reason=${result.reason} steps=${match.step}`);
+    }
+    this.render();
   }
 
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
-    if (match === null) return;
+    if (match === null || this.ended || this.halted) return;
+    const a = whoActs(match);
+    // AI waits while a popup is up or the person has to decide
+    if (this.popups.length > 0 || a === null || a.human) {
+      this.elapsed = 0;
+      return;
+    }
     this.elapsed += ev.deltaTime;
     if (this.elapsed < STEP_SECONDS) return;
     this.elapsed = 0;
     try {
       if (match.step >= MAX_STEPS) throw new Error(`no result after ${MAX_STEPS} steps`);
-      const events = advance(match);
-      drainEvents(match);
-      for (let i = events.length - 1; i >= 0; i--) {
-        const text = describeEvent(match, events[i]!);
-        if (text !== '') {
-          this.ticker = text;
-          break;
-        }
-      }
-      this.render();
-      const result = matchResult(match);
-      if (result !== null) {
-        const winner = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : 'none';
-        this.viewModel.statusText = result.winner !== null ? `Game over: ${winner} wins (${result.reason})` : `Game over: no winner (${result.reason})`;
-        console.log(`[DcMatch] ended winner=${winner} reason=${result.reason} steps=${match.step}`);
-        this.stopTicking();
-      }
+      this.afterStep(match, stepAi(match));
     } catch (e) {
-      this.stopTicking();
+      this.halted = true;
       console.log(`[DcMatch] ERROR ${e instanceof Error ? e.message : String(e)}`);
     }
+  }
+
+  /** Every human tap ends here: one legal intent through applyHuman. */
+  private humanAct(intent: Intent): void {
+    const match = this.match;
+    if (match === null || !this.deciding()) return;
+    const r = applyHuman(match, intent);
+    if (!r.ok) {
+      console.log(`[DcMatch] ERROR human ${intent.type} rejected: ${r.reason}`);
+      this.render();
+      return;
+    }
+    console.log(`[DcMatch] human ${intent.type}`);
+    this.afterStep(match, r.events);
+  }
+
+  private tapAction(i: number): void {
+    const e = this.slots[i];
+    if (e === null || e === undefined) return;
+    if (e.kind === 'chooser') {
+      this.chooserOpen = true;
+      this.chooserPage = 0;
+      this.render();
+    } else if (e.kind === 'bribe') {
+      this.humanAct({type: 'bribe', amount: this.bribeAmount});
+    } else if (e.intent !== null) {
+      this.humanAct(e.intent);
+    }
+  }
+
+  private tapChoose(i: number): void {
+    const e = this.rows[this.chooserPage * CHOOSER_ROWS + i];
+    if (e === undefined || e.intent === null) return;
+    this.humanAct(e.intent);
+  }
+
+  private tapChooserMore(): void {
+    const pages = Math.max(1, Math.ceil(this.rows.length / CHOOSER_ROWS));
+    this.chooserPage = (this.chooserPage + 1) % pages;
+    this.render();
+  }
+
+  private tapChooserBack(): void {
+    this.chooserOpen = false;
+    this.chooserPage = 0;
+    this.render();
+  }
+
+  private tapBribe(delta: number): void {
+    this.bribeAmount = Math.min(this.bribeMax, Math.max(this.bribeMin, this.bribeAmount + delta));
+    this.render();
+  }
+
+  /** Tapping the amount toggles between the minimum and the maximum. */
+  private tapBribeAmount(): void {
+    this.bribeAmount = this.bribeAmount < this.bribeMax ? this.bribeMax : this.bribeMin;
+    this.render();
+  }
+
+  private tapPopup(): void {
+    this.popups.shift();
+    this.render();
+  }
+
+  private tapPlayAgain(): void {
+    if (!this.ended) return;
+    this.seed += 1;
+    this.startMatch();
+  }
+
+  @subscribe(onAct0, {execution: ExecuteOn.Everywhere})
+  handleAct0(): void {
+    this.guard(() => this.tapAction(0));
+  }
+
+  @subscribe(onAct1, {execution: ExecuteOn.Everywhere})
+  handleAct1(): void {
+    this.guard(() => this.tapAction(1));
+  }
+
+  @subscribe(onAct2, {execution: ExecuteOn.Everywhere})
+  handleAct2(): void {
+    this.guard(() => this.tapAction(2));
+  }
+
+  @subscribe(onAct3, {execution: ExecuteOn.Everywhere})
+  handleAct3(): void {
+    this.guard(() => this.tapAction(3));
+  }
+
+  @subscribe(onBribeMinus, {execution: ExecuteOn.Everywhere})
+  handleBribeMinus(): void {
+    this.guard(() => this.tapBribe(-1));
+  }
+
+  @subscribe(onBribePlus, {execution: ExecuteOn.Everywhere})
+  handleBribePlus(): void {
+    this.guard(() => this.tapBribe(1));
+  }
+
+  @subscribe(onBribeAmount, {execution: ExecuteOn.Everywhere})
+  handleBribeAmount(): void {
+    this.guard(() => this.tapBribeAmount());
+  }
+
+  @subscribe(onChoose0, {execution: ExecuteOn.Everywhere})
+  handleChoose0(): void {
+    this.guard(() => this.tapChoose(0));
+  }
+
+  @subscribe(onChoose1, {execution: ExecuteOn.Everywhere})
+  handleChoose1(): void {
+    this.guard(() => this.tapChoose(1));
+  }
+
+  @subscribe(onChoose2, {execution: ExecuteOn.Everywhere})
+  handleChoose2(): void {
+    this.guard(() => this.tapChoose(2));
+  }
+
+  @subscribe(onChoose3, {execution: ExecuteOn.Everywhere})
+  handleChoose3(): void {
+    this.guard(() => this.tapChoose(3));
+  }
+
+  @subscribe(onChoose4, {execution: ExecuteOn.Everywhere})
+  handleChoose4(): void {
+    this.guard(() => this.tapChoose(4));
+  }
+
+  @subscribe(onChoose5, {execution: ExecuteOn.Everywhere})
+  handleChoose5(): void {
+    this.guard(() => this.tapChoose(5));
+  }
+
+  @subscribe(onChoose6, {execution: ExecuteOn.Everywhere})
+  handleChoose6(): void {
+    this.guard(() => this.tapChoose(6));
+  }
+
+  @subscribe(onChoose7, {execution: ExecuteOn.Everywhere})
+  handleChoose7(): void {
+    this.guard(() => this.tapChoose(7));
+  }
+
+  @subscribe(onChooserMore, {execution: ExecuteOn.Everywhere})
+  handleChooserMore(): void {
+    this.guard(() => this.tapChooserMore());
+  }
+
+  @subscribe(onChooserBack, {execution: ExecuteOn.Everywhere})
+  handleChooserBack(): void {
+    this.guard(() => this.tapChooserBack());
+  }
+
+  @subscribe(onPopupContinue, {execution: ExecuteOn.Everywhere})
+  handlePopupContinue(): void {
+    this.guard(() => this.tapPopup());
+  }
+
+  @subscribe(onPlayAgain, {execution: ExecuteOn.Everywhere})
+  handlePlayAgain(): void {
+    this.guard(() => this.tapPlayAgain());
   }
 }

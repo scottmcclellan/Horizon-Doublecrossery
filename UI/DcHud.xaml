@@ -1,6 +1,7 @@
 <!--
   DcHud: Doublecrossery match HUD (ScreenSpace, portrait, 1080x2340 reference).
-  GENERATED layout: 20 explicit card slots (s0..s19), 4 seat panels (p0..p3), header, status line, ticker.
+  GENERATED layout: 20 explicit card slots (s0..s19), 4 seat panels (p0..p3), header, status line, ticker, action buttons (a0..a3),
+  bribe stepper, chooser overlay (c0..c7), event popup, match-end panel. Every Button taps through a UiEvent Command (events.onX).
   Bound to DcHudViewModel (scripts/DcHud.ts). All coordinates are reference px from design-docs/match-screen-spec.md.
   No ItemsControl: every repeated element has its own flat view-model properties (sibling evidence: JungleSwing
   GameOverScreen.xaml row1..row10 pattern). Colours are never bound; per-colour variants are toggled by bool Visibility.
@@ -17,6 +18,59 @@
     <Grid x:Name="DcHudRoot" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent">
       <Grid.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Style x:Key="DcBtn" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000" RenderTransformOrigin="0.5,0.5">
+                  <Grid.RenderTransform>
+                    <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
+                  </Grid.RenderTransform>
+                  <Border Background="#FF24415E" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="16"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Scale" Property="ScaleX" Value="0.96"/>
+                    <Setter TargetName="Scale" Property="ScaleY" Value="0.96"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcRow" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000" RenderTransformOrigin="0.5,0.5">
+                  <Grid.RenderTransform>
+                    <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
+                  </Grid.RenderTransform>
+                  <Border Background="#FF1B2A3A" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="16"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Scale" Property="ScaleX" Value="0.96"/>
+                    <Setter TargetName="Scale" Property="ScaleY" Value="0.96"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcScrimBtn" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid Background="#B0000000">
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
       </Grid.Resources>
 
       <!-- Header H: x24 y240 w1032 h120 -->
@@ -36,11 +90,11 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="6" CornerRadius="12" Visibility="{Binding p0C2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="6" CornerRadius="12" Visibility="{Binding p0C3, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#FFFFFF" BorderThickness="10" CornerRadius="12" Visibility="{Binding p0Turn, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="16,12,0,0" Width="217" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p0Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="16,58,0,0" Width="217" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p0Gold}" FontSize="38" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="16,116,0,0" Width="217" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p0Sets}" FontSize="26" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Border Margin="0,-14,0,0" Width="80" Height="28" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="14" Visibility="{Binding p0Turn, Converter={StaticResource BoolToVis}}">
-          <TextBlock Text="TURN" FontSize="20" Foreground="#101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <TextBlock Margin="16,8,0,0" Width="217" Height="42" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p0Name}" FontSize="32" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="16,52,0,0" Width="217" Height="54" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p0Gold}" FontSize="40" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="16,114,0,0" Width="217" Height="38" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p0Sets}" FontSize="28" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Border Margin="0,-22,0,0" Width="112" Height="42" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="21" Visibility="{Binding p0Turn, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="TURN" FontSize="28" Foreground="#101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Border>
       </Grid>
 
@@ -53,11 +107,11 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="6" CornerRadius="12" Visibility="{Binding p1C2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="6" CornerRadius="12" Visibility="{Binding p1C3, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#FFFFFF" BorderThickness="10" CornerRadius="12" Visibility="{Binding p1Turn, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="16,12,0,0" Width="217" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p1Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="16,58,0,0" Width="217" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p1Gold}" FontSize="38" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="16,116,0,0" Width="217" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p1Sets}" FontSize="26" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Border Margin="0,-14,0,0" Width="80" Height="28" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="14" Visibility="{Binding p1Turn, Converter={StaticResource BoolToVis}}">
-          <TextBlock Text="TURN" FontSize="20" Foreground="#101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <TextBlock Margin="16,8,0,0" Width="217" Height="42" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p1Name}" FontSize="32" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="16,52,0,0" Width="217" Height="54" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p1Gold}" FontSize="40" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="16,114,0,0" Width="217" Height="38" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p1Sets}" FontSize="28" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Border Margin="0,-22,0,0" Width="112" Height="42" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="21" Visibility="{Binding p1Turn, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="TURN" FontSize="28" Foreground="#101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Border>
       </Grid>
 
@@ -70,11 +124,11 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="6" CornerRadius="12" Visibility="{Binding p2C2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="6" CornerRadius="12" Visibility="{Binding p2C3, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#FFFFFF" BorderThickness="10" CornerRadius="12" Visibility="{Binding p2Turn, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="16,12,0,0" Width="217" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p2Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="16,58,0,0" Width="217" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p2Gold}" FontSize="38" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="16,116,0,0" Width="217" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p2Sets}" FontSize="26" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Border Margin="0,-14,0,0" Width="80" Height="28" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="14" Visibility="{Binding p2Turn, Converter={StaticResource BoolToVis}}">
-          <TextBlock Text="TURN" FontSize="20" Foreground="#101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <TextBlock Margin="16,8,0,0" Width="217" Height="42" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p2Name}" FontSize="32" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="16,52,0,0" Width="217" Height="54" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p2Gold}" FontSize="40" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="16,114,0,0" Width="217" Height="38" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p2Sets}" FontSize="28" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Border Margin="0,-22,0,0" Width="112" Height="42" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="21" Visibility="{Binding p2Turn, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="TURN" FontSize="28" Foreground="#101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Border>
       </Grid>
 
@@ -87,11 +141,11 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="6" CornerRadius="12" Visibility="{Binding p3C2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="6" CornerRadius="12" Visibility="{Binding p3C3, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#FFFFFF" BorderThickness="10" CornerRadius="12" Visibility="{Binding p3Turn, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="16,12,0,0" Width="217" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p3Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="16,58,0,0" Width="217" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p3Gold}" FontSize="38" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="16,116,0,0" Width="217" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p3Sets}" FontSize="26" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Border Margin="0,-14,0,0" Width="80" Height="28" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="14" Visibility="{Binding p3Turn, Converter={StaticResource BoolToVis}}">
-          <TextBlock Text="TURN" FontSize="20" Foreground="#101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <TextBlock Margin="16,8,0,0" Width="217" Height="42" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p3Name}" FontSize="32" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="16,52,0,0" Width="217" Height="54" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p3Gold}" FontSize="40" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="16,114,0,0" Width="217" Height="38" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding p3Sets}" FontSize="28" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Border Margin="0,-22,0,0" Width="112" Height="42" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="21" Visibility="{Binding p3Turn, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="TURN" FontSize="28" Foreground="#101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Border>
       </Grid>
 
@@ -103,9 +157,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s0O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s0O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s0Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s0Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s0L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s0L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s0Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s0L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s0L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s0Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s0Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s0P0, Converter={StaticResource BoolToVis}}">
@@ -134,9 +188,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s1O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s1O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s1Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s1Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s1L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s1L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s1Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s1L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s1L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s1Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s1Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s1P0, Converter={StaticResource BoolToVis}}">
@@ -165,9 +219,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s2O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s2O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s2Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s2Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s2L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s2L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s2Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s2L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s2L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s2Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s2Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s2P0, Converter={StaticResource BoolToVis}}">
@@ -196,9 +250,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s3O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s3O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s3Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s3Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s3L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s3L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s3Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s3L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s3L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s3Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s3Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s3P0, Converter={StaticResource BoolToVis}}">
@@ -227,9 +281,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s4O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s4O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s4Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s4Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s4L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s4L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s4Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s4L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s4L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s4Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s4Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s4P0, Converter={StaticResource BoolToVis}}">
@@ -258,9 +312,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s5O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s5O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s5Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s5Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s5L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s5L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s5Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s5L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s5L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s5Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s5Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s5P0, Converter={StaticResource BoolToVis}}">
@@ -289,9 +343,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s6O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s6O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s6Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s6Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s6L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s6L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s6Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s6L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s6L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s6Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s6Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s6P0, Converter={StaticResource BoolToVis}}">
@@ -320,9 +374,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s7O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s7O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s7Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s7Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s7L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s7L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s7Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s7L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s7L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s7Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s7Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s7P0, Converter={StaticResource BoolToVis}}">
@@ -351,9 +405,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s8O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s8O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s8Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s8Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s8L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s8L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s8Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s8L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s8L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s8Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s8Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s8P0, Converter={StaticResource BoolToVis}}">
@@ -382,9 +436,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s9O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s9O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s9Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s9Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s9L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s9L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s9Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s9L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s9L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s9Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s9Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s9P0, Converter={StaticResource BoolToVis}}">
@@ -413,9 +467,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s10O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s10O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s10Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s10Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s10L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s10L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s10Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s10L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s10L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s10Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s10Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s10P0, Converter={StaticResource BoolToVis}}">
@@ -444,9 +498,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s11O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s11O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s11Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s11Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s11L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s11L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s11Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s11L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s11L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s11Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s11Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s11P0, Converter={StaticResource BoolToVis}}">
@@ -475,9 +529,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s12O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s12O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s12Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s12Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s12L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s12L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s12Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s12L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s12L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s12Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s12Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s12P0, Converter={StaticResource BoolToVis}}">
@@ -506,9 +560,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s13O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s13O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s13Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s13Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s13L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s13L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s13Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s13L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s13L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s13Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s13Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s13P0, Converter={StaticResource BoolToVis}}">
@@ -537,9 +591,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s14O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s14O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s14Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s14Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s14L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s14L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s14Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s14L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s14L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s14Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s14Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s14P0, Converter={StaticResource BoolToVis}}">
@@ -568,9 +622,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s15O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s15O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s15Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s15Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s15L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s15L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s15Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s15L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s15L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s15Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s15Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s15P0, Converter={StaticResource BoolToVis}}">
@@ -599,9 +653,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s16O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s16O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s16Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s16Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s16L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s16L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s16Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s16L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s16L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s16Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s16Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s16P0, Converter={StaticResource BoolToVis}}">
@@ -630,9 +684,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s17O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s17O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s17Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s17Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s17L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s17L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s17Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s17L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s17L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s17Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s17Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s17P0, Converter={StaticResource BoolToVis}}">
@@ -661,9 +715,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s18O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s18O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s18Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s18Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s18L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s18L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s18Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s18L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s18L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s18Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s18Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s18P0, Converter={StaticResource BoolToVis}}">
@@ -692,9 +746,9 @@
         <Border BorderBrush="#9B5DE5" BorderThickness="8" Visibility="{Binding s19O2, Converter={StaticResource BoolToVis}}"/>
         <Border BorderBrush="#06A77D" BorderThickness="8" Visibility="{Binding s19O3, Converter={StaticResource BoolToVis}}"/>
         <Border Margin="8" BorderBrush="#FFFFFF" BorderThickness="3" Visibility="{Binding s19Here, Converter={StaticResource BoolToVis}}"/>
-        <TextBlock Margin="14,6,0,0" Width="330" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s19Name}" FontSize="26" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,42,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s19L1}" FontSize="22" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="14,70,0,0" Width="330" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s19L2}" FontSize="22" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,2,0,0" Width="330" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s19Name}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,37,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s19L1}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="14,70,0,0" Width="290" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s19L2}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="0,6,12,0" Width="42" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding ogreImage}" Stretch="Uniform" Visibility="{Binding s19Ogre, Converter={StaticResource BoolToVis}}"/>
         <Image Margin="0,6,60,0" Width="37" Height="53" HorizontalAlignment="Right" VerticalAlignment="Top" Source="{Binding castleImage}" Stretch="Uniform" Visibility="{Binding s19Castle, Converter={StaticResource BoolToVis}}"/>
         <Grid Margin="404,50,0,0" Width="30" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding s19P0, Converter={StaticResource BoolToVis}}">
@@ -717,11 +771,151 @@
 
       <!-- Status line (action zone): x24 y1946 w1032 h56 -->
       <Border Margin="24,1946,0,0" Width="1032" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#99000000" CornerRadius="12" IsHitTestVisible="False"/>
-      <TextBlock Margin="40,1946,0,0" Width="1000" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding statusText}" FontSize="30" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+      <TextBlock Margin="40,1943,0,0" Width="1000" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding statusText}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
 
       <!-- Ticker: latest event in words, below the action zone (y2268) -->
       <Border Margin="24,2268,0,0" Width="1032" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#66000000" CornerRadius="12" IsHitTestVisible="False"/>
-      <TextBlock Margin="40,2274,0,0" Width="1000" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding tickerText}" FontSize="28" Foreground="#D8D8D8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+      <TextBlock Margin="40,2274,0,0" Width="1000" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding tickerText}" FontSize="30" Foreground="#D8D8D8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+
+      <!-- Action zone, row 1 (y2008): bribe stepper (minus / amount / plus) or action buttons a0, a1. Buttons tap through
+           a Command bound to events.<name> (UiEvent), the JungleSwing GameOverScreen pattern. -->
+      <StackPanel Orientation="Horizontal" Margin="24,2008,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <Button Style="{StaticResource DcBtn}" Width="120" Height="120" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onBribeMinus}" Visibility="{Binding showStepper, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="-" FontSize="72" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Width="768" Height="120" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onBribeAmount}" Visibility="{Binding showStepper, Converter={StaticResource BoolToVis}}">
+          <Grid Width="768" Height="120">
+            <TextBlock Margin="0,4,0,0" Height="60" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding bribeText}" FontSize="48" Foreground="#FFFFFF" TextAlignment="Center" IsHitTestVisible="False"/>
+            <TextBlock Margin="0,70,0,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding bribeRange}" FontSize="28" Foreground="#FFE9A8" TextAlignment="Center" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Width="120" Height="120" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onBribePlus}" Visibility="{Binding showStepper, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="+" FontSize="72" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Width="{Binding a0W}" Height="{Binding a0H}" Margin="0,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onAct0}" Visibility="{Binding a0Show, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="{Binding a0Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Button>
+        <Button Style="{StaticResource DcBtn}" Width="{Binding a1W}" Height="{Binding a1H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onAct1}" Visibility="{Binding a1Show, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="{Binding a1Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Button>
+      </StackPanel>
+
+      <!-- Action zone, row 2 (y2140): a2, a3 -->
+      <StackPanel Orientation="Horizontal" Margin="24,2140,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <Button Style="{StaticResource DcBtn}" Width="{Binding a2W}" Height="{Binding a2H}" Margin="0,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onAct2}" Visibility="{Binding a2Show, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="{Binding a2Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Button>
+        <Button Style="{StaticResource DcBtn}" Width="{Binding a3W}" Height="{Binding a3H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onAct3}" Visibility="{Binding a3Show, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="{Binding a3Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Button>
+      </StackPanel>
+
+      <!-- Chooser overlay: up to 8 option rows per page (siege options, thief targets, anything over 4 choices) -->
+      <Grid Visibility="{Binding showChooser, Converter={StaticResource BoolToVis}}">
+        <Rectangle Fill="#C0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <Border Margin="24,600,0,0" Width="1032" Height="1330" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FFD23F" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
+        <TextBlock Margin="48,614,0,0" Width="984" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding chooserTitle}" FontSize="48" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcRow}" Margin="48,690,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onChoose0}" Visibility="{Binding c0Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="984" Height="120">
+            <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c0Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c0Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcRow}" Margin="48,822,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onChoose1}" Visibility="{Binding c1Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="984" Height="120">
+            <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c1Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c1Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcRow}" Margin="48,954,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onChoose2}" Visibility="{Binding c2Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="984" Height="120">
+            <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c2Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c2Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcRow}" Margin="48,1086,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onChoose3}" Visibility="{Binding c3Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="984" Height="120">
+            <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c3Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c3Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcRow}" Margin="48,1218,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onChoose4}" Visibility="{Binding c4Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="984" Height="120">
+            <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c4Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c4Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcRow}" Margin="48,1350,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onChoose5}" Visibility="{Binding c5Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="984" Height="120">
+            <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c5Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c5Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcRow}" Margin="48,1482,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onChoose6}" Visibility="{Binding c6Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="984" Height="120">
+            <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c6Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c6Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcRow}" Margin="48,1614,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onChoose7}" Visibility="{Binding c7Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="984" Height="120">
+            <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c7Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c7Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="48,1790,0,0" Width="480" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onChooserMore}" Visibility="{Binding chooserMoreShow, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="{Binding chooserMoreText}" FontSize="44" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="552,1790,0,0" Width="480" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onChooserBack}">
+          <TextBlock Text="Back" FontSize="44" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+      </Grid>
+
+      <!-- Event popup: the whole scrim is the tap target (spec 4.7) -->
+      <Button Style="{StaticResource DcScrimBtn}" Margin="0,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onPopupContinue}" Visibility="{Binding showPopup, Converter={StaticResource BoolToVis}}">
+        <Grid Width="1080" Height="2340">
+          <Border Margin="90,820,0,0" Width="900" Height="700" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FFD23F" BorderThickness="4" CornerRadius="20" IsHitTestVisible="False"/>
+          <Image Margin="114,844,0,0" Width="852" Height="202" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding popupArt}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+          <TextBlock Margin="114,1060,0,0" Width="852" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTitle}" FontSize="52" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="114,1140,0,0" Width="852" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupBody}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <Border Margin="114,1400,0,0" Width="852" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="16" IsHitTestVisible="False"/>
+          <TextBlock Margin="114,1418,0,0" Width="852" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTap}" FontSize="44" Foreground="#101018" TextAlignment="Center" IsHitTestVisible="False"/>
+        </Grid>
+      </Button>
+
+      <!-- Match-end panel -->
+      <Grid Visibility="{Binding showEnd, Converter={StaticResource BoolToVis}}">
+        <Rectangle Fill="#D0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <Border Margin="90,640,0,0" Width="900" Height="980" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FFD23F" BorderThickness="4" CornerRadius="20" IsHitTestVisible="False"/>
+        <TextBlock Margin="114,676,0,0" Width="852" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endTitle}" FontSize="72" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="114,790,0,0" Width="852" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endReason}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="124,930,0,0" Width="832" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL0}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="124,990,0,0" Width="832" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL1}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="124,1050,0,0" Width="832" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL2}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="124,1110,0,0" Width="832" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL3}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcBtn}" Margin="190,1400,0,0" Width="700" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPlayAgain}">
+          <TextBlock Text="Play again" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+      </Grid>
     </Grid>
   </noesis:LayoutScaler>
 </Component>
