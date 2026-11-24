@@ -14,6 +14,10 @@
     d:DesignWidth="1080" d:DesignHeight="2340">
   <noesis:LayoutScaler ReferenceResolution="1080,2340">
     <Grid x:Name="DcHudRoot" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent">
+      <StackPanel Margin="0,400,0,0" HorizontalAlignment="Center" VerticalAlignment="Top">
+        <Image Source="{Binding spriteImage}" Width="600" Stretch="Uniform" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+        <TextBlock Text="Doublecrossery sprite test" FontSize="40" Foreground="#FFFFFF" Margin="0,24,0,0" HorizontalAlignment="Center" TextAlignment="Center" IsHitTestVisible="False"/>
+      </StackPanel>
     </Grid>
   </noesis:LayoutScaler>
 </Component>
