@@ -7,3 +7,7 @@ tsconfig.json
 # Claude Code / agent tooling: local only, keep out of the Horizon Studio sync
 /.claude/
 /CLAUDE.md
+
+# Local design notes and editor workspace: not part of the Studio project
+/design-docs/
+/*.code-workspace
