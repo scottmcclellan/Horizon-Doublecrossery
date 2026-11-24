@@ -1,0 +1,132 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { DEFAULT_WEB_SRC } from './ts-resolve.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const webSrc = (process.env.DC_WEB_SRC || DEFAULT_WEB_SRC).replace(/\\/g, '/').replace(/\/+$/, '');
+const webPresent = existsSync(join(webSrc, 'rules.ts')) && existsSync(join(webSrc, 'data', 'game-data.json'));
+const skip = webPresent ? false : `web game source not found at ${webSrc} (set DC_WEB_SRC); parity tests skipped`;
+if (skip) console.log('# ' + skip);
+
+const coreUrl = (f) => pathToFileURL(join(here, '..', 'scripts', 'core', f)).href;
+const webUrl = (f) => pathToFileURL(join(webSrc, f)).href;
+
+let WR, WA, WS, WJson, PR, PA, PS, PD;
+if (webPresent) {
+  [WR, WA, WS, WJson, PR, PA, PS, PD] = await Promise.all([
+    import(webUrl('rules.ts')), import(webUrl('ai.ts')), import(webUrl('ai-seats.ts')), import(webUrl('data/game-data.json')),
+    import(coreUrl('rules.ts')), import(coreUrl('ai.ts')), import(coreUrl('ai-seats.ts')), import(coreUrl('data.ts')),
+  ]);
+}
+
+const J = JSON.stringify;
+const SEEDS = 24;
+const COUNTS = [2, 3, 4, 5, 6];
+const mkPlayers = (n, seed, personas) => Array.from({ length: n }, (_, i) => ({
+  id: 'p' + i, name: 'P' + i, isAi: true, persona: personas ? personas[(i + seed) % personas.length] : undefined,
+}));
+
+test('GAME_DATA constant deep-equals the web game-data.json', { skip }, () => {
+  assert.deepStrictEqual(PD.GAME_DATA, WJson.default);
+});
+
+test('rules parity: legalIntents/applyIntent/state in lockstep (index-picking policy)', { skip }, () => {
+  const boardLens = new Set();
+  const counts = new Set();
+  let games = 0, ended = 0, steps = 0;
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    for (const n of COUNTS) {
+      const mk = () => ({ seed, starterBoard: seed % 3 === 0, players: mkPlayers(n, seed).map((p, i) => ({ ...p, isAi: i % 2 === 1, persona: undefined })) });
+      let a = WR.createGame(mk()), b = PR.createGame(mk());
+      boardLens.add(a.spaces.length); counts.add(n);
+      assert.equal(J(a), J(b), `createGame seed ${seed} n ${n}`);
+      let k = 0;
+      for (; k < 6000 && a.phase !== 'over'; k++) {
+        let acted = false;
+        for (let seat = 0; seat < n; seat++) {
+          const la = WR.legalIntents(a, seat), lb = PR.legalIntents(b, seat);
+          assert.equal(J(la), J(lb), `legalIntents seed ${seed} n ${n} step ${k}`);
+          if (!la.length) continue;
+          const it = la[(k * 7 + seed) % la.length];
+          const ra = WR.applyIntent(a, seat, it), rb = PR.applyIntent(b, seat, it);
+          assert.equal(J(ra), J(rb), `applyIntent seed ${seed} n ${n} step ${k}`);
+          if (ra.ok) { a = ra.state; b = rb.state; }
+          acted = true;
+          break;
+        }
+        assert.equal(J(a), J(b), `state seed ${seed} n ${n} step ${k}`);
+        if (!acted) break;
+      }
+      steps += k; games++;
+      if (a.phase === 'over') ended++;
+      assert.equal(a.phase, b.phase);
+    }
+  }
+  const expectedLens = new Set(Object.values(PD.GAME_DATA.boardLenByPlayers));
+  assert.deepStrictEqual([...boardLens].sort(), [...expectedLens].sort(), 'every board length covered');
+  assert.ok(ended > 0 && ended === games, `games ended ${ended}/${games}`);
+  console.log(`# rules parity: ${games} games, ${ended} ended, ${steps} steps, boardLens ${[...boardLens].sort()}, players ${[...counts]}`);
+});
+
+test('AI parity: chooseIntent on every seat, all personas, per-seat seeded rngs', { skip }, () => {
+  const personas = Object.keys(PD.GAME_DATA.personas);
+  assert.equal(personas.length, 5, 'five persona keys');
+  const boardLens = new Set(), chosen = new Set(), counts = new Set();
+  let games = 0, finished = 0, steps = 0;
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    for (const n of COUNTS) {
+      // rotate personas so each seed/count pairing seats a different mix; every persona is seated across the run
+      const rot = personas.map((_, i) => personas[(i + seed + n) % personas.length]);
+      const mk = () => ({ seed, starterBoard: seed % 3 === 0, players: mkPlayers(n, 0, rot) });
+      let a = WR.createGame(mk()), b = PR.createGame(mk());
+      const ra = a.players.map((p) => WA.createBotRng(seed, p.seat));
+      const rb = b.players.map((p) => PA.createBotRng(seed, p.seat));
+      boardLens.add(a.spaces.length); counts.add(n);
+      assert.equal(J(a), J(b));
+      let k = 0;
+      for (; k < 6000 && a.step !== 'over'; k++) {
+        const seat = a.turn;
+        assert.equal(seat, b.turn);
+        const persona = a.players[seat].persona ?? 'balanced';
+        chosen.add(persona);
+        const ia = WA.chooseIntent(a, seat, persona, ra[seat]);
+        const ib = PA.chooseIntent(b, seat, persona, rb[seat]);
+        assert.equal(J(ia), J(ib), `intent seed ${seed} n ${n} step ${k}`);
+        const xa = WR.applyIntent(a, seat, ia), xb = PR.applyIntent(b, seat, ib);
+        assert.equal(J(xa), J(xb), `apply seed ${seed} n ${n} step ${k}`);
+        assert.ok(xa.ok, `rejected intent ${J(ia)} seed ${seed}`);
+        a = xa.state; b = xb.state;
+        assert.equal(J(a), J(b), `state seed ${seed} n ${n} step ${k}`);
+      }
+      games++; steps += k;
+      if (a.step === 'over') finished++;
+      assert.equal(a.step, b.step);
+    }
+  }
+  assert.equal(finished, games, `games ended ${finished}/${games}`);
+  assert.deepStrictEqual([...chosen].sort(), [...personas].sort(), 'all personas drove decisions');
+  const expectedLens = new Set(Object.values(PD.GAME_DATA.boardLenByPlayers));
+  assert.deepStrictEqual([...boardLens].sort(), [...expectedLens].sort(), 'every board length covered');
+  console.log(`# AI parity: ${games} games, ${finished} finished, ${steps} steps, personas ${[...chosen].sort()}, boardLens ${[...boardLens].sort()}, players ${[...counts]}`);
+});
+
+test('playBotGame parity', { skip }, () => {
+  for (const seed of [1, 2, 3]) for (const players of [2, 4, 6]) {
+    assert.equal(J(WA.playBotGame({ seed, players }).intents), J(PA.playBotGame({ seed, players }).intents));
+  }
+});
+
+test('ai-seats parity', { skip }, () => {
+  const raws = [[], null, 'x', [{ id: 'a', strategy: 'random' }, { id: 'a' }, { id: '' }, null, { id: 'b', strategy: 5 }, { id: 'c', strategy: 'aggressive' }], [{ id: 'z', strategy: 'cautious' }]];
+  for (const r of raws) assert.equal(J(WS.parseAiSeats(r)), J(PS.parseAiSeats(r)));
+  const strategies = ['random', 'nope', ...Object.keys(PD.GAME_DATA.aiSeats.strategyPersonas)];
+  for (const st of strategies) for (let i = 0; i < 8; i++) assert.equal(WS.personaFor(st, i), PS.personaFor(st, i));
+  for (const th of ['dungeon', 'pirates', 'gangs']) for (let i = 0; i < 8; i++) {
+    assert.equal(WS.aiNameFor(i, th), PS.aiNameFor(i, th));
+    const seats = Array.from({ length: i }, (_, j) => ({ id: 'ai_' + j, strategy: strategies[j % strategies.length] }));
+    assert.equal(J(WS.buildAiPlayers(seats, th)), J(PS.buildAiPlayers(seats, th)));
+  }
+});
