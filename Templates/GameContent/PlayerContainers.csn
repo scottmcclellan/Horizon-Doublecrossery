@@ -1,0 +1,16 @@
+CSN2
+V6
+E 91d11322-00fe-43b0-8f92-a859235494a0|PlayerContainers
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C NSt|1|{"isAttainable":false}
+C ItemRequestServer|-|{}|$D:"@s16212686674365818645/s4268272324109030371/s4237980480"
+C DropOnDeath|-|{"bagTemplate":"@s16212686674365818645/s921867435846831478/s2719744159"}|$D:"@s16212686674365818645/s3532754983258963694/s4237980480"
+EA [{"class":"horizon::NetworkableTemplateEntityAttribute","data":{"isNetworkable":true}}]
+E 1e2ac8ee-9444-472b-83fe-b55fb9db8018|Loadout|91d11322-00fe-43b0-8f92-a859235494a0
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C ItemContainer|-|{"role":"loadout","acceptTags":["weapon"],"initialSlotCount":3.0,"initialItems":[],"ownedByCharacter":false,"equipMode":"Selected","autoPlacePriority":2.0}|$D:"@s16212686674365818645/s11627974380165579759/s4237980480"
+EA [{"class":"horizon::NetworkableTemplateEntityAttribute","data":{"isNetworkable":true}}]
+E b2b7b720-8b54-4857-81cf-182939966f3e|Backpack|91d11322-00fe-43b0-8f92-a859235494a0
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C ItemContainer|-|{"role":"backpack","acceptTags":[],"initialSlotCount":20.0,"initialItems":[],"ownedByCharacter":false,"autoPlacePriority":1.0}|$D:"@s16212686674365818645/s11627974380165579759/s4237980480"
+EA [{"class":"horizon::NetworkableTemplateEntityAttribute","data":{"isNetworkable":true}}]

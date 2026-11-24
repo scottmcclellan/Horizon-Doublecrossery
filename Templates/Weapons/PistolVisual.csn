@@ -1,0 +1,12 @@
+CSN2
+V6
+E aace564a-9e2b-4592-b824-8c97dbd5ccba|PistolVisual
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C GameplayCuePresentation|-|{"bindings":[{"class":"GameplayCueBinding","definitionAsset":"@s16212686674365818645/s16584264630199916469/s4237980480","data":{"cueTag":"cue.weapon.fire","presentationEntity":"b267cb3d-c60e-4c33-81d1-aa80afeb13a4","sound":"@s16212686674365818645/s10911589208970047237/s1366267635"}},{"class":"GameplayCueBinding","definitionAsset":"@s16212686674365818645/s16584264630199916469/s4237980480","data":{"cueTag":"cue.weapon.reload","sound":"@s16212686674365818645/s5643809057302555338/s1366267635"}}]}|$D:"@s16212686674365818645/s16584264630199916469/s4237980480"
+E b267cb3d-c60e-4c33-81d1-aa80afeb13a4|Muzzle|aace564a-9e2b-4592-b824-8c97dbd5ccba
+C Tx|3|{"localPosition":"(0.17041704058647157,0.000022888179955771194,-0.07962905615568161)","localRotation":"(-0.0,1.5707964897155762,0.0)","localScale":"(1.0,1.0,1.0)","worldPosition":{"x":0.0,"y":0.0,"z":0.0},"worldRotation":{"x":0.0,"y":0.0,"z":0.0,"w":1.0},"worldScale":{"x":1.0,"y":1.0,"z":1.0},"localRotationQuat":{"x":0.0,"y":0.0,"z":0.0,"w":1.0}}
+C Vfx|2|{"vfxAsset":"@s16212686674365818645/s18149701493192708647/s1153353245","autoPlay":false}
+E 7f6d0a0b-2117-4a19-ad3e-3b789e712da6|Visual|aace564a-9e2b-4592-b824-8c97dbd5ccba
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C Msh|12|{"mesh":"@s16212686674365818645/s7269668957879389490/s3132610268","shadowParams":{"class":"horizon::platform_api::ShadowParams","data":{"castsShadows":true}}}
+C Mtl|2|{"materials":["@s16212686674365818645/s7269668957879389490/s794071152"],"perPartInstancedConstantParameterLists":[{"class":"horizon::renderer::InstancedConstantMaterialParameterList","data":{"parameters":[]}}]}

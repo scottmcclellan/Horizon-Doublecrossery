@@ -1,0 +1,9 @@
+CSN2
+V6
+E 44743934-24d7-409c-8d9f-b60a1fa9128b|MedkitModel
+C Tx|3|P(0,0,0)R(0.0,0.0,0.0)S(1,1,1)
+E 89311a09-36e7-4fe3-beb6-2c7e7913a863|Visual|44743934-24d7-409c-8d9f-b60a1fa9128b
+C Tx|3|P(0,0.075,0)R(0.0,0.0,0.0)S(0.25,0.15,0.2)
+C Msh|11|{"mesh":"@s24407058055595655/s4707432788469128401/s931111888","lightingParams":{"class":"horizon::platform_api::LightingParams","data":{"diffuseGISource":"LightProbes"}}}
+C Col|2|(0.85,0.15,0.15,1.0)
+C Mtl|2|{"materials":["@s16212686674365818645/s10224080950414184633/s157013062"]}

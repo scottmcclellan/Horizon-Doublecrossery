@@ -1,0 +1,31 @@
+CSN2
+V6
+E c271b90b-07c4-4fda-bbc2-1dab8115db33|InteractableLever
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C NSt|1|{"isAttainable":false}
+C SimpleInteractablePromptComponent|-|{}|$D:"@s16212686674365818645/s16823152531758547515/s4237980480"
+C SimpleInteractableToggle|-|{"pivot":"beb7f482-93cf-4c00-8e5a-ad6a06812f6d","onRotation":{"x":0.0,"y":0.0,"z":-30.0},"turnSeconds":0.3}|$D:"@s16212686674365818645/s2373652517238324280/s4237980480"
+EA [{"class":"horizon::NetworkableTemplateEntityAttribute","data":{"isNetworkable":true}}]
+E b9a246f1-0d23-4635-80ff-693c18636583|Body|c271b90b-07c4-4fda-bbc2-1dab8115db33
+C Tx|3|P(0.0,0.4,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C CBox|2|{"halfExtents":"(0.2,0.4,0.2)"}
+C Phy|8|{"type":"StaticCollision"}
+E 9f38aa9c-1b49-4bff-bd8e-81a1e86c7f54|BaseMesh|b9a246f1-0d23-4635-80ff-693c18636583
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(0.4,0.8,0.4)
+C Msh|11|{"mesh":"@s24407058055595655/s4707432788469128401/s931111888","lightingParams":{"class":"horizon::platform_api::LightingParams","data":{"diffuseGISource":"LightProbes"}}}
+C Col|2|(0.35,0.35,0.38,1.0)
+C Mtl|2|{"materials":["@s16212686674365818645/s10224080950414184633/s157013062"]}
+C horizon::platform_api::HighlightPlatformComponent|1|{"enabled":false}
+E beb7f482-93cf-4c00-8e5a-ad6a06812f6d|Hinge|b9a246f1-0d23-4635-80ff-693c18636583
+C Tx|3|P(0.0,0.4,0.0)R(0.0,0.0,30.0)S(1.0,1.0,1.0)
+E 6890eb1c-986c-4b9e-a66b-cd5bdefbda45|Handle|beb7f482-93cf-4c00-8e5a-ad6a06812f6d
+C Tx|3|P(0.0,0.3,0.0)R(0.0,0.0,0.0)S(0.08,0.6,0.08)
+C Msh|11|{"mesh":"@s24407058055595655/s4707432788469128401/s931111888","lightingParams":{"class":"horizon::platform_api::LightingParams","data":{"diffuseGISource":"LightProbes"}}}
+C Col|2|(0.85,0.15,0.1,1.0)
+C Mtl|2|{"materials":["@s16212686674365818645/s10224080950414184633/s157013062"]}
+C horizon::platform_api::HighlightPlatformComponent|1|{"enabled":false}
+E 367b5673-ac5e-4da7-ae17-e95638701f48|InteractionSensor|b9a246f1-0d23-4635-80ff-693c18636583
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C CSph|5|{"collisionLayer":"Layer3","radius":1.0}
+C Phy|11|{"type":"DynamicCollider","driveMode":"Kinematic"}
+C InteractionTargetComponent|-|{"lineOfSightRequired":true,"directTouchEnabled":true}|$D:"@s1262895183612548211/s7721712903437885478/s4237980480"

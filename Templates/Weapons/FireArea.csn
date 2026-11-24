@@ -1,0 +1,9 @@
+CSN2
+V6
+E 42b6ac14-e3b9-4641-8a01-e1ca0e45a3ab|FireArea
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C DeployableArea|-|{}|$D:"@s16212686674365818645/s9116597175810698698/s4237980480"
+EA [{"class":"horizon::NetworkableTemplateEntityAttribute","data":{"isNetworkable":true}}]
+E bcc10659-b7a0-485c-9d96-53324b835cff|Flames|42b6ac14-e3b9-4641-8a01-e1ca0e45a3ab
+C Tx|3|P(0.0,-0.45,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C Vfx|2|{"autoPlay":true}

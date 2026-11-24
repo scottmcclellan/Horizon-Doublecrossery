@@ -1,0 +1,8 @@
+CSN2
+V6
+E 7f2f5f46-258c-4fc9-b008-3c339bda27f5|GrenadeVisual
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+E b48ab25a-b2a8-4bb4-addf-078a12756adf|Visual|7f2f5f46-258c-4fc9-b008-3c339bda27f5
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C Msh|12|{"shadowParams":{"class":"horizon::platform_api::ShadowParams","data":{"castsShadows":true}}}
+C Mtl|-|{"materials":[]}

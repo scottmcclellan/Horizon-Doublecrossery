@@ -1,0 +1,8 @@
+CSN2
+V6
+E b2cf9c4c-e1e1-4a0c-a58e-b75a809e15d3|MolotovVisual
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+E c4fd7eff-9780-44ed-8061-72a29dcded6a|Visual|b2cf9c4c-e1e1-4a0c-a58e-b75a809e15d3
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C Msh|12|{"shadowParams":{"class":"horizon::platform_api::ShadowParams","data":{"castsShadows":true}}}
+C Mtl|-|{"materials":[]}

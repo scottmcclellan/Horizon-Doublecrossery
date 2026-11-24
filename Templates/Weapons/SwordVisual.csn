@@ -1,0 +1,9 @@
+CSN2
+V6
+E 6034c2a8-a86b-4d0d-9b5e-bd4917a94fdb|SwordVisual
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C GameplayCuePresentation|-|{"bindings":[{"class":"GameplayCueBinding","definitionAsset":"@s16212686674365818645/s16584264630199916469/s4237980480","data":{"cueTag":"cue.weapon.fire","presentationEntity":"6034c2a8-a86b-4d0d-9b5e-bd4917a94fdb","sound":"@s16212686674365818645/s1716435098644049021/s1366267635"}}]}|$D:"@s16212686674365818645/s16584264630199916469/s4237980480"
+E 36f4ce4c-aa49-42c3-aed3-5ddaa4c26af9|Visual|6034c2a8-a86b-4d0d-9b5e-bd4917a94fdb
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C Msh|12|{"mesh":"@s16212686674365818645/s3845878318104715568/s3363816896","shadowParams":{"class":"horizon::platform_api::ShadowParams","data":{"castsShadows":true}}}
+C Mtl|2|{"materials":["@s16212686674365818645/s3845878318104715568/s3995668904"],"perPartInstancedConstantParameterLists":[{"class":"horizon::renderer::InstancedConstantMaterialParameterList","data":{"parameters":[]}}]}

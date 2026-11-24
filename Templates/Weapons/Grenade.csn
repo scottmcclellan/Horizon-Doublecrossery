@@ -1,0 +1,16 @@
+CSN2
+V6
+E 3371a38a-07b6-4cbe-b312-ed2ebf112066|Grenade
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C CSph|5|{"collisionLayer":"Layer1","radius":0.075}
+C Phy|11|{"type":"DynamicCollider","collisionEnabled":true,"useGravity":true,"driveMode":"None","angularDamping":3.0}
+C GASDeployable|-|{"landedDamping":3.0}|$D:"@s16212686674365818645/s6947327591168561233/s4237980480"
+C GameplayCuePresentation|-|{"bindings":[{"class":"GameplayCueBinding","definitionAsset":"@s16212686674365818645/s16584264630199916469/s4237980480","data":{"cueTag":"cue.deployable.detonate","presentationEntity":"a64a5437-3edc-4e40-9f6f-03f979c05104"}}]}|$D:"@s16212686674365818645/s16584264630199916469/s4237980480"
+EA [{"class":"horizon::NetworkableTemplateEntityAttribute","data":{"isNetworkable":true}}]
+E c888793a-ba8f-4ce6-a1f3-726e181c33cd|Visual|3371a38a-07b6-4cbe-b312-ed2ebf112066
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C Msh|12|{"shadowParams":{"class":"horizon::platform_api::ShadowParams","data":{"castsShadows":true}}}
+C Mtl|-|{"materials":[]}
+E a64a5437-3edc-4e40-9f6f-03f979c05104|Detonation|3371a38a-07b6-4cbe-b312-ed2ebf112066
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C Vfx|2|{"autoPlay":false}

@@ -1,0 +1,9 @@
+CSN2
+V6
+E d26c0c26-f8e1-42d8-964c-29313667b714|AmmoBoxModel
+C Tx|3|P(0,0,0)R(0.0,0.0,0.0)S(1,1,1)
+E c68fc7a2-320d-4766-aa2d-c88036894a97|Visual|d26c0c26-f8e1-42d8-964c-29313667b714
+C Tx|3|P(0,0.06,0)R(0.0,0.0,0.0)S(0.2,0.12,0.12)
+C Msh|11|{"mesh":"@s24407058055595655/s4707432788469128401/s931111888","lightingParams":{"class":"horizon::platform_api::LightingParams","data":{"diffuseGISource":"LightProbes"}}}
+C Col|2|(0.35,0.4,0.2,1.0)
+C Mtl|2|{"materials":["@s16212686674365818645/s10224080950414184633/s157013062"]}

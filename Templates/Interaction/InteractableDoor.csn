@@ -1,0 +1,25 @@
+CSN2
+V6
+E ac055f26-b24b-4c2e-8b6a-cad043fbc75f|InteractableDoor
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C NSt|1|{"isAttainable":false}
+C SimpleInteractablePromptComponent|-|{}|$D:"@s16212686674365818645/s16823152531758547515/s4237980480"
+C SimpleInteractableToggle|-|{"pivot":"40f6e78f-3910-43ee-91fa-04e709120397","onRotation":{"x":0.0,"y":90.0,"z":0.0},"turnSeconds":0.5}|$D:"@s16212686674365818645/s2373652517238324280/s4237980480"
+EA [{"class":"horizon::NetworkableTemplateEntityAttribute","data":{"isNetworkable":true}}]
+E 40f6e78f-3910-43ee-91fa-04e709120397|Hinge|ac055f26-b24b-4c2e-8b6a-cad043fbc75f
+C Tx|3|P(-0.5,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+E 2abc4593-f60c-4b74-b9d3-cf49dccf8e05|Panel|40f6e78f-3910-43ee-91fa-04e709120397
+C Tx|3|P(0.5,1.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C CBox|2|{"halfExtents":"(0.5,1.0,0.05)"}
+C Phy|11|{"type":"DynamicCollider","driveMode":"Kinematic"}
+E 2c9a5526-ee0b-43d6-8d29-ede02e50c94b|PanelMesh|2abc4593-f60c-4b74-b9d3-cf49dccf8e05
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,2.0,0.1)
+C Msh|11|{"mesh":"@s24407058055595655/s4707432788469128401/s931111888","lightingParams":{"class":"horizon::platform_api::LightingParams","data":{"diffuseGISource":"LightProbes"}}}
+C Col|2|(0.45,0.3,0.15,1.0)
+C Mtl|2|{"materials":["@s16212686674365818645/s10224080950414184633/s157013062"]}
+C horizon::platform_api::HighlightPlatformComponent|1|{"enabled":false}
+E 55789741-091b-429c-b916-24a7262480ec|InteractionSensor|2abc4593-f60c-4b74-b9d3-cf49dccf8e05
+C Tx|3|P(0.0,0.0,0.0)R(0.0,0.0,0.0)S(1.0,1.0,1.0)
+C CBox|2|{"collisionLayer":"Layer3","halfExtents":"(0.7,1.0,0.7)"}
+C Phy|11|{"type":"DynamicCollider","driveMode":"Kinematic"}
+C InteractionTargetComponent|-|{"lineOfSightRequired":true,"directTouchEnabled":true}|$D:"@s1262895183612548211/s7721712903437885478/s4237980480"
