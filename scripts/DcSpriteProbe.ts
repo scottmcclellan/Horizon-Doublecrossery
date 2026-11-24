@@ -9,4 +9,4 @@
  */
 import { TextureAsset } from 'meta/worlds';
 
-export const DC_SPRITE_PROBE: TextureAsset = new TextureAsset("@sprites/arch.png");
+export const DC_SPRITE_PROBE: TextureAsset = new TextureAsset("trashbyrdsteam/arch_png_fe275be7@arch.png");

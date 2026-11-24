@@ -232,10 +232,10 @@
       "folderPath": "sprites",
       "packageName": "cards_green_1_320_png_04d66b09",
       "packagedFileName": "cards_green_1_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -246,10 +246,10 @@
       "folderPath": "sprites",
       "packageName": "cards_green_1_640_png_0c0f6410",
       "packagedFileName": "cards_green_1_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
