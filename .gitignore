@@ -3,3 +3,7 @@ tsconfig.json
 .vscode/launch.json
 .vscode/tasks.json
 .vscode/scan_debuggers.py
+
+# Claude Code / agent tooling: local only, keep out of the Horizon Studio sync
+/.claude/
+/CLAUDE.md
