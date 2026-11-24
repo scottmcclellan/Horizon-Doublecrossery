@@ -1562,10 +1562,10 @@
       "folderPath": "sprites",
       "packageName": "wall_h_top_png_100c919b",
       "packagedFileName": "wall_h_top.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "loading",
+      "stage": "",
       "version": "0.0.1"
     },
     {
