@@ -4,7 +4,7 @@
  * Tests whether an image that Studio registered as a package (listed in
  * .genstudio_asset_refs.json, no .assetmeta) resolves by its @sprites path.
  *
- * NOTHING may import this file, so a failure stays confined to it.
+ * Imported ONLY by DcGameComponent.ts (step two of the test), so a failure stays confined to these two files.
  * Remove this file once the result is recorded.
  */
 import { TextureAsset } from 'meta/worlds';
