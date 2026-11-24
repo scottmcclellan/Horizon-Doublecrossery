@@ -1,49 +1,44 @@
-# 3D Template V2
+# Doublecrossery
 
 ## Core Idea
-summary: An empty 3D template with character, camera, input and animation scaffolding plus available combat and NPC systems.
+summary: A single-player dungeon board game of bribes, tolls and sieges, wrapped in a roguelike run across a branching map.
 
-The starting scene is an empty game template, not a completed game. Movement,
-jump, camera look and animation scaffolding are configured; the player is
-unarmed and no NPC, pickup, objective or encounter is placed. Other movement
-schemes, camera modes, combat and NPC systems are available to configure.
-See `Docs/INSTALLED_PACKAGE.md` for current defaults and authoring guidance.
+The player moves around a board of dungeon cards, buys and bribes for sets, charges
+tolls, defends sets with castles and ogres, and lays siege to rivals. Matches are
+played against AI opponents. A roguelike run strings matches together on a branching
+map with shops, power-ups and a final boss match. The game is turn-based and driven
+by full-screen touch UI; there is no free-roaming character.
 
 ## Gameplay
-summary: Move, jump and look around a 3D space with responsive, physics-driven controls.
+summary: Roll, move, buy, bribe and besiege on a board of dungeon cards against AI rivals.
 
-- **Move** -- Camera-relative WASD/joystick locomotion with smooth acceleration
-- **Jump** -- Physics impulse jump with coyote time and input buffering
-- **Look** -- Dragging on the screen orbits a collision-aware third-person camera
-- **Explore** -- A 200x200 m placeholder floor; navigation uses the authored editor bake described in `Docs/INSTALLED_PACKAGE.md`.
-
-Built but off by default: melee attack, click-to-move, combat NPCs, and ten
-other camera modes. ThirdPerson is the default centred camera framing.
+- **Roll and move** -- Dice move the player around a 20, 24 or 28 space board
+- **Buy and bribe** -- Gold buys cards; a bribe phase decides contested ones
+- **Tolls** -- Rivals landing on owned sets pay tolls
+- **Defend** -- Castles and ogres strengthen a set against attack
+- **Siege** -- Attack a rival's set with dice plus bonuses; ties go to the defender
+- **Run** -- Choose a path across a branching map, collect power-ups, beat the boss
 
 ## Mechanics
-summary: Component-based state machine drives movement and jump via modular ability scripts; GAS backs health and damage.
+summary: Deterministic turn-based rules in pure TypeScript modules drive the board; screens only display state.
 
-The character uses a two-entity hierarchy (root + simulated body) that cleanly
-separates gameplay logic from physics. A rule-based state machine (Movement /
-Jumping / Dead) orchestrates ability activation. The camera orbits the player with
-angle-space smoothing and collision avoidance, and supports eleven modes through one
-`CameraManager`. A Gameplay Ability System under `scripts/gas/` backs health,
-damage, effects and weapons. NPCs run on the Actor Framework under
-`scripts/Actor/`. All character subsystems implement `ICharacterInitializable` for
-hot-swappable physics bodies.
+All rules, AI opponents and roguelike logic live in pure modules under `scripts/core/`
+with no engine imports and a seeded random generator, so every match can be replayed
+from its seed. Screen scripts read the game state and send the player's choices back.
+The third-person character, camera modes, combat and NPC systems that came with the
+starting template are not used by this game.
 
 ## Game Feel
-summary: Responsive and snappy with smooth acceleration curves, coyote time, and camera polish.
+summary: Clear, readable and quick to tap through, with weight on the big moments.
 
-The template prioritizes responsiveness: acceleration curves prevent floaty
-movement, coyote time forgives late jumps, and the camera uses angle-space
-smoothing to avoid quaternion oscillation. Designers can tune every parameter —
-from jump impulse to camera FOV — without touching code.
+Every choice is a large touch target with only legal options offered. Event popups
+for sieges, double crosses and tolls wait for a tap so the player never misses what
+happened. AI turns are paced to be readable without making the player wait.
 
 ## Inspiration
-- Classic third-person action games with tight, responsive controls
-- Platformers that reward precise movement timing
-- Camera systems that stay out of the way while keeping the player visible
+- Classic property-trading board games with tolls and sets
+- Roguelike games with a branching map of encounters, shops and a final boss
+- Tabletop dungeon games with chunky, hand-painted pieces
 
 ## Modules
 

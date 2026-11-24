@@ -1,4 +1,4 @@
 # Art style -- project
 coarse:  3d-stylized
-style:   clean stylized 3D render, smooth shapes, soft ambient light, neutral studio tones
+style:   stylized dungeon fantasy board game, chunky hand-painted tabletop pieces, torchlit stone and worn wood, warm amber light against deep slate shadows, clear readable shapes for a phone screen
 source:  derived
