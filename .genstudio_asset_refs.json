@@ -470,10 +470,10 @@
       "folderPath": "sprites",
       "packageName": "cards_maroon_0_640_png_8ff168da",
       "packagedFileName": "cards_maroon_0_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1534,10 +1534,10 @@
       "folderPath": "sprites",
       "packageName": "wall_h_bond_png_2eaeb25d",
       "packagedFileName": "wall_h_bond.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "loading",
+      "stage": "",
       "version": "0.0.1"
     },
     {
@@ -1548,10 +1548,10 @@
       "folderPath": "sprites",
       "packageName": "wall_h_bottom_png_97287092",
       "packagedFileName": "wall_h_bottom.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "loading",
+      "stage": "",
       "version": "0.0.1"
     },
     {
@@ -1562,10 +1562,10 @@
       "folderPath": "sprites",
       "packageName": "wall_h_top_png_100c919b",
       "packagedFileName": "wall_h_top.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "loading",
+      "stage": "",
       "version": "0.0.1"
     },
     {
@@ -1576,10 +1576,10 @@
       "folderPath": "sprites",
       "packageName": "wall_v_png_5c5ed697",
       "packagedFileName": "wall_v.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "loading",
+      "stage": "",
       "version": "0.0.1"
     },
     {
@@ -1590,10 +1590,10 @@
       "folderPath": "sprites",
       "packageName": "wall_v_r_png_e6a1f063",
       "packagedFileName": "wall_v_r.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "loading",
+      "stage": "",
       "version": "0.0.1"
     },
     {
@@ -1660,10 +1660,10 @@
       "folderPath": "Tiles/TollGate",
       "packageName": "toll-gate_fbx_807484ae",
       "packagedFileName": "toll-gate.fbx",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "loading",
+      "stage": "",
       "version": "0.0.1"
     },
     {
@@ -1674,10 +1674,10 @@
       "folderPath": "Tiles/TollGate",
       "packageName": "toll-gate_fbx_807484ae",
       "packagedFileName": "toll-gate_basecolor.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "loading",
+      "stage": "",
       "version": "0.0.1"
     },
     {
@@ -1688,10 +1688,10 @@
       "folderPath": "Tiles/TollGate",
       "packageName": "toll-gate_fbx_807484ae",
       "packagedFileName": "toll-gate_emissive.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "loading",
+      "stage": "",
       "version": "0.0.1"
     }
   ],
