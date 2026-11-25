@@ -224,7 +224,8 @@ function isLegal(legal: LegalIntent[], intent: Intent): boolean {
   return false;
 }
 
-function commit(match: Match, next: GameState, events: GameEvent[]): MatchEvent[] {
+/** Records an applied intent on the match (also used by core/tutorial/session.ts for scripted intents). */
+export function commit(match: Match, next: GameState, events: GameEvent[]): MatchEvent[] {
   match.game = next;
   match.step += 1;
   const out: MatchEvent[] = events.map(
