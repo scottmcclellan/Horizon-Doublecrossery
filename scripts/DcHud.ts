@@ -59,6 +59,9 @@ export const PROBE_BOLD_TEXT = false;
 /** Probe P2 (set-color stripe, slot s0 only): s0StripeColor is a hex string bound straight to a Border Background.
  *  false pushes a transparent value instead. */
 export const PROBE_STRIPE_S0 = true;
+/** 3D tiles display mode: real 3D tiles stand in the 20 slots, so the flat board art (card images, wall frame, arch, board backing,
+ *  full-card dark strip) is hidden and only each card's labels, markers and a small name backing are drawn. false = the original flat board. */
+export const SHOW_3D_TILES = true;
 /** Set once the P2 stripe probe line has been logged. */
 let stripeProbeLogged = false;
 /** Seconds between AI actions. */
@@ -764,6 +767,7 @@ export class DcHudViewModel extends UiViewModel {
   public k2Text: string = '';
   public k2Pri: boolean = false;
   public paceText: string = 'Pace: Normal';
+  public flatBoardShow: boolean = !SHOW_3D_TILES;
   public hlBoard: boolean = false;
   public hlPopup: boolean = false;
   public hlStepper: boolean = false;
@@ -1038,7 +1042,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[0]!;
       const k = cardBits(view, sp);
-      vm.s0Card = dcTexture(sp.cardKey);
+      vm.s0Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s0Name = sp.name;
       vm.s0L1 = k.badge;
       vm.s0L2 = k.tag;
@@ -1077,7 +1081,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[1]!;
       const k = cardBits(view, sp);
-      vm.s1Card = dcTexture(sp.cardKey);
+      vm.s1Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s1Name = sp.name;
       vm.s1L1 = k.badge;
       vm.s1L2 = k.tag;
@@ -1106,7 +1110,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[2]!;
       const k = cardBits(view, sp);
-      vm.s2Card = dcTexture(sp.cardKey);
+      vm.s2Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s2Name = sp.name;
       vm.s2L1 = k.badge;
       vm.s2L2 = k.tag;
@@ -1135,7 +1139,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[3]!;
       const k = cardBits(view, sp);
-      vm.s3Card = dcTexture(sp.cardKey);
+      vm.s3Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s3Name = sp.name;
       vm.s3L1 = k.badge;
       vm.s3L2 = k.tag;
@@ -1164,7 +1168,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[4]!;
       const k = cardBits(view, sp);
-      vm.s4Card = dcTexture(sp.cardKey);
+      vm.s4Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s4Name = sp.name;
       vm.s4L1 = k.badge;
       vm.s4L2 = k.tag;
@@ -1193,7 +1197,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[5]!;
       const k = cardBits(view, sp);
-      vm.s5Card = dcTexture(sp.cardKey);
+      vm.s5Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s5Name = sp.name;
       vm.s5L1 = k.badge;
       vm.s5L2 = k.tag;
@@ -1222,7 +1226,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[6]!;
       const k = cardBits(view, sp);
-      vm.s6Card = dcTexture(sp.cardKey);
+      vm.s6Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s6Name = sp.name;
       vm.s6L1 = k.badge;
       vm.s6L2 = k.tag;
@@ -1251,7 +1255,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[7]!;
       const k = cardBits(view, sp);
-      vm.s7Card = dcTexture(sp.cardKey);
+      vm.s7Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s7Name = sp.name;
       vm.s7L1 = k.badge;
       vm.s7L2 = k.tag;
@@ -1280,7 +1284,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[8]!;
       const k = cardBits(view, sp);
-      vm.s8Card = dcTexture(sp.cardKey);
+      vm.s8Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s8Name = sp.name;
       vm.s8L1 = k.badge;
       vm.s8L2 = k.tag;
@@ -1309,7 +1313,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[9]!;
       const k = cardBits(view, sp);
-      vm.s9Card = dcTexture(sp.cardKey);
+      vm.s9Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s9Name = sp.name;
       vm.s9L1 = k.badge;
       vm.s9L2 = k.tag;
@@ -1338,7 +1342,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[10]!;
       const k = cardBits(view, sp);
-      vm.s10Card = dcTexture(sp.cardKey);
+      vm.s10Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s10Name = sp.name;
       vm.s10L1 = k.badge;
       vm.s10L2 = k.tag;
@@ -1367,7 +1371,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[11]!;
       const k = cardBits(view, sp);
-      vm.s11Card = dcTexture(sp.cardKey);
+      vm.s11Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s11Name = sp.name;
       vm.s11L1 = k.badge;
       vm.s11L2 = k.tag;
@@ -1396,7 +1400,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[12]!;
       const k = cardBits(view, sp);
-      vm.s12Card = dcTexture(sp.cardKey);
+      vm.s12Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s12Name = sp.name;
       vm.s12L1 = k.badge;
       vm.s12L2 = k.tag;
@@ -1425,7 +1429,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[13]!;
       const k = cardBits(view, sp);
-      vm.s13Card = dcTexture(sp.cardKey);
+      vm.s13Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s13Name = sp.name;
       vm.s13L1 = k.badge;
       vm.s13L2 = k.tag;
@@ -1454,7 +1458,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[14]!;
       const k = cardBits(view, sp);
-      vm.s14Card = dcTexture(sp.cardKey);
+      vm.s14Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s14Name = sp.name;
       vm.s14L1 = k.badge;
       vm.s14L2 = k.tag;
@@ -1483,7 +1487,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[15]!;
       const k = cardBits(view, sp);
-      vm.s15Card = dcTexture(sp.cardKey);
+      vm.s15Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s15Name = sp.name;
       vm.s15L1 = k.badge;
       vm.s15L2 = k.tag;
@@ -1512,7 +1516,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[16]!;
       const k = cardBits(view, sp);
-      vm.s16Card = dcTexture(sp.cardKey);
+      vm.s16Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s16Name = sp.name;
       vm.s16L1 = k.badge;
       vm.s16L2 = k.tag;
@@ -1541,7 +1545,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[17]!;
       const k = cardBits(view, sp);
-      vm.s17Card = dcTexture(sp.cardKey);
+      vm.s17Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s17Name = sp.name;
       vm.s17L1 = k.badge;
       vm.s17L2 = k.tag;
@@ -1570,7 +1574,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[18]!;
       const k = cardBits(view, sp);
-      vm.s18Card = dcTexture(sp.cardKey);
+      vm.s18Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s18Name = sp.name;
       vm.s18L1 = k.badge;
       vm.s18L2 = k.tag;
@@ -1599,7 +1603,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[19]!;
       const k = cardBits(view, sp);
-      vm.s19Card = dcTexture(sp.cardKey);
+      vm.s19Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
       vm.s19Name = sp.name;
       vm.s19L1 = k.badge;
       vm.s19L2 = k.tag;
