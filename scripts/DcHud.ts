@@ -7,7 +7,6 @@
  * c0..c7 = chooser rows. XAML and the field/push/setter blocks below are generated from one script, keep them in sync.
  */
 import {
-  CameraService,
   Component,
   CustomUiComponent,
   EventService,
@@ -15,9 +14,7 @@ import {
   NetworkingService,
   OnEntityStartEvent,
   OnWorldUpdateEvent,
-  Service,
   UiEvent,
-  UiService,
   UiViewModel,
   component,
   subscribe,
@@ -1355,33 +1352,11 @@ export class DcHud extends Component {
       this.viewModel.pawnImage = dcTexture('pawn');
       customUi.dataContext = this.viewModel;
       this.customUi = customUi;
-      this.logViewport();
       // the menu shows first: no match runs and the HUD stays hidden until Scrimmage is tapped
       customUi.isVisible = false;
       this.subscribe(OnWorldUpdateEvent, (ev: OnWorldUpdateEventPayload) => this.onTick(ev));
     } catch (e) {
       console.log(`[DcMatch] ERROR ${e instanceof Error ? e.message : String(e)}`);
-    }
-  }
-
-  /** One diagnostic line: the LayoutScaler design area is max(1080, 2340*aspect) x max(2340, 1080/aspect), DcHudRoot is centred in it. */
-  private logViewport(): void {
-    try {
-      const aspect = CameraService.get().aspectRatio;
-      const a = Number.isFinite(aspect) && aspect > 0 ? aspect : 1080 / 2340;
-      const designW = Math.max(1080, 2340 * a);
-      const designH = Math.max(2340, 1080 / a);
-      const scale = 1 / designW; // screen widths per design px (x screen width in px for px per design px)
-      const offsetX = (designW - 1080) / 2; // design px
-      let safeTop = -1;
-      try {
-        safeTop = Math.round(Service.get(UiService).getSafeZone().y * designH);
-      } catch (e) {
-        safeTop = -1;
-      }
-      console.log(`[DcHud] viewport aspect=${a.toFixed(4)} scale=${scale.toFixed(6)} (x screen width px) offsetX=${offsetX.toFixed(1)} safeTop=${safeTop}`);
-    } catch (e) {
-      console.log(`[DcHud] viewport unavailable: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 
