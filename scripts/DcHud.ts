@@ -54,8 +54,8 @@ const LATER_SEED_BASE = 20000;
  *  full board always. Currently false and the zoom XAML was removed (bound RenderTransforms are unproven in Horizon); the code below stays inert. */
 export const ZOOM_ENABLED = false;
 /** Probe P1 (bold text): the XAML carries FontWeight="Bold" on card names, seat gold and button labels. This flag is
- *  informational only (XAML attributes cannot be gated from script); to turn the probe off, strip FontWeight="Bold" from UI/DcHud.xaml. */
-export const PROBE_BOLD_TEXT = true;
+ *  informational only (XAML attributes cannot be gated from script); to turn the probe off, strip FontWeight="Bold" from UI/DcHud.xaml. FontWeight hung the game in Horizon twice (2026-11-25); do not use it. */
+export const PROBE_BOLD_TEXT = false;
 /** Probe P2 (set-color stripe, slot s0 only): s0StripeColor is a hex string bound straight to a Border Background.
  *  false pushes a transparent value instead. */
 export const PROBE_STRIPE_S0 = true;
