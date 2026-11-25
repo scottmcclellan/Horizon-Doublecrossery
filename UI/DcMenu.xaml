@@ -1,7 +1,8 @@
 <!--
-  DcMenu: Doublecrossery's full-screen menu panel (ScreenSpace, portrait).
-  Empty for now: add menu elements inside the root Grid.
-  Hidden by default: the panel's CustomUiPlatformComponent starts with visible=false.
+  DcMenu: Doublecrossery's full-screen menu panel (ScreenSpace, portrait, 1080x2340 reference).
+  Bound to DcMenuViewModel (scripts/DcMenu.ts). Buttons tap through UiEvent Commands (events.onX), same pattern as DcHud.
+  The panel starts hidden (CustomUiPlatformComponent visible=false); DcMenu.ts shows it on start.
+  Dungeon styling matches DcHud: dark semi-transparent panels, amber (#FFD23F) accents.
 -->
 <Component
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -13,6 +14,118 @@
     d:DesignWidth="1080" d:DesignHeight="2340">
   <noesis:LayoutScaler ReferenceResolution="1080,2340">
     <Grid x:Name="DcMenuRoot" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent">
+      <Grid.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Style x:Key="DcBtn" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000" RenderTransformOrigin="0.5,0.5">
+                  <Grid.RenderTransform>
+                    <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
+                  </Grid.RenderTransform>
+                  <Border Background="#FF24415E" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="16"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Scale" Property="ScaleX" Value="0.96"/>
+                    <Setter TargetName="Scale" Property="ScaleY" Value="0.96"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcRow" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000" RenderTransformOrigin="0.5,0.5">
+                  <Grid.RenderTransform>
+                    <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
+                  </Grid.RenderTransform>
+                  <Border Background="#FF1B2A3A" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="16"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Scale" Property="ScaleX" Value="0.96"/>
+                    <Setter TargetName="Scale" Property="ScaleY" Value="0.96"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </Grid.Resources>
+
+      <!-- Backdrop: dark, slightly see-through so the 3D scene shows faintly -->
+      <Rectangle Fill="#E6101018" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+
+      <!-- Logo and title -->
+      <Image Margin="190,170,0,0" Width="700" Height="380" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding logoImage}" Stretch="Uniform" IsHitTestVisible="False"/>
+      <TextBlock Margin="40,580,0,0" Width="1000" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Text="DOUBLECROSSERY" FontSize="88" Foreground="#FFD23F" TextAlignment="Center" IsHitTestVisible="False"/>
+      <TextBlock Margin="40,696,0,0" Width="1000" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="A dungeon game of bribes, tolls and sieges" FontSize="34" Foreground="#FFE9A8" TextAlignment="Center" IsHitTestVisible="False"/>
+
+      <!-- Scrimmage -->
+      <Button Style="{StaticResource DcBtn}" Margin="90,800,0,0" Width="900" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onScrimmage}">
+        <TextBlock Text="Scrimmage" FontSize="60" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Button>
+
+      <!-- Opponents selector: three toggle buttons, the selected one gets an amber fill -->
+      <Border Margin="90,970,0,0" Width="900" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#99000000" CornerRadius="16" IsHitTestVisible="False"/>
+      <TextBlock Margin="114,1008,0,0" Width="270" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Opponents" FontSize="40" Foreground="#FFFFFF" TextAlignment="Left" IsHitTestVisible="False"/>
+      <Button Style="{StaticResource DcRow}" Margin="400,980,0,0" Width="170" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onOpp1}">
+        <Grid Width="170" Height="110">
+          <Border Background="#99FFD23F" CornerRadius="12" Margin="6" Visibility="{Binding opp1Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <TextBlock Text="1" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Grid>
+      </Button>
+      <Button Style="{StaticResource DcRow}" Margin="590,980,0,0" Width="170" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onOpp2}">
+        <Grid Width="170" Height="110">
+          <Border Background="#99FFD23F" CornerRadius="12" Margin="6" Visibility="{Binding opp2Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <TextBlock Text="2" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Grid>
+      </Button>
+      <Button Style="{StaticResource DcRow}" Margin="780,980,0,0" Width="170" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onOpp3}">
+        <Grid Width="170" Height="110">
+          <Border Background="#99FFD23F" CornerRadius="12" Margin="6" Visibility="{Binding opp3Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <TextBlock Text="3" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Grid>
+      </Button>
+
+      <!-- Dungeon Run: disabled for now (a dimmed non-interactive panel, not a Button) -->
+      <Grid Margin="90,1150,0,0" Width="900" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Opacity="0.4" IsHitTestVisible="False">
+        <Border Background="#FF24415E" BorderBrush="#FF8A8A8A" BorderThickness="4" CornerRadius="16"/>
+        <TextBlock Text="Dungeon Run (coming soon)" FontSize="52" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+      </Grid>
+
+      <!-- How to play toggle -->
+      <Button Style="{StaticResource DcBtn}" Margin="90,1330,0,0" Width="900" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onHowToPlay}">
+        <TextBlock Text="How to play" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Button>
+
+      <!-- How to play text: plain facts from scripts/core (rules.ts, data.ts) -->
+      <Grid Margin="90,1510,0,0" Width="900" Height="780" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
+            Visibility="{Binding showHow, Converter={StaticResource BoolToVis}}">
+        <Border Background="#F0101018" BorderBrush="#FFD23F" BorderThickness="4" CornerRadius="20"/>
+        <StackPanel Margin="28,20,28,20" Orientation="Vertical">
+          <TextBlock Text="Goal: outlast the table. A match ends by knockout, at the 30 round limit, or by sudden death." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Bribes: bid gold for a set. A higher bribe outbids yours, and bribes settle when the bribe phase ends." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Sets and tolls: cards belong to sets. Land on a card another player owns and you pay its toll." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Ogres (4 gold): +2 to a set's attack and defense. Extra ogres are spare lives." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Castles (3 gold): +1 toll on their card and +1 defense, but they cannot attack." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Sieges: pay a 1 gold fee, then each side rolls one die plus bonuses. Ties go to the defender." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Sudden death: end your turn owning 5 sets and you win." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Castles and sudden death are optional rules and are off in scrimmages for now." FontSize="30" Foreground="#FFE9A8" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Grid>
     </Grid>
   </noesis:LayoutScaler>
 </Component>

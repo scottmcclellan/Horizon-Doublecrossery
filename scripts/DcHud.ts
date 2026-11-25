@@ -9,6 +9,7 @@
 import {
   Component,
   CustomUiComponent,
+  EventService,
   ExecuteOn,
   NetworkingService,
   OnEntityStartEvent,
@@ -21,6 +22,8 @@ import {
 } from 'meta/worlds';
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {dcTexture} from './DcAssets';
+import {DcShowMenuEvent, DcStartScrimmageEvent} from './DcMenu';
+import type {DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
@@ -28,8 +31,20 @@ import {buildMatchView, cardSpriteKey} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import type {Intent, Seat} from './core/types';
 
-const MATCH_SEED = 12345;
-const MATCH_PLAYERS = 4;
+/** The fixed opening of the FIRST scrimmage started in a session, one entry per player count (2 to 4).
+ *  PLACEHOLDERS: replace with simulator-chosen seeds (and an optional scripted diceQueue) once the simulator picks them. */
+interface ScrimmageOpening {
+  players: number;
+  seed: number;
+  diceQueue?: readonly number[];
+}
+const SCRIMMAGE_OPENINGS: readonly ScrimmageOpening[] = [
+  {players: 2, seed: 12345},
+  {players: 3, seed: 12345},
+  {players: 4, seed: 12345},
+];
+/** Later scrimmages in the same session use seed = this base + matches started so far (no Math.random). */
+const LATER_SEED_BASE = 20000;
 /** Seconds between AI actions. */
 const STEP_SECONDS = 0.6;
 /** Safety stop: a match never needs this many intents. */
@@ -56,6 +71,10 @@ const onChooserMore = new UiEvent('DcHud-onChooserMore');
 const onChooserBack = new UiEvent('DcHud-onChooserBack');
 const onPopupContinue = new UiEvent('DcHud-onPopupContinue');
 const onPlayAgain = new UiEvent('DcHud-onPlayAgain');
+const onEndMenu = new UiEvent('DcHud-onEndMenu');
+const onMenuOpen = new UiEvent('DcHud-onMenuOpen');
+const onLeaveConfirm = new UiEvent('DcHud-onLeaveConfirm');
+const onLeaveStay = new UiEvent('DcHud-onLeaveStay');
 
 
 @uiViewModel()
@@ -420,6 +439,7 @@ export class DcHudViewModel extends UiViewModel {
   public popupTap: string = '';
   public popupArt: Maybe<TextureAsset> = null;
   public showEnd: boolean = false;
+  public showLeave: boolean = false;
   public endTitle: string = '';
   public endReason: string = '';
   public endL0: string = '';
@@ -487,6 +507,10 @@ export class DcHudViewModel extends UiViewModel {
     onChooserBack,
     onPopupContinue,
     onPlayAgain,
+    onEndMenu,
+    onMenuOpen,
+    onLeaveConfirm,
+    onLeaveStay,
   };
 }
 
@@ -1297,7 +1321,11 @@ function setChooserRows(vm: DcHudViewModel, r: RowView[]): void {
 export class DcHud extends Component {
   private viewModel: DcHudViewModel = new DcHudViewModel();
   private match: Match | null = null;
-  private seed: number = MATCH_SEED;
+  private customUi: CustomUiComponent | null = null;
+  private seed: number = 0;
+  private players: number = 2;
+  private matchesStarted: number = 0;
+  private leaveOpen: boolean = false;
   private elapsed: number = 0;
   private ticker: string = 'Match starting';
   private ended: boolean = false;
@@ -1322,8 +1350,10 @@ export class DcHud extends Component {
       this.viewModel.ogreImage = dcTexture('ogre');
       this.viewModel.castleImage = dcTexture('castle');
       this.viewModel.pawnImage = dcTexture('pawn');
-      this.startMatch();
       customUi.dataContext = this.viewModel;
+      this.customUi = customUi;
+      // the menu shows first: no match runs and the HUD stays hidden until Scrimmage is tapped
+      customUi.isVisible = false;
       this.subscribe(OnWorldUpdateEvent, (ev: OnWorldUpdateEventPayload) => this.onTick(ev));
     } catch (e) {
       console.log(`[DcMatch] ERROR ${e instanceof Error ? e.message : String(e)}`);
@@ -1339,8 +1369,31 @@ export class DcHud extends Component {
     }
   }
 
-  private startMatch(): void {
-    this.match = createMatch({seed: this.seed, players: MATCH_PLAYERS});
+  /** Like guard, for the menu flow: errors log as [DcMenu] ERROR. */
+  private guardMenu(fn: () => void): void {
+    try {
+      fn();
+    } catch (e) {
+      console.log(`[DcMenu] ERROR ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  /** Starts a match: the first one of the session uses its fixed opening, later ones a counter-based seed. */
+  private startMatch(players: number): void {
+    let diceQueue: readonly number[] | undefined;
+    const opening = this.matchesStarted === 0 ? SCRIMMAGE_OPENINGS.find((o) => o.players === players) : undefined;
+    if (opening !== undefined) {
+      this.seed = opening.seed;
+      diceQueue = opening.diceQueue;
+    } else {
+      this.seed = LATER_SEED_BASE + this.matchesStarted;
+    }
+    this.matchesStarted += 1;
+    this.players = players;
+    this.leaveOpen = false;
+    this.viewModel.showLeave = false;
+    this.match = diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players});
+    console.log(`[DcMenu] start scrimmage players=${players} seed=${this.seed}`);
     this.ticker = 'Match starting';
     this.popups = [];
     this.ended = false;
@@ -1350,7 +1403,7 @@ export class DcHud extends Component {
     this.elapsed = 0;
     this.bribeKey = -1;
     this.render();
-    console.log(`[DcMatch] started seed=${this.seed} players=${MATCH_PLAYERS}`);
+    console.log(`[DcMatch] started seed=${this.seed} players=${players}`);
   }
 
   /** True while the person must decide: their turn, nothing blocking, match running. */
@@ -1492,7 +1545,7 @@ export class DcHud extends Component {
 
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
-    if (match === null || this.ended || this.halted) return;
+    if (match === null || this.ended || this.halted || this.leaveOpen) return;
     const a = whoActs(match);
     // AI waits while a popup is up or the person has to decide
     if (this.popups.length > 0 || a === null || a.human) {
@@ -1575,8 +1628,56 @@ export class DcHud extends Component {
 
   private tapPlayAgain(): void {
     if (!this.ended) return;
-    this.seed += 1;
-    this.startMatch();
+    this.startMatch(this.players);
+  }
+
+  /** Hides the HUD and shows the menu; the running match (if any) is discarded. */
+  private goToMenu(): void {
+    this.match = null;
+    this.popups = [];
+    this.ended = false;
+    this.halted = false;
+    this.chooserOpen = false;
+    this.leaveOpen = false;
+    this.viewModel.showLeave = false;
+    this.viewModel.showEnd = false;
+    if (this.customUi !== null) this.customUi.isVisible = false;
+    EventService.sendLocally(DcShowMenuEvent, {});
+  }
+
+  /** Menu tapped on the match end panel. */
+  private tapEndMenu(): void {
+    if (!this.ended) return;
+    this.goToMenu();
+  }
+
+  private tapMenuOpen(): void {
+    if (this.match === null || this.ended) return;
+    this.leaveOpen = true;
+    this.viewModel.showLeave = true;
+  }
+
+  private tapLeaveConfirm(): void {
+    if (!this.leaveOpen) return;
+    this.goToMenu();
+  }
+
+  private tapLeaveStay(): void {
+    this.leaveOpen = false;
+    this.viewModel.showLeave = false;
+  }
+
+  /** DcMenu -> here: Scrimmage tapped. players = opponents + 1. */
+  @subscribe(DcStartScrimmageEvent, {execution: ExecuteOn.Everywhere})
+  onStartScrimmage(p: DcStartScrimmagePayload): void {
+    if (this.customUi === null) return;
+    try {
+      const opponents = Math.min(3, Math.max(1, Math.floor(p.opponents)));
+      this.startMatch(opponents + 1);
+      this.customUi.isVisible = true;
+    } catch (e) {
+      console.log(`[DcMenu] ERROR ${e instanceof Error ? e.message : String(e)}`);
+    }
   }
 
   @subscribe(onAct0, {execution: ExecuteOn.Everywhere})
@@ -1672,5 +1773,25 @@ export class DcHud extends Component {
   @subscribe(onPlayAgain, {execution: ExecuteOn.Everywhere})
   handlePlayAgain(): void {
     this.guard(() => this.tapPlayAgain());
+  }
+
+  @subscribe(onEndMenu, {execution: ExecuteOn.Everywhere})
+  handleEndMenu(): void {
+    this.guardMenu(() => this.tapEndMenu());
+  }
+
+  @subscribe(onMenuOpen, {execution: ExecuteOn.Everywhere})
+  handleMenuOpen(): void {
+    this.guardMenu(() => this.tapMenuOpen());
+  }
+
+  @subscribe(onLeaveConfirm, {execution: ExecuteOn.Everywhere})
+  handleLeaveConfirm(): void {
+    this.guardMenu(() => this.tapLeaveConfirm());
+  }
+
+  @subscribe(onLeaveStay, {execution: ExecuteOn.Everywhere})
+  handleLeaveStay(): void {
+    this.guardMenu(() => this.tapLeaveStay());
   }
 }

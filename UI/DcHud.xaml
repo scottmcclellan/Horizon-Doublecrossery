@@ -77,6 +77,11 @@
       <Border Margin="24,240,0,0" Width="1032" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#99000000" CornerRadius="16" IsHitTestVisible="False"/>
       <TextBlock Margin="40,240,0,0" Width="380" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding roundText}" FontSize="36" Foreground="#FFFFFF" TextAlignment="Left" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
       <TextBlock Margin="420,262,0,0" Width="616" Height="80" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding turnText}" FontSize="34" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+      <!-- Menu button (opens the Leave match? confirm) -->
+      <Button Style="{StaticResource DcBtn}" Margin="836,132,0,0" Width="220" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onMenuOpen}">
+          <TextBlock Text="Menu" FontSize="44" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
 
       <!-- Board B: x24 y564 w1032 h1370 (semi-transparent so the 3D scene stays visible) -->
       <Border Margin="24,564,0,0" Width="1032" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#66000000" CornerRadius="16" IsHitTestVisible="False"/>
@@ -911,9 +916,29 @@
         <TextBlock Margin="124,990,0,0" Width="832" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL1}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <TextBlock Margin="124,1050,0,0" Width="832" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL2}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <TextBlock Margin="124,1110,0,0" Width="832" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL3}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcBtn}" Margin="190,1400,0,0" Width="700" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="114,1400,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onPlayAgain}">
-          <TextBlock Text="Play again" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Text="Play again" FontSize="48" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="546,1400,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onEndMenu}">
+          <TextBlock Text="Menu" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+      </Grid>
+
+      <!-- Leave match? confirm (scrim blocks the board; Leave discards the match) -->
+      <Grid Visibility="{Binding showLeave, Converter={StaticResource BoolToVis}}">
+        <Rectangle Fill="#D0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <Border Margin="90,820,0,0" Width="900" Height="560" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FFD23F" BorderThickness="4" CornerRadius="20" IsHitTestVisible="False"/>
+        <TextBlock Margin="114,870,0,0" Width="852" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Leave match?" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" IsHitTestVisible="False"/>
+        <TextBlock Margin="114,990,0,0" Width="852" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Text="The match in progress will be discarded." FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcBtn}" Margin="114,1180,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onLeaveConfirm}">
+          <TextBlock Text="Leave" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="546,1180,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onLeaveStay}">
+          <TextBlock Text="Stay" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
       </Grid>
     </Grid>
