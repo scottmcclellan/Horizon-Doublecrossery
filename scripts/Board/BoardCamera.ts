@@ -107,6 +107,38 @@ function solveFraming(pitch: number, vFovDeg: number, aspect: number): {tz: numb
   return {tz, dist};
 }
 
+/** Camera for an aspect, as apply() builds it (code constants; the saved @property values are ignored here). */
+function cameraFor(aspect: number): {cam: number[]; pitch: number; tanV: number} {
+  const pitch = (PITCH_DEG * Math.PI) / 180;
+  const tanV = Math.tan((FOV_DEG * Math.PI) / 360);
+  const {tz, dist} = solveFraming(pitch, FOV_DEG, aspect);
+  return {cam: [0, dist * Math.sin(pitch), tz + dist * Math.cos(pitch)], pitch, tanV};
+}
+
+/** World point on the table plane (Y = 0) that appears at HUD design pixel (hudX, hudY): inverse of the projection. */
+export function hudPxToTable(aspect: number, hudX: number, hudY: number): {x: number; z: number} {
+  const {cam, pitch, tanV} = cameraFor(aspect);
+  const h = hudLayout(aspect);
+  const sx = (h.offX + hudX) * h.scale;
+  const sy = hudY * h.scale * aspect;
+  const nx = 2 * sx - 1;
+  const ny = 1 - 2 * sy;
+  // Ray direction = f + nx * tanV * aspect * right + ny * tanV * up, right = (1, 0, 0).
+  const dx = nx * tanV * aspect;
+  const dy = -Math.sin(pitch) + ny * tanV * Math.cos(pitch);
+  const dz = -Math.cos(pitch) - ny * tanV * Math.sin(pitch);
+  const t = -cam[1] / dy;
+  return {x: cam[0] + t * dx, z: cam[2] + t * dz};
+}
+
+/** HUD design px covered by 1 m of table width at the table centre. */
+export function hudPxPerMeter(aspect: number): number {
+  const {cam, pitch, tanV} = cameraFor(aspect);
+  const a = projectPx(cam, pitch, tanV, aspect, [-0.5, 0, 0]);
+  const b = projectPx(cam, pitch, tanV, aspect, [0.5, 0, 0]);
+  return screenToHud(aspect, b[0], 0)[0] - screenToHud(aspect, a[0], 0)[0];
+}
+
 /** Predicted table outline in HUD design px: left/right at the near edge, top/bottom of the centreline. */
 function tableRectPx(pitch: number, vFovDeg: number, aspect: number, tz: number, dist: number): number[] {
   const tanV = Math.tan((vFovDeg * Math.PI) / 360);

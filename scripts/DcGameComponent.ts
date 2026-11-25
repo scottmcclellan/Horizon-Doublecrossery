@@ -2,7 +2,9 @@
  * DcGameComponent: the client-side game script for Doublecrossery,
  * attached to the GameRoot entity. Add the game rules here.
  */
+import {hudPxPerMeter, hudPxToTable} from './Board/BoardCamera';
 import {
+  CameraService,
   Component,
   component,
   ExecuteOn,
@@ -21,13 +23,18 @@ import {
 const TILE_BOARD_MOCK = true;
 const TOLL_GATE_TEMPLATE = new TemplateAsset('@Templates/Tiles/TollGate.hstf');
 
-// Board layout, world meters, table top at Y = 0, +Z toward the bottom of the screen (from the HUD layout; tune here).
-// Left column at X = -COLUMN_X, right column at X = +COLUMN_X.
-const COLUMN_X = 2.44;
-// Z of the center of the top row (row 0).
-const ROW_TOP_Z = -4.9;
-// Z distance between adjacent row centers.
-const ROW_PITCH_Z = 1.114;
+// HUD card geometry in the 1080 x 2340 design, mirrored from scripts/DcHud.ts lines 117-124 and UI/DcHud.xaml
+// (board rect Margin 24,564 at line 150; card Grids Margin 46|540, 210 + 109 * row, 446 x 102 at lines 203-859).
+const BOARD_X = 24;
+const BOARD_Y = 564;
+const CARD_X_LEFT = 46;
+const CARD_X_RIGHT = 540;
+const CARD_W = 446;
+const CARD_H = 102;
+const ROW0_Y = 210;
+const ROW_PITCH = 109;
+const TILE_W_M = 4.4;
+const TILE_H_M = 1.0;
 // Number of rows per column (20 spaces in a U).
 const ROW_COUNT = 10;
 // Y of every tile origin (table top).
@@ -44,14 +51,13 @@ type SpawnedTile = Awaited<ReturnType<typeof WorldService.prototype.spawnTemplat
  * right-column tiles are not turned.
  * Verified in Horizon 2026-11-25: unrotated, the tile's vat (model -X end) appears on screen right.
  */
-function tileSlotTransform(space: number): {x: number; z: number; flipped: boolean} {
+function tileSlotTransform(aspect: number, space: number): {x: number; z: number; flipped: boolean} {
   const isRight = space >= ROW_COUNT;
   const row = isRight ? space - ROW_COUNT : ROW_COUNT - 1 - space;
-  return {
-    x: isRight ? COLUMN_X : -COLUMN_X,
-    z: ROW_TOP_Z + row * ROW_PITCH_Z,
-    flipped: !isRight,
-  };
+  const cx = BOARD_X + (isRight ? CARD_X_RIGHT : CARD_X_LEFT) + CARD_W / 2;
+  const cy = BOARD_Y + ROW0_Y + row * ROW_PITCH + CARD_H / 2;
+  const p = hudPxToTable(aspect, cx, cy);
+  return {x: p.x, z: p.z, flipped: !isRight};
 }
 
 @component()
@@ -70,9 +76,21 @@ export class DcGameComponent extends Component {
 
   private async spawnTileBoardMock(): Promise<void> {
     // No clock is available in this file without a new import, so elapsed time is not measured.
+    const aspect = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
+    try {
+      const f = (s: number): string => {
+        const t = tileSlotTransform(aspect, s);
+        return `(${t.x.toFixed(2)},${t.z.toFixed(2)})`;
+      };
+      const ppm = hudPxPerMeter(aspect);
+      console.log(`[DcTile] slots aspect=${aspect.toFixed(2)} space0=${f(0)} space9=${f(9)} space10=${f(10)} space19=${f(19)} pxPerM=${ppm.toFixed(1)}`);
+      console.log(`[DcTile] card=${(CARD_W / ppm).toFixed(2)}m x ${(CARD_H / ppm).toFixed(2)}m tile=${TILE_W_M}m x ${TILE_H_M}m`);
+    } catch (error: unknown) {
+      console.log(`[DcTile] slot log failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
     for (let space = 0; space < SPACE_COUNT; space++) {
       try {
-        const slot = tileSlotTransform(space);
+        const slot = tileSlotTransform(aspect, space);
         const entity = await WorldService.get().spawnTemplate({
           templateAsset: TOLL_GATE_TEMPLATE,
           networkMode: NetworkMode.LocalOnly,
