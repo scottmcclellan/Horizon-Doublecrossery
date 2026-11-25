@@ -50,6 +50,9 @@ const SCRIMMAGE_OPENINGS: readonly ScrimmageOpening[] = [
 ];
 /** Later scrimmages in the same session use seed = this base + matches started so far (no Math.random). */
 const LATER_SEED_BASE = 20000;
+/** Turn zoom (web board-zoom port): the board zooms to the local pawn while the person must act. Set false to keep the
+ *  full board always. Currently false and the zoom XAML was removed (bound RenderTransforms are unproven in Horizon); the code below stays inert. */
+export const ZOOM_ENABLED = false;
 /** Seconds between AI actions. */
 const STEP_SECONDS = 0.6;
 /** Fast pace: seconds a scrimmage event popup stays before it dismisses itself. */
@@ -63,6 +66,9 @@ const onAct0 = new UiEvent('DcHud-onAct0');
 const onAct1 = new UiEvent('DcHud-onAct1');
 const onAct2 = new UiEvent('DcHud-onAct2');
 const onAct3 = new UiEvent('DcHud-onAct3');
+const onAct4 = new UiEvent('DcHud-onAct4');
+const onAct5 = new UiEvent('DcHud-onAct5');
+const onAct6 = new UiEvent('DcHud-onAct6');
 const onBribeMinus = new UiEvent('DcHud-onBribeMinus');
 const onBribePlus = new UiEvent('DcHud-onBribePlus');
 const onBribeAmount = new UiEvent('DcHud-onBribeAmount');
@@ -91,10 +97,24 @@ const onPaceToggle = new UiEvent('DcHud-onPaceToggle');
 
 /** Tutorial progress lasts for the session (in-memory only; nothing is persisted yet). */
 const TUTORIAL_STORAGE = memoryStorage();
-/** Vertical position of the coach panel (design px): above the action zone, at the top of the board, or beside the chooser. */
-const COACH_Y_BOTTOM = 1590;
-const COACH_Y_TOP = 570;
-const COACH_Y_MID = 1230;
+/** Vertical position of the coach panel (design px). TOP sits under the seat strip and Round row (over the arch and the first board rows);
+ *  BOTTOM covers only the turn row and action zone. 330 px tall. */
+const COACH_Y_BOTTOM = 1950;
+const COACH_Y_TOP = 536;
+
+/** Board geometry inside the 1032 x 1370 board rectangle (board-local px); must match UI/DcHud.xaml. */
+const BOARD_W = 1032;
+const BOARD_H = 1370;
+const CARD_X_LEFT = 46;
+const CARD_X_RIGHT = 540;
+const CARD_W = 446;
+const CARD_H = 102;
+const ROW0_Y = 210;
+const ROW_PITCH = 109;
+/** Camera scale while zoomed: about 6 rows of the 10 fill the board height, the pawn's column fills the width. */
+const ZOOM_SCALE = 1.9;
+/** Easing rate (1/s): about 0.3 s to settle. */
+const ZOOM_RATE = 12;
 
 
 @uiViewModel()
@@ -106,6 +126,43 @@ export class DcHudViewModel extends UiViewModel {
   public ogreImage: Maybe<TextureAsset> = null;
   public castleImage: Maybe<TextureAsset> = null;
   public pawnImage: Maybe<TextureAsset> = null;
+  public archImage: Maybe<TextureAsset> = null;
+  public wallVImage: Maybe<TextureAsset> = null;
+  public wallVrImage: Maybe<TextureAsset> = null;
+  public wallHImage: Maybe<TextureAsset> = null;
+  public gateImage: Maybe<TextureAsset> = null;
+  public zoomS: number = 1;
+  public zoomX: number = 0;
+  public zoomY: number = 0;
+  public seatW: number = 1032;
+  public bannerShow: boolean = false;
+  public bannerTitle: string = '';
+  public bannerSub: string = '';
+  public turnLabel: string = '';
+  public tc0: boolean = false;
+  public tc1: boolean = false;
+  public tc2: boolean = false;
+  public tc3: boolean = false;
+  public wt0: boolean = false;
+  public wt1: boolean = false;
+  public wt2: boolean = false;
+  public wt3: boolean = false;
+  public dShow: boolean = false;
+  public d1Show: boolean = false;
+  public d0a: boolean = false;
+  public d0b: boolean = false;
+  public d0c: boolean = false;
+  public d0d: boolean = false;
+  public d0e: boolean = false;
+  public d0f: boolean = false;
+  public d0g: boolean = false;
+  public d1a: boolean = false;
+  public d1b: boolean = false;
+  public d1c: boolean = false;
+  public d1d: boolean = false;
+  public d1e: boolean = false;
+  public d1f: boolean = false;
+  public d1g: boolean = false;
   public p0Show: boolean = false;
   public p0Name: string = '';
   public p0Gold: string = '';
@@ -150,6 +207,10 @@ export class DcHudViewModel extends UiViewModel {
   public s0Name: string = '';
   public s0L1: string = '';
   public s0L2: string = '';
+  public s0Stripe: string = '';
+  public s0Good: boolean = false;
+  public s0Bad: boolean = false;
+  public s0TagShow: boolean = false;
   public s0Here: boolean = false;
   public s0Ogre: boolean = false;
   public s0Castle: boolean = false;
@@ -157,6 +218,10 @@ export class DcHudViewModel extends UiViewModel {
   public s0O1: boolean = false;
   public s0O2: boolean = false;
   public s0O3: boolean = false;
+  public s0T0: boolean = false;
+  public s0T1: boolean = false;
+  public s0T2: boolean = false;
+  public s0T3: boolean = false;
   public s0P0: boolean = false;
   public s0P1: boolean = false;
   public s0P2: boolean = false;
@@ -165,6 +230,10 @@ export class DcHudViewModel extends UiViewModel {
   public s1Name: string = '';
   public s1L1: string = '';
   public s1L2: string = '';
+  public s1Stripe: string = '';
+  public s1Good: boolean = false;
+  public s1Bad: boolean = false;
+  public s1TagShow: boolean = false;
   public s1Here: boolean = false;
   public s1Ogre: boolean = false;
   public s1Castle: boolean = false;
@@ -172,6 +241,10 @@ export class DcHudViewModel extends UiViewModel {
   public s1O1: boolean = false;
   public s1O2: boolean = false;
   public s1O3: boolean = false;
+  public s1T0: boolean = false;
+  public s1T1: boolean = false;
+  public s1T2: boolean = false;
+  public s1T3: boolean = false;
   public s1P0: boolean = false;
   public s1P1: boolean = false;
   public s1P2: boolean = false;
@@ -180,6 +253,10 @@ export class DcHudViewModel extends UiViewModel {
   public s2Name: string = '';
   public s2L1: string = '';
   public s2L2: string = '';
+  public s2Stripe: string = '';
+  public s2Good: boolean = false;
+  public s2Bad: boolean = false;
+  public s2TagShow: boolean = false;
   public s2Here: boolean = false;
   public s2Ogre: boolean = false;
   public s2Castle: boolean = false;
@@ -187,6 +264,10 @@ export class DcHudViewModel extends UiViewModel {
   public s2O1: boolean = false;
   public s2O2: boolean = false;
   public s2O3: boolean = false;
+  public s2T0: boolean = false;
+  public s2T1: boolean = false;
+  public s2T2: boolean = false;
+  public s2T3: boolean = false;
   public s2P0: boolean = false;
   public s2P1: boolean = false;
   public s2P2: boolean = false;
@@ -195,6 +276,10 @@ export class DcHudViewModel extends UiViewModel {
   public s3Name: string = '';
   public s3L1: string = '';
   public s3L2: string = '';
+  public s3Stripe: string = '';
+  public s3Good: boolean = false;
+  public s3Bad: boolean = false;
+  public s3TagShow: boolean = false;
   public s3Here: boolean = false;
   public s3Ogre: boolean = false;
   public s3Castle: boolean = false;
@@ -202,6 +287,10 @@ export class DcHudViewModel extends UiViewModel {
   public s3O1: boolean = false;
   public s3O2: boolean = false;
   public s3O3: boolean = false;
+  public s3T0: boolean = false;
+  public s3T1: boolean = false;
+  public s3T2: boolean = false;
+  public s3T3: boolean = false;
   public s3P0: boolean = false;
   public s3P1: boolean = false;
   public s3P2: boolean = false;
@@ -210,6 +299,10 @@ export class DcHudViewModel extends UiViewModel {
   public s4Name: string = '';
   public s4L1: string = '';
   public s4L2: string = '';
+  public s4Stripe: string = '';
+  public s4Good: boolean = false;
+  public s4Bad: boolean = false;
+  public s4TagShow: boolean = false;
   public s4Here: boolean = false;
   public s4Ogre: boolean = false;
   public s4Castle: boolean = false;
@@ -217,6 +310,10 @@ export class DcHudViewModel extends UiViewModel {
   public s4O1: boolean = false;
   public s4O2: boolean = false;
   public s4O3: boolean = false;
+  public s4T0: boolean = false;
+  public s4T1: boolean = false;
+  public s4T2: boolean = false;
+  public s4T3: boolean = false;
   public s4P0: boolean = false;
   public s4P1: boolean = false;
   public s4P2: boolean = false;
@@ -225,6 +322,10 @@ export class DcHudViewModel extends UiViewModel {
   public s5Name: string = '';
   public s5L1: string = '';
   public s5L2: string = '';
+  public s5Stripe: string = '';
+  public s5Good: boolean = false;
+  public s5Bad: boolean = false;
+  public s5TagShow: boolean = false;
   public s5Here: boolean = false;
   public s5Ogre: boolean = false;
   public s5Castle: boolean = false;
@@ -232,6 +333,10 @@ export class DcHudViewModel extends UiViewModel {
   public s5O1: boolean = false;
   public s5O2: boolean = false;
   public s5O3: boolean = false;
+  public s5T0: boolean = false;
+  public s5T1: boolean = false;
+  public s5T2: boolean = false;
+  public s5T3: boolean = false;
   public s5P0: boolean = false;
   public s5P1: boolean = false;
   public s5P2: boolean = false;
@@ -240,6 +345,10 @@ export class DcHudViewModel extends UiViewModel {
   public s6Name: string = '';
   public s6L1: string = '';
   public s6L2: string = '';
+  public s6Stripe: string = '';
+  public s6Good: boolean = false;
+  public s6Bad: boolean = false;
+  public s6TagShow: boolean = false;
   public s6Here: boolean = false;
   public s6Ogre: boolean = false;
   public s6Castle: boolean = false;
@@ -247,6 +356,10 @@ export class DcHudViewModel extends UiViewModel {
   public s6O1: boolean = false;
   public s6O2: boolean = false;
   public s6O3: boolean = false;
+  public s6T0: boolean = false;
+  public s6T1: boolean = false;
+  public s6T2: boolean = false;
+  public s6T3: boolean = false;
   public s6P0: boolean = false;
   public s6P1: boolean = false;
   public s6P2: boolean = false;
@@ -255,6 +368,10 @@ export class DcHudViewModel extends UiViewModel {
   public s7Name: string = '';
   public s7L1: string = '';
   public s7L2: string = '';
+  public s7Stripe: string = '';
+  public s7Good: boolean = false;
+  public s7Bad: boolean = false;
+  public s7TagShow: boolean = false;
   public s7Here: boolean = false;
   public s7Ogre: boolean = false;
   public s7Castle: boolean = false;
@@ -262,6 +379,10 @@ export class DcHudViewModel extends UiViewModel {
   public s7O1: boolean = false;
   public s7O2: boolean = false;
   public s7O3: boolean = false;
+  public s7T0: boolean = false;
+  public s7T1: boolean = false;
+  public s7T2: boolean = false;
+  public s7T3: boolean = false;
   public s7P0: boolean = false;
   public s7P1: boolean = false;
   public s7P2: boolean = false;
@@ -270,6 +391,10 @@ export class DcHudViewModel extends UiViewModel {
   public s8Name: string = '';
   public s8L1: string = '';
   public s8L2: string = '';
+  public s8Stripe: string = '';
+  public s8Good: boolean = false;
+  public s8Bad: boolean = false;
+  public s8TagShow: boolean = false;
   public s8Here: boolean = false;
   public s8Ogre: boolean = false;
   public s8Castle: boolean = false;
@@ -277,6 +402,10 @@ export class DcHudViewModel extends UiViewModel {
   public s8O1: boolean = false;
   public s8O2: boolean = false;
   public s8O3: boolean = false;
+  public s8T0: boolean = false;
+  public s8T1: boolean = false;
+  public s8T2: boolean = false;
+  public s8T3: boolean = false;
   public s8P0: boolean = false;
   public s8P1: boolean = false;
   public s8P2: boolean = false;
@@ -285,6 +414,10 @@ export class DcHudViewModel extends UiViewModel {
   public s9Name: string = '';
   public s9L1: string = '';
   public s9L2: string = '';
+  public s9Stripe: string = '';
+  public s9Good: boolean = false;
+  public s9Bad: boolean = false;
+  public s9TagShow: boolean = false;
   public s9Here: boolean = false;
   public s9Ogre: boolean = false;
   public s9Castle: boolean = false;
@@ -292,6 +425,10 @@ export class DcHudViewModel extends UiViewModel {
   public s9O1: boolean = false;
   public s9O2: boolean = false;
   public s9O3: boolean = false;
+  public s9T0: boolean = false;
+  public s9T1: boolean = false;
+  public s9T2: boolean = false;
+  public s9T3: boolean = false;
   public s9P0: boolean = false;
   public s9P1: boolean = false;
   public s9P2: boolean = false;
@@ -300,6 +437,10 @@ export class DcHudViewModel extends UiViewModel {
   public s10Name: string = '';
   public s10L1: string = '';
   public s10L2: string = '';
+  public s10Stripe: string = '';
+  public s10Good: boolean = false;
+  public s10Bad: boolean = false;
+  public s10TagShow: boolean = false;
   public s10Here: boolean = false;
   public s10Ogre: boolean = false;
   public s10Castle: boolean = false;
@@ -307,6 +448,10 @@ export class DcHudViewModel extends UiViewModel {
   public s10O1: boolean = false;
   public s10O2: boolean = false;
   public s10O3: boolean = false;
+  public s10T0: boolean = false;
+  public s10T1: boolean = false;
+  public s10T2: boolean = false;
+  public s10T3: boolean = false;
   public s10P0: boolean = false;
   public s10P1: boolean = false;
   public s10P2: boolean = false;
@@ -315,6 +460,10 @@ export class DcHudViewModel extends UiViewModel {
   public s11Name: string = '';
   public s11L1: string = '';
   public s11L2: string = '';
+  public s11Stripe: string = '';
+  public s11Good: boolean = false;
+  public s11Bad: boolean = false;
+  public s11TagShow: boolean = false;
   public s11Here: boolean = false;
   public s11Ogre: boolean = false;
   public s11Castle: boolean = false;
@@ -322,6 +471,10 @@ export class DcHudViewModel extends UiViewModel {
   public s11O1: boolean = false;
   public s11O2: boolean = false;
   public s11O3: boolean = false;
+  public s11T0: boolean = false;
+  public s11T1: boolean = false;
+  public s11T2: boolean = false;
+  public s11T3: boolean = false;
   public s11P0: boolean = false;
   public s11P1: boolean = false;
   public s11P2: boolean = false;
@@ -330,6 +483,10 @@ export class DcHudViewModel extends UiViewModel {
   public s12Name: string = '';
   public s12L1: string = '';
   public s12L2: string = '';
+  public s12Stripe: string = '';
+  public s12Good: boolean = false;
+  public s12Bad: boolean = false;
+  public s12TagShow: boolean = false;
   public s12Here: boolean = false;
   public s12Ogre: boolean = false;
   public s12Castle: boolean = false;
@@ -337,6 +494,10 @@ export class DcHudViewModel extends UiViewModel {
   public s12O1: boolean = false;
   public s12O2: boolean = false;
   public s12O3: boolean = false;
+  public s12T0: boolean = false;
+  public s12T1: boolean = false;
+  public s12T2: boolean = false;
+  public s12T3: boolean = false;
   public s12P0: boolean = false;
   public s12P1: boolean = false;
   public s12P2: boolean = false;
@@ -345,6 +506,10 @@ export class DcHudViewModel extends UiViewModel {
   public s13Name: string = '';
   public s13L1: string = '';
   public s13L2: string = '';
+  public s13Stripe: string = '';
+  public s13Good: boolean = false;
+  public s13Bad: boolean = false;
+  public s13TagShow: boolean = false;
   public s13Here: boolean = false;
   public s13Ogre: boolean = false;
   public s13Castle: boolean = false;
@@ -352,6 +517,10 @@ export class DcHudViewModel extends UiViewModel {
   public s13O1: boolean = false;
   public s13O2: boolean = false;
   public s13O3: boolean = false;
+  public s13T0: boolean = false;
+  public s13T1: boolean = false;
+  public s13T2: boolean = false;
+  public s13T3: boolean = false;
   public s13P0: boolean = false;
   public s13P1: boolean = false;
   public s13P2: boolean = false;
@@ -360,6 +529,10 @@ export class DcHudViewModel extends UiViewModel {
   public s14Name: string = '';
   public s14L1: string = '';
   public s14L2: string = '';
+  public s14Stripe: string = '';
+  public s14Good: boolean = false;
+  public s14Bad: boolean = false;
+  public s14TagShow: boolean = false;
   public s14Here: boolean = false;
   public s14Ogre: boolean = false;
   public s14Castle: boolean = false;
@@ -367,6 +540,10 @@ export class DcHudViewModel extends UiViewModel {
   public s14O1: boolean = false;
   public s14O2: boolean = false;
   public s14O3: boolean = false;
+  public s14T0: boolean = false;
+  public s14T1: boolean = false;
+  public s14T2: boolean = false;
+  public s14T3: boolean = false;
   public s14P0: boolean = false;
   public s14P1: boolean = false;
   public s14P2: boolean = false;
@@ -375,6 +552,10 @@ export class DcHudViewModel extends UiViewModel {
   public s15Name: string = '';
   public s15L1: string = '';
   public s15L2: string = '';
+  public s15Stripe: string = '';
+  public s15Good: boolean = false;
+  public s15Bad: boolean = false;
+  public s15TagShow: boolean = false;
   public s15Here: boolean = false;
   public s15Ogre: boolean = false;
   public s15Castle: boolean = false;
@@ -382,6 +563,10 @@ export class DcHudViewModel extends UiViewModel {
   public s15O1: boolean = false;
   public s15O2: boolean = false;
   public s15O3: boolean = false;
+  public s15T0: boolean = false;
+  public s15T1: boolean = false;
+  public s15T2: boolean = false;
+  public s15T3: boolean = false;
   public s15P0: boolean = false;
   public s15P1: boolean = false;
   public s15P2: boolean = false;
@@ -390,6 +575,10 @@ export class DcHudViewModel extends UiViewModel {
   public s16Name: string = '';
   public s16L1: string = '';
   public s16L2: string = '';
+  public s16Stripe: string = '';
+  public s16Good: boolean = false;
+  public s16Bad: boolean = false;
+  public s16TagShow: boolean = false;
   public s16Here: boolean = false;
   public s16Ogre: boolean = false;
   public s16Castle: boolean = false;
@@ -397,6 +586,10 @@ export class DcHudViewModel extends UiViewModel {
   public s16O1: boolean = false;
   public s16O2: boolean = false;
   public s16O3: boolean = false;
+  public s16T0: boolean = false;
+  public s16T1: boolean = false;
+  public s16T2: boolean = false;
+  public s16T3: boolean = false;
   public s16P0: boolean = false;
   public s16P1: boolean = false;
   public s16P2: boolean = false;
@@ -405,6 +598,10 @@ export class DcHudViewModel extends UiViewModel {
   public s17Name: string = '';
   public s17L1: string = '';
   public s17L2: string = '';
+  public s17Stripe: string = '';
+  public s17Good: boolean = false;
+  public s17Bad: boolean = false;
+  public s17TagShow: boolean = false;
   public s17Here: boolean = false;
   public s17Ogre: boolean = false;
   public s17Castle: boolean = false;
@@ -412,6 +609,10 @@ export class DcHudViewModel extends UiViewModel {
   public s17O1: boolean = false;
   public s17O2: boolean = false;
   public s17O3: boolean = false;
+  public s17T0: boolean = false;
+  public s17T1: boolean = false;
+  public s17T2: boolean = false;
+  public s17T3: boolean = false;
   public s17P0: boolean = false;
   public s17P1: boolean = false;
   public s17P2: boolean = false;
@@ -420,6 +621,10 @@ export class DcHudViewModel extends UiViewModel {
   public s18Name: string = '';
   public s18L1: string = '';
   public s18L2: string = '';
+  public s18Stripe: string = '';
+  public s18Good: boolean = false;
+  public s18Bad: boolean = false;
+  public s18TagShow: boolean = false;
   public s18Here: boolean = false;
   public s18Ogre: boolean = false;
   public s18Castle: boolean = false;
@@ -427,6 +632,10 @@ export class DcHudViewModel extends UiViewModel {
   public s18O1: boolean = false;
   public s18O2: boolean = false;
   public s18O3: boolean = false;
+  public s18T0: boolean = false;
+  public s18T1: boolean = false;
+  public s18T2: boolean = false;
+  public s18T3: boolean = false;
   public s18P0: boolean = false;
   public s18P1: boolean = false;
   public s18P2: boolean = false;
@@ -435,6 +644,10 @@ export class DcHudViewModel extends UiViewModel {
   public s19Name: string = '';
   public s19L1: string = '';
   public s19L2: string = '';
+  public s19Stripe: string = '';
+  public s19Good: boolean = false;
+  public s19Bad: boolean = false;
+  public s19TagShow: boolean = false;
   public s19Here: boolean = false;
   public s19Ogre: boolean = false;
   public s19Castle: boolean = false;
@@ -442,6 +655,10 @@ export class DcHudViewModel extends UiViewModel {
   public s19O1: boolean = false;
   public s19O2: boolean = false;
   public s19O3: boolean = false;
+  public s19T0: boolean = false;
+  public s19T1: boolean = false;
+  public s19T2: boolean = false;
+  public s19T3: boolean = false;
   public s19P0: boolean = false;
   public s19P1: boolean = false;
   public s19P2: boolean = false;
@@ -482,6 +699,18 @@ export class DcHudViewModel extends UiViewModel {
   public a3Text: string = '';
   public a3W: number = 510;
   public a3H: number = 120;
+  public a4Show: boolean = false;
+  public a4Text: string = '';
+  public a4W: number = 510;
+  public a4H: number = 120;
+  public a5Show: boolean = false;
+  public a5Text: string = '';
+  public a5W: number = 510;
+  public a5H: number = 120;
+  public a6Show: boolean = false;
+  public a6Text: string = '';
+  public a6W: number = 510;
+  public a6H: number = 120;
   public c0Show: boolean = false;
   public c0Text: string = '';
   public c0Sub: string = '';
@@ -546,6 +775,9 @@ export class DcHudViewModel extends UiViewModel {
   public a1Hl: boolean = false;
   public a2Hl: boolean = false;
   public a3Hl: boolean = false;
+  public a4Hl: boolean = false;
+  public a5Hl: boolean = false;
+  public a6Hl: boolean = false;
   public c0Hl: boolean = false;
   public c1Hl: boolean = false;
   public c2Hl: boolean = false;
@@ -560,6 +792,9 @@ export class DcHudViewModel extends UiViewModel {
     onAct1,
     onAct2,
     onAct3,
+    onAct4,
+    onAct5,
+    onAct6,
     onBribeMinus,
     onBribePlus,
     onBribeAmount,
@@ -596,13 +831,46 @@ function plain(s: string): string {
   return s.replace(/−/g, '-').replace(/’/g, "'");
 }
 
-function slotText(view: MatchView, sp: SpaceView): {l1: string; l2: string} {
-  const l1 = sp.priceText ?? (sp.sideText !== null ? plain(sp.sideText) : '');
-  let l2 = '';
-  if (sp.ownerName !== null) l2 = `${sp.ownerName}  ${sp.tollText ?? ''}`;
-  else if (sp.bribe !== null) l2 = `Bribe ${sp.bribe.amount} ${view.seats[sp.bribe.seat]?.name ?? ''}`;
-  else if (sp.tollText !== null) l2 = sp.tollText;
-  return {l1, l2};
+interface CardBits {
+  badge: string;
+  good: boolean;
+  bad: boolean;
+  tag: string;
+  tagColor: number;
+  stripe: string;
+}
+
+/** Stripe key: the set colour (hex, as in GAME_DATA.sets) or the side-card type; UI/DcHud.xaml DcStripe maps it to a fill. */
+function stripeKey(sp: SpaceView): string {
+  if (sp.setColor !== null) return sp.setColor;
+  const m = /^cards_side_([a-z]+)/.exec(sp.cardKey);
+  return m !== null ? (m[1] ?? '') : '';
+}
+
+/** One card in web terms: a toll coin badge (number, +N, -N, Steal N), a seat tag for the owner or the standing bribe leader, a stripe key. */
+function cardBits(view: MatchView, sp: SpaceView): CardBits {
+  let badge = '';
+  let good = false;
+  let bad = false;
+  if (sp.tollText !== null) {
+    const m = /(\d+)/.exec(sp.tollText);
+    badge = m !== null ? (m[1] ?? '') : plain(sp.tollText);
+  } else if (sp.sideText !== null) {
+    badge = plain(sp.sideText);
+    good = badge.startsWith('+');
+    bad = badge.startsWith('-') || badge.startsWith('Steal');
+  }
+  let tag = '';
+  let tagColor = -1;
+  if (sp.ownerName !== null && sp.ownerColor !== null) {
+    tag = sp.ownerName;
+    tagColor = colorIndex(sp.ownerColor);
+  } else if (sp.bribe !== null) {
+    tag = `Bid ${sp.bribe.amount}`;
+    tagColor = colorIndex(sp.bribe.color);
+  }
+  void view;
+  return {badge, good, bad, tag, tagColor, stripe: stripeKey(sp)};
 }
 
 function pawnMask(sp: SpaceView): boolean[] {
@@ -682,6 +950,24 @@ function describeEvent(match: Match, m: MatchEvent): string {
 function pushView(vm: DcHudViewModel, view: MatchView): void {
   vm.roundText = view.header.roundText;
   vm.turnText = plain(view.header.phaseText !== '' ? `${view.header.turnText}  ${view.header.phaseText}` : view.header.turnText);
+  vm.turnLabel = plain(view.header.turnText);
+  const n = Math.max(1, view.seats.length);
+  vm.seatW = Math.floor((1032 - 8 * (n - 1)) / n);
+  const turnSeat = view.seats.find((x) => x.isTurn);
+  const tcol = turnSeat !== undefined ? colorIndex(turnSeat.color) : -1;
+  vm.tc0 = tcol === 0;
+  vm.tc1 = tcol === 1;
+  vm.tc2 = tcol === 2;
+  vm.tc3 = tcol === 3;
+  const wait = [false, false, false, false];
+  for (const ws of view.waitingSeats) {
+    const c = colorIndex(view.seats[ws]?.color ?? '');
+    if (c >= 0 && c < 4) wait[c] = true;
+  }
+  vm.wt0 = wait[0] === true;
+  vm.wt1 = wait[1] === true;
+  vm.wt2 = wait[2] === true;
+  vm.wt3 = wait[3] === true;
   const prompt = view.header.promptText;
   vm.statusText = plain(prompt !== '' ? prompt : view.header.phaseText !== '' ? view.header.phaseText : view.header.turnText);
     {
@@ -742,11 +1028,15 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     }
     {
       const sp = view.spaces[0]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s0Card = dcTexture(sp.cardKey);
       vm.s0Name = sp.name;
-      vm.s0L1 = t.l1;
-      vm.s0L2 = t.l2;
+      vm.s0L1 = k.badge;
+      vm.s0L2 = k.tag;
+      vm.s0TagShow = k.tag !== '';
+      vm.s0Stripe = k.stripe;
+      vm.s0Good = k.good;
+      vm.s0Bad = k.bad;
       vm.s0Here = sp.isCurrentPlayerHere;
       vm.s0Ogre = sp.ogres > 0;
       vm.s0Castle = sp.hasCastle;
@@ -755,19 +1045,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s0O1 = o === 1;
       vm.s0O2 = o === 2;
       vm.s0O3 = o === 3;
+      vm.s0T0 = k.tagColor === 0;
+      vm.s0T1 = k.tagColor === 1;
+      vm.s0T2 = k.tagColor === 2;
+      vm.s0T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s0P0 = pw[0];
-      vm.s0P1 = pw[1];
-      vm.s0P2 = pw[2];
-      vm.s0P3 = pw[3];
+      vm.s0P0 = pw[0] === true;
+      vm.s0P1 = pw[1] === true;
+      vm.s0P2 = pw[2] === true;
+      vm.s0P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[1]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s1Card = dcTexture(sp.cardKey);
       vm.s1Name = sp.name;
-      vm.s1L1 = t.l1;
-      vm.s1L2 = t.l2;
+      vm.s1L1 = k.badge;
+      vm.s1L2 = k.tag;
+      vm.s1TagShow = k.tag !== '';
+      vm.s1Stripe = k.stripe;
+      vm.s1Good = k.good;
+      vm.s1Bad = k.bad;
       vm.s1Here = sp.isCurrentPlayerHere;
       vm.s1Ogre = sp.ogres > 0;
       vm.s1Castle = sp.hasCastle;
@@ -776,19 +1074,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s1O1 = o === 1;
       vm.s1O2 = o === 2;
       vm.s1O3 = o === 3;
+      vm.s1T0 = k.tagColor === 0;
+      vm.s1T1 = k.tagColor === 1;
+      vm.s1T2 = k.tagColor === 2;
+      vm.s1T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s1P0 = pw[0];
-      vm.s1P1 = pw[1];
-      vm.s1P2 = pw[2];
-      vm.s1P3 = pw[3];
+      vm.s1P0 = pw[0] === true;
+      vm.s1P1 = pw[1] === true;
+      vm.s1P2 = pw[2] === true;
+      vm.s1P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[2]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s2Card = dcTexture(sp.cardKey);
       vm.s2Name = sp.name;
-      vm.s2L1 = t.l1;
-      vm.s2L2 = t.l2;
+      vm.s2L1 = k.badge;
+      vm.s2L2 = k.tag;
+      vm.s2TagShow = k.tag !== '';
+      vm.s2Stripe = k.stripe;
+      vm.s2Good = k.good;
+      vm.s2Bad = k.bad;
       vm.s2Here = sp.isCurrentPlayerHere;
       vm.s2Ogre = sp.ogres > 0;
       vm.s2Castle = sp.hasCastle;
@@ -797,19 +1103,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s2O1 = o === 1;
       vm.s2O2 = o === 2;
       vm.s2O3 = o === 3;
+      vm.s2T0 = k.tagColor === 0;
+      vm.s2T1 = k.tagColor === 1;
+      vm.s2T2 = k.tagColor === 2;
+      vm.s2T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s2P0 = pw[0];
-      vm.s2P1 = pw[1];
-      vm.s2P2 = pw[2];
-      vm.s2P3 = pw[3];
+      vm.s2P0 = pw[0] === true;
+      vm.s2P1 = pw[1] === true;
+      vm.s2P2 = pw[2] === true;
+      vm.s2P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[3]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s3Card = dcTexture(sp.cardKey);
       vm.s3Name = sp.name;
-      vm.s3L1 = t.l1;
-      vm.s3L2 = t.l2;
+      vm.s3L1 = k.badge;
+      vm.s3L2 = k.tag;
+      vm.s3TagShow = k.tag !== '';
+      vm.s3Stripe = k.stripe;
+      vm.s3Good = k.good;
+      vm.s3Bad = k.bad;
       vm.s3Here = sp.isCurrentPlayerHere;
       vm.s3Ogre = sp.ogres > 0;
       vm.s3Castle = sp.hasCastle;
@@ -818,19 +1132,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s3O1 = o === 1;
       vm.s3O2 = o === 2;
       vm.s3O3 = o === 3;
+      vm.s3T0 = k.tagColor === 0;
+      vm.s3T1 = k.tagColor === 1;
+      vm.s3T2 = k.tagColor === 2;
+      vm.s3T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s3P0 = pw[0];
-      vm.s3P1 = pw[1];
-      vm.s3P2 = pw[2];
-      vm.s3P3 = pw[3];
+      vm.s3P0 = pw[0] === true;
+      vm.s3P1 = pw[1] === true;
+      vm.s3P2 = pw[2] === true;
+      vm.s3P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[4]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s4Card = dcTexture(sp.cardKey);
       vm.s4Name = sp.name;
-      vm.s4L1 = t.l1;
-      vm.s4L2 = t.l2;
+      vm.s4L1 = k.badge;
+      vm.s4L2 = k.tag;
+      vm.s4TagShow = k.tag !== '';
+      vm.s4Stripe = k.stripe;
+      vm.s4Good = k.good;
+      vm.s4Bad = k.bad;
       vm.s4Here = sp.isCurrentPlayerHere;
       vm.s4Ogre = sp.ogres > 0;
       vm.s4Castle = sp.hasCastle;
@@ -839,19 +1161,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s4O1 = o === 1;
       vm.s4O2 = o === 2;
       vm.s4O3 = o === 3;
+      vm.s4T0 = k.tagColor === 0;
+      vm.s4T1 = k.tagColor === 1;
+      vm.s4T2 = k.tagColor === 2;
+      vm.s4T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s4P0 = pw[0];
-      vm.s4P1 = pw[1];
-      vm.s4P2 = pw[2];
-      vm.s4P3 = pw[3];
+      vm.s4P0 = pw[0] === true;
+      vm.s4P1 = pw[1] === true;
+      vm.s4P2 = pw[2] === true;
+      vm.s4P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[5]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s5Card = dcTexture(sp.cardKey);
       vm.s5Name = sp.name;
-      vm.s5L1 = t.l1;
-      vm.s5L2 = t.l2;
+      vm.s5L1 = k.badge;
+      vm.s5L2 = k.tag;
+      vm.s5TagShow = k.tag !== '';
+      vm.s5Stripe = k.stripe;
+      vm.s5Good = k.good;
+      vm.s5Bad = k.bad;
       vm.s5Here = sp.isCurrentPlayerHere;
       vm.s5Ogre = sp.ogres > 0;
       vm.s5Castle = sp.hasCastle;
@@ -860,19 +1190,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s5O1 = o === 1;
       vm.s5O2 = o === 2;
       vm.s5O3 = o === 3;
+      vm.s5T0 = k.tagColor === 0;
+      vm.s5T1 = k.tagColor === 1;
+      vm.s5T2 = k.tagColor === 2;
+      vm.s5T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s5P0 = pw[0];
-      vm.s5P1 = pw[1];
-      vm.s5P2 = pw[2];
-      vm.s5P3 = pw[3];
+      vm.s5P0 = pw[0] === true;
+      vm.s5P1 = pw[1] === true;
+      vm.s5P2 = pw[2] === true;
+      vm.s5P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[6]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s6Card = dcTexture(sp.cardKey);
       vm.s6Name = sp.name;
-      vm.s6L1 = t.l1;
-      vm.s6L2 = t.l2;
+      vm.s6L1 = k.badge;
+      vm.s6L2 = k.tag;
+      vm.s6TagShow = k.tag !== '';
+      vm.s6Stripe = k.stripe;
+      vm.s6Good = k.good;
+      vm.s6Bad = k.bad;
       vm.s6Here = sp.isCurrentPlayerHere;
       vm.s6Ogre = sp.ogres > 0;
       vm.s6Castle = sp.hasCastle;
@@ -881,19 +1219,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s6O1 = o === 1;
       vm.s6O2 = o === 2;
       vm.s6O3 = o === 3;
+      vm.s6T0 = k.tagColor === 0;
+      vm.s6T1 = k.tagColor === 1;
+      vm.s6T2 = k.tagColor === 2;
+      vm.s6T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s6P0 = pw[0];
-      vm.s6P1 = pw[1];
-      vm.s6P2 = pw[2];
-      vm.s6P3 = pw[3];
+      vm.s6P0 = pw[0] === true;
+      vm.s6P1 = pw[1] === true;
+      vm.s6P2 = pw[2] === true;
+      vm.s6P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[7]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s7Card = dcTexture(sp.cardKey);
       vm.s7Name = sp.name;
-      vm.s7L1 = t.l1;
-      vm.s7L2 = t.l2;
+      vm.s7L1 = k.badge;
+      vm.s7L2 = k.tag;
+      vm.s7TagShow = k.tag !== '';
+      vm.s7Stripe = k.stripe;
+      vm.s7Good = k.good;
+      vm.s7Bad = k.bad;
       vm.s7Here = sp.isCurrentPlayerHere;
       vm.s7Ogre = sp.ogres > 0;
       vm.s7Castle = sp.hasCastle;
@@ -902,19 +1248,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s7O1 = o === 1;
       vm.s7O2 = o === 2;
       vm.s7O3 = o === 3;
+      vm.s7T0 = k.tagColor === 0;
+      vm.s7T1 = k.tagColor === 1;
+      vm.s7T2 = k.tagColor === 2;
+      vm.s7T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s7P0 = pw[0];
-      vm.s7P1 = pw[1];
-      vm.s7P2 = pw[2];
-      vm.s7P3 = pw[3];
+      vm.s7P0 = pw[0] === true;
+      vm.s7P1 = pw[1] === true;
+      vm.s7P2 = pw[2] === true;
+      vm.s7P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[8]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s8Card = dcTexture(sp.cardKey);
       vm.s8Name = sp.name;
-      vm.s8L1 = t.l1;
-      vm.s8L2 = t.l2;
+      vm.s8L1 = k.badge;
+      vm.s8L2 = k.tag;
+      vm.s8TagShow = k.tag !== '';
+      vm.s8Stripe = k.stripe;
+      vm.s8Good = k.good;
+      vm.s8Bad = k.bad;
       vm.s8Here = sp.isCurrentPlayerHere;
       vm.s8Ogre = sp.ogres > 0;
       vm.s8Castle = sp.hasCastle;
@@ -923,19 +1277,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s8O1 = o === 1;
       vm.s8O2 = o === 2;
       vm.s8O3 = o === 3;
+      vm.s8T0 = k.tagColor === 0;
+      vm.s8T1 = k.tagColor === 1;
+      vm.s8T2 = k.tagColor === 2;
+      vm.s8T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s8P0 = pw[0];
-      vm.s8P1 = pw[1];
-      vm.s8P2 = pw[2];
-      vm.s8P3 = pw[3];
+      vm.s8P0 = pw[0] === true;
+      vm.s8P1 = pw[1] === true;
+      vm.s8P2 = pw[2] === true;
+      vm.s8P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[9]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s9Card = dcTexture(sp.cardKey);
       vm.s9Name = sp.name;
-      vm.s9L1 = t.l1;
-      vm.s9L2 = t.l2;
+      vm.s9L1 = k.badge;
+      vm.s9L2 = k.tag;
+      vm.s9TagShow = k.tag !== '';
+      vm.s9Stripe = k.stripe;
+      vm.s9Good = k.good;
+      vm.s9Bad = k.bad;
       vm.s9Here = sp.isCurrentPlayerHere;
       vm.s9Ogre = sp.ogres > 0;
       vm.s9Castle = sp.hasCastle;
@@ -944,19 +1306,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s9O1 = o === 1;
       vm.s9O2 = o === 2;
       vm.s9O3 = o === 3;
+      vm.s9T0 = k.tagColor === 0;
+      vm.s9T1 = k.tagColor === 1;
+      vm.s9T2 = k.tagColor === 2;
+      vm.s9T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s9P0 = pw[0];
-      vm.s9P1 = pw[1];
-      vm.s9P2 = pw[2];
-      vm.s9P3 = pw[3];
+      vm.s9P0 = pw[0] === true;
+      vm.s9P1 = pw[1] === true;
+      vm.s9P2 = pw[2] === true;
+      vm.s9P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[10]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s10Card = dcTexture(sp.cardKey);
       vm.s10Name = sp.name;
-      vm.s10L1 = t.l1;
-      vm.s10L2 = t.l2;
+      vm.s10L1 = k.badge;
+      vm.s10L2 = k.tag;
+      vm.s10TagShow = k.tag !== '';
+      vm.s10Stripe = k.stripe;
+      vm.s10Good = k.good;
+      vm.s10Bad = k.bad;
       vm.s10Here = sp.isCurrentPlayerHere;
       vm.s10Ogre = sp.ogres > 0;
       vm.s10Castle = sp.hasCastle;
@@ -965,19 +1335,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s10O1 = o === 1;
       vm.s10O2 = o === 2;
       vm.s10O3 = o === 3;
+      vm.s10T0 = k.tagColor === 0;
+      vm.s10T1 = k.tagColor === 1;
+      vm.s10T2 = k.tagColor === 2;
+      vm.s10T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s10P0 = pw[0];
-      vm.s10P1 = pw[1];
-      vm.s10P2 = pw[2];
-      vm.s10P3 = pw[3];
+      vm.s10P0 = pw[0] === true;
+      vm.s10P1 = pw[1] === true;
+      vm.s10P2 = pw[2] === true;
+      vm.s10P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[11]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s11Card = dcTexture(sp.cardKey);
       vm.s11Name = sp.name;
-      vm.s11L1 = t.l1;
-      vm.s11L2 = t.l2;
+      vm.s11L1 = k.badge;
+      vm.s11L2 = k.tag;
+      vm.s11TagShow = k.tag !== '';
+      vm.s11Stripe = k.stripe;
+      vm.s11Good = k.good;
+      vm.s11Bad = k.bad;
       vm.s11Here = sp.isCurrentPlayerHere;
       vm.s11Ogre = sp.ogres > 0;
       vm.s11Castle = sp.hasCastle;
@@ -986,19 +1364,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s11O1 = o === 1;
       vm.s11O2 = o === 2;
       vm.s11O3 = o === 3;
+      vm.s11T0 = k.tagColor === 0;
+      vm.s11T1 = k.tagColor === 1;
+      vm.s11T2 = k.tagColor === 2;
+      vm.s11T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s11P0 = pw[0];
-      vm.s11P1 = pw[1];
-      vm.s11P2 = pw[2];
-      vm.s11P3 = pw[3];
+      vm.s11P0 = pw[0] === true;
+      vm.s11P1 = pw[1] === true;
+      vm.s11P2 = pw[2] === true;
+      vm.s11P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[12]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s12Card = dcTexture(sp.cardKey);
       vm.s12Name = sp.name;
-      vm.s12L1 = t.l1;
-      vm.s12L2 = t.l2;
+      vm.s12L1 = k.badge;
+      vm.s12L2 = k.tag;
+      vm.s12TagShow = k.tag !== '';
+      vm.s12Stripe = k.stripe;
+      vm.s12Good = k.good;
+      vm.s12Bad = k.bad;
       vm.s12Here = sp.isCurrentPlayerHere;
       vm.s12Ogre = sp.ogres > 0;
       vm.s12Castle = sp.hasCastle;
@@ -1007,19 +1393,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s12O1 = o === 1;
       vm.s12O2 = o === 2;
       vm.s12O3 = o === 3;
+      vm.s12T0 = k.tagColor === 0;
+      vm.s12T1 = k.tagColor === 1;
+      vm.s12T2 = k.tagColor === 2;
+      vm.s12T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s12P0 = pw[0];
-      vm.s12P1 = pw[1];
-      vm.s12P2 = pw[2];
-      vm.s12P3 = pw[3];
+      vm.s12P0 = pw[0] === true;
+      vm.s12P1 = pw[1] === true;
+      vm.s12P2 = pw[2] === true;
+      vm.s12P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[13]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s13Card = dcTexture(sp.cardKey);
       vm.s13Name = sp.name;
-      vm.s13L1 = t.l1;
-      vm.s13L2 = t.l2;
+      vm.s13L1 = k.badge;
+      vm.s13L2 = k.tag;
+      vm.s13TagShow = k.tag !== '';
+      vm.s13Stripe = k.stripe;
+      vm.s13Good = k.good;
+      vm.s13Bad = k.bad;
       vm.s13Here = sp.isCurrentPlayerHere;
       vm.s13Ogre = sp.ogres > 0;
       vm.s13Castle = sp.hasCastle;
@@ -1028,19 +1422,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s13O1 = o === 1;
       vm.s13O2 = o === 2;
       vm.s13O3 = o === 3;
+      vm.s13T0 = k.tagColor === 0;
+      vm.s13T1 = k.tagColor === 1;
+      vm.s13T2 = k.tagColor === 2;
+      vm.s13T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s13P0 = pw[0];
-      vm.s13P1 = pw[1];
-      vm.s13P2 = pw[2];
-      vm.s13P3 = pw[3];
+      vm.s13P0 = pw[0] === true;
+      vm.s13P1 = pw[1] === true;
+      vm.s13P2 = pw[2] === true;
+      vm.s13P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[14]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s14Card = dcTexture(sp.cardKey);
       vm.s14Name = sp.name;
-      vm.s14L1 = t.l1;
-      vm.s14L2 = t.l2;
+      vm.s14L1 = k.badge;
+      vm.s14L2 = k.tag;
+      vm.s14TagShow = k.tag !== '';
+      vm.s14Stripe = k.stripe;
+      vm.s14Good = k.good;
+      vm.s14Bad = k.bad;
       vm.s14Here = sp.isCurrentPlayerHere;
       vm.s14Ogre = sp.ogres > 0;
       vm.s14Castle = sp.hasCastle;
@@ -1049,19 +1451,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s14O1 = o === 1;
       vm.s14O2 = o === 2;
       vm.s14O3 = o === 3;
+      vm.s14T0 = k.tagColor === 0;
+      vm.s14T1 = k.tagColor === 1;
+      vm.s14T2 = k.tagColor === 2;
+      vm.s14T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s14P0 = pw[0];
-      vm.s14P1 = pw[1];
-      vm.s14P2 = pw[2];
-      vm.s14P3 = pw[3];
+      vm.s14P0 = pw[0] === true;
+      vm.s14P1 = pw[1] === true;
+      vm.s14P2 = pw[2] === true;
+      vm.s14P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[15]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s15Card = dcTexture(sp.cardKey);
       vm.s15Name = sp.name;
-      vm.s15L1 = t.l1;
-      vm.s15L2 = t.l2;
+      vm.s15L1 = k.badge;
+      vm.s15L2 = k.tag;
+      vm.s15TagShow = k.tag !== '';
+      vm.s15Stripe = k.stripe;
+      vm.s15Good = k.good;
+      vm.s15Bad = k.bad;
       vm.s15Here = sp.isCurrentPlayerHere;
       vm.s15Ogre = sp.ogres > 0;
       vm.s15Castle = sp.hasCastle;
@@ -1070,19 +1480,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s15O1 = o === 1;
       vm.s15O2 = o === 2;
       vm.s15O3 = o === 3;
+      vm.s15T0 = k.tagColor === 0;
+      vm.s15T1 = k.tagColor === 1;
+      vm.s15T2 = k.tagColor === 2;
+      vm.s15T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s15P0 = pw[0];
-      vm.s15P1 = pw[1];
-      vm.s15P2 = pw[2];
-      vm.s15P3 = pw[3];
+      vm.s15P0 = pw[0] === true;
+      vm.s15P1 = pw[1] === true;
+      vm.s15P2 = pw[2] === true;
+      vm.s15P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[16]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s16Card = dcTexture(sp.cardKey);
       vm.s16Name = sp.name;
-      vm.s16L1 = t.l1;
-      vm.s16L2 = t.l2;
+      vm.s16L1 = k.badge;
+      vm.s16L2 = k.tag;
+      vm.s16TagShow = k.tag !== '';
+      vm.s16Stripe = k.stripe;
+      vm.s16Good = k.good;
+      vm.s16Bad = k.bad;
       vm.s16Here = sp.isCurrentPlayerHere;
       vm.s16Ogre = sp.ogres > 0;
       vm.s16Castle = sp.hasCastle;
@@ -1091,19 +1509,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s16O1 = o === 1;
       vm.s16O2 = o === 2;
       vm.s16O3 = o === 3;
+      vm.s16T0 = k.tagColor === 0;
+      vm.s16T1 = k.tagColor === 1;
+      vm.s16T2 = k.tagColor === 2;
+      vm.s16T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s16P0 = pw[0];
-      vm.s16P1 = pw[1];
-      vm.s16P2 = pw[2];
-      vm.s16P3 = pw[3];
+      vm.s16P0 = pw[0] === true;
+      vm.s16P1 = pw[1] === true;
+      vm.s16P2 = pw[2] === true;
+      vm.s16P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[17]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s17Card = dcTexture(sp.cardKey);
       vm.s17Name = sp.name;
-      vm.s17L1 = t.l1;
-      vm.s17L2 = t.l2;
+      vm.s17L1 = k.badge;
+      vm.s17L2 = k.tag;
+      vm.s17TagShow = k.tag !== '';
+      vm.s17Stripe = k.stripe;
+      vm.s17Good = k.good;
+      vm.s17Bad = k.bad;
       vm.s17Here = sp.isCurrentPlayerHere;
       vm.s17Ogre = sp.ogres > 0;
       vm.s17Castle = sp.hasCastle;
@@ -1112,19 +1538,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s17O1 = o === 1;
       vm.s17O2 = o === 2;
       vm.s17O3 = o === 3;
+      vm.s17T0 = k.tagColor === 0;
+      vm.s17T1 = k.tagColor === 1;
+      vm.s17T2 = k.tagColor === 2;
+      vm.s17T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s17P0 = pw[0];
-      vm.s17P1 = pw[1];
-      vm.s17P2 = pw[2];
-      vm.s17P3 = pw[3];
+      vm.s17P0 = pw[0] === true;
+      vm.s17P1 = pw[1] === true;
+      vm.s17P2 = pw[2] === true;
+      vm.s17P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[18]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s18Card = dcTexture(sp.cardKey);
       vm.s18Name = sp.name;
-      vm.s18L1 = t.l1;
-      vm.s18L2 = t.l2;
+      vm.s18L1 = k.badge;
+      vm.s18L2 = k.tag;
+      vm.s18TagShow = k.tag !== '';
+      vm.s18Stripe = k.stripe;
+      vm.s18Good = k.good;
+      vm.s18Bad = k.bad;
       vm.s18Here = sp.isCurrentPlayerHere;
       vm.s18Ogre = sp.ogres > 0;
       vm.s18Castle = sp.hasCastle;
@@ -1133,19 +1567,27 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s18O1 = o === 1;
       vm.s18O2 = o === 2;
       vm.s18O3 = o === 3;
+      vm.s18T0 = k.tagColor === 0;
+      vm.s18T1 = k.tagColor === 1;
+      vm.s18T2 = k.tagColor === 2;
+      vm.s18T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s18P0 = pw[0];
-      vm.s18P1 = pw[1];
-      vm.s18P2 = pw[2];
-      vm.s18P3 = pw[3];
+      vm.s18P0 = pw[0] === true;
+      vm.s18P1 = pw[1] === true;
+      vm.s18P2 = pw[2] === true;
+      vm.s18P3 = pw[3] === true;
     }
     {
       const sp = view.spaces[19]!;
-      const t = slotText(view, sp);
+      const k = cardBits(view, sp);
       vm.s19Card = dcTexture(sp.cardKey);
       vm.s19Name = sp.name;
-      vm.s19L1 = t.l1;
-      vm.s19L2 = t.l2;
+      vm.s19L1 = k.badge;
+      vm.s19L2 = k.tag;
+      vm.s19TagShow = k.tag !== '';
+      vm.s19Stripe = k.stripe;
+      vm.s19Good = k.good;
+      vm.s19Bad = k.bad;
       vm.s19Here = sp.isCurrentPlayerHere;
       vm.s19Ogre = sp.ogres > 0;
       vm.s19Castle = sp.hasCastle;
@@ -1154,11 +1596,15 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s19O1 = o === 1;
       vm.s19O2 = o === 2;
       vm.s19O3 = o === 3;
+      vm.s19T0 = k.tagColor === 0;
+      vm.s19T1 = k.tagColor === 1;
+      vm.s19T2 = k.tagColor === 2;
+      vm.s19T3 = k.tagColor === 3;
       const pw = pawnMask(sp);
-      vm.s19P0 = pw[0];
-      vm.s19P1 = pw[1];
-      vm.s19P2 = pw[2];
-      vm.s19P3 = pw[3];
+      vm.s19P0 = pw[0] === true;
+      vm.s19P1 = pw[1] === true;
+      vm.s19P2 = pw[2] === true;
+      vm.s19P3 = pw[3] === true;
     }
 }
 
@@ -1270,7 +1716,18 @@ function buildChoices(match: Match, view: MatchView, legal: LegalIntent[]): Choi
     rowsTitle = 'Choose an option';
     entries = [{label: 'Choose...', sub: '', kind: 'chooser', intent: null}];
   }
-  return {entries, rows, rowsTitle, bribe};
+  // Web look: one chip per allowed bribe amount (plus Pass) when the range is narrow; a wider range keeps the stepper.
+  let bribeOut = bribe;
+  if (bribe !== null && bribe.max - bribe.min + 1 <= 4) {
+    const at = entries.findIndex((x) => x.kind === 'bribe');
+    if (at >= 0) {
+      const chips: Entry[] = [];
+      for (let a = bribe.min; a <= bribe.max; a++) chips.push({label: money(a), sub: '', kind: 'intent', intent: {type: 'bribe', amount: a}});
+      entries.splice(at, 1, ...chips);
+      bribeOut = null;
+    }
+  }
+  return {entries, rows, rowsTitle, bribe: bribeOut};
 }
 
 const EVENT_TITLES: Record<string, string> = {
@@ -1335,6 +1792,27 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
     vm.a3Text = x.text;
     vm.a3W = x.w;
     vm.a3H = x.h;
+  }
+  {
+    const x = s[4]!;
+    vm.a4Show = x.show;
+    vm.a4Text = x.text;
+    vm.a4W = x.w;
+    vm.a4H = x.h;
+  }
+  {
+    const x = s[5]!;
+    vm.a5Show = x.show;
+    vm.a5Text = x.text;
+    vm.a5W = x.w;
+    vm.a5H = x.h;
+  }
+  {
+    const x = s[6]!;
+    vm.a6Show = x.show;
+    vm.a6Text = x.text;
+    vm.a6W = x.w;
+    vm.a6H = x.h;
   }
 }
 
@@ -1433,6 +1911,9 @@ function setActionHighlights(vm: DcHudViewModel, f: boolean[]): void {
   vm.a1Hl = f[1] === true;
   vm.a2Hl = f[2] === true;
   vm.a3Hl = f[3] === true;
+  vm.a4Hl = f[4] === true;
+  vm.a5Hl = f[5] === true;
+  vm.a6Hl = f[6] === true;
 }
 
 function setChooserHighlights(vm: DcHudViewModel, f: boolean[]): void {
@@ -1488,6 +1969,15 @@ export class DcHud extends Component {
   private bribeKey: number = -1;
   /** Seconds the current popup has been up under fast pace. */
   private popupAge: number = 0;
+  /** Last roll shown on the dice (null until someone rolls) and the "2 + 2 = 4" line when the latest event was a roll. */
+  private lastDice: number[] | null = null;
+  private tickerSub: string = '';
+  /** Camera target (board-local scale and shift); vm.zoomS/X/Y ease toward it each tick. */
+  private zoomTarget: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
+  /** The tutorial step highlights the whole board: it must stay fully visible (no zoom). */
+  private boardHighlighted: boolean = false;
+  /** Logs once, the first time a match view reaches the view model. */
+  private firstViewLogged: boolean = false;
 
   @subscribe(OnEntityStartEvent, {execution: ExecuteOn.Everywhere})
   onStart(): void {
@@ -1499,8 +1989,14 @@ export class DcHud extends Component {
       this.viewModel.ogreImage = dcTexture('ogre');
       this.viewModel.castleImage = dcTexture('castle');
       this.viewModel.pawnImage = dcTexture('pawn');
+      this.viewModel.archImage = dcTexture('arch_wide');
+      this.viewModel.wallVImage = dcTexture('wall_v');
+      this.viewModel.wallVrImage = dcTexture('wall_v_r');
+      this.viewModel.wallHImage = dcTexture('wall_h_bond');
+      this.viewModel.gateImage = dcTexture('gate');
       this.viewModel.paceText = paceLabel();
       customUi.dataContext = this.viewModel;
+      console.log('[DcHud] ready bindings ok');
       this.customUi = customUi;
       onPaceChanged(() => {
         this.viewModel.paceText = paceLabel();
@@ -1551,6 +2047,8 @@ export class DcHud extends Component {
     this.match = diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players});
     console.log(`[DcMenu] start scrimmage players=${players} seed=${this.seed}`);
     this.ticker = 'Match starting';
+    this.tickerSub = '';
+    this.lastDice = null;
     this.popups = [];
     this.ended = false;
     this.halted = false;
@@ -1581,6 +2079,8 @@ export class DcHud extends Component {
     this.leaveOpen = false;
     this.viewModel.showLeave = false;
     this.ticker = 'Tutorial';
+    this.tickerSub = '';
+    this.lastDice = null;
     this.popups = [];
     this.ended = false;
     this.halted = false;
@@ -1657,35 +2157,24 @@ export class DcHud extends Component {
   }
 
   private layoutSlots(c: Choices, show: boolean): SlotView[] {
-    const slots: Array<Entry | null> = [null, null, null, null];
-    const dims = [
-      {w: HALF_W, h: 120},
-      {w: HALF_W, h: 120},
-      {w: HALF_W, h: 120},
-      {w: HALF_W, h: 120},
-    ];
+    // slots 0..4 share row 1 (equal widths); slots 5 and 6 are row 2 under the bribe stepper
+    const slots: Array<Entry | null> = [null, null, null, null, null, null, null];
+    const dims = slots.map(() => ({w: HALF_W, h: 120}));
     const e = c.entries;
     if (show) {
       if (c.bribe !== null) {
-        slots[2] = e[0] ?? null;
-        slots[3] = e[1] ?? null;
-        dims[2] = {w: 624, h: 120};
-        dims[3] = {w: 396, h: 120};
-      } else if (e.length === 1) {
-        slots[0] = e[0] ?? null;
-        dims[0] = {w: FULL_W, h: 252};
-      } else if (e.length === 2) {
-        slots[0] = e[0] ?? null;
-        slots[1] = e[1] ?? null;
-        dims[0] = {w: HALF_W, h: 252};
-        dims[1] = {w: HALF_W, h: 252};
-      } else if (e.length === 3) {
-        slots[0] = e[0] ?? null;
-        slots[1] = e[1] ?? null;
-        slots[2] = e[2] ?? null;
-        dims[2] = {w: FULL_W, h: 120};
+        slots[5] = e[0] ?? null;
+        slots[6] = e[1] ?? null;
+        dims[5] = {w: 624, h: 120};
+        dims[6] = {w: 396, h: 120};
       } else {
-        for (let i = 0; i < 4; i++) slots[i] = e[i] ?? null;
+        const k = Math.min(5, e.length);
+        const w = k === 0 ? FULL_W : Math.floor((FULL_W - 12 * (k - 1)) / k);
+        const h = k <= 2 ? 150 : k <= 4 ? 130 : 120;
+        for (let i = 0; i < k; i++) {
+          slots[i] = e[i] ?? null;
+          dims[i] = {w, h};
+        }
       }
     }
     this.slots = slots;
@@ -1703,7 +2192,39 @@ export class DcHud extends Component {
     const vm = this.viewModel;
     const view = buildMatchView(match.game, match.humanSeat);
     pushView(vm, view);
+    if (!this.firstViewLogged) {
+      this.firstViewLogged = true;
+      console.log('[DcHud] first view pushed');
+    }
     vm.tickerText = this.ticker;
+    vm.bannerShow = this.ticker !== '';
+    vm.bannerTitle = this.ticker;
+    vm.bannerSub = this.tickerSub;
+    vm.statusText = view.header.promptText !== '' ? plain(view.header.promptText) : this.ticker;
+    const dice = this.lastDice;
+    vm.dShow = dice !== null && dice.length > 0;
+    vm.d1Show = dice !== null && dice.length > 1;
+    for (let k = 0; k < 2; k++) {
+      const v = dice !== null ? (dice[k] ?? 0) : 0;
+      const pips = [v > 1, v > 3, v === 6, v % 2 === 1, v === 6, v > 3, v > 1];
+      if (k === 0) {
+        vm.d0a = pips[0]!;
+        vm.d0b = pips[1]!;
+        vm.d0c = pips[2]!;
+        vm.d0d = pips[3]!;
+        vm.d0e = pips[4]!;
+        vm.d0f = pips[5]!;
+        vm.d0g = pips[6]!;
+      } else {
+        vm.d1a = pips[0]!;
+        vm.d1b = pips[1]!;
+        vm.d1c = pips[2]!;
+        vm.d1d = pips[3]!;
+        vm.d1e = pips[4]!;
+        vm.d1f = pips[5]!;
+        vm.d1g = pips[6]!;
+      }
+    }
 
     const deciding = this.deciding();
     const legal = !deciding ? [] : this.tut !== null ? this.tut.humanOptions() : humanOptions(match);
@@ -1750,7 +2271,8 @@ export class DcHud extends Component {
     vm.popupTap = this.popups.length > 1 ? `Tap to continue (${this.popups.length - 1} more)` : 'Tap to continue';
     vm.popupArt = pop !== undefined && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
 
-    this.renderTutorial(match, chooserShown, pop !== undefined);
+    this.renderTutorial(match, chooserShown, pop !== undefined, deciding);
+    this.aimCamera(view, match.humanSeat, deciding && !chooserShown && !this.boardHighlighted);
 
     // match-end panel (after any popups are dismissed)
     const result = this.tut !== null ? null : matchResult(match);
@@ -1768,11 +2290,48 @@ export class DcHud extends Component {
     }
   }
 
+  /** Sets the camera target: the local pawn's card (or the start of the left column when it is not on the board yet) centred, else the full board. */
+  private aimCamera(view: MatchView, humanSeat: Seat, zoomIn: boolean): void {
+    if (!ZOOM_ENABLED || !zoomIn) {
+      this.zoomTarget = {s: 1, x: 0, y: 0};
+      return;
+    }
+    let cx = CARD_X_LEFT + CARD_W / 2;
+    let cy = ROW0_Y + ROW_PITCH * 9 + CARD_H / 2;
+    const here = view.spaces.find((sp) => sp.pawns.some((p) => p.seat === humanSeat));
+    if (here !== undefined) {
+      const left = here.index < 10;
+      const row = left ? 9 - here.index : here.index - 10;
+      cx = (left ? CARD_X_LEFT : CARD_X_RIGHT) + CARD_W / 2;
+      cy = ROW0_Y + row * ROW_PITCH + CARD_H / 2;
+    }
+    const s = ZOOM_SCALE;
+    const x = Math.min(0, Math.max(BOARD_W - BOARD_W * s, BOARD_W / 2 - cx * s));
+    const y = Math.min(0, Math.max(BOARD_H - BOARD_H * s, BOARD_H / 2 - cy * s));
+    this.zoomTarget = {s, x, y};
+  }
+
+  /** Eases the bound camera values toward the target (called every world tick). */
+  private easeCamera(dt: number): void {
+    if (!ZOOM_ENABLED) return;
+    const vm = this.viewModel;
+    const t = this.zoomTarget;
+    const k = 1 - Math.exp(-ZOOM_RATE * Math.min(dt, 0.1));
+    const step = (cur: number, to: number): number => (Math.abs(to - cur) < 0.01 ? to : cur + (to - cur) * k);
+    const s = step(vm.zoomS, t.s);
+    const x = step(vm.zoomX, t.x);
+    const y = step(vm.zoomY, t.y);
+    if (s !== vm.zoomS) vm.zoomS = s;
+    if (x !== vm.zoomX) vm.zoomX = x;
+    if (y !== vm.zoomY) vm.zoomY = y;
+  }
+
   /** Coach panel, tutorial card, skip control and every gold highlight; all cleared when no tutorial runs. */
-  private renderTutorial(match: Match, chooserShown: boolean, popupShown: boolean): void {
+  private renderTutorial(match: Match, chooserShown: boolean, popupShown: boolean, deciding: boolean): void {
     const vm = this.viewModel;
     const tut = this.tut;
     const none: ReadonlySet<string> = new Set<string>();
+    this.boardHighlighted = false;
     if (tut === null) {
       vm.coachShow = false;
       vm.hintShow = false;
@@ -1802,7 +2361,10 @@ export class DcHud extends Component {
     const hint = tv.hintText !== null && tv.hintText !== '' ? tv.hintText : tv.notice !== null ? tv.notice : '';
 
     vm.coachShow = card === null && tv.coachText !== '';
-    vm.coachY = chooserShown ? COACH_Y_MID : inAction ? COACH_Y_TOP : COACH_Y_BOTTOM;
+    // Never cover what the step points at: while the person acts (buttons at the bottom) the coach goes to the top, under the
+    // seat strip; a 'board' step or the chooser keeps the board in full view with the coach at the bottom.
+    this.boardHighlighted = hl.has('board');
+    vm.coachY = chooserShown || this.boardHighlighted ? COACH_Y_BOTTOM : deciding || inAction ? COACH_Y_TOP : COACH_Y_BOTTOM;
     vm.coachText = tv.coachText;
     vm.hintText = hint;
     vm.hintShow = hint !== '' && tv.advancedBy !== 'choice';
@@ -1832,7 +2394,14 @@ export class DcHud extends Component {
   private afterStep(match: Match, events: MatchEvent[]): void {
     for (const m of events) {
       const text = describeEvent(match, m);
-      if (text !== '') this.ticker = text;
+      if (text !== '') {
+        this.ticker = text;
+        this.tickerSub = '';
+      }
+      if (m.event.type === 'rolled') {
+        this.lastDice = [...m.event.dice];
+        if (m.event.dice.length > 1) this.tickerSub = `${m.event.dice.join(' + ')} = ${m.event.total}`;
+      }
       const p = popupFor(match, m, text);
       if (p !== null) this.popups.push(p);
     }
@@ -1855,6 +2424,7 @@ export class DcHud extends Component {
 
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
+    this.easeCamera(ev.deltaTime);
     // fast pace: a scrimmage popup dismisses itself (never in the tutorial, which waits on its own reads)
     if (match !== null && this.tut === null && this.popups.length > 0 && getPace() === 'fast' && !this.leaveOpen) {
       this.popupAge += ev.deltaTime;
@@ -2074,6 +2644,21 @@ export class DcHud extends Component {
   @subscribe(onAct3, {execution: ExecuteOn.Everywhere})
   handleAct3(): void {
     this.guard(() => this.tapAction(3));
+  }
+
+  @subscribe(onAct4, {execution: ExecuteOn.Everywhere})
+  handleAct4(): void {
+    this.guard(() => this.tapAction(4));
+  }
+
+  @subscribe(onAct5, {execution: ExecuteOn.Everywhere})
+  handleAct5(): void {
+    this.guard(() => this.tapAction(5));
+  }
+
+  @subscribe(onAct6, {execution: ExecuteOn.Everywhere})
+  handleAct6(): void {
+    this.guard(() => this.tapAction(6));
   }
 
   @subscribe(onBribeMinus, {execution: ExecuteOn.Everywhere})
