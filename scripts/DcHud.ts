@@ -22,7 +22,7 @@ import {
 } from 'meta/worlds';
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {dcTexture} from './DcAssets';
-import {DcShowMenuEvent, DcStartScrimmageEvent, DcStartTutorialEvent} from './DcMenu';
+import {DcShowMenuEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
@@ -52,6 +52,8 @@ const SCRIMMAGE_OPENINGS: readonly ScrimmageOpening[] = [
 const LATER_SEED_BASE = 20000;
 /** Seconds between AI actions. */
 const STEP_SECONDS = 0.6;
+/** Fast pace: seconds a scrimmage event popup stays before it dismisses itself. */
+const FAST_POPUP_SECONDS = 1.2;
 /** Safety stop: a match never needs this many intents. */
 const MAX_STEPS = 5000;
 /** Chooser rows per page (the XAML pool size). */
@@ -85,6 +87,7 @@ const onCoachSkip = new UiEvent('DcHud-onCoachSkip');
 const onCard0 = new UiEvent('DcHud-onCard0');
 const onCard1 = new UiEvent('DcHud-onCard1');
 const onCard2 = new UiEvent('DcHud-onCard2');
+const onPaceToggle = new UiEvent('DcHud-onPaceToggle');
 
 /** Tutorial progress lasts for the session (in-memory only; nothing is persisted yet). */
 const TUTORIAL_STORAGE = memoryStorage();
@@ -522,6 +525,7 @@ export class DcHudViewModel extends UiViewModel {
   public k2Show: boolean = false;
   public k2Text: string = '';
   public k2Pri: boolean = false;
+  public paceText: string = 'Pace: Normal';
   public hlBoard: boolean = false;
   public hlPopup: boolean = false;
   public hlStepper: boolean = false;
@@ -580,6 +584,7 @@ export class DcHudViewModel extends UiViewModel {
     onCard0,
     onCard1,
     onCard2,
+    onPaceToggle,
   };
 }
 
@@ -1481,6 +1486,8 @@ export class DcHud extends Component {
   private bribeMin: number = 0;
   private bribeMax: number = 0;
   private bribeKey: number = -1;
+  /** Seconds the current popup has been up under fast pace. */
+  private popupAge: number = 0;
 
   @subscribe(OnEntityStartEvent, {execution: ExecuteOn.Everywhere})
   onStart(): void {
@@ -1492,8 +1499,12 @@ export class DcHud extends Component {
       this.viewModel.ogreImage = dcTexture('ogre');
       this.viewModel.castleImage = dcTexture('castle');
       this.viewModel.pawnImage = dcTexture('pawn');
+      this.viewModel.paceText = paceLabel();
       customUi.dataContext = this.viewModel;
       this.customUi = customUi;
+      onPaceChanged(() => {
+        this.viewModel.paceText = paceLabel();
+      });
       // the menu shows first: no match runs and the HUD stays hidden until Scrimmage is tapped
       customUi.isVisible = false;
       this.subscribe(OnWorldUpdateEvent, (ev: OnWorldUpdateEventPayload) => this.onTick(ev));
@@ -1563,7 +1574,7 @@ export class DcHud extends Component {
   /** Starts the guided tutorial: a welcome-back card first when progress was stored this session. */
   private startTutorial(): void {
     const welcome = resumeCard(TUTORIAL_STORAGE);
-    this.tut = startTutorialSession({storage: TUTORIAL_STORAGE});
+    this.tut = startTutorialSession({storage: TUTORIAL_STORAGE, setPace});
     this.match = this.tut.match;
     this.overlayCard = welcome;
     this.lastBeat = '';
@@ -1590,7 +1601,10 @@ export class DcHud extends Component {
   private tutorialExited(): boolean {
     const t = this.tut;
     if (t === null || t.awaiting() !== 'exited') return false;
-    console.log(`[DcTutorial] exit reason=${t.view().exitReason ?? 'exit'}`);
+    const reason = t.view().exitReason ?? 'exit';
+    console.log(`[DcTutorial] exit reason=${reason}`);
+    // finished or skipped counts as handled for the first-launch offer; leaving mid-lesson does not
+    if (reason !== 'exit' || t.view().finished) markTutorialHandled();
     this.goToMenu();
     return true;
   }
@@ -1627,7 +1641,7 @@ export class DcHud extends Component {
       this.overlayCard = null;
       if (choice.id === 'start-over') {
         clearProgress(TUTORIAL_STORAGE);
-        this.tut = startTutorialSession({storage: TUTORIAL_STORAGE});
+        this.tut = startTutorialSession({storage: TUTORIAL_STORAGE, setPace});
         this.match = this.tut.match;
         this.lastBeat = '';
         this.popups = [];
@@ -1841,6 +1855,17 @@ export class DcHud extends Component {
 
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
+    // fast pace: a scrimmage popup dismisses itself (never in the tutorial, which waits on its own reads)
+    if (match !== null && this.tut === null && this.popups.length > 0 && getPace() === 'fast' && !this.leaveOpen) {
+      this.popupAge += ev.deltaTime;
+      if (this.popupAge >= FAST_POPUP_SECONDS) {
+        this.popupAge = 0;
+        this.popups.shift();
+        this.render();
+      }
+    } else {
+      this.popupAge = 0;
+    }
     if (match === null || this.ended || this.halted || this.leaveOpen || this.overlayCard !== null) return;
     const tut = this.tut;
     const a = tut === null ? whoActs(match) : null;
@@ -1920,6 +1945,7 @@ export class DcHud extends Component {
   }
 
   private tapPopup(): void {
+    this.popupAge = 0;
     this.popups.shift();
     this.render();
   }
@@ -1998,6 +2024,11 @@ export class DcHud extends Component {
     } catch (e) {
       console.log(`[DcTutorial] ERROR ${e instanceof Error ? e.message : String(e)}`);
     }
+  }
+
+  @subscribe(onPaceToggle, {execution: ExecuteOn.Everywhere})
+  handlePaceToggle(): void {
+    this.guard(() => setPace(getPace() === 'fast' ? 'normal' : 'fast'));
   }
 
   @subscribe(onCoachNext, {execution: ExecuteOn.Everywhere})

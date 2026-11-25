@@ -1016,14 +1016,18 @@
       <!-- Leave match? confirm (scrim blocks the board; Leave discards the match) -->
       <Grid Visibility="{Binding showLeave, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#D0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-        <Border Margin="90,820,0,0" Width="900" Height="560" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FFD23F" BorderThickness="4" CornerRadius="20" IsHitTestVisible="False"/>
-        <TextBlock Margin="114,870,0,0" Width="852" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Leave match?" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" IsHitTestVisible="False"/>
-        <TextBlock Margin="114,990,0,0" Width="852" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Text="The match in progress will be discarded." FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcBtn}" Margin="114,1180,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Border Margin="90,760,0,0" Width="900" Height="640" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FFD23F" BorderThickness="4" CornerRadius="20" IsHitTestVisible="False"/>
+        <TextBlock Margin="114,800,0,0" Width="852" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Leave match?" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" IsHitTestVisible="False"/>
+        <TextBlock Margin="114,910,0,0" Width="852" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Text="The match in progress will be discarded." FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcBtn}" Margin="114,1050,0,0" Width="852" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPaceToggle}">
+          <TextBlock Text="{Binding paceText}" FontSize="52" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="114,1200,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onLeaveConfirm}">
           <TextBlock Text="Leave" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="546,1180,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="546,1200,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onLeaveStay}">
           <TextBlock Text="Stay" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>

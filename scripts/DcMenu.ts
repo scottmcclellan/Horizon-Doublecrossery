@@ -42,7 +42,48 @@ export const DcStartTutorialEvent = new LocalEvent('Dc-StartTutorial', DcMenuEmp
 /** DcHud -> DcMenu: show the menu (the HUD hides itself). */
 export const DcShowMenuEvent = new LocalEvent('Dc-ShowMenu', DcMenuEmptyPayload);
 
+/** Event pace: 'normal' popups wait for a tap, 'fast' popups dismiss themselves (DcHud). */
+export type DcPace = 'normal' | 'fast';
+
+// Session-only module state shared with DcHud; p3-t4 (permanent save) makes both of these persistent.
+let paceSetting: DcPace = 'normal';
+let tutorialHandled = false;
+const paceListeners: Array<() => void> = [];
+
+export function getPace(): DcPace {
+  return paceSetting;
+}
+
+/** Sets the pace, logs `[DcHud] pace=<value>` and tells every listener (menu and HUD labels) at once. */
+export function setPace(p: DcPace): void {
+  if (p === paceSetting) return;
+  paceSetting = p;
+  console.log(`[DcHud] pace=${p}`);
+  for (const fn of paceListeners) fn();
+}
+
+/** Registers a callback run after every pace change. */
+export function onPaceChanged(fn: () => void): void {
+  paceListeners.push(fn);
+}
+
+/** True once the tutorial was finished, skipped or declined this session (no first-launch offer after that). */
+export function isTutorialHandled(): boolean {
+  return tutorialHandled;
+}
+
+export function markTutorialHandled(): void {
+  tutorialHandled = true;
+}
+
+export function paceLabel(): string {
+  return paceSetting === 'fast' ? 'Pace: Fast' : 'Pace: Normal';
+}
+
 const onScrimmage = new UiEvent('DcMenu-onScrimmage');
+const onPace = new UiEvent('DcMenu-onPace');
+const onOfferPlay = new UiEvent('DcMenu-onOfferPlay');
+const onOfferSkip = new UiEvent('DcMenu-onOfferSkip');
 const onTutorial = new UiEvent('DcMenu-onTutorial');
 const onHowToPlay = new UiEvent('DcMenu-onHowToPlay');
 const onOpp1 = new UiEvent('DcMenu-onOpp1');
@@ -56,9 +97,14 @@ export class DcMenuViewModel extends UiViewModel {
   public opp1Sel: boolean = true;
   public opp2Sel: boolean = false;
   public opp3Sel: boolean = false;
+  public paceText: string = 'Pace: Normal';
+  public showOffer: boolean = false;
   /** Tap commands: XAML Buttons bind Command="{Binding events.onX}" (same pattern as DcHud). */
   override readonly events = {
     onScrimmage,
+    onPace,
+    onOfferPlay,
+    onOfferSkip,
     onTutorial,
     onHowToPlay,
     onOpp1,
@@ -82,6 +128,10 @@ export class DcMenu extends Component {
       this.viewModel = new DcMenuViewModel();
       this.viewModel.logoImage = dcTexture('arch');
       this.customUi.dataContext = this.viewModel;
+      this.viewModel.paceText = paceLabel();
+      onPaceChanged(() => {
+        this.viewModel.paceText = paceLabel();
+      });
       this.showMenu();
     } catch (e) {
       this.logError(e);
@@ -102,6 +152,7 @@ export class DcMenu extends Component {
 
   private showMenu(): void {
     if (this.customUi === null) return;
+    this.viewModel.showOffer = false;
     this.customUi.isVisible = true;
     console.log('[DcMenu] shown');
   }
@@ -121,20 +172,59 @@ export class DcMenu extends Component {
   @subscribe(onScrimmage, {execution: ExecuteOn.Everywhere})
   handleScrimmage(): void {
     this.guard(() => {
-      if (this.customUi === null) return;
-      this.customUi.isVisible = false;
-      this.viewModel.showHow = false;
-      EventService.sendLocally(DcStartScrimmageEvent, {opponents: this.opponents});
+      if (this.customUi === null || this.viewModel.showOffer) return;
+      if (!tutorialHandled) {
+        // first Scrimmage of the session: offer the tutorial before starting
+        this.viewModel.showOffer = true;
+        return;
+      }
+      this.startScrimmage();
     });
+  }
+
+  private startScrimmage(): void {
+    if (this.customUi === null) return;
+    this.customUi.isVisible = false;
+    this.viewModel.showHow = false;
+    this.viewModel.showOffer = false;
+    EventService.sendLocally(DcStartScrimmageEvent, {opponents: this.opponents});
+  }
+
+  @subscribe(onOfferPlay, {execution: ExecuteOn.Everywhere})
+  handleOfferPlay(): void {
+    this.guard(() => {
+      if (!this.viewModel.showOffer) return;
+      this.viewModel.showOffer = false;
+      this.startTutorial();
+    });
+  }
+
+  @subscribe(onOfferSkip, {execution: ExecuteOn.Everywhere})
+  handleOfferSkip(): void {
+    this.guard(() => {
+      if (!this.viewModel.showOffer) return;
+      tutorialHandled = true;
+      this.startScrimmage();
+    });
+  }
+
+  @subscribe(onPace, {execution: ExecuteOn.Everywhere})
+  handlePace(): void {
+    this.guard(() => setPace(paceSetting === 'fast' ? 'normal' : 'fast'));
+  }
+
+  private startTutorial(): void {
+    if (this.customUi === null) return;
+    this.customUi.isVisible = false;
+    this.viewModel.showHow = false;
+    EventService.sendLocally(DcStartTutorialEvent, {});
   }
 
   @subscribe(onTutorial, {execution: ExecuteOn.Everywhere})
   handleTutorial(): void {
     this.guard(() => {
-      if (this.customUi === null) return;
-      this.customUi.isVisible = false;
-      this.viewModel.showHow = false;
-      EventService.sendLocally(DcStartTutorialEvent, {});
+      if (this.viewModel.showOffer) return;
+      this.startTutorial();
     });
   }
 
