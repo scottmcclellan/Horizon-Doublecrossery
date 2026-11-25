@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createMatch, whoActs, humanOptions, applyHuman, stepAi, matchResult, drainEvents, saveMatch, loadMatch,
+  createMatch, whoActs, humanOptions, applyHuman, stepAi, matchResult, drainEvents, saveMatch, loadMatch, LIVE_MATCH_CONFIG,
 } from '../scripts/core/matchController.ts';
 import { chooseIntent, playBotGame } from '../scripts/core/ai.ts';
 import { createRng } from '../scripts/core/rng.ts';
@@ -157,7 +157,7 @@ test('human driven by chooseIntent + bot rng reproduces playBotGame final state 
   for (const n of COUNTS) {
     for (const seed of SEEDS) {
       const personas = personasFor(n);
-      const ref = playBotGame({ seed, personas });
+      const ref = playBotGame({ seed, personas, config: LIVE_MATCH_CONFIG });
       const m = createMatch({ seed, players: n, humanIndex: seed % n, personas });
       const steps = runToEnd(m);
       assert.equal(steps, ref.steps, `n=${n} seed=${seed}`);
@@ -265,4 +265,15 @@ test('involvesHuman: true iff the human seat is in a seat-bearing field of the e
   }
   assert.ok(total > 100 && yes > 0 && no > 0, `events=${total} yes=${yes} no=${no}`);
   assert.ok(kinds.has('game_over'));
+});
+
+test('createMatch defaults to the live rules; an explicit opts.config overrides them', () => {
+  const m = createMatch({ seed: 1, players: 3 });
+  assert.equal(m.game.config.castles, true);
+  assert.equal(m.game.config.swingAcross, true);
+  assert.equal(m.game.config.suddenDeath, true);
+  const o = createMatch({ seed: 1, players: 3, config: { castles: false } });
+  assert.equal(o.game.config.castles, false);
+  assert.equal(o.game.config.swingAcross, true);
+  assert.equal(o.game.config.suddenDeath, true);
 });

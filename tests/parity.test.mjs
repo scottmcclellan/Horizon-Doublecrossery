@@ -25,21 +25,37 @@ if (webPresent) {
 const J = JSON.stringify;
 const SEEDS = 24;
 const COUNTS = [2, 3, 4, 5, 6];
+const LIVE = { castles: true, swingAcross: true, suddenDeath: true };
+const CONFIGS = [['bare', undefined], ['live', LIVE]];
+/** Rule-exercise tallies for a live-config run. */
+const newTally = () => ({ suddenDeath: 0, castles: 0, swings: 0, across: 0 });
+function tally(t, st) {
+  if (st.endReason === 'suddenDeath') t.suddenDeath++;
+  if (st.castles && st.castles.length) t.castles++;
+  if (st.step === 'prompt' && st.prompt && st.prompt.kind === 'swing') { t.swings++; if (st.prompt.across !== undefined) t.across++; }
+}
 const mkPlayers = (n, seed, personas) => Array.from({ length: n }, (_, i) => ({
   id: 'p' + i, name: 'P' + i, isAi: true, persona: personas ? personas[(i + seed) % personas.length] : undefined,
 }));
+
+function assertExercised(t, label) {
+  assert.ok(t.suddenDeath > 0, `${label}: no game ended by sudden death`);
+  assert.ok(t.castles > 0, `${label}: no castle was built`);
+  assert.ok(t.swings > 0, `${label}: no swing prompt occurred`);
+}
 
 test('GAME_DATA constant deep-equals the web game-data.json', { skip }, () => {
   assert.deepStrictEqual(PD.GAME_DATA, WJson.default);
 });
 
-test('rules parity: legalIntents/applyIntent/state in lockstep (index-picking policy)', { skip }, () => {
+for (const [cfgName, cfg] of CONFIGS) test(`rules parity (${cfgName} config): legalIntents/applyIntent/state in lockstep (index-picking policy)`, { skip }, () => {
+  const tl = newTally();
   const boardLens = new Set();
   const counts = new Set();
   let games = 0, ended = 0, steps = 0;
   for (let seed = 1; seed <= SEEDS; seed++) {
     for (const n of COUNTS) {
-      const mk = () => ({ seed, starterBoard: seed % 3 === 0, players: mkPlayers(n, seed).map((p, i) => ({ ...p, isAi: i % 2 === 1, persona: undefined })) });
+      const mk = () => ({ seed, config: cfg, starterBoard: seed % 3 === 0, players: mkPlayers(n, seed).map((p, i) => ({ ...p, isAi: i % 2 === 1, persona: undefined })) });
       let a = WR.createGame(mk()), b = PR.createGame(mk());
       boardLens.add(a.spaces.length); counts.add(n);
       assert.equal(J(a), J(b), `createGame seed ${seed} n ${n}`);
@@ -58,6 +74,7 @@ test('rules parity: legalIntents/applyIntent/state in lockstep (index-picking po
           break;
         }
         assert.equal(J(a), J(b), `state seed ${seed} n ${n} step ${k}`);
+        tally(tl, a);
         if (!acted) break;
       }
       steps += k; games++;
@@ -68,10 +85,12 @@ test('rules parity: legalIntents/applyIntent/state in lockstep (index-picking po
   const expectedLens = new Set(Object.values(PD.GAME_DATA.boardLenByPlayers));
   assert.deepStrictEqual([...boardLens].sort(), [...expectedLens].sort(), 'every board length covered');
   assert.ok(ended > 0 && ended === games, `games ended ${ended}/${games}`);
-  console.log(`# rules parity: ${games} games, ${ended} ended, ${steps} steps, boardLens ${[...boardLens].sort()}, players ${[...counts]}`);
+  if (cfg) assertExercised(tl, 'rules parity');
+  console.log(`# rules parity ${cfgName} ${JSON.stringify(tl)}: ${games} games, ${ended} ended, ${steps} steps, boardLens ${[...boardLens].sort()}, players ${[...counts]}`);
 });
 
-test('AI parity: chooseIntent on every seat, all personas, per-seat seeded rngs', { skip }, () => {
+for (const [cfgName, cfg] of CONFIGS) test(`AI parity (${cfgName} config): chooseIntent on every seat, all personas, per-seat seeded rngs`, { skip }, () => {
+  const tl = newTally();
   const personas = Object.keys(PD.GAME_DATA.personas);
   assert.equal(personas.length, 5, 'five persona keys');
   const boardLens = new Set(), chosen = new Set(), counts = new Set();
@@ -80,7 +99,7 @@ test('AI parity: chooseIntent on every seat, all personas, per-seat seeded rngs'
     for (const n of COUNTS) {
       // rotate personas so each seed/count pairing seats a different mix; every persona is seated across the run
       const rot = personas.map((_, i) => personas[(i + seed + n) % personas.length]);
-      const mk = () => ({ seed, starterBoard: seed % 3 === 0, players: mkPlayers(n, 0, rot) });
+      const mk = () => ({ seed, config: cfg, starterBoard: seed % 3 === 0, players: mkPlayers(n, 0, rot) });
       let a = WR.createGame(mk()), b = PR.createGame(mk());
       const ra = a.players.map((p) => WA.createBotRng(seed, p.seat));
       const rb = b.players.map((p) => PA.createBotRng(seed, p.seat));
@@ -100,6 +119,7 @@ test('AI parity: chooseIntent on every seat, all personas, per-seat seeded rngs'
         assert.ok(xa.ok, `rejected intent ${J(ia)} seed ${seed}`);
         a = xa.state; b = xb.state;
         assert.equal(J(a), J(b), `state seed ${seed} n ${n} step ${k}`);
+        tally(tl, a);
       }
       games++; steps += k;
       if (a.step === 'over') finished++;
@@ -110,12 +130,13 @@ test('AI parity: chooseIntent on every seat, all personas, per-seat seeded rngs'
   assert.deepStrictEqual([...chosen].sort(), [...personas].sort(), 'all personas drove decisions');
   const expectedLens = new Set(Object.values(PD.GAME_DATA.boardLenByPlayers));
   assert.deepStrictEqual([...boardLens].sort(), [...expectedLens].sort(), 'every board length covered');
-  console.log(`# AI parity: ${games} games, ${finished} finished, ${steps} steps, personas ${[...chosen].sort()}, boardLens ${[...boardLens].sort()}, players ${[...counts]}`);
+  if (cfg) assertExercised(tl, 'AI parity');
+  console.log(`# AI parity ${cfgName} ${JSON.stringify(tl)}: ${games} games, ${finished} finished, ${steps} steps, personas ${[...chosen].sort()}, boardLens ${[...boardLens].sort()}, players ${[...counts]}`);
 });
 
 test('playBotGame parity', { skip }, () => {
-  for (const seed of [1, 2, 3]) for (const players of [2, 4, 6]) {
-    assert.equal(J(WA.playBotGame({ seed, players }).intents), J(PA.playBotGame({ seed, players }).intents));
+  for (const config of [undefined, LIVE]) for (const seed of [1, 2, 3]) for (const players of [2, 4, 6]) {
+    assert.equal(J(WA.playBotGame({ seed, players, config }).intents), J(PA.playBotGame({ seed, players, config }).intents));
   }
 });
 

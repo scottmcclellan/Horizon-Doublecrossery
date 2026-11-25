@@ -116,14 +116,14 @@
             Visibility="{Binding showHow, Converter={StaticResource BoolToVis}}">
         <Border Background="#F0101018" BorderBrush="#FFD23F" BorderThickness="4" CornerRadius="20"/>
         <StackPanel Margin="28,20,28,20" Orientation="Vertical">
-          <TextBlock Text="Goal: outlast the table. A match ends by knockout, at the 30 round limit, or by sudden death." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
-          <TextBlock Text="Bribes: bid gold for a set. A higher bribe outbids yours, and bribes settle when the bribe phase ends." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
-          <TextBlock Text="Sets and tolls: cards belong to sets. Land on a card another player owns and you pay its toll." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
-          <TextBlock Text="Ogres (4 gold): +2 to a set's attack and defense. Extra ogres are spare lives." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
-          <TextBlock Text="Castles (3 gold): +1 toll on their card and +1 defense, but they cannot attack." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
-          <TextBlock Text="Sieges: pay a 1 gold fee, then each side rolls one die plus bonuses. Ties go to the defender." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
-          <TextBlock Text="Sudden death: end your turn owning 5 sets and you win." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
-          <TextBlock Text="Castles and sudden death are optional rules and are off in scrimmages for now." FontSize="30" Foreground="#FFE9A8" TextWrapping="Wrap"/>
+          <TextBlock Text="Move: roll the dice and travel around the 20 space board of dungeon cards." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Land on an unowned card and bid a bribe to take it. The highest bribe wins." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Own every card of a colour to hold a set. Rivals who land there pay you a toll." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Ogre (4 gold): +2 attack and defense for a set." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Castle (3 gold): +1 toll on its card and +1 defense, but it cannot attack." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Siege a rival set for a 1 gold fee: one die each plus bonuses. Ties go to the defender." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Run out of gold and you are knocked out." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" Margin="0,0,0,12"/>
+          <TextBlock Text="Win as the last one standing, or by sudden death: hold 5 sets at the end of your turn." FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap"/>
         </StackPanel>
       </Grid>
     </Grid>

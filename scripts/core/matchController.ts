@@ -69,6 +69,17 @@ export interface Acting {
   human: boolean;
 }
 
+/**
+ * Optional rules the live web game turns on for a normal match: castles, Swing Across, sudden death.
+ * Web source: platform/games/doublecrossery/src/host.ts:190-194 (absent room settings default ON) and
+ * game.json:38-56 (lobby defaults true). Caller-supplied `opts.config` fields override these.
+ */
+export const LIVE_MATCH_CONFIG: NonNullable<CreateGameOptions['config']> = {
+  castles: true,
+  swingAcross: true,
+  suddenDeath: true,
+};
+
 export function createMatch(opts: MatchOptions): Match {
   const n = opts.players;
   if (!Number.isInteger(n) || n < 2 || n > 4) throw new Error('createMatch: players must be 2-4');
@@ -89,7 +100,7 @@ export function createMatch(opts: MatchOptions): Match {
   const game = createGame({
     seed: opts.seed,
     players,
-    config: opts.config,
+    config: { ...LIVE_MATCH_CONFIG, ...opts.config },
     starterBoard: opts.starterBoard,
     diceQueue: opts.diceQueue,
   });

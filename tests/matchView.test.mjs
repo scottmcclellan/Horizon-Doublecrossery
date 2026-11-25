@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { boardLayout20, buildMatchView, BOARD_X, BOARD_Y, BOARD_W, BOARD_H, STAGE_W, STAGE_H } from '../scripts/core/matchView.ts';
 import { createGame, applyIntent } from '../scripts/core/rules.ts';
 import { chooseIntent, createBotRng } from '../scripts/core/ai.ts';
+import { createMatch, whoActs, applyHuman, stepAi } from '../scripts/core/matchController.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const spritesDir = join(here, '..', 'sprites');
@@ -145,4 +146,34 @@ test('buildMatchView: prompt is non-null only for the prompted local seat (seen 
     }
   }
   assert.ok(seen > 0);
+});
+
+test('buildMatchView with live config: built castle shows as hasCastle on the right space; view is pure', () => {
+  let sawCastle = 0;
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const m = createMatch({ seed, players: 3, humanIndex: 0, personas: ['balanced', 'careful', 'bold'] });
+    let k = 0;
+    while (whoActs(m) && k++ < 20000) {
+      const g = m.game;
+      const castles = g.castles ?? [];
+      if (castles.length && k % 3 === 0) {
+        const before = JSON.stringify(g);
+        for (let local = 0; local < 3; local++) {
+          const v = buildMatchView(g, local);
+          assert.equal(JSON.stringify(g), before, 'state mutated');
+          v.spaces.forEach((sp, i) => assert.equal(sp.hasCastle, castles.includes(i), `seed ${seed} space ${i}`));
+          assert.equal(v.seats.reduce((a, x) => a + x.castlesPlaced, 0), castles.filter((t) => g.owners[g.spaces[t].g] != null).length);
+        }
+        sawCastle++;
+      }
+      if (whoActs(m).human) {
+        const rng = createBotRng(seed, m.humanSeat);
+        rng.setState(m.botRng[m.humanSeat]);
+        const it = chooseIntent(g, m.humanSeat, 'balanced', rng);
+        m.botRng[m.humanSeat] = rng.getState();
+        assert.ok(applyHuman(m, it).ok);
+      } else stepAi(m);
+    }
+  }
+  assert.ok(sawCastle > 0, 'no castle observed');
 });
