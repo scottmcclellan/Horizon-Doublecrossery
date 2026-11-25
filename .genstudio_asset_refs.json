@@ -302,10 +302,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lblue_0_640_png_eb512d1c",
       "packagedFileName": "cards_lblue_0_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -442,10 +442,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lime_2_640_png_23433c4a",
       "packagedFileName": "cards_lime_2_640.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "security_checks",
+      "stage": "",
       "version": "0.0.1"
     },
     {
