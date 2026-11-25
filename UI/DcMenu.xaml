@@ -100,20 +100,26 @@
         </Grid>
       </Button>
 
+      <!-- Tutorial -->
+      <Button Style="{StaticResource DcBtn}" Margin="90,1130,0,0" Width="900" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onTutorial}">
+        <TextBlock Text="Tutorial" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Button>
+
       <!-- Dungeon Run: disabled for now (a dimmed non-interactive panel, not a Button) -->
-      <Grid Margin="90,1150,0,0" Width="900" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Opacity="0.4" IsHitTestVisible="False">
+      <Grid Margin="90,1280,0,0" Width="900" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Opacity="0.4" IsHitTestVisible="False">
         <Border Background="#FF24415E" BorderBrush="#FF8A8A8A" BorderThickness="4" CornerRadius="16"/>
         <TextBlock Text="Dungeon Run (coming soon)" FontSize="52" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Grid>
 
       <!-- How to play toggle -->
-      <Button Style="{StaticResource DcBtn}" Margin="90,1330,0,0" Width="900" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+      <Button Style="{StaticResource DcBtn}" Margin="90,1430,0,0" Width="900" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onHowToPlay}">
         <TextBlock Text="How to play" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
       </Button>
 
       <!-- How to play text: plain facts from scripts/core (rules.ts, data.ts) -->
-      <Grid Margin="90,1510,0,0" Width="900" Height="780" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
+      <Grid Margin="90,1580,0,0" Width="900" Height="740" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
             Visibility="{Binding showHow, Converter={StaticResource BoolToVis}}">
         <Border Background="#F0101018" BorderBrush="#FFD23F" BorderThickness="4" CornerRadius="20"/>
         <StackPanel Margin="28,20,28,20" Orientation="Vertical">

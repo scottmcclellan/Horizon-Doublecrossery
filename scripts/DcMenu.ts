@@ -37,10 +37,13 @@ export class DcMenuEmptyPayload {}
 
 /** DcMenu -> DcHud: start a scrimmage against this many AI opponents. */
 export const DcStartScrimmageEvent = new LocalEvent('Dc-StartScrimmage', DcStartScrimmagePayload);
+/** DcMenu -> DcHud: start the guided tutorial. */
+export const DcStartTutorialEvent = new LocalEvent('Dc-StartTutorial', DcMenuEmptyPayload);
 /** DcHud -> DcMenu: show the menu (the HUD hides itself). */
 export const DcShowMenuEvent = new LocalEvent('Dc-ShowMenu', DcMenuEmptyPayload);
 
 const onScrimmage = new UiEvent('DcMenu-onScrimmage');
+const onTutorial = new UiEvent('DcMenu-onTutorial');
 const onHowToPlay = new UiEvent('DcMenu-onHowToPlay');
 const onOpp1 = new UiEvent('DcMenu-onOpp1');
 const onOpp2 = new UiEvent('DcMenu-onOpp2');
@@ -56,6 +59,7 @@ export class DcMenuViewModel extends UiViewModel {
   /** Tap commands: XAML Buttons bind Command="{Binding events.onX}" (same pattern as DcHud). */
   override readonly events = {
     onScrimmage,
+    onTutorial,
     onHowToPlay,
     onOpp1,
     onOpp2,
@@ -121,6 +125,16 @@ export class DcMenu extends Component {
       this.customUi.isVisible = false;
       this.viewModel.showHow = false;
       EventService.sendLocally(DcStartScrimmageEvent, {opponents: this.opponents});
+    });
+  }
+
+  @subscribe(onTutorial, {execution: ExecuteOn.Everywhere})
+  handleTutorial(): void {
+    this.guard(() => {
+      if (this.customUi === null) return;
+      this.customUi.isVisible = false;
+      this.viewModel.showHow = false;
+      EventService.sendLocally(DcStartTutorialEvent, {});
     });
   }
 

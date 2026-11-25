@@ -22,14 +22,19 @@ import {
 } from 'meta/worlds';
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {dcTexture} from './DcAssets';
-import {DcShowMenuEvent, DcStartScrimmageEvent} from './DcMenu';
+import {DcShowMenuEvent, DcStartScrimmageEvent, DcStartTutorialEvent} from './DcMenu';
 import type {DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
 import {buildMatchView, cardSpriteKey} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
-import type {Intent, Seat} from './core/types';
+import type {Intent, LegalIntent, Seat} from './core/types';
+import {confirmSkipCard} from './core/tutorial/coach-text';
+import type {TutorialCard} from './core/tutorial/coach-text';
+import {memoryStorage} from './core/tutorial/controller';
+import {clearProgress, resumeCard, startTutorialSession} from './core/tutorial/session';
+import type {TutorialSession} from './core/tutorial/session';
 
 /** The fixed opening of the FIRST scrimmage started in a session, one entry per player count (2 to 4).
  *  Chosen by simulation on 2026-11-25 (seeds 1..20000 per player count): with five different AI personas standing in for the human, each seed gives a win in 5 of 5 runs, no early knockout, and a won bribe, a completed set, a toll received and a siege chance within the first 8 rounds. Runner-ups: 2p 23, 60; 3p 44, 69; 4p 100, 124. Re-run the search if LIVE_MATCH_CONFIG, the AI or the default opponent line-up changes. */
@@ -75,6 +80,18 @@ const onEndMenu = new UiEvent('DcHud-onEndMenu');
 const onMenuOpen = new UiEvent('DcHud-onMenuOpen');
 const onLeaveConfirm = new UiEvent('DcHud-onLeaveConfirm');
 const onLeaveStay = new UiEvent('DcHud-onLeaveStay');
+const onCoachNext = new UiEvent('DcHud-onCoachNext');
+const onCoachSkip = new UiEvent('DcHud-onCoachSkip');
+const onCard0 = new UiEvent('DcHud-onCard0');
+const onCard1 = new UiEvent('DcHud-onCard1');
+const onCard2 = new UiEvent('DcHud-onCard2');
+
+/** Tutorial progress lasts for the session (in-memory only; nothing is persisted yet). */
+const TUTORIAL_STORAGE = memoryStorage();
+/** Vertical position of the coach panel (design px): above the action zone, at the top of the board, or beside the chooser. */
+const COACH_Y_BOTTOM = 1590;
+const COACH_Y_TOP = 570;
+const COACH_Y_MID = 1230;
 
 
 @uiViewModel()
@@ -486,6 +503,53 @@ export class DcHudViewModel extends UiViewModel {
   public c7Show: boolean = false;
   public c7Text: string = '';
   public c7Sub: string = '';
+  public coachShow: boolean = false;
+  public coachY: number = 1590;
+  public coachText: string = '';
+  public hintText: string = '';
+  public hintShow: boolean = false;
+  public nextShow: boolean = false;
+  public skipShow: boolean = false;
+  public cardShow: boolean = false;
+  public cardTitle: string = '';
+  public cardBody: string = '';
+  public k0Show: boolean = false;
+  public k0Text: string = '';
+  public k0Pri: boolean = false;
+  public k1Show: boolean = false;
+  public k1Text: string = '';
+  public k1Pri: boolean = false;
+  public k2Show: boolean = false;
+  public k2Text: string = '';
+  public k2Pri: boolean = false;
+  public hlBoard: boolean = false;
+  public hlPopup: boolean = false;
+  public hlStepper: boolean = false;
+  public hlPace: boolean = false;
+  public p0Hl: boolean = false;
+  public p0HlGold: boolean = false;
+  public p0HlSets: boolean = false;
+  public p1Hl: boolean = false;
+  public p1HlGold: boolean = false;
+  public p1HlSets: boolean = false;
+  public p2Hl: boolean = false;
+  public p2HlGold: boolean = false;
+  public p2HlSets: boolean = false;
+  public p3Hl: boolean = false;
+  public p3HlGold: boolean = false;
+  public p3HlSets: boolean = false;
+  public a0Hl: boolean = false;
+  public a1Hl: boolean = false;
+  public a2Hl: boolean = false;
+  public a3Hl: boolean = false;
+  public c0Hl: boolean = false;
+  public c1Hl: boolean = false;
+  public c2Hl: boolean = false;
+  public c3Hl: boolean = false;
+  public c4Hl: boolean = false;
+  public c5Hl: boolean = false;
+  public c6Hl: boolean = false;
+  public c7Hl: boolean = false;
   /** Tap commands: XAML Buttons bind Command="{Binding events.onX}" (JungleSwing GameOverScreen pattern). */
   override readonly events = {
     onAct0,
@@ -511,6 +575,11 @@ export class DcHudViewModel extends UiViewModel {
     onMenuOpen,
     onLeaveConfirm,
     onLeaveStay,
+    onCoachNext,
+    onCoachSkip,
+    onCard0,
+    onCard1,
+    onCard2,
   };
 }
 
@@ -1132,8 +1201,7 @@ const FULL_W = 1032;
 const HALF_W = 510;
 
 /** Labels and options come from humanOptions (the legal intents) plus matchView's promptData; no rule is decided here. */
-function buildChoices(match: Match, view: MatchView): Choices {
-  const legal = humanOptions(match);
+function buildChoices(match: Match, view: MatchView, legal: LegalIntent[]): Choices {
   const pd = view.promptData;
   const space = (i: number | undefined): string => (i === undefined ? '?' : plain(view.spaces[i]?.name ?? `space ${i}`));
   const seatName = (s: Seat): string => match.game.players[s]?.name ?? '?';
@@ -1317,8 +1385,82 @@ function setChooserRows(vm: DcHudViewModel, r: RowView[]): void {
 }
 
 
+/* ---------- tutorial coach ---------- */
+
+/** True when this intent is what the active highlight ids point at (action:<kind>, narrowed to the expected intent's target). */
+function intentHighlighted(i: Intent, hl: ReadonlySet<string>, expected: Intent | null): boolean {
+  const id = i.type === 'reinforce' ? (i.castle ? 'action:castle' : 'action:reinforce') : `action:${i.type}`;
+  if (!hl.has(id)) return false;
+  if (expected === null || expected.type !== i.type) return true;
+  if (i.type === 'swing' && expected.type === 'swing') return i.dir === expected.dir;
+  if (i.type === 'thief' && expected.type === 'thief') return i.target === expected.target;
+  if (i.type === 'siege' && expected.type === 'siege') return i.from === expected.from && i.to === expected.to;
+  return true;
+}
+
+function entryHighlighted(e: Entry | null | undefined, rows: Entry[], hl: ReadonlySet<string>, expected: Intent | null): boolean {
+  if (e === null || e === undefined || hl.size === 0) return false;
+  if (e.kind === 'bribe') return hl.has('action:bribe');
+  if (e.kind === 'chooser') return rows.some((r) => r.intent !== null && intentHighlighted(r.intent, hl, expected));
+  return e.intent !== null && intentHighlighted(e.intent, hl, expected);
+}
+
+function setSeatHighlights(vm: DcHudViewModel, human: number, hl: ReadonlySet<string>): void {
+  const seat = (n: number): boolean => hl.has(`seat:${n}`);
+  const gold = (n: number): boolean => hl.has('gold') && human === n;
+  const sets = (n: number): boolean => hl.has('sets-badge') && human === n;
+  vm.p0Hl = seat(0);
+  vm.p0HlGold = gold(0);
+  vm.p0HlSets = sets(0);
+  vm.p1Hl = seat(1);
+  vm.p1HlGold = gold(1);
+  vm.p1HlSets = sets(1);
+  vm.p2Hl = seat(2);
+  vm.p2HlGold = gold(2);
+  vm.p2HlSets = sets(2);
+  vm.p3Hl = seat(3);
+  vm.p3HlGold = gold(3);
+  vm.p3HlSets = sets(3);
+}
+
+function setActionHighlights(vm: DcHudViewModel, f: boolean[]): void {
+  vm.a0Hl = f[0] === true;
+  vm.a1Hl = f[1] === true;
+  vm.a2Hl = f[2] === true;
+  vm.a3Hl = f[3] === true;
+}
+
+function setChooserHighlights(vm: DcHudViewModel, f: boolean[]): void {
+  vm.c0Hl = f[0] === true;
+  vm.c1Hl = f[1] === true;
+  vm.c2Hl = f[2] === true;
+  vm.c3Hl = f[3] === true;
+  vm.c4Hl = f[4] === true;
+  vm.c5Hl = f[5] === true;
+  vm.c6Hl = f[6] === true;
+  vm.c7Hl = f[7] === true;
+}
+
+function setCardButtons(vm: DcHudViewModel, card: TutorialCard | null): void {
+  const c = card === null ? [] : card.choices;
+  vm.k0Show = c[0] !== undefined;
+  vm.k0Text = c[0] !== undefined ? c[0].label : '';
+  vm.k0Pri = c[0] !== undefined && c[0].primary === true;
+  vm.k1Show = c[1] !== undefined;
+  vm.k1Text = c[1] !== undefined ? c[1].label : '';
+  vm.k1Pri = c[1] !== undefined && c[1].primary === true;
+  vm.k2Show = c[2] !== undefined;
+  vm.k2Text = c[2] !== undefined ? c[2].label : '';
+  vm.k2Pri = c[2] !== undefined && c[2].primary === true;
+}
+
 @component()
 export class DcHud extends Component {
+  /** Set while the guided tutorial runs; its match stands in for this.match. */
+  private tut: TutorialSession | null = null;
+  /** Local card (confirm skip, welcome back) shown over the session's own card. */
+  private overlayCard: TutorialCard | null = null;
+  private lastBeat: string = '';
   private viewModel: DcHudViewModel = new DcHudViewModel();
   private match: Match | null = null;
   private customUi: CustomUiComponent | null = null;
@@ -1390,6 +1532,9 @@ export class DcHud extends Component {
     }
     this.matchesStarted += 1;
     this.players = players;
+    this.tut = null;
+    this.overlayCard = null;
+    this.lastBeat = '';
     this.leaveOpen = false;
     this.viewModel.showLeave = false;
     this.match = diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players});
@@ -1409,9 +1554,92 @@ export class DcHud extends Component {
   /** True while the person must decide: their turn, nothing blocking, match running. */
   private deciding(): boolean {
     const match = this.match;
-    if (match === null || this.ended || this.halted || this.popups.length > 0) return false;
+    if (match === null || this.ended || this.halted || this.popups.length > 0 || this.overlayCard !== null) return false;
+    if (this.tut !== null) return this.tut.awaiting() === 'human';
     const a = whoActs(match);
     return a !== null && a.human;
+  }
+
+  /** Starts the guided tutorial: a welcome-back card first when progress was stored this session. */
+  private startTutorial(): void {
+    const welcome = resumeCard(TUTORIAL_STORAGE);
+    this.tut = startTutorialSession({storage: TUTORIAL_STORAGE});
+    this.match = this.tut.match;
+    this.overlayCard = welcome;
+    this.lastBeat = '';
+    this.leaveOpen = false;
+    this.viewModel.showLeave = false;
+    this.ticker = 'Tutorial';
+    this.popups = [];
+    this.ended = false;
+    this.halted = false;
+    this.chooserOpen = false;
+    this.chooserPage = 0;
+    this.elapsed = 0;
+    this.bribeKey = -1;
+    this.render();
+  }
+
+  /** After any tutorial change: leave for the menu when the lesson was exited, else redraw. */
+  private tutorialAfter(): void {
+    if (this.tutorialExited()) return;
+    this.render();
+  }
+
+  /** True (and the menu is shown) when the session has been exited. */
+  private tutorialExited(): boolean {
+    const t = this.tut;
+    if (t === null || t.awaiting() !== 'exited') return false;
+    console.log(`[DcTutorial] exit reason=${t.view().exitReason ?? 'exit'}`);
+    this.goToMenu();
+    return true;
+  }
+
+  private currentCard(): TutorialCard | null {
+    if (this.overlayCard !== null) return this.overlayCard;
+    return this.tut !== null ? this.tut.view().card : null;
+  }
+
+  private tapCoachNext(): void {
+    const t = this.tut;
+    if (t === null || this.overlayCard !== null) return;
+    if (t.awaiting() !== 'screen' || t.view().advancedBy !== 'next') return;
+    t.next();
+    this.tutorialAfter();
+  }
+
+  private tapCoachSkip(): void {
+    const t = this.tut;
+    if (t === null || this.overlayCard !== null || t.awaiting() === 'exited') return;
+    this.overlayCard = confirmSkipCard();
+    this.render();
+  }
+
+  private tapCard(i: number): void {
+    const t = this.tut;
+    const card = this.currentCard();
+    const choice = card !== null ? card.choices[i] : undefined;
+    if (t === null || card === null || choice === undefined) return;
+    if (card.kind === 'confirm-skip') {
+      this.overlayCard = null;
+      if (choice.id === 'skip') t.skipTutorial();
+    } else if (card.kind === 'welcome-back') {
+      this.overlayCard = null;
+      if (choice.id === 'start-over') {
+        clearProgress(TUTORIAL_STORAGE);
+        this.tut = startTutorialSession({storage: TUTORIAL_STORAGE});
+        this.match = this.tut.match;
+        this.lastBeat = '';
+        this.popups = [];
+      } else if (choice.id === 'exit') {
+        t.exit('exit');
+      }
+    } else {
+      t.chooseCard(choice.id);
+      this.popups = [];
+    }
+    this.chooserOpen = false;
+    this.tutorialAfter();
   }
 
   private layoutSlots(c: Choices, show: boolean): SlotView[] {
@@ -1464,7 +1692,8 @@ export class DcHud extends Component {
     vm.tickerText = this.ticker;
 
     const deciding = this.deciding();
-    const choices = deciding ? buildChoices(match, view) : EMPTY_CHOICES;
+    const legal = !deciding ? [] : this.tut !== null ? this.tut.humanOptions() : humanOptions(match);
+    const choices = deciding ? buildChoices(match, view, legal) : EMPTY_CHOICES;
     this.rows = choices.rows;
     if (!deciding || this.rows.length === 0) this.chooserOpen = false;
     const chooserShown = deciding && this.chooserOpen;
@@ -1507,8 +1736,10 @@ export class DcHud extends Component {
     vm.popupTap = this.popups.length > 1 ? `Tap to continue (${this.popups.length - 1} more)` : 'Tap to continue';
     vm.popupArt = pop !== undefined && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
 
+    this.renderTutorial(match, chooserShown, pop !== undefined);
+
     // match-end panel (after any popups are dismissed)
-    const result = matchResult(match);
+    const result = this.tut !== null ? null : matchResult(match);
     const endShown = this.ended && result !== null && this.popups.length === 0;
     vm.showEnd = endShown;
     if (endShown && result !== null) {
@@ -1523,6 +1754,66 @@ export class DcHud extends Component {
     }
   }
 
+  /** Coach panel, tutorial card, skip control and every gold highlight; all cleared when no tutorial runs. */
+  private renderTutorial(match: Match, chooserShown: boolean, popupShown: boolean): void {
+    const vm = this.viewModel;
+    const tut = this.tut;
+    const none: ReadonlySet<string> = new Set<string>();
+    if (tut === null) {
+      vm.coachShow = false;
+      vm.hintShow = false;
+      vm.nextShow = false;
+      vm.skipShow = false;
+      vm.cardShow = false;
+      vm.hlBoard = false;
+      vm.hlPopup = false;
+      vm.hlStepper = false;
+      vm.hlPace = false;
+      setSeatHighlights(vm, -1, none);
+      setActionHighlights(vm, []);
+      setChooserHighlights(vm, []);
+      setCardButtons(vm, null);
+      return;
+    }
+    const tv = tut.view();
+    const awaiting = tut.awaiting();
+    if (tv.beatId !== this.lastBeat) {
+      this.lastBeat = tv.beatId;
+      console.log(`[DcTutorial] beat=${tv.beatId} chapter=${tv.chapter} awaiting=${awaiting}`);
+    }
+    const card = this.overlayCard !== null ? this.overlayCard : tv.card;
+    const hl: ReadonlySet<string> = this.overlayCard !== null ? none : new Set<string>(tv.highlights);
+    let inAction = hl.has('popup');
+    for (const h of hl) if (h.startsWith('action:')) inAction = true;
+    const hint = tv.hintText !== null && tv.hintText !== '' ? tv.hintText : tv.notice !== null ? tv.notice : '';
+
+    vm.coachShow = card === null && tv.coachText !== '';
+    vm.coachY = chooserShown ? COACH_Y_MID : inAction ? COACH_Y_TOP : COACH_Y_BOTTOM;
+    vm.coachText = tv.coachText;
+    vm.hintText = hint;
+    vm.hintShow = hint !== '' && tv.advancedBy !== 'choice';
+    vm.nextShow = card === null && awaiting === 'screen' && tv.advancedBy === 'next';
+    vm.skipShow = card === null && awaiting !== 'exited';
+    vm.cardShow = card !== null;
+    vm.cardTitle = card !== null ? card.title : '';
+    vm.cardBody = card !== null ? card.body : '';
+    setCardButtons(vm, card);
+
+    vm.hlBoard = hl.has('board');
+    vm.hlPopup = hl.has('popup') && popupShown;
+    vm.hlStepper = vm.showStepper && hl.has('action:bribe');
+    vm.hlPace = hl.has('pace-buttons') && card !== null;
+    setSeatHighlights(vm, match.humanSeat, hl);
+    const exp = tv.expected;
+    setActionHighlights(vm, this.slots.map((e) => entryHighlighted(e, this.rows, hl, exp)));
+    const rowFlags: boolean[] = [];
+    for (let i = 0; i < CHOOSER_ROWS; i++) {
+      const r = this.rows[this.chooserPage * CHOOSER_ROWS + i];
+      rowFlags.push(chooserShown && r !== undefined && r.intent !== null && intentHighlighted(r.intent, hl, exp));
+    }
+    setChooserHighlights(vm, rowFlags);
+  }
+
   /** Ticker, popups, end detection and redraw after any applied intent. */
   private afterStep(match: Match, events: MatchEvent[]): void {
     for (const m of events) {
@@ -1534,6 +1825,11 @@ export class DcHud extends Component {
     drainEvents(match);
     this.chooserOpen = false;
     this.chooserPage = 0;
+    if (this.tut !== null) {
+      // the scripted game ends inside the lesson: no end panel, the finish card takes over
+      this.tutorialAfter();
+      return;
+    }
     const result = matchResult(match);
     if (result !== null && !this.ended) {
       this.ended = true;
@@ -1545,10 +1841,12 @@ export class DcHud extends Component {
 
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
-    if (match === null || this.ended || this.halted || this.leaveOpen) return;
-    const a = whoActs(match);
-    // AI waits while a popup is up or the person has to decide
-    if (this.popups.length > 0 || a === null || a.human) {
+    if (match === null || this.ended || this.halted || this.leaveOpen || this.overlayCard !== null) return;
+    const tut = this.tut;
+    const a = tut === null ? whoActs(match) : null;
+    // AI waits while a popup is up or the person has to decide (tutorial: until the lesson is on a rivals beat)
+    const waiting = tut !== null ? tut.awaiting() !== 'rivals' : a === null || a.human;
+    if (this.popups.length > 0 || waiting) {
       this.elapsed = 0;
       return;
     }
@@ -1557,7 +1855,7 @@ export class DcHud extends Component {
     this.elapsed = 0;
     try {
       if (match.step >= MAX_STEPS) throw new Error(`no result after ${MAX_STEPS} steps`);
-      this.afterStep(match, stepAi(match));
+      this.afterStep(match, tut !== null ? tut.stepAi() : stepAi(match));
     } catch (e) {
       this.halted = true;
       console.log(`[DcMatch] ERROR ${e instanceof Error ? e.message : String(e)}`);
@@ -1568,7 +1866,7 @@ export class DcHud extends Component {
   private humanAct(intent: Intent): void {
     const match = this.match;
     if (match === null || !this.deciding()) return;
-    const r = applyHuman(match, intent);
+    const r = this.tut !== null ? this.tut.applyHuman(intent) : applyHuman(match, intent);
     if (!r.ok) {
       console.log(`[DcMatch] ERROR human ${intent.type} rejected: ${r.reason}`);
       this.render();
@@ -1634,6 +1932,11 @@ export class DcHud extends Component {
   /** Hides the HUD and shows the menu; the running match (if any) is discarded. */
   private goToMenu(): void {
     this.match = null;
+    this.tut = null;
+    this.overlayCard = null;
+    this.viewModel.coachShow = false;
+    this.viewModel.skipShow = false;
+    this.viewModel.cardShow = false;
     this.popups = [];
     this.ended = false;
     this.halted = false;
@@ -1659,6 +1962,11 @@ export class DcHud extends Component {
 
   private tapLeaveConfirm(): void {
     if (!this.leaveOpen) return;
+    const t = this.tut;
+    if (t !== null) {
+      t.exit('exit');
+      if (this.tutorialExited()) return;
+    }
     this.goToMenu();
   }
 
@@ -1678,6 +1986,43 @@ export class DcHud extends Component {
     } catch (e) {
       console.log(`[DcMenu] ERROR ${e instanceof Error ? e.message : String(e)}`);
     }
+  }
+
+  /** DcMenu -> here: Tutorial tapped. */
+  @subscribe(DcStartTutorialEvent, {execution: ExecuteOn.Everywhere})
+  onStartTutorial(): void {
+    if (this.customUi === null) return;
+    try {
+      this.startTutorial();
+      this.customUi.isVisible = true;
+    } catch (e) {
+      console.log(`[DcTutorial] ERROR ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  @subscribe(onCoachNext, {execution: ExecuteOn.Everywhere})
+  handleCoachNext(): void {
+    this.guard(() => this.tapCoachNext());
+  }
+
+  @subscribe(onCoachSkip, {execution: ExecuteOn.Everywhere})
+  handleCoachSkip(): void {
+    this.guard(() => this.tapCoachSkip());
+  }
+
+  @subscribe(onCard0, {execution: ExecuteOn.Everywhere})
+  handleCard0(): void {
+    this.guard(() => this.tapCard(0));
+  }
+
+  @subscribe(onCard1, {execution: ExecuteOn.Everywhere})
+  handleCard1(): void {
+    this.guard(() => this.tapCard(1));
+  }
+
+  @subscribe(onCard2, {execution: ExecuteOn.Everywhere})
+  handleCard2(): void {
+    this.guard(() => this.tapCard(2));
   }
 
   @subscribe(onAct0, {execution: ExecuteOn.Everywhere})

@@ -83,9 +83,15 @@
                 Command="{Binding events.onMenuOpen}">
           <TextBlock Text="Menu" FontSize="44" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
+      <!-- Tutorial only: Skip tutorial (opens the confirm card) -->
+      <Button Style="{StaticResource DcBtn}" Margin="24,132,0,0" Width="400" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onCoachSkip}" Visibility="{Binding skipShow, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="Skip tutorial" FontSize="36" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
 
       <!-- Board B: x24 y564 w1032 h1370 (semi-transparent so the 3D scene stays visible) -->
       <Border Margin="24,564,0,0" Width="1032" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#66000000" CornerRadius="16" IsHitTestVisible="False"/>
+      <Border Margin="24,564,0,0" Width="1032" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="10" CornerRadius="16" Visibility="{Binding hlBoard, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
 
       <!-- Seat panel 0 -->
       <Grid Margin="24,372,0,0" Width="249" Height="180" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
@@ -102,6 +108,9 @@
         <Border Margin="0,-22,0,0" Width="112" Height="42" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="21" Visibility="{Binding p0Turn, Converter={StaticResource BoolToVis}}">
           <TextBlock Text="TURN" FontSize="28" Foreground="#101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Border>
+        <Border Margin="-6" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="16" Visibility="{Binding p0Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+        <Border Margin="8,50,0,0" Width="233" Height="58" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="8" Visibility="{Binding p0HlGold, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+        <Border Margin="8,112,0,0" Width="233" Height="42" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="8" Visibility="{Binding p0HlSets, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
       </Grid>
 
       <!-- Seat panel 1 -->
@@ -119,6 +128,9 @@
         <Border Margin="0,-22,0,0" Width="112" Height="42" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="21" Visibility="{Binding p1Turn, Converter={StaticResource BoolToVis}}">
           <TextBlock Text="TURN" FontSize="28" Foreground="#101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Border>
+        <Border Margin="-6" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="16" Visibility="{Binding p1Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+        <Border Margin="8,50,0,0" Width="233" Height="58" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="8" Visibility="{Binding p1HlGold, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+        <Border Margin="8,112,0,0" Width="233" Height="42" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="8" Visibility="{Binding p1HlSets, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
       </Grid>
 
       <!-- Seat panel 2 -->
@@ -136,6 +148,9 @@
         <Border Margin="0,-22,0,0" Width="112" Height="42" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="21" Visibility="{Binding p2Turn, Converter={StaticResource BoolToVis}}">
           <TextBlock Text="TURN" FontSize="28" Foreground="#101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Border>
+        <Border Margin="-6" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="16" Visibility="{Binding p2Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+        <Border Margin="8,50,0,0" Width="233" Height="58" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="8" Visibility="{Binding p2HlGold, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+        <Border Margin="8,112,0,0" Width="233" Height="42" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="8" Visibility="{Binding p2HlSets, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
       </Grid>
 
       <!-- Seat panel 3 -->
@@ -153,6 +168,9 @@
         <Border Margin="0,-22,0,0" Width="112" Height="42" HorizontalAlignment="Center" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="21" Visibility="{Binding p3Turn, Converter={StaticResource BoolToVis}}">
           <TextBlock Text="TURN" FontSize="28" Foreground="#101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Border>
+        <Border Margin="-6" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="16" Visibility="{Binding p3Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+        <Border Margin="8,50,0,0" Width="233" Height="58" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="8" Visibility="{Binding p3HlGold, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+        <Border Margin="8,112,0,0" Width="233" Height="42" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="8" Visibility="{Binding p3HlSets, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
       </Grid>
 
       <!-- Space 0 -->
@@ -795,6 +813,7 @@
           <Grid Width="768" Height="120">
             <TextBlock Margin="0,4,0,0" Height="60" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding bribeText}" FontSize="48" Foreground="#FFFFFF" TextAlignment="Center" IsHitTestVisible="False"/>
             <TextBlock Margin="0,70,0,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding bribeRange}" FontSize="28" Foreground="#FFE9A8" TextAlignment="Center" IsHitTestVisible="False"/>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding hlStepper, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcBtn}" Width="120" Height="120" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -803,11 +822,17 @@
         </Button>
         <Button Style="{StaticResource DcBtn}" Width="{Binding a0W}" Height="{Binding a0H}" Margin="0,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onAct0}" Visibility="{Binding a0Show, Converter={StaticResource BoolToVis}}">
-        <TextBlock Text="{Binding a0Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <Grid Width="{Binding a0W}" Height="{Binding a0H}">
+          <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a0Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <TextBlock Text="{Binding a0Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Grid>
       </Button>
         <Button Style="{StaticResource DcBtn}" Width="{Binding a1W}" Height="{Binding a1H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onAct1}" Visibility="{Binding a1Show, Converter={StaticResource BoolToVis}}">
-        <TextBlock Text="{Binding a1Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <Grid Width="{Binding a1W}" Height="{Binding a1H}">
+          <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a1Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <TextBlock Text="{Binding a1Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Grid>
       </Button>
       </StackPanel>
 
@@ -815,11 +840,17 @@
       <StackPanel Orientation="Horizontal" Margin="24,2140,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
         <Button Style="{StaticResource DcBtn}" Width="{Binding a2W}" Height="{Binding a2H}" Margin="0,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onAct2}" Visibility="{Binding a2Show, Converter={StaticResource BoolToVis}}">
-        <TextBlock Text="{Binding a2Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <Grid Width="{Binding a2W}" Height="{Binding a2H}">
+          <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a2Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <TextBlock Text="{Binding a2Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Grid>
       </Button>
         <Button Style="{StaticResource DcBtn}" Width="{Binding a3W}" Height="{Binding a3H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onAct3}" Visibility="{Binding a3Show, Converter={StaticResource BoolToVis}}">
-        <TextBlock Text="{Binding a3Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <Grid Width="{Binding a3W}" Height="{Binding a3H}">
+          <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a3Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <TextBlock Text="{Binding a3Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Grid>
       </Button>
       </StackPanel>
 
@@ -833,6 +864,7 @@
           <Grid Width="984" Height="120">
             <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c0Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c0Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding c0Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcRow}" Margin="48,822,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -840,6 +872,7 @@
           <Grid Width="984" Height="120">
             <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c1Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c1Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding c1Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcRow}" Margin="48,954,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -847,6 +880,7 @@
           <Grid Width="984" Height="120">
             <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c2Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c2Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding c2Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcRow}" Margin="48,1086,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -854,6 +888,7 @@
           <Grid Width="984" Height="120">
             <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c3Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c3Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding c3Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcRow}" Margin="48,1218,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -861,6 +896,7 @@
           <Grid Width="984" Height="120">
             <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c4Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c4Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding c4Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcRow}" Margin="48,1350,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -868,6 +904,7 @@
           <Grid Width="984" Height="120">
             <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c5Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c5Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding c5Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcRow}" Margin="48,1482,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -875,6 +912,7 @@
           <Grid Width="984" Height="120">
             <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c6Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c6Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding c6Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcRow}" Margin="48,1614,0,0" Width="984" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -882,6 +920,7 @@
           <Grid Width="984" Height="120">
             <TextBlock Margin="24,8,24,0" Height="50" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c7Text}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="24,66,24,0" Height="40" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding c7Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding c7Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcBtn}" Margin="48,1790,0,0" Width="480" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -899,6 +938,7 @@
               Command="{Binding events.onPopupContinue}" Visibility="{Binding showPopup, Converter={StaticResource BoolToVis}}">
         <Grid Width="1080" Height="2340">
           <Border Margin="90,820,0,0" Width="900" Height="700" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FFD23F" BorderThickness="4" CornerRadius="20" IsHitTestVisible="False"/>
+          <Border Margin="84,814,0,0" Width="912" Height="712" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="10" CornerRadius="24" Visibility="{Binding hlPopup, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="114,844,0,0" Width="852" Height="202" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding popupArt}" Stretch="UniformToFill" IsHitTestVisible="False"/>
           <TextBlock Margin="114,1060,0,0" Width="852" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTitle}" FontSize="52" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="114,1140,0,0" Width="852" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupBody}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -906,6 +946,52 @@
           <TextBlock Margin="114,1418,0,0" Width="852" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTap}" FontSize="44" Foreground="#101018" TextAlignment="Center" IsHitTestVisible="False"/>
         </Grid>
       </Button>
+
+      <!-- Tutorial coach panel: moved vertically by coachY (570 top, 1230 beside the chooser, 1590 above the action zone) -->
+      <Grid Margin="24,0,0,0" Width="1032" Height="344" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding coachShow, Converter={StaticResource BoolToVis}}">
+        <Grid.RenderTransform>
+          <TranslateTransform Y="{Binding coachY}"/>
+        </Grid.RenderTransform>
+        <Border Background="#F2101018" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="20" IsHitTestVisible="False"/>
+        <TextBlock Margin="24,14,0,0" Width="984" Height="156" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding coachText}" FontSize="30" Foreground="#FFFFFF" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="24,174,0,0" Width="984" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding hintText}" FontSize="28" Foreground="#FFFFB84D" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Visibility="{Binding hintShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcBtn}" Margin="24,248,0,0" Width="984" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onCoachNext}" Visibility="{Binding nextShow, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="Continue" FontSize="44" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+      </Grid>
+
+      <!-- Tutorial card overlay (chapter, pace, finish, confirm skip, welcome back): title, body, up to 3 buttons -->
+      <Grid Visibility="{Binding cardShow, Converter={StaticResource BoolToVis}}">
+        <Rectangle Fill="#D0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <Border Margin="90,640,0,0" Width="900" Height="960" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="20" IsHitTestVisible="False"/>
+        <TextBlock Margin="114,672,0,0" Width="852" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding cardTitle}" FontSize="60" Foreground="#FFFFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="114,780,0,0" Width="852" Height="330" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding cardBody}" FontSize="36" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcBtn}" Margin="150,1130,0,0" Width="780" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onCard0}" Visibility="{Binding k0Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="780" Height="120">
+            <Border Background="#99FFD23F" CornerRadius="12" Margin="6" Visibility="{Binding k0Pri, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding hlPace, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Text="{Binding k0Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="150,1264,0,0" Width="780" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onCard1}" Visibility="{Binding k1Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="780" Height="120">
+            <Border Background="#99FFD23F" CornerRadius="12" Margin="6" Visibility="{Binding k1Pri, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding hlPace, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Text="{Binding k1Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="150,1398,0,0" Width="780" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onCard2}" Visibility="{Binding k2Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="780" Height="120">
+            <Border Background="#99FFD23F" CornerRadius="12" Margin="6" Visibility="{Binding k2Pri, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding hlPace, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Text="{Binding k2Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="16,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+      </Grid>
 
       <!-- Match-end panel -->
       <Grid Visibility="{Binding showEnd, Converter={StaticResource BoolToVis}}">
