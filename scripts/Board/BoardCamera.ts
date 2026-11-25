@@ -24,8 +24,10 @@ import {
 // Tuning
 const TABLE_HALF_WIDTH = 5.0; // X: half of the 10 m tabletop width
 const TABLE_HALF_DEPTH = 6.75; // Z: half of the 13.5 m tabletop depth
-const PITCH_DEG = 72; // degrees below horizontal: top-down with a slight tilt
-const FOV_DEG = 50; // vertical field of view (CameraService.setCameraMode fov is vertical)
+const PITCH_DEG = 85; // degrees below horizontal: nearly straight down (90 would make look-at up ambiguous)
+const FOV_DEG = 22; // vertical field of view; narrow lens from far away keeps perspective slant low (setCameraMode fov is vertical)
+// The scene may hold saved @property values (old 72 / 50) that override defaults. While true, the constants above win.
+const USE_CODE_CAMERA_VALUES = true;
 
 // The flat-card HUD draws the board in this rectangle of its 1080 x 2340 design (uniformly scaled, centred, top-anchored).
 const REF_W = 1080;
@@ -149,8 +151,10 @@ export class BoardCamera extends Component {
       return;
     }
     const aspect = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
-    const pitch = (this.pitchDegrees * Math.PI) / 180;
-    const {tz, dist} = solveFraming(pitch, this.fieldOfView, aspect);
+    const pitchDeg = USE_CODE_CAMERA_VALUES ? PITCH_DEG : this.pitchDegrees;
+    const fov = USE_CODE_CAMERA_VALUES ? FOV_DEG : this.fieldOfView;
+    const pitch = (pitchDeg * Math.PI) / 180;
+    const {tz, dist} = solveFraming(pitch, fov, aspect);
     const target = new Vec3(0, 0, tz);
     // Camera sits on the near (+Z) side, looking toward -Z and down.
     const pos = new Vec3(0, dist * Math.sin(pitch), tz + dist * Math.cos(pitch));
@@ -160,11 +164,11 @@ export class BoardCamera extends Component {
     cam.farClippingPlane = 2000;
     CameraService.get().setCameraMode(CameraMode.Custom, {
       camera: cam,
-      fov: this.fieldOfView,
+      fov,
       duration: 0,
     });
     console.log(`[BoardCamera] fixed at ${pos.toString()} dist=${dist.toFixed(2)} aspect=${aspect.toFixed(2)} targetZ=${tz.toFixed(2)}`);
-    const px = tableRectPx(pitch, this.fieldOfView, aspect, tz, dist);
+    const px = tableRectPx(pitch, fov, aspect, tz, dist);
     const hud = hudLayout(aspect);
     console.log(`[BoardCamera] hud scale=${(hud.scale * 1080).toFixed(4)} (HUD width / screen width) offsetX=${hud.offX.toFixed(1)} designW=${hud.designW.toFixed(1)}`);
     console.log(`[BoardCamera] table px L=${px[0].toFixed(0)} R=${px[1].toFixed(0)} T=${px[2].toFixed(0)} B=${px[3].toFixed(0)} C=${px[4].toFixed(0)}`);
