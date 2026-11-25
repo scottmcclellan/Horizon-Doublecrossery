@@ -21,6 +21,7 @@ import {
   uiViewModel,
 } from 'meta/worlds';
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
+import {DcBoardZoomEvent} from './Board/BoardCamera';
 import {dcTexture} from './DcAssets';
 import {DcShowMenuEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcStartScrimmagePayload} from './DcMenu';
@@ -50,9 +51,10 @@ const SCRIMMAGE_OPENINGS: readonly ScrimmageOpening[] = [
 ];
 /** Later scrimmages in the same session use seed = this base + matches started so far (no Math.random). */
 const LATER_SEED_BASE = 20000;
-/** Turn zoom (web board-zoom port): the board zooms to the local pawn while the person must act. Set false to keep the
- *  full board always. Currently false and the zoom XAML was removed (bound RenderTransforms are unproven in Horizon); the code below stays inert. */
-export const ZOOM_ENABLED = false;
+/** Turn zoom: the board zooms to the local pawn while the person must act. false keeps s = 1, t = 0 and sends no camera events.
+ *  This only pins the numbers: the zoom transform in UI/DcHud.xaml stays in the tree (bound to zoomS/zoomX/zoomY, identity at 1, 0, 0).
+ *  Removing the XAML construct itself (the bound ScaleTransform and TranslateTransform on the board layer) is the only way to take it out of the tree. */
+export const ZOOM_ENABLED = true;
 /** Probe P1 (bold text): the XAML carries FontWeight="Bold" on card names, seat gold and button labels. This flag is
  *  informational only (XAML attributes cannot be gated from script); to turn the probe off, strip FontWeight="Bold" from UI/DcHud.xaml. FontWeight hung the game in Horizon twice (2026-11-25); do not use it. */
 export const PROBE_BOLD_TEXT = false;
@@ -122,7 +124,10 @@ const CARD_W = 446;
 const CARD_H = 102;
 const ROW0_Y = 210;
 const ROW_PITCH = 109;
-/** Camera scale while zoomed: about 6 rows of the 10 fill the board height, the pawn's column fills the width. */
+/** Board rectangle in HUD design px (UI/DcHud.xaml, BoardCamera.ts). */
+const BOARD_X = 24;
+const BOARD_Y = 564;
+/** Zoom scale: about 6 rows of the 10 fill the board height, the pawn's column fills the width. */
 const ZOOM_SCALE = 1.9;
 /** Easing rate (1/s): about 0.3 s to settle. */
 const ZOOM_RATE = 12;
@@ -145,6 +150,8 @@ export class DcHudViewModel extends UiViewModel {
   public zoomS: number = 1;
   public zoomX: number = 0;
   public zoomY: number = 0;
+  /** True while zoomed or easing: shows the opaque spill masks around the board rectangle. */
+  public zoomMask: boolean = false;
   public seatW: number = 1032;
   public bannerShow: boolean = false;
   public bannerTitle: string = '';
@@ -1995,8 +2002,11 @@ export class DcHud extends Component {
   /** Last roll shown on the dice (null until someone rolls) and the "2 + 2 = 4" line when the latest event was a roll. */
   private lastDice: number[] | null = null;
   private tickerSub: string = '';
-  /** Camera target (board-local scale and shift); vm.zoomS/X/Y ease toward it each tick. */
+  /** Zoom target: board-layer transform p -> s * p + (x, y) in HUD design px; vm.zoomS/X/Y ease toward it each tick. */
   private zoomTarget: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
+  /** Last values pushed to BoardCamera, and whether the zoom-in log line is currently "open" (one log per transition). */
+  private sentZoom: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
+  private zoomLogged: boolean = false;
   /** The tutorial step highlights the whole board: it must stay fully visible (no zoom). */
   private boardHighlighted: boolean = false;
   /** Logs once, the first time a match view reaches the view model. */
@@ -2295,7 +2305,7 @@ export class DcHud extends Component {
     vm.popupArt = pop !== undefined && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
 
     this.renderTutorial(match, chooserShown, pop !== undefined, deciding);
-    this.aimCamera(view, match.humanSeat, deciding && !chooserShown && !this.boardHighlighted);
+    this.aimCamera(view, match.humanSeat, deciding && !chooserShown && !this.boardHighlighted && !this.leaveOpen);
 
     // match-end panel (after any popups are dismissed)
     const result = this.tut !== null ? null : matchResult(match);
@@ -2313,10 +2323,19 @@ export class DcHud extends Component {
     }
   }
 
-  /** Sets the camera target: the local pawn's card (or the start of the left column when it is not on the board yet) centred, else the full board. */
+  /**
+   * Sets the zoom target. Board-layer transform: p -> s * p + (x, y) for a point p in DcHudRoot design px. Zoomed: s = ZOOM_SCALE and
+   * (x, y) put the focus card's centre at the centre of the board rectangle, clamped so the scaled board rectangle still covers the
+   * unscaled one (no empty band): x in [(BOARD_X + BOARD_W) * (1 - s), BOARD_X * (1 - s)], likewise for y. Focus = the card the local pawn
+   * stands on (the first space, bottom-left, when it is not on the board yet). Otherwise s = 1, t = 0.
+   */
   private aimCamera(view: MatchView, humanSeat: Seat, zoomIn: boolean): void {
     if (!ZOOM_ENABLED || !zoomIn) {
       this.zoomTarget = {s: 1, x: 0, y: 0};
+      if (this.zoomLogged) {
+        this.zoomLogged = false;
+        console.log('[DcHud] zoom out');
+      }
       return;
     }
     let cx = CARD_X_LEFT + CARD_W / 2;
@@ -2329,15 +2348,22 @@ export class DcHud extends Component {
       cy = ROW0_Y + row * ROW_PITCH + CARD_H / 2;
     }
     const s = ZOOM_SCALE;
-    const x = Math.min(0, Math.max(BOARD_W - BOARD_W * s, BOARD_W / 2 - cx * s));
-    const y = Math.min(0, Math.max(BOARD_H - BOARD_H * s, BOARD_H / 2 - cy * s));
+    const px = BOARD_X + cx; // focus card centre in design px
+    const py = BOARD_Y + cy;
+    const x = Math.min(BOARD_X * (1 - s), Math.max((BOARD_X + BOARD_W) * (1 - s), BOARD_X + BOARD_W / 2 - px * s));
+    const y = Math.min(BOARD_Y * (1 - s), Math.max((BOARD_Y + BOARD_H) * (1 - s), BOARD_Y + BOARD_H / 2 - py * s));
     this.zoomTarget = {s, x, y};
+    if (!this.zoomLogged) {
+      this.zoomLogged = true;
+      console.log(`[DcHud] zoom in space=${here !== undefined ? here.index : 0} s=${s.toFixed(2)} tx=${x.toFixed(1)} ty=${y.toFixed(1)}`);
+    }
   }
 
-  /** Eases the bound camera values toward the target (called every world tick). */
+  /** Eases the bound zoom values toward the target (every world tick) and tells BoardCamera whenever they changed. */
   private easeCamera(dt: number): void {
     if (!ZOOM_ENABLED) return;
     const vm = this.viewModel;
+    if (this.match === null) this.zoomTarget = {s: 1, x: 0, y: 0}; // menu showing: relax to the full board
     const t = this.zoomTarget;
     const k = 1 - Math.exp(-ZOOM_RATE * Math.min(dt, 0.1));
     const step = (cur: number, to: number): number => (Math.abs(to - cur) < 0.01 ? to : cur + (to - cur) * k);
@@ -2347,6 +2373,14 @@ export class DcHud extends Component {
     if (s !== vm.zoomS) vm.zoomS = s;
     if (x !== vm.zoomX) vm.zoomX = x;
     if (y !== vm.zoomY) vm.zoomY = y;
+    const mask = s !== 1 || x !== 0 || y !== 0;
+    if (mask !== vm.zoomMask) vm.zoomMask = mask;
+    const sent = this.sentZoom;
+    if (s !== sent.s || x !== sent.x || y !== sent.y) {
+      this.sentZoom = {s, x, y};
+      const settled = s === t.s && x === t.x && y === t.y;
+      EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, settled});
+    }
   }
 
   /** Coach panel, tutorial card, skip control and every gold highlight; all cleared when no tutorial runs. */
@@ -2551,6 +2585,7 @@ export class DcHud extends Component {
   /** Hides the HUD and shows the menu; the running match (if any) is discarded. */
   private goToMenu(): void {
     this.match = null;
+    this.zoomLogged = false;
     this.tut = null;
     this.overlayCard = null;
     this.viewModel.coachShow = false;
@@ -2577,6 +2612,7 @@ export class DcHud extends Component {
     if (this.match === null || this.ended) return;
     this.leaveOpen = true;
     this.viewModel.showLeave = true;
+    this.render(); // full board while the Leave overlay is up
   }
 
   private tapLeaveConfirm(): void {
@@ -2592,6 +2628,7 @@ export class DcHud extends Component {
   private tapLeaveStay(): void {
     this.leaveOpen = false;
     this.viewModel.showLeave = false;
+    if (this.match !== null) this.render();
   }
 
   /** DcMenu -> here: Scrimmage tapped. players = opponents + 1. */
