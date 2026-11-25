@@ -1,0 +1,9 @@
+CSN2
+V6
+E 0f3c7a21-5b8e-4d2a-9c61-7e4b2d9a1f30|TollGate
+C Tx|3|{}
+E 7d1e5c90-2a4b-4e3f-8c17-5b9a0d3e6f21|TollGate_Floor|0f3c7a21-5b8e-4d2a-9c61-7e4b2d9a1f30
+C Tx|3|P(0,0.050200000405311587,0)
+E 4a9d2e6b-1c73-4f08-b5e2-93d7c1a6e845|TollGate_Model|7d1e5c90-2a4b-4e3f-8c17-5b9a0d3e6f21
+ET "@s7958278520792374951/s5557731448005601499/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s12861310697656223438/s16915718763308572383"]}}}],"attributes":[]}]
