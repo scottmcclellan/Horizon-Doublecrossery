@@ -47,7 +47,16 @@ function specifiersOf(code) {
   return out;
 }
 
-const files = readdirSync(coreDir).filter((f) => f.endsWith('.ts')).sort();
+// Recursive: every .ts under coreDir, as '/'-separated paths relative to it.
+function listTs(dir, prefix = '') {
+  const out = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) out.push(...listTs(join(dir, e.name), prefix + e.name + '/'));
+    else if (e.name.endsWith('.ts')) out.push(prefix + e.name);
+  }
+  return out;
+}
+const files = listTs(coreDir).sort();
 
 test('scripts/core contains .ts files to check', () => {
   assert.ok(files.length > 0, `no .ts files in ${coreDir}`);
@@ -60,7 +69,7 @@ for (const name of files) {
       assert.ok(!/meta\/worlds/.test(spec), `imports '${spec}'`);
       assert.ok(!/\.json$/i.test(spec), `imports JSON '${spec}'`);
       if (spec.startsWith('.')) {
-        const target = resolve(coreDir, spec);
+        const target = resolve(dirname(join(coreDir, name)), spec);
         assert.ok(target === coreDir || target.startsWith(coreDir + sep), `relative import '${spec}' leaves scripts/core`);
       } else {
         assert.fail(`imports non-relative module '${spec}'`);
