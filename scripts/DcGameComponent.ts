@@ -40,15 +40,17 @@ type SpawnedTile = Awaited<ReturnType<typeof WorldService.prototype.spawnTemplat
 /**
  * World position and orientation for a board space. Spaces 0..9 run up the left column
  * (space 0 at the bottom row); spaces 10..19 run down the right column (space 10 at the top row).
- * Right-column tiles are flipped 180 degrees about Y so the vat faces the outer edge.
+ * Left-column tiles (spaces 0..9) are flipped 180 degrees about Y so the vat faces the outer edge;
+ * right-column tiles are not turned.
+ * Verified in Horizon 2026-11-25: unrotated, the tile's vat (model -X end) appears on screen right.
  */
 function tileSlotTransform(space: number): {x: number; z: number; flipped: boolean} {
-  const flipped = space >= ROW_COUNT;
-  const row = flipped ? space - ROW_COUNT : ROW_COUNT - 1 - space;
+  const isRight = space >= ROW_COUNT;
+  const row = isRight ? space - ROW_COUNT : ROW_COUNT - 1 - space;
   return {
-    x: flipped ? COLUMN_X : -COLUMN_X,
+    x: isRight ? COLUMN_X : -COLUMN_X,
     z: ROW_TOP_Z + row * ROW_PITCH_Z,
-    flipped,
+    flipped: !isRight,
   };
 }
 
