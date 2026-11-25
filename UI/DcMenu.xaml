@@ -13,7 +13,8 @@
     mc:Ignorable="d"
     d:DesignWidth="1080" d:DesignHeight="2340">
   <noesis:LayoutScaler ReferenceResolution="1080,2340">
-    <Grid x:Name="DcMenuRoot" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent">
+    <!-- Fixed 1080 x 2340 root, centred horizontally and top-anchored inside the LayoutScaler design area (see DcHud.xaml). -->
+    <Grid x:Name="DcMenuRoot" Width="1080" Height="2340" HorizontalAlignment="Center" VerticalAlignment="Top" Background="Transparent">
       <Grid.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <Style x:Key="DcBtn" TargetType="Button">

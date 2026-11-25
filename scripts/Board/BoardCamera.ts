@@ -27,7 +27,7 @@ const TABLE_HALF_DEPTH = 6.75; // Z: half of the 13.5 m tabletop depth
 const PITCH_DEG = 72; // degrees below horizontal: top-down with a slight tilt
 const FOV_DEG = 50; // vertical field of view (CameraService.setCameraMode fov is vertical)
 
-// The flat-card HUD draws the board in this rectangle of a 1080 x 2340 reference screen.
+// The flat-card HUD draws the board in this rectangle of its 1080 x 2340 design (uniformly scaled, centred, top-anchored).
 const REF_W = 1080;
 const REF_H = 2340;
 const BOARD_PX_L = 24;
@@ -43,7 +43,31 @@ const DEPTH_MARGIN_PX = 40; // far/near edges may overshoot the HUD band by this
 // ndc y = ((P - cam).u / z) / tanV. Pitch foreshortens depth: a point dz further along -Z
 // is only dz * sin(p) higher on screen and dz * cos(p) deeper.
 
-/** Project a world point (x, y, z) to reference-screen pixels for a camera at `cam`. */
+/**
+ * How the HUD (UI/DcHud.xaml) sits on screen. The LayoutScaler gives its child a design area of
+ * max(REF_W, REF_H*aspect) x max(REF_H, REF_W/aspect) pinned top-left and scales it uniformly to the
+ * screen; DcHudRoot is a fixed REF_W x REF_H grid centred horizontally and top-anchored in that area.
+ * So the HUD is a uniformly scaled design: designW is its area width, offX the left margin in design px,
+ * and a design px is 1/designW of the screen width (aspect*designH... = a/designW of the screen height).
+ */
+function hudLayout(aspect: number): {designW: number; offX: number; scale: number} {
+  const designW = Math.max(REF_W, REF_H * aspect);
+  return {designW, offX: (designW - REF_W) / 2, scale: 1 / designW};
+}
+
+/** Screen fractions (0..1 across width, 0..1 down height) of a HUD design-px point. */
+function hudToScreen(aspect: number, px: number, py: number): number[] {
+  const h = hudLayout(aspect);
+  return [(h.offX + px) * h.scale, py * h.scale * aspect];
+}
+
+/** Inverse of hudToScreen: screen fractions to HUD design px. */
+function screenToHud(aspect: number, sx: number, sy: number): number[] {
+  const h = hudLayout(aspect);
+  return [sx / h.scale - h.offX, sy / (h.scale * aspect)];
+}
+
+/** Project a world point (x, y, z) to screen fractions for a camera at `cam`. */
 function projectPx(cam: number[], pitch: number, tanV: number, aspect: number, p: number[]): number[] {
   const dx = p[0] - cam[0];
   const dy = p[1] - cam[1];
@@ -52,14 +76,18 @@ function projectPx(cam: number[], pitch: number, tanV: number, aspect: number, p
   const up = dy * Math.cos(pitch) - dz * Math.sin(pitch); // dot with u
   const nx = dx / depth / (tanV * aspect);
   const ny = up / depth / tanV;
-  return [((nx + 1) / 2) * REF_W, ((1 - ny) / 2) * REF_H];
+  return [(nx + 1) / 2, (1 - ny) / 2];
 }
 
-/** Camera layout: look-at target Z offset and distance so the table matches the HUD board rect. */
+/** Camera layout: look-at target Z offset and distance so the table matches the HUD board rect as drawn on screen. */
 function solveFraming(pitch: number, vFovDeg: number, aspect: number): {tz: number; dist: number} {
   const tanV = Math.tan((vFovDeg * Math.PI) / 360);
-  const widthFrac = (BOARD_PX_R - BOARD_PX_L) / REF_W;
-  const centreNdcY = 1 - (2 * ((BOARD_PX_T + BOARD_PX_B) / 2)) / REF_H; // negative: below middle
+  const tl = hudToScreen(aspect, BOARD_PX_L, BOARD_PX_T);
+  const br = hudToScreen(aspect, BOARD_PX_R, BOARD_PX_B);
+  const topLimit = hudToScreen(aspect, 0, BOARD_PX_T - DEPTH_MARGIN_PX)[1];
+  const botLimit = hudToScreen(aspect, 0, BOARD_PX_B + DEPTH_MARGIN_PX)[1];
+  const widthFrac = br[0] - tl[0];
+  const centreNdcY = 1 - (tl[1] + br[1]); // negative: below middle
   // Depth of the table centre so the table width spans widthFrac of the screen width.
   let depthC = TABLE_HALF_WIDTH / (widthFrac * tanV * aspect);
   let tz = 0;
@@ -71,13 +99,13 @@ function solveFraming(pitch: number, vFovDeg: number, aspect: number): {tz: numb
     const cam = [0, dist * Math.sin(pitch), tz + dist * Math.cos(pitch)];
     const top = projectPx(cam, pitch, tanV, aspect, [0, 0, -TABLE_HALF_DEPTH])[1];
     const bot = projectPx(cam, pitch, tanV, aspect, [0, 0, TABLE_HALF_DEPTH])[1];
-    if (top >= BOARD_PX_T - DEPTH_MARGIN_PX && bot <= BOARD_PX_B + DEPTH_MARGIN_PX) break;
+    if (top >= topLimit && bot <= botLimit) break;
     depthC *= 1.02; // back off until the depth fits
   }
   return {tz, dist};
 }
 
-/** Predicted table outline in reference px: left/right at the near edge, top/bottom of the centreline. */
+/** Predicted table outline in HUD design px: left/right at the near edge, top/bottom of the centreline. */
 function tableRectPx(pitch: number, vFovDeg: number, aspect: number, tz: number, dist: number): number[] {
   const tanV = Math.tan((vFovDeg * Math.PI) / 360);
   const cam = [0, dist * Math.sin(pitch), tz + dist * Math.cos(pitch)];
@@ -86,7 +114,13 @@ function tableRectPx(pitch: number, vFovDeg: number, aspect: number, tz: number,
   const r = projectPx(cam, pitch, tanV, aspect, [TABLE_HALF_WIDTH, 0, 0]);
   const t = projectPx(cam, pitch, tanV, aspect, [0, 0, -TABLE_HALF_DEPTH]);
   const b = projectPx(cam, pitch, tanV, aspect, [0, 0, TABLE_HALF_DEPTH]);
-  return [l[0], r[0], t[1], b[1], c[1]];
+  return [
+    screenToHud(aspect, l[0], 0)[0],
+    screenToHud(aspect, r[0], 0)[0],
+    screenToHud(aspect, 0, t[1])[1],
+    screenToHud(aspect, 0, b[1])[1],
+    screenToHud(aspect, 0, c[1])[1],
+  ];
 }
 
 @component()
@@ -131,6 +165,8 @@ export class BoardCamera extends Component {
     });
     console.log(`[BoardCamera] fixed at ${pos.toString()} dist=${dist.toFixed(2)} aspect=${aspect.toFixed(2)} targetZ=${tz.toFixed(2)}`);
     const px = tableRectPx(pitch, this.fieldOfView, aspect, tz, dist);
+    const hud = hudLayout(aspect);
+    console.log(`[BoardCamera] hud scale=${(hud.scale * 1080).toFixed(4)} (HUD width / screen width) offsetX=${hud.offX.toFixed(1)} designW=${hud.designW.toFixed(1)}`);
     console.log(`[BoardCamera] table px L=${px[0].toFixed(0)} R=${px[1].toFixed(0)} T=${px[2].toFixed(0)} B=${px[3].toFixed(0)} C=${px[4].toFixed(0)}`);
   }
 }
