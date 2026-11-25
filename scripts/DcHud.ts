@@ -32,16 +32,16 @@ import type {MatchView, SpaceView} from './core/matchView';
 import type {Intent, Seat} from './core/types';
 
 /** The fixed opening of the FIRST scrimmage started in a session, one entry per player count (2 to 4).
- *  PLACEHOLDERS: replace with simulator-chosen seeds (and an optional scripted diceQueue) once the simulator picks them. */
+ *  Chosen by simulation on 2026-11-25 (seeds 1..20000 per player count): with five different AI personas standing in for the human, each seed gives a win in 5 of 5 runs, no early knockout, and a won bribe, a completed set, a toll received and a siege chance within the first 8 rounds. Runner-ups: 2p 23, 60; 3p 44, 69; 4p 100, 124. Re-run the search if LIVE_MATCH_CONFIG, the AI or the default opponent line-up changes. */
 interface ScrimmageOpening {
   players: number;
   seed: number;
   diceQueue?: readonly number[];
 }
 const SCRIMMAGE_OPENINGS: readonly ScrimmageOpening[] = [
-  {players: 2, seed: 12345},
-  {players: 3, seed: 12345},
-  {players: 4, seed: 12345},
+  {players: 2, seed: 13},
+  {players: 3, seed: 33},
+  {players: 4, seed: 15},
 ];
 /** Later scrimmages in the same session use seed = this base + matches started so far (no Math.random). */
 const LATER_SEED_BASE = 20000;
