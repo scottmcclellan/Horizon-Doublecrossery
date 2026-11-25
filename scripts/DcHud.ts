@@ -53,6 +53,14 @@ const LATER_SEED_BASE = 20000;
 /** Turn zoom (web board-zoom port): the board zooms to the local pawn while the person must act. Set false to keep the
  *  full board always. Currently false and the zoom XAML was removed (bound RenderTransforms are unproven in Horizon); the code below stays inert. */
 export const ZOOM_ENABLED = false;
+/** Probe P1 (bold text): the XAML carries FontWeight="Bold" on card names, seat gold and button labels. This flag is
+ *  informational only (XAML attributes cannot be gated from script); to turn the probe off, strip FontWeight="Bold" from UI/DcHud.xaml. */
+export const PROBE_BOLD_TEXT = true;
+/** Probe P2 (set-color stripe, slot s0 only): s0StripeColor is a hex string bound straight to a Border Background.
+ *  false pushes a transparent value instead. */
+export const PROBE_STRIPE_S0 = true;
+/** Set once the P2 stripe probe line has been logged. */
+let stripeProbeLogged = false;
 /** Seconds between AI actions. */
 const STEP_SECONDS = 0.6;
 /** Fast pace: seconds a scrimmage event popup stays before it dismisses itself. */
@@ -208,6 +216,7 @@ export class DcHudViewModel extends UiViewModel {
   public s0L1: string = '';
   public s0L2: string = '';
   public s0Stripe: string = '';
+  public s0StripeColor: string = '#00000000';
   public s0Good: boolean = false;
   public s0Bad: boolean = false;
   public s0TagShow: boolean = false;
@@ -1035,6 +1044,16 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s0L2 = k.tag;
       vm.s0TagShow = k.tag !== '';
       vm.s0Stripe = k.stripe;
+      {
+        const stripeHex = PROBE_STRIPE_S0 && sp.setColor ? sp.setColor : '#00000000';
+        if (vm.s0StripeColor !== stripeHex) {
+          if (!stripeProbeLogged && stripeHex !== '#00000000') {
+            stripeProbeLogged = true;
+            console.log(`[DcHud] probe stripe s0=${stripeHex}`);
+          }
+          vm.s0StripeColor = stripeHex;
+        }
+      }
       vm.s0Good = k.good;
       vm.s0Bad = k.bad;
       vm.s0Here = sp.isCurrentPlayerHere;
