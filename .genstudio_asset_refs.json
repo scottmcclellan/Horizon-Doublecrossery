@@ -92,10 +92,10 @@
       "folderPath": "sprites",
       "packageName": "cards_dblue_0_320_png_4ade0740",
       "packagedFileName": "cards_dblue_0_320.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "security_checks",
+      "stage": "",
       "version": "0.0.1"
     },
     {
@@ -106,10 +106,10 @@
       "folderPath": "sprites",
       "packageName": "cards_dblue_0_640_png_08b0fb2e",
       "packagedFileName": "cards_dblue_0_640.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "security_checks",
+      "stage": "",
       "version": "0.0.1"
     },
     {
@@ -414,10 +414,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lime_1_640_png_24eec09e",
       "packagedFileName": "cards_lime_1_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -428,10 +428,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lime_2_320_png_27bf249f",
       "packagedFileName": "cards_lime_2_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -442,10 +442,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lime_2_640_png_23433c4a",
       "packagedFileName": "cards_lime_2_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -456,10 +456,10 @@
       "folderPath": "sprites",
       "packageName": "cards_maroon_0_320_png_4510d686",
       "packagedFileName": "cards_maroon_0_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -470,10 +470,10 @@
       "folderPath": "sprites",
       "packageName": "cards_maroon_0_640_png_8ff168da",
       "packagedFileName": "cards_maroon_0_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -484,10 +484,10 @@
       "folderPath": "sprites",
       "packageName": "cards_maroon_1_320_png_54566bd6",
       "packagedFileName": "cards_maroon_1_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -498,10 +498,10 @@
       "folderPath": "sprites",
       "packageName": "cards_maroon_1_640_png_d9a0ebd7",
       "packagedFileName": "cards_maroon_1_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -512,10 +512,10 @@
       "folderPath": "sprites",
       "packageName": "cards_olive_0_320_png_83479f29",
       "packagedFileName": "cards_olive_0_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -526,10 +526,10 @@
       "folderPath": "sprites",
       "packageName": "cards_olive_0_640_png_7c86b362",
       "packagedFileName": "cards_olive_0_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -540,10 +540,10 @@
       "folderPath": "sprites",
       "packageName": "cards_olive_1_320_png_3fca4360",
       "packagedFileName": "cards_olive_1_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -554,10 +554,10 @@
       "folderPath": "sprites",
       "packageName": "cards_olive_1_640_png_6a4593da",
       "packagedFileName": "cards_olive_1_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1604,10 +1604,52 @@
       "folderPath": ".canvas_evidence",
       "packageName": "887bfec3e3cde969bda9ddbd84e81da0_jpg_1eb72c00",
       "packagedFileName": "887bfec3e3cde969bda9ddbd84e81da0.jpg",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "security_checks",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "toll-gate.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/TollGate",
+      "packageName": "toll-gate_fbx_6ef91196",
+      "packagedFileName": "toll-gate.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "toll-gate_basecolor.png",
+      "fileName": "toll-gate_basecolor.png",
+      "folderPath": "Tiles/TollGate",
+      "packageName": "toll-gate_fbx_6ef91196",
+      "packagedFileName": "toll-gate_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "toll-gate_emissive.png",
+      "fileName": "toll-gate_emissive.png",
+      "folderPath": "Tiles/TollGate",
+      "packageName": "toll-gate_fbx_6ef91196",
+      "packagedFileName": "toll-gate_emissive.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
       "version": "0.0.1"
     }
   ],
