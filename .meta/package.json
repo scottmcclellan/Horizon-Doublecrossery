@@ -28,6 +28,10 @@
             "version": "0.8.22"
         },
         {
+            "name": "trashbyrdsteam/Tabletop_usda_7b92282b",
+            "version": "0.0.1"
+        },
+        {
             "name": "trashbyrdsteam/arch_png_fe275be7",
             "version": "0.0.1"
         },
@@ -484,7 +488,7 @@
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/Tabletop_usda_7b92282b",
+            "name": "trashbyrdsteam/Tabletop_usda_e95c4953",
             "version": "0.0.1"
         }
     ]
