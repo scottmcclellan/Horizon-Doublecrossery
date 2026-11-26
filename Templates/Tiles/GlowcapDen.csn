@@ -1,0 +1,9 @@
+CSN2
+V6
+E 3b8e1f52-9c4a-4d71-a2e6-5f0c7d9b4a13|GlowcapDen
+C Tx|3|{}
+E 8c2d4a71-6e3b-4f95-b1d8-2a7e9c0f5b64|GlowcapDen_Floor|3b8e1f52-9c4a-4d71-a2e6-5f0c7d9b4a13
+C Tx|3|P(0,0.050200000405311587,0)
+E a5ec86a9-e9da-4936-ad9f-ce5fda41d6d0|GlowcapDen_Model|8c2d4a71-6e3b-4f95-b1d8-2a7e9c0f5b64
+ET "@s6291575207625005833/s13214200611040749562/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s17546898284923820777/s16915718763308572383"]}}}],"attributes":[]}]

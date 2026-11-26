@@ -302,10 +302,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lblue_0_640_png_eb512d1c",
       "packagedFileName": "cards_lblue_0_640.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "security_checks",
+      "stage": "",
       "version": "0.0.1"
     },
     {
@@ -918,10 +918,10 @@
       "folderPath": "sprites",
       "packageName": "cards_red_2_640_png_ec71d3aa",
       "packagedFileName": "cards_red_2_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -932,10 +932,10 @@
       "folderPath": "sprites",
       "packageName": "cards_s1_0_320_png_1833d292",
       "packagedFileName": "cards_s1_0_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -946,10 +946,10 @@
       "folderPath": "sprites",
       "packageName": "cards_s1_0_640_png_50a07cd2",
       "packagedFileName": "cards_s1_0_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -960,10 +960,10 @@
       "folderPath": "sprites",
       "packageName": "cards_s2_0_320_png_d42d6078",
       "packagedFileName": "cards_s2_0_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -974,10 +974,10 @@
       "folderPath": "sprites",
       "packageName": "cards_s2_0_640_png_4b630e3f",
       "packagedFileName": "cards_s2_0_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -988,10 +988,10 @@
       "folderPath": "sprites",
       "packageName": "cards_sand_0_320_png_8e0e368f",
       "packagedFileName": "cards_sand_0_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1002,10 +1002,10 @@
       "folderPath": "sprites",
       "packageName": "cards_sand_0_640_png_d079c634",
       "packagedFileName": "cards_sand_0_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1016,10 +1016,10 @@
       "folderPath": "sprites",
       "packageName": "cards_sand_1_320_png_a21df1eb",
       "packagedFileName": "cards_sand_1_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1030,10 +1030,10 @@
       "folderPath": "sprites",
       "packageName": "cards_sand_1_640_png_86bfe1f2",
       "packagedFileName": "cards_sand_1_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1044,10 +1044,10 @@
       "folderPath": "sprites",
       "packageName": "cards_sand_2_320_png_259d8faa",
       "packagedFileName": "cards_sand_2_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1058,10 +1058,10 @@
       "folderPath": "sprites",
       "packageName": "cards_sand_2_640_png_7678e648",
       "packagedFileName": "cards_sand_2_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1072,10 +1072,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_lucky_2_320_png_a1b9f1e7",
       "packagedFileName": "cards_side_lucky_2_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1086,10 +1086,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_lucky_2_640_png_b14da4e8",
       "packagedFileName": "cards_side_lucky_2_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1100,10 +1100,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_lucky_320_png_f950af13",
       "packagedFileName": "cards_side_lucky_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1114,10 +1114,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_lucky_640_png_ae2aac99",
       "packagedFileName": "cards_side_lucky_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1128,10 +1128,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_move_ahead_320_png_6bda6b78",
       "packagedFileName": "cards_side_move_ahead_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1142,10 +1142,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_move_ahead_640_png_7eecd31f",
       "packagedFileName": "cards_side_move_ahead_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1156,10 +1156,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_move_back_320_png_802cc222",
       "packagedFileName": "cards_side_move_back_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1170,10 +1170,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_move_back_640_png_931edc0a",
       "packagedFileName": "cards_side_move_back_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1184,10 +1184,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_swing_320_png_a3ca7dca",
       "packagedFileName": "cards_side_swing_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1198,10 +1198,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_swing_640_png_b2819243",
       "packagedFileName": "cards_side_swing_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1212,10 +1212,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_thief_320_png_acf04b23",
       "packagedFileName": "cards_side_thief_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1226,10 +1226,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_thief_640_png_9d247868",
       "packagedFileName": "cards_side_thief_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1240,10 +1240,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_tough_2_320_png_658e9032",
       "packagedFileName": "cards_side_tough_2_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1254,10 +1254,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_tough_2_640_png_dbbd9438",
       "packagedFileName": "cards_side_tough_2_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1268,10 +1268,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_tough_320_png_b91d590e",
       "packagedFileName": "cards_side_tough_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1282,10 +1282,10 @@
       "folderPath": "sprites",
       "packageName": "cards_side_tough_640_png_83a7f934",
       "packagedFileName": "cards_side_tough_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1604,10 +1604,10 @@
       "folderPath": ".canvas_evidence",
       "packageName": "887bfec3e3cde969bda9ddbd84e81da0_jpg_1eb72c00",
       "packagedFileName": "887bfec3e3cde969bda9ddbd84e81da0.jpg",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1692,6 +1692,48 @@
       "provisional": false,
       "republishFrom": "",
       "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "glowcap-den.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/GlowcapDen",
+      "packageName": "glowcap-den_fbx_31a12c35",
+      "packagedFileName": "glowcap-den.fbx",
+      "pending": true,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "loading",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "glowcap-den_basecolor.png",
+      "fileName": "glowcap-den_basecolor.png",
+      "folderPath": "Tiles/GlowcapDen",
+      "packageName": "glowcap-den_fbx_31a12c35",
+      "packagedFileName": "glowcap-den_basecolor.png",
+      "pending": true,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "loading",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "glowcap-den_emissive.png",
+      "fileName": "glowcap-den_emissive.png",
+      "folderPath": "Tiles/GlowcapDen",
+      "packageName": "glowcap-den_fbx_31a12c35",
+      "packagedFileName": "glowcap-den_emissive.png",
+      "pending": true,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "loading",
       "version": "0.0.1"
     }
   ],
