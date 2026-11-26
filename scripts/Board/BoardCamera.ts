@@ -23,6 +23,8 @@ import {
   subscribe,
 } from 'meta/worlds';
 
+const ZOOM_DEBUG = true; // temporary: log camera applications per zoom transition
+
 // Tuning
 const TABLE_HALF_WIDTH = 5.0; // X: half of the 10 m tabletop width
 const TABLE_HALF_DEPTH = 6.75; // Z: half of the 13.5 m tabletop depth
@@ -221,6 +223,8 @@ export class BoardCamera extends Component {
   private zoomS: number = 1;
   private zoomTx: number = 0;
   private zoomTy: number = 0;
+  private modeSet: boolean = false;
+  private zoomCalls: number = 0;
 
   @subscribe(DcBoardZoomEvent, {execution: ExecuteOn.Everywhere})
   onZoom(payload: DcBoardZoomPayload): void {
@@ -229,6 +233,10 @@ export class BoardCamera extends Component {
     this.zoomTx = payload.tx;
     this.zoomTy = payload.ty;
     const v = this.apply(true);
+    if (ZOOM_DEBUG && payload.settled) {
+      console.log(`[BoardCamera] zoom applied calls=${this.zoomCalls}`);
+      this.zoomCalls = 0;
+    }
     if (v !== null && payload.settled) {
       console.log(`[BoardCamera] zoom s=${payload.scale.toFixed(3)} dist=${v.dist.toFixed(2)} target=(${v.target[0].toFixed(2)},${v.target[2].toFixed(2)})`);
     }
@@ -257,11 +265,17 @@ export class BoardCamera extends Component {
     tx.worldPosition = pos;
     tx.worldRotation = Quaternion.lookRotation(forward, Vec3.up);
     cam.farClippingPlane = 2000;
-    CameraService.get().setCameraMode(CameraMode.Custom, {
-      camera: cam,
-      fov,
-      duration: 0,
-    });
+    // Mode change only when it is not active yet (CameraManager does the same: mode once, then transform writes every frame).
+    // Re-issuing it per zoom frame could restart a camera transition each time.
+    if (!(quiet && this.modeSet)) {
+      CameraService.get().setCameraMode(CameraMode.Custom, {
+        camera: cam,
+        fov,
+        duration: 0,
+      });
+      this.modeSet = true;
+    }
+    this.zoomCalls++;
     if (quiet) return {dist, target: tgt};
     console.log(`[BoardCamera] fixed at ${pos.toString()} dist=${dist.toFixed(2)} aspect=${aspect.toFixed(2)} targetZ=${tz.toFixed(2)}`);
     const px = tableRectPx(pitch, fov, aspect, tz, baseDist);

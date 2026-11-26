@@ -130,7 +130,9 @@ const BOARD_Y = 564;
 /** Zoom scale: about 6 rows of the 10 fill the board height, the pawn's column fills the width. */
 const ZOOM_SCALE = 1.9;
 /** Zoom duration in seconds (one smoothstep progress for s, x and y). */
-const ZOOM_DURATION = 0.35;
+const ZOOM_DURATION = 0.5;
+/** Temporary: log how many frames each zoom transition really took. */
+const ZOOM_DEBUG = true;
 
 
 @uiViewModel()
@@ -2011,6 +2013,9 @@ export class DcHud extends Component {
   private zoomFrom: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
   private zoomGoal: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
   private zoomK: number = 1;
+  private dbgFrames: number = 0;
+  private dbgSum: number = 0;
+  private dbgMax: number = 0;
   /** The tutorial step highlights the whole board: it must stay fully visible (no zoom). */
   private boardHighlighted: boolean = false;
   /** Logs once, the first time a match view reaches the view model. */
@@ -2375,12 +2380,24 @@ export class DcHud extends Component {
       this.zoomGoal = {s: t.s, x: t.x, y: t.y};
       this.zoomFrom = {s: vm.zoomS, x: vm.zoomX, y: vm.zoomY};
       this.zoomK = 0;
+      this.dbgFrames = 0;
+      this.dbgSum = 0;
+      this.dbgMax = 0;
     }
     let s = t.s;
     let x = t.x;
     let y = t.y;
     if (this.zoomK < 1) {
-      this.zoomK = Math.min(1, this.zoomK + Math.min(dt, 0.1) / ZOOM_DURATION);
+      if (ZOOM_DEBUG) {
+        this.dbgFrames++;
+        this.dbgSum += dt;
+        if (dt > this.dbgMax) this.dbgMax = dt;
+      }
+      // One tick advances at most 1/8 of the move, so a long first tick (after an AI step or popup) cannot finish the ease at once.
+      this.zoomK = Math.min(1, this.zoomK + Math.min(dt / ZOOM_DURATION, 0.125));
+      if (this.zoomK >= 1 && ZOOM_DEBUG) {
+        console.log(`[DcHud] zoom done frames=${this.dbgFrames} maxDt=${this.dbgMax.toFixed(4)} dur=${this.dbgSum.toFixed(3)}`);
+      }
       if (this.zoomK < 1) {
         const k = this.zoomK;
         const e = k * k * (3 - 2 * k);
