@@ -110,10 +110,10 @@ const onPaceToggle = new UiEvent('DcHud-onPaceToggle');
 
 /** Tutorial progress lasts for the session (in-memory only; nothing is persisted yet). */
 const TUTORIAL_STORAGE = memoryStorage();
-/** Vertical position of the coach panel (design px). TOP sits under the seat strip and Round row (over the arch and the first board rows);
+/** Vertical position of the coach panel (design px). TOP sits under the seat strip, Round row and event banner (over the arch and the first board rows);
  *  BOTTOM covers only the turn row and action zone. 330 px tall. */
 const COACH_Y_BOTTOM = 1950;
-const COACH_Y_TOP = 536;
+const COACH_Y_TOP = 564;
 
 /** Board geometry inside the 1032 x 1370 board rectangle (board-local px); must match UI/DcHud.xaml. */
 const BOARD_W = 1032;
@@ -2212,7 +2212,7 @@ export class DcHud extends Component {
       } else {
         const k = Math.min(5, e.length);
         const w = k === 0 ? FULL_W : Math.floor((FULL_W - 12 * (k - 1)) / k);
-        const h = k <= 2 ? 150 : k <= 4 ? 130 : 120;
+        const h = k <= 2 ? 220 : k <= 4 ? 190 : 150;
         for (let i = 0; i < k; i++) {
           slots[i] = e[i] ?? null;
           dims[i] = {w, h};
