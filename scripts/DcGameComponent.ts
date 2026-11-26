@@ -19,9 +19,10 @@ import {
   WorldService,
 } from 'meta/worlds';
 
-// Temporary full-board mock: spawns 20 copies of the Toll Gate tile, one per board slot.
+// Temporary full-board mock: spawns 20 tiles (Toll Gate and Glowcap Den), one per board slot.
 const TILE_BOARD_MOCK = true;
 const TOLL_GATE_TEMPLATE = new TemplateAsset('@Templates/Tiles/TollGate.hstf');
+const GLOWCAP_DEN_TEMPLATE = new TemplateAsset('@Templates/Tiles/GlowcapDen.hstf');
 
 // HUD card geometry in the 1080 x 2340 design, mirrored from scripts/DcHud.ts lines 117-124 and UI/DcHud.xaml
 // (board rect Margin 24,564 at line 150; card Grids Margin 46|540, 210 + 109 * row, 446 x 102 at lines 203-859).
@@ -41,6 +42,12 @@ const ROW_COUNT = 10;
 const TILE_Y = 0;
 // Total board spaces.
 const SPACE_COUNT = ROW_COUNT * 2;
+
+// Temporary pattern until tiles are chosen from the dealt board: spaces alternate in pairs
+// (0,1 Toll Gate; 2,3 Glowcap Den; 4,5 Toll Gate; ...).
+function mockTileFor(space: number): TemplateAsset {
+  return Math.floor(space / 2) % 2 === 0 ? TOLL_GATE_TEMPLATE : GLOWCAP_DEN_TEMPLATE;
+}
 
 type SpawnedTile = Awaited<ReturnType<typeof WorldService.prototype.spawnTemplate>>;
 
@@ -88,22 +95,28 @@ export class DcGameComponent extends Component {
     } catch (error: unknown) {
       console.log(`[DcTile] slot log failed: ${error instanceof Error ? error.message : String(error)}`);
     }
+    let tollGate = 0;
+    let glowcapDen = 0;
     for (let space = 0; space < SPACE_COUNT; space++) {
       try {
         const slot = tileSlotTransform(aspect, space);
+        const template = mockTileFor(space);
         const entity = await WorldService.get().spawnTemplate({
-          templateAsset: TOLL_GATE_TEMPLATE,
+          templateAsset: template,
           networkMode: NetworkMode.LocalOnly,
           position: new Vec3(slot.x, TILE_Y, slot.z),
           rotation: slot.flipped ? Quaternion.fromAxisAngle(Vec3.up, Math.PI) : null,
           scale: null,
         });
-        if (entity.valid) this.tiles.push(entity);
-        else console.log(`[DcTile] spawn failed space=${space}: entity not valid`);
+        if (entity.valid) {
+          this.tiles.push(entity);
+          if (template === GLOWCAP_DEN_TEMPLATE) glowcapDen++;
+          else tollGate++;
+        } else console.log(`[DcTile] spawn failed space=${space}: entity not valid`);
       } catch (error: unknown) {
         console.log(`[DcTile] spawn failed space=${space}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
-    console.log(`[DcTile] board mock spawned=${this.tiles.length}/${SPACE_COUNT} ms=n/a`);
+    console.log(`[DcTile] board mock spawned=${this.tiles.length}/${SPACE_COUNT} tollGate=${tollGate} glowcapDen=${glowcapDen} ms=n/a`);
   }
 }
