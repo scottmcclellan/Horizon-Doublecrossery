@@ -127,6 +127,22 @@ const ROW_PITCH = 109;
 /** Board rectangle in HUD design px (UI/DcHud.xaml, BoardCamera.ts). */
 const BOARD_X = 24;
 const BOARD_Y = 564;
+/** Off-board pawn strip below the last row (board-local y, UI/DcHud.xaml: Margin 60,1303 and 64 px tall). */
+const WAIT_STRIP_BOTTOM = 1303 + 64;
+/** Overview pose (the resting, full-board view): p -> OVERVIEW_S * p + (OVERVIEW_TX, OVERVIEW_TY) in design px.
+ *  Cards box (board-local) = x CARD_X_LEFT .. CARD_X_RIGHT + CARD_W, y ROW0_Y .. WAIT_STRIP_BOTTOM; in design px add (BOARD_X, BOARD_Y).
+ *  OVERVIEW_S = largest uniform scale with box + OVERVIEW_PAD on every side inside the board rectangle = min(
+ *  (BOARD_W - 2 PAD) / boxW, (BOARD_H - 2 PAD) / boxH). OVERVIEW_T centres the box centre on the rectangle centre: t = rectCentre - S * boxCentre. */
+const OVERVIEW_PAD = 10;
+const CARDS_X0 = BOARD_X + CARD_X_LEFT;
+const CARDS_X1 = BOARD_X + CARD_X_RIGHT + CARD_W;
+const CARDS_Y0 = BOARD_Y + ROW0_Y;
+const CARDS_Y1 = BOARD_Y + WAIT_STRIP_BOTTOM;
+const OVERVIEW_S = Math.min((BOARD_W - 2 * OVERVIEW_PAD) / (CARDS_X1 - CARDS_X0), (BOARD_H - 2 * OVERVIEW_PAD) / (CARDS_Y1 - CARDS_Y0));
+const OVERVIEW_TX = BOARD_X + BOARD_W / 2 - (OVERVIEW_S * (CARDS_X0 + CARDS_X1)) / 2;
+const OVERVIEW_TY = BOARD_Y + BOARD_H / 2 - (OVERVIEW_S * (CARDS_Y0 + CARDS_Y1)) / 2;
+/** Ticks (from a match or tutorial start) on which the pose is re-sent, in case BoardCamera has not subscribed yet. */
+const CAMERA_RESEND_TICKS = 10;
 /** Zoom scale: about 6 rows of the 10 fill the board height, the pawn's column fills the width. */
 const ZOOM_SCALE = 1.9;
 /** Zoom duration in seconds (one smoothstep progress for s, x and y). */
@@ -149,11 +165,11 @@ export class DcHudViewModel extends UiViewModel {
   public wallVrImage: Maybe<TextureAsset> = null;
   public wallHImage: Maybe<TextureAsset> = null;
   public gateImage: Maybe<TextureAsset> = null;
-  public zoomS: number = 1;
-  public zoomX: number = 0;
-  public zoomY: number = 0;
-  /** True while zoomed or easing: shows the opaque spill masks around the board rectangle. */
-  public zoomMask: boolean = false;
+  public zoomS: number = OVERVIEW_S;
+  public zoomX: number = OVERVIEW_TX;
+  public zoomY: number = OVERVIEW_TY;
+  /** True whenever the pose is not the identity (always in a match: the overview pose spills past the rectangle): shows the opaque spill masks. */
+  public zoomMask: boolean = true;
   public seatW: number = 1032;
   public bannerShow: boolean = false;
   public bannerTitle: string = '';
@@ -2005,13 +2021,15 @@ export class DcHud extends Component {
   private lastDice: number[] | null = null;
   private tickerSub: string = '';
   /** Zoom target: board-layer transform p -> s * p + (x, y) in HUD design px; vm.zoomS/X/Y ease toward it each tick. */
-  private zoomTarget: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
-  /** Last values pushed to BoardCamera, and whether the zoom-in log line is currently "open" (one log per transition). */
+  private zoomTarget: {s: number; x: number; y: number} = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY};
+  /** Last values pushed to BoardCamera (starts at the identity BoardCamera starts at, so the first tick sends the overview pose),
+   *  ticks left on which the pose is sent regardless, and whether the zoom-in log line is currently "open" (one log per transition). */
   private sentZoom: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
+  private resendTicks: number = CAMERA_RESEND_TICKS;
   private zoomLogged: boolean = false;
   /** Ease state: pose when the target last changed, the target that pose is easing to, and progress 0..1. */
-  private zoomFrom: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
-  private zoomGoal: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
+  private zoomFrom: {s: number; x: number; y: number} = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY};
+  private zoomGoal: {s: number; x: number; y: number} = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY};
   private zoomK: number = 1;
   private dbgFrames: number = 0;
   private dbgSum: number = 0;
@@ -2028,6 +2046,9 @@ export class DcHud extends Component {
       const customUi = this.entity.getComponent(CustomUiComponent);
       if (!customUi) throw new Error('DcHud entity has no CustomUiComponent');
       this.viewModel = new DcHudViewModel();
+      console.log(
+        `[DcHud] overview pose s=${OVERVIEW_S.toFixed(4)} tx=${OVERVIEW_TX.toFixed(1)} ty=${OVERVIEW_TY.toFixed(1)} cardsBox=${CARDS_X0},${CARDS_Y0},${CARDS_X1},${CARDS_Y1}`,
+      );
       this.viewModel.ogreImage = dcTexture('ogre');
       this.viewModel.castleImage = dcTexture('castle');
       this.viewModel.pawnImage = dcTexture('pawn');
@@ -2098,6 +2119,7 @@ export class DcHud extends Component {
     this.chooserPage = 0;
     this.elapsed = 0;
     this.bribeKey = -1;
+    this.resendTicks = CAMERA_RESEND_TICKS;
     this.render();
     console.log(`[DcMatch] started seed=${this.seed} players=${players}`);
   }
@@ -2116,6 +2138,7 @@ export class DcHud extends Component {
     const welcome = resumeCard(TUTORIAL_STORAGE);
     this.tut = startTutorialSession({storage: TUTORIAL_STORAGE, setPace});
     this.match = this.tut.match;
+    this.resendTicks = CAMERA_RESEND_TICKS;
     this.overlayCard = welcome;
     this.lastBeat = '';
     this.leaveOpen = false;
@@ -2340,7 +2363,7 @@ export class DcHud extends Component {
    */
   private aimCamera(view: MatchView, humanSeat: Seat, zoomIn: boolean): void {
     if (!ZOOM_ENABLED || !zoomIn) {
-      this.zoomTarget = {s: 1, x: 0, y: 0};
+      this.zoomTarget = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY};
       if (this.zoomLogged) {
         this.zoomLogged = false;
         console.log('[DcHud] zoom out');
@@ -2371,9 +2394,8 @@ export class DcHud extends Component {
   /** Moves the bound zoom values along one smoothstep progress k (0..1 over ZOOM_DURATION) from the pose where the target last changed
    *  to the current target, so s, x and y arrive together and the last frame is exactly the target. Tells BoardCamera on every change. */
   private easeCamera(dt: number): void {
-    if (!ZOOM_ENABLED) return;
     const vm = this.viewModel;
-    if (this.match === null) this.zoomTarget = {s: 1, x: 0, y: 0}; // menu showing: relax to the full board
+    if (this.match === null) this.zoomTarget = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY}; // menu showing: relax to the overview
     const t = this.zoomTarget;
     const g = this.zoomGoal;
     if (t.s !== g.s || t.x !== g.x || t.y !== g.y) {
@@ -2410,11 +2432,12 @@ export class DcHud extends Component {
     if (s !== vm.zoomS) vm.zoomS = s;
     if (x !== vm.zoomX) vm.zoomX = x;
     if (y !== vm.zoomY) vm.zoomY = y;
-    // Mask on from the start of a zoom-in until the end of a zoom-out: no toggle on the settle frame.
+    // Mask on whenever the pose or its target is not the identity (always, with the overview pose): no toggle on the settle frame.
     const mask = t.s !== 1 || t.x !== 0 || t.y !== 0 || s !== 1 || x !== 0 || y !== 0;
     if (mask !== vm.zoomMask) vm.zoomMask = mask;
     const sent = this.sentZoom;
-    if (s !== sent.s || x !== sent.x || y !== sent.y) {
+    if (this.resendTicks > 0 || s !== sent.s || x !== sent.x || y !== sent.y) {
+      if (this.resendTicks > 0) this.resendTicks--;
       this.sentZoom = {s, x, y};
       EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, settled: this.zoomK >= 1});
     }
