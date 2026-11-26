@@ -804,11 +804,11 @@
       </Grid>
 
       <!-- Zoom spill masks: opaque, shown only while zoomed (zoomMask). They sit above the zoomed layer and below the top and bottom controls, hiding the zoomed board layer and the zoomed 3D table outside the board rectangle x24 y564 w1032 h1370. Oversized so they also cover the side area on wide screens. -->
-      <Grid Margin="0,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding zoomMask, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
-        <Border Margin="-2000,-2000,0,0" Width="5080" Height="2564" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF080C12" IsHitTestVisible="False"/>
-        <Border Margin="-2000,1934,0,0" Width="5080" Height="4000" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF080C12" IsHitTestVisible="False"/>
-        <Border Margin="-2000,564,0,0" Width="2024" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF080C12" IsHitTestVisible="False"/>
-        <Border Margin="1056,564,0,0" Width="2000" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF080C12" IsHitTestVisible="False"/>
+      <Grid Margin="-3000,-3000,0,0" Width="7080" Height="8340" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding zoomMask, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+        <Border Margin="0,0,0,0" Width="7080" Height="3564" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF080C12" IsHitTestVisible="False"/>
+        <Border Margin="0,4934,0,0" Width="7080" Height="3406" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF080C12" IsHitTestVisible="False"/>
+        <Border Margin="0,3564,0,0" Width="3024" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF080C12" IsHitTestVisible="False"/>
+        <Border Margin="4056,3564,0,0" Width="3024" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF080C12" IsHitTestVisible="False"/>
       </Grid>
 
       <!-- Round row: Round text, tutorial Skip, Menu (y 432..528; top 240 px stay free, seat strip above) -->

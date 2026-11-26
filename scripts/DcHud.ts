@@ -132,7 +132,7 @@ const ZOOM_SCALE = 1.9;
 /** Zoom duration in seconds (one smoothstep progress for s, x and y). */
 const ZOOM_DURATION = 0.5;
 /** Temporary: log how many frames each zoom transition really took. */
-const ZOOM_DEBUG = true;
+const ZOOM_DEBUG = false;
 
 
 @uiViewModel()

@@ -23,7 +23,7 @@ import {
   subscribe,
 } from 'meta/worlds';
 
-const ZOOM_DEBUG = true; // temporary: log camera applications per zoom transition
+const ZOOM_DEBUG = false; // temporary: log camera applications per zoom transition
 
 // Tuning
 const TABLE_HALF_WIDTH = 5.0; // X: half of the 10 m tabletop width
