@@ -129,8 +129,8 @@ const BOARD_X = 24;
 const BOARD_Y = 564;
 /** Zoom scale: about 6 rows of the 10 fill the board height, the pawn's column fills the width. */
 const ZOOM_SCALE = 1.9;
-/** Easing rate (1/s): about 0.3 s to settle. */
-const ZOOM_RATE = 12;
+/** Zoom duration in seconds (one smoothstep progress for s, x and y). */
+const ZOOM_DURATION = 0.35;
 
 
 @uiViewModel()
@@ -2007,6 +2007,10 @@ export class DcHud extends Component {
   /** Last values pushed to BoardCamera, and whether the zoom-in log line is currently "open" (one log per transition). */
   private sentZoom: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
   private zoomLogged: boolean = false;
+  /** Ease state: pose when the target last changed, the target that pose is easing to, and progress 0..1. */
+  private zoomFrom: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
+  private zoomGoal: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
+  private zoomK: number = 1;
   /** The tutorial step highlights the whole board: it must stay fully visible (no zoom). */
   private boardHighlighted: boolean = false;
   /** Logs once, the first time a match view reaches the view model. */
@@ -2359,27 +2363,43 @@ export class DcHud extends Component {
     }
   }
 
-  /** Eases the bound zoom values toward the target (every world tick) and tells BoardCamera whenever they changed. */
+  /** Moves the bound zoom values along one smoothstep progress k (0..1 over ZOOM_DURATION) from the pose where the target last changed
+   *  to the current target, so s, x and y arrive together and the last frame is exactly the target. Tells BoardCamera on every change. */
   private easeCamera(dt: number): void {
     if (!ZOOM_ENABLED) return;
     const vm = this.viewModel;
     if (this.match === null) this.zoomTarget = {s: 1, x: 0, y: 0}; // menu showing: relax to the full board
     const t = this.zoomTarget;
-    const k = 1 - Math.exp(-ZOOM_RATE * Math.min(dt, 0.1));
-    const step = (cur: number, to: number): number => (Math.abs(to - cur) < 0.01 ? to : cur + (to - cur) * k);
-    const s = step(vm.zoomS, t.s);
-    const x = step(vm.zoomX, t.x);
-    const y = step(vm.zoomY, t.y);
+    const g = this.zoomGoal;
+    if (t.s !== g.s || t.x !== g.x || t.y !== g.y) {
+      this.zoomGoal = {s: t.s, x: t.x, y: t.y};
+      this.zoomFrom = {s: vm.zoomS, x: vm.zoomX, y: vm.zoomY};
+      this.zoomK = 0;
+    }
+    let s = t.s;
+    let x = t.x;
+    let y = t.y;
+    if (this.zoomK < 1) {
+      this.zoomK = Math.min(1, this.zoomK + Math.min(dt, 0.1) / ZOOM_DURATION);
+      if (this.zoomK < 1) {
+        const k = this.zoomK;
+        const e = k * k * (3 - 2 * k);
+        const f = this.zoomFrom;
+        s = f.s + (t.s - f.s) * e;
+        x = f.x + (t.x - f.x) * e;
+        y = f.y + (t.y - f.y) * e;
+      }
+    }
     if (s !== vm.zoomS) vm.zoomS = s;
     if (x !== vm.zoomX) vm.zoomX = x;
     if (y !== vm.zoomY) vm.zoomY = y;
-    const mask = s !== 1 || x !== 0 || y !== 0;
+    // Mask on from the start of a zoom-in until the end of a zoom-out: no toggle on the settle frame.
+    const mask = t.s !== 1 || t.x !== 0 || t.y !== 0 || s !== 1 || x !== 0 || y !== 0;
     if (mask !== vm.zoomMask) vm.zoomMask = mask;
     const sent = this.sentZoom;
     if (s !== sent.s || x !== sent.x || y !== sent.y) {
       this.sentZoom = {s, x, y};
-      const settled = s === t.s && x === t.x && y === t.y;
-      EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, settled});
+      EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, settled: this.zoomK >= 1});
     }
   }
 

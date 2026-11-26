@@ -247,12 +247,12 @@ export class BoardCamera extends Component {
     const pitch = (pitchDeg * Math.PI) / 180;
     const {tz, dist: baseDist} = solveFraming(pitch, fov, aspect);
     // Camera sits on the near (+Z) side, looking toward -Z and down. Zoomed: closer by the scale, target moved on the table.
-    const zoomed = this.zoomS !== 1 || this.zoomTx !== 0 || this.zoomTy !== 0;
-    const z = zoomed ? zoomedCameraFor(aspect, this.zoomS, this.zoomTx, this.zoomTy) : null;
-    const dist = z !== null ? z.dist : baseDist;
-    const tgt = z !== null ? z.target : [0, 0, tz];
+    // One code path for every state (identity zoom included): the camera is a pure function of (aspect, s, tx, ty).
+    const z = zoomedCameraFor(aspect, this.zoomS, this.zoomTx, this.zoomTy);
+    const dist = z.dist;
+    const tgt = z.target;
     const target = new Vec3(tgt[0], 0, tgt[2]);
-    const pos = z !== null ? new Vec3(z.cam[0], z.cam[1], z.cam[2]) : new Vec3(0, dist * Math.sin(pitch), tz + dist * Math.cos(pitch));
+    const pos = new Vec3(z.cam[0], z.cam[1], z.cam[2]);
     const forward = target.sub(pos).normalize();
     tx.worldPosition = pos;
     tx.worldRotation = Quaternion.lookRotation(forward, Vec3.up);

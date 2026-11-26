@@ -835,10 +835,10 @@
 
       <!-- Zoom spill masks: opaque, shown only while zoomed (zoomMask). They sit above the zoomed layer and below the top and bottom controls, hiding the zoomed board layer and the zoomed 3D table outside the board rectangle x24 y564 w1032 h1370. Oversized so they also cover the side area on wide screens. -->
       <Grid Margin="0,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding zoomMask, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
-        <Border Margin="-2000,-2000,0,0" Width="5080" Height="2564" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF14202C" IsHitTestVisible="False"/>
-        <Border Margin="-2000,1934,0,0" Width="5080" Height="4000" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF14202C" IsHitTestVisible="False"/>
-        <Border Margin="-2000,564,0,0" Width="2024" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF14202C" IsHitTestVisible="False"/>
-        <Border Margin="1056,564,0,0" Width="2000" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF14202C" IsHitTestVisible="False"/>
+        <Border Margin="-2000,-2000,0,0" Width="5080" Height="2564" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF080C12" IsHitTestVisible="False"/>
+        <Border Margin="-2000,1934,0,0" Width="5080" Height="4000" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF080C12" IsHitTestVisible="False"/>
+        <Border Margin="-2000,564,0,0" Width="2024" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF080C12" IsHitTestVisible="False"/>
+        <Border Margin="1056,564,0,0" Width="2000" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF080C12" IsHitTestVisible="False"/>
       </Grid>
 
       <!-- Round row: Round text, tutorial Skip, Menu (y 432..528; top 240 px stay free, seat strip above) -->
@@ -913,7 +913,7 @@
       </StackPanel>
       <!-- Event banner over the arch (board-local 196,24 = root 220,588): fixed, not part of the zoom layer -->
       <Grid Margin="220,588,0,0" Width="640" Height="152" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding bannerShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
-        <Border Background="#E6101018" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="14"/>
+        <Border Background="#FF101018" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="14"/>
         <TextBlock Margin="20,8,20,0" Height="80" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding bannerTitle}" FontSize="32" Foreground="#FFFFFFFF" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
         <TextBlock Margin="20,92,20,0" Height="46" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding bannerSub}" FontSize="30" Foreground="#FFFFE9A8" TextTrimming="CharacterEllipsis"/>
       </Grid>
