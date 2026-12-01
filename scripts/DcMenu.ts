@@ -56,6 +56,7 @@ export type DcPace = 'normal' | 'fast';
 // Session-only module state shared with DcHud; p3-t4 (permanent save) makes both of these persistent.
 let paceSetting: DcPace = 'normal';
 let tutorialHandled = false;
+let lessonDone = false;
 const paceListeners: Array<() => void> = [];
 
 export function getPace(): DcPace {
@@ -82,6 +83,19 @@ export function isTutorialHandled(): boolean {
 
 export function markTutorialHandled(): void {
   tutorialHandled = true;
+}
+
+/** First-launch tutorial offer (the 'New here?' card before the first Scrimmage). Off since p3-t11: the run starts straight on board one,
+ *  which teaches by playing; the guided tutorial stays under the Tutorial / How to play entry. true restores the offer. */
+export const TUTORIAL_OFFER_ENABLED = false;
+
+/** True once board one's lesson was played to its end on this device (session-only for now, like tutorialHandled; p3-t4 makes it persistent). */
+export function isLessonDone(): boolean {
+  return lessonDone;
+}
+
+export function markLessonDone(): void {
+  lessonDone = true;
 }
 
 export function paceLabel(): string {
@@ -183,7 +197,7 @@ export class DcMenu extends Component {
   handleScrimmage(): void {
     this.guard(() => {
       if (this.customUi === null || this.viewModel.showOffer) return;
-      if (!tutorialHandled) {
+      if (TUTORIAL_OFFER_ENABLED && !tutorialHandled) {
         // first Scrimmage of the session: offer the tutorial before starting
         this.viewModel.showOffer = true;
         return;
@@ -238,7 +252,7 @@ export class DcMenu extends Component {
     });
   }
 
-  /** Dungeon Run: no tutorial offer, straight into the board one test match. */
+  /** Dungeon Run: no tutorial offer, straight onto board one (DcHud plays the lesson the first time). */
   @subscribe(onDungeonRun, {execution: ExecuteOn.Everywhere})
   handleDungeonRun(): void {
     this.guard(() => {

@@ -23,15 +23,18 @@ import {
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {DcBoardZoomEvent} from './Board/BoardCamera';
 import {dcTexture} from './DcAssets';
-import {DcBoardLenEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardLenEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
+import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, stepLessonRival} from './core/lesson';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
 import {buildMatchView, cardSpriteKey} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
+import {runConfig} from './core/runData';
+import type {RunConfig} from './core/runData';
 import type {Intent, LegalIntent, Seat} from './core/types';
 import {confirmSkipCard} from './core/tutorial/coach-text';
 import type {TutorialCard} from './core/tutorial/coach-text';
@@ -54,15 +57,27 @@ const SCRIMMAGE_OPENINGS: readonly ScrimmageOpening[] = [
 /** A match that is not a plain scrimmage: its own rules config and AI personas (one entry per pre-shuffle seat, the person is seat 0). */
 interface MatchVariant {
   label: string;
-  boardLen: number;
-  siege: boolean;
-  maxRounds: number;
-  sideCards: 'all' | 'none';
-  bailout: boolean;
+  players: number;
+  config: RunConfig;
   personas: ReadonlyArray<string | undefined>;
+  /** Board one: the first run on a device plays the scripted lesson (see LESSON_ENABLED). */
+  lessonBoard: boolean;
 }
-/** Dungeon Run, board one test match: 12 spaces, the person against one cautious AI rival, sieges off, round cap 8; everything else default. */
-const DUNGEON_RUN: MatchVariant = {label: 'dungeon run', boardLen: 12, siege: false, maxRounds: 8, sideCards: 'none', bailout: true, personas: [undefined, 'cautious']};
+/** Dungeon Run, board one: the config and rival come from the run ladder (runData.ts, the one source of truth). */
+function boardOneVariant(): MatchVariant {
+  const setup = runConfig(1, [], []);
+  return {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, lessonBoard: true};
+}
+/** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
+ *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
+export const LESSON_ENABLED = true;
+/** true = the lesson plays on every Dungeon Run start (testing; persistence is session-only for now). false = only until it was completed once. */
+export const LESSON_EVERY_TIME = true;
+/** Seconds a closing or double-cross line stays up (Normal pace; Fast pace uses the shorter one). */
+const LESSON_LINE_SECONDS = 4.5;
+const LESSON_LINE_SECONDS_FAST = 2.5;
+/** The double-cross line shows once per session. */
+let doubleCrossLineShown = false;
 /** Later scrimmages in the same session use seed = this base + matches started so far (no Math.random). */
 const LATER_SEED_BASE = 20000;
 /** Turn zoom: the board zooms to the local pawn while the person must act. false keeps s = 1, t = 0 and sends no camera events.
@@ -2144,6 +2159,12 @@ export class DcHud extends Component {
   /** Local card (confirm skip, welcome back) shown over the session's own card. */
   private overlayCard: TutorialCard | null = null;
   private lastBeat: string = '';
+  /** Set while board one's lesson match runs (also after its script is done, for the double-cross line); null otherwise. */
+  private lesson: Lesson | null = null;
+  /** Last lesson beat logged, and the timed closing / double-cross line with the seconds it has left. */
+  private lessonBeatLogged: string = '';
+  private lessonLine: string = '';
+  private lessonLineLeft: number = 0;
   private viewModel: DcHudViewModel = new DcHudViewModel();
   private match: Match | null = null;
   private customUi: CustomUiComponent | null = null;
@@ -2268,18 +2289,21 @@ export class DcHud extends Component {
     this.players = players;
     this.variant = variant;
     this.tut = null;
+    this.lesson = null;
+    this.lessonBeatLogged = '';
+    this.lessonLine = '';
+    this.lessonLineLeft = 0;
     this.clearMove();
     this.overlayCard = null;
     this.lastBeat = '';
     this.leaveOpen = false;
     this.viewModel.showLeave = false;
-    if (variant !== null) {
-      this.match = createMatch({
-        seed: this.seed,
-        players,
-        personas: [...variant.personas],
-        config: {boardLen: variant.boardLen, siege: variant.siege, maxRounds: variant.maxRounds, sideCards: variant.sideCards, bailout: variant.bailout},
-      });
+    if (variant !== null && variant.lessonBoard && LESSON_ENABLED && (LESSON_EVERY_TIME || !isLessonDone())) {
+      this.match = createLessonMatch();
+      this.lesson = new Lesson(this.match.humanSeat);
+      this.seed = LESSON_SEED;
+    } else if (variant !== null) {
+      this.match = createMatch({seed: this.seed, players, personas: [...variant.personas], config: variant.config});
     } else {
       this.match = diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players});
     }
@@ -2312,6 +2336,9 @@ export class DcHud extends Component {
   private startTutorial(): void {
     const welcome = resumeCard(TUTORIAL_STORAGE);
     this.tut = startTutorialSession({storage: TUTORIAL_STORAGE, setPace});
+    this.lesson = null;
+    this.lessonLine = '';
+    this.lessonLineLeft = 0;
     this.match = this.tut.match;
     this.clearMove();
     this.variant = null;
@@ -2556,7 +2583,12 @@ export class DcHud extends Component {
     }
 
     const deciding = this.deciding();
-    const legal = !deciding ? [] : this.tut !== null ? this.tut.humanOptions() : humanOptions(match);
+    const legalAll = !deciding ? [] : this.tut !== null ? this.tut.humanOptions() : humanOptions(match);
+    let legal = this.lessonActive() ? this.lessonLegal(legalAll, match) : legalAll;
+    if (deciding && legal.length === 0 && legalAll.length > 0 && this.lesson !== null && !this.lesson.isDone) {
+      this.releaseLesson(`no legal control at beat=${this.lesson.view(this.popups.length > 0).id}`);
+      legal = legalAll;
+    }
     const choices = deciding ? buildChoices(match, view, legal) : EMPTY_CHOICES;
     this.rows = choices.rows;
     if (!deciding || this.rows.length === 0) this.chooserOpen = false;
@@ -2724,6 +2756,7 @@ export class DcHud extends Component {
       setActionHighlights(vm, []);
       setChooserHighlights(vm, []);
       setCardButtons(vm, null);
+      if (this.lesson !== null) this.renderLesson(popupShown, deciding);
       return;
     }
     const tv = tut.view();
@@ -2768,9 +2801,116 @@ export class DcHud extends Component {
     setChooserHighlights(vm, rowFlags);
   }
 
+  /** True while board one's scripted lesson still gates the controls. */
+  private lessonActive(): boolean {
+    return this.lesson !== null && !this.lesson.isDone;
+  }
+
+  /** The legal options the lesson leaves: exactly the one control of the beat (a bid is the minimum only). */
+  private lessonLegal(legal: LegalIntent[], match: Match): LegalIntent[] {
+    const lesson = this.lesson;
+    if (lesson === null) return legal;
+    const out: LegalIntent[] = [];
+    for (const l of legal) {
+      if (l.type === 'bribe') {
+        if (lesson.allows({type: 'bribe', amount: l.min}, match.game)) out.push({type: 'bribe', min: l.min, max: l.min});
+      } else if (l.type === 'siege' || l.type === 'thief') {
+        // never part of board one's script
+      } else if (lesson.allows(l, match.game)) {
+        out.push(l);
+      }
+    }
+    return out;
+  }
+
+  /** Failsafe: ends the lesson (counted as done, no further prompts) so the match continues with every control. */
+  private releaseLesson(reason: string): void {
+    console.log(`[DcHud] lesson released: ${reason}`);
+    this.lesson = null;
+    this.lessonLine = '';
+    this.lessonLineLeft = 0;
+    markLessonDone();
+  }
+
+  /** Starts the timed line (closing line, double-cross line); its length follows the pace. */
+  private showLessonLine(text: string): void {
+    this.lessonLine = text;
+    this.lessonLineLeft = getPace() === 'fast' ? LESSON_LINE_SECONDS_FAST : LESSON_LINE_SECONDS;
+  }
+
+  /** Lesson coach: at most one short line (the beat's, else the timed line), the one control highlighted, nothing else lit. */
+  private renderLesson(popupShown: boolean, deciding: boolean): void {
+    const lesson = this.lesson;
+    if (lesson === null) return;
+    const vm = this.viewModel;
+    const v = lesson.view(this.popups.length > 0);
+    let text = '';
+    let hlPopup = false;
+    let hlAction = false;
+    if (!lesson.isDone && v.text !== '' && this.anim === null) {
+      if (v.highlight === 'popup') {
+        if (popupShown) {
+          text = v.text;
+          hlPopup = true;
+        }
+      } else if (deciding) {
+        text = v.text;
+        hlAction = true;
+      }
+    }
+    if (text !== '' && v.id !== this.lessonBeatLogged) {
+      this.lessonBeatLogged = v.id;
+      console.log(`[DcHud] lesson beat=${v.id}`);
+    }
+    if (text === '' && this.lessonLineLeft > 0 && this.anim === null) text = this.lessonLine;
+    vm.coachShow = text !== '';
+    vm.coachY = COACH_Y_TOP;
+    vm.coachText = text;
+    vm.hlPopup = hlPopup;
+    setActionHighlights(vm, this.slots.map((e) => hlAction && e !== null));
+  }
+
+  /** Feeds a step's events to the lesson and picks up the first double cross. */
+  private lessonObserve(match: Match, events: MatchEvent[]): void {
+    const lesson = this.lesson;
+    if (lesson === null) return;
+    lesson.observe(events.map((m) => m.event));
+    for (const m of events) {
+      if (m.event.type === 'doublecross' && m.event.seat === match.humanSeat && !doubleCrossLineShown) {
+        doubleCrossLineShown = true;
+        this.showLessonLine(DOUBLE_CROSS_LINE);
+      }
+    }
+  }
+
+  /** After a popup was dismissed: the toll popup closes the lesson. */
+  private lessonAfterPopup(): void {
+    const lesson = this.lesson;
+    if (lesson !== null && lesson.advanceOnPopup(this.popups.length > 0)) {
+      markLessonDone();
+      console.log('[DcHud] lesson done');
+      this.showLessonLine(LESSON_DONE_LINE);
+    }
+  }
+
+  /** The rival's next step: the lesson's scripted one while it runs, else the normal AI. */
+  private stepRival(match: Match): MatchEvent[] {
+    const lesson = this.lesson;
+    if (lesson !== null) {
+      try {
+        const scripted = stepLessonRival(match, lesson);
+        if (scripted !== null) return scripted;
+      } catch (e) {
+        this.releaseLesson(`rival script failed ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    return stepAi(match);
+  }
+
   /** Ticker, popups, end detection and redraw after any applied intent. */
   private afterStep(match: Match, events: MatchEvent[], before: MatchView | null = null): void {
     this.finishMove(); // a newer step arrived mid-move (not expected: input and the AI wait for the move): show it, then chain
+    this.lessonObserve(match, events);
     const hops = before !== null ? this.hopsOf(match, events) : [];
     let lastMoved = -1;
     if (hops.length > 0) events.forEach((m, i) => (lastMoved = m.event.type === 'moved' ? i : lastMoved));
@@ -2815,7 +2955,15 @@ export class DcHud extends Component {
     this.easeCamera(ev.deltaTime);
     this.tickMove(ev.deltaTime);
     // fast pace: a scrimmage popup dismisses itself (never in the tutorial, which waits on its own reads)
-    if (match !== null && this.tut === null && this.popups.length > 0 && this.anim === null && getPace() === 'fast' && !this.leaveOpen) {
+    if (this.lessonLineLeft > 0 && this.popups.length === 0 && this.anim === null) {
+      this.lessonLineLeft -= ev.deltaTime;
+      if (this.lessonLineLeft <= 0) {
+        this.lessonLineLeft = 0;
+        this.lessonLine = '';
+        if (match !== null) this.render();
+      }
+    }
+    if (match !== null && this.tut === null && !this.lessonActive() && this.popups.length > 0 && this.anim === null && getPace() === 'fast' && !this.leaveOpen) {
       this.popupAge += ev.deltaTime;
       if (this.popupAge >= FAST_POPUP_SECONDS) {
         this.popupAge = 0;
@@ -2840,7 +2988,7 @@ export class DcHud extends Component {
     try {
       if (match.step >= MAX_STEPS) throw new Error(`no result after ${MAX_STEPS} steps`);
       const before = this.viewBefore(match);
-      this.afterStep(match, tut !== null ? tut.stepAi() : stepAi(match), before);
+      this.afterStep(match, tut !== null ? tut.stepAi() : this.stepRival(match), before);
     } catch (e) {
       this.halted = true;
       console.log(`[DcMatch] ERROR ${e instanceof Error ? e.message : String(e)}`);
@@ -2851,6 +2999,10 @@ export class DcHud extends Component {
   private humanAct(intent: Intent): void {
     const match = this.match;
     if (match === null || !this.deciding()) return;
+    if (this.lessonActive() && this.lesson !== null && !this.lesson.allows(intent, match.game)) {
+      console.log(`[DcHud] lesson blocked ${intent.type}`);
+      return;
+    }
     const before = this.viewBefore(match);
     const r = this.tut !== null ? this.tut.applyHuman(intent) : applyHuman(match, intent);
     if (!r.ok) {
@@ -2909,6 +3061,7 @@ export class DcHud extends Component {
     if (this.anim !== null) return;
     this.popupAge = 0;
     this.popups.shift();
+    this.lessonAfterPopup();
     this.render();
   }
 
@@ -2937,6 +3090,9 @@ export class DcHud extends Component {
     this.clearMove();
     this.zoomLogged = false;
     this.tut = null;
+    this.lesson = null;
+    this.lessonLine = '';
+    this.lessonLineLeft = 0;
     this.overlayCard = null;
     this.viewModel.coachShow = false;
     this.viewModel.skipShow = false;
@@ -2994,12 +3150,13 @@ export class DcHud extends Component {
     }
   }
 
-  /** DcMenu -> here: Dungeon Run tapped. Board one test match (see DUNGEON_RUN). */
+  /** DcMenu -> here: Dungeon Run tapped. Board one (see boardOneVariant); the first run plays the lesson (LESSON_ENABLED). */
   @subscribe(DcStartDungeonRunEvent, {execution: ExecuteOn.Everywhere})
   onStartDungeonRun(): void {
     if (this.customUi === null) return;
     try {
-      this.startMatch(2, DUNGEON_RUN);
+      const board = boardOneVariant();
+      this.startMatch(board.players, board);
       this.customUi.isVisible = true;
     } catch (e) {
       console.log(`[DcMenu] ERROR ${e instanceof Error ? e.message : String(e)}`);
