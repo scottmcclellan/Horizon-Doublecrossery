@@ -540,10 +540,10 @@
       "folderPath": "sprites",
       "packageName": "cards_olive_1_320_png_3fca4360",
       "packagedFileName": "cards_olive_1_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
