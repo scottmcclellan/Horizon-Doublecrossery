@@ -143,7 +143,9 @@ export class DcGameComponent extends Component {
         const slotPos = tileSlotTransform(aspect, slot);
         const existing = this.tiles[slot];
         if (existing !== undefined) {
-          existing.getComponent(TransformComponent).worldPosition = inUse ? new Vec3(slotPos.x, TILE_Y, slotPos.z) : new Vec3(PARK_X, TILE_Y, 0);
+          const tf = existing.getComponent(TransformComponent);
+          if (tf) tf.worldPosition = inUse ? new Vec3(slotPos.x, TILE_Y, slotPos.z) : new Vec3(PARK_X, TILE_Y, 0);
+          else console.log(`[DcTile] no transform on tile slot=${slot}`);
         } else if (inUse) {
           const entity = await WorldService.get().spawnTemplate({
             templateAsset: mockTileFor(slot),
