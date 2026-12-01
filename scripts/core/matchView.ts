@@ -246,8 +246,8 @@ function promptText(ed: EditionLite, s: GameState, p: Prompt): string {
 }
 
 /**
- * Pure: reads `state`, never mutates it. Spaces beyond 20 are not supported (the owner built only the 20-space board);
- * `state.spaces` must have exactly 20 entries.
+ * Pure: reads `state`, never mutates it. Boards of up to 20 spaces are supported: one SpaceView per `state.spaces` entry
+ * (index = game space; `rect` is the 20-space layout cell and only meaningful on the full board). Spaces beyond 20 are not supported.
  */
 export function buildMatchView(state: GameState, localSeat: Seat): MatchView {
   const ed = edition();
@@ -257,7 +257,7 @@ export function buildMatchView(state: GameState, localSeat: Seat): MatchView {
   const nameOf = (seat: Seat): string => players[seat]?.name ?? '?';
 
   const spaces: SpaceView[] = [];
-  for (let i = 0; i < BOARD_SPACES; i++) {
+  for (let i = 0; i < state.spaces.length && i < BOARD_SPACES; i++) {
     const sp = state.spaces[i]!;
     const g = sp.t === 'prop' ? sp.g : undefined;
     let priceText: string | null = null;
