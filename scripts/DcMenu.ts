@@ -39,6 +39,14 @@ export class DcMenuEmptyPayload {}
 export const DcStartScrimmageEvent = new LocalEvent('Dc-StartScrimmage', DcStartScrimmagePayload);
 /** DcMenu -> DcHud: start the guided tutorial. */
 export const DcStartTutorialEvent = new LocalEvent('Dc-StartTutorial', DcMenuEmptyPayload);
+/** DcMenu -> DcHud: start the Dungeon Run board one test match. */
+export const DcStartDungeonRunEvent = new LocalEvent('Dc-StartDungeonRun', DcMenuEmptyPayload);
+/** DcHud -> DcGameComponent: the board length (spaces) of the match now showing, so the 3D tiles fill only the slots in use. */
+@serializable()
+export class DcBoardLenPayload {
+  @property() readonly boardLen: number = 20;
+}
+export const DcBoardLenEvent = new LocalEvent('Dc-BoardLen', DcBoardLenPayload);
 /** DcHud -> DcMenu: show the menu (the HUD hides itself). */
 export const DcShowMenuEvent = new LocalEvent('Dc-ShowMenu', DcMenuEmptyPayload);
 
@@ -84,6 +92,7 @@ const onScrimmage = new UiEvent('DcMenu-onScrimmage');
 const onPace = new UiEvent('DcMenu-onPace');
 const onOfferPlay = new UiEvent('DcMenu-onOfferPlay');
 const onOfferSkip = new UiEvent('DcMenu-onOfferSkip');
+const onDungeonRun = new UiEvent('DcMenu-onDungeonRun');
 const onTutorial = new UiEvent('DcMenu-onTutorial');
 const onHowToPlay = new UiEvent('DcMenu-onHowToPlay');
 const onOpp1 = new UiEvent('DcMenu-onOpp1');
@@ -105,6 +114,7 @@ export class DcMenuViewModel extends UiViewModel {
     onPace,
     onOfferPlay,
     onOfferSkip,
+    onDungeonRun,
     onTutorial,
     onHowToPlay,
     onOpp1,
@@ -225,6 +235,17 @@ export class DcMenu extends Component {
     this.guard(() => {
       if (this.viewModel.showOffer) return;
       this.startTutorial();
+    });
+  }
+
+  /** Dungeon Run: no tutorial offer, straight into the board one test match. */
+  @subscribe(onDungeonRun, {execution: ExecuteOn.Everywhere})
+  handleDungeonRun(): void {
+    this.guard(() => {
+      if (this.customUi === null || this.viewModel.showOffer) return;
+      this.customUi.isVisible = false;
+      this.viewModel.showHow = false;
+      EventService.sendLocally(DcStartDungeonRunEvent, {});
     });
   }
 

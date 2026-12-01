@@ -23,7 +23,7 @@ import {
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {DcBoardZoomEvent} from './Board/BoardCamera';
 import {dcTexture} from './DcAssets';
-import {DcShowMenuEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardLenEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
@@ -49,6 +49,18 @@ const SCRIMMAGE_OPENINGS: readonly ScrimmageOpening[] = [
   {players: 3, seed: 33},
   {players: 4, seed: 15},
 ];
+/** A match that is not a plain scrimmage: its own rules config and AI personas (one entry per pre-shuffle seat, the person is seat 0). */
+interface MatchVariant {
+  label: string;
+  boardLen: number;
+  siege: boolean;
+  maxRounds: number;
+  sideCards: 'all' | 'none';
+  bailout: boolean;
+  personas: ReadonlyArray<string | undefined>;
+}
+/** Dungeon Run, board one test match: 12 spaces, the person against one cautious AI rival, sieges off, round cap 8; everything else default. */
+const DUNGEON_RUN: MatchVariant = {label: 'dungeon run', boardLen: 12, siege: false, maxRounds: 8, sideCards: 'none', bailout: true, personas: [undefined, 'cautious']};
 /** Later scrimmages in the same session use seed = this base + matches started so far (no Math.random). */
 const LATER_SEED_BASE = 20000;
 /** Turn zoom: the board zooms to the local pawn while the person must act. false keeps s = 1, t = 0 and sends no camera events.
@@ -134,13 +146,56 @@ const WAIT_STRIP_BOTTOM = 1303 + 64;
  *  OVERVIEW_S = largest uniform scale with box + OVERVIEW_PAD on every side inside the board rectangle = min(
  *  (BOARD_W - 2 PAD) / boxW, (BOARD_H - 2 PAD) / boxH). OVERVIEW_T centres the box centre on the rectangle centre: t = rectCentre - S * boxCentre. */
 const OVERVIEW_PAD = 10;
+/** Rows per column the XAML slots provide (slots 0..9 left column, bottom to top; slots 10..19 right column, top to bottom). */
+const SLOT_ROWS = 10;
+/** Gap from the last card row's bottom edge to the off-board pawn strip's bottom edge (board-local px; 1367 - 1293 on the 20 space board). */
+const WAIT_BELOW_LAST_ROW = WAIT_STRIP_BOTTOM - (ROW0_Y + (SLOT_ROWS - 1) * ROW_PITCH + CARD_H);
+
+/** Rows per column on a board of boardLen spaces: boardLen / 2, kept to 1..SLOT_ROWS. */
+function boardRows(boardLen: number): number {
+  return Math.max(1, Math.min(SLOT_ROWS, Math.floor(boardLen / 2)));
+}
+
+/** Game space index -> XAML slot 0..19. The board uses the TOP boardLen / 2 rows so the U turn stays at the top:
+ *  left column space k (0 .. R-1) is slot 10 - R + k (bottom of the used rows going up); right column space R + m is slot 10 + m. */
+export function spaceToSlot(boardLen: number, space: number): number {
+  const rows = boardRows(boardLen);
+  return space < rows ? SLOT_ROWS - rows + space : SLOT_ROWS + (space - rows);
+}
+
+/** XAML slot 0..19 -> game space index on a board of boardLen spaces, or -1 when the slot is not in use. Inverse of spaceToSlot. */
+export function slotToSpace(boardLen: number, slot: number): number {
+  const rows = boardRows(boardLen);
+  if (slot < SLOT_ROWS) return slot >= SLOT_ROWS - rows ? slot - (SLOT_ROWS - rows) : -1;
+  return slot - SLOT_ROWS < rows ? rows + (slot - SLOT_ROWS) : -1;
+}
+
+/** Column and row of an XAML slot: left column slots run up (slot 0 on row 9, the bottom row), right column slots run down (slot 10 on row 0, the top row). */
+export function slotCell(slot: number): {left: boolean; row: number} {
+  const left = slot < SLOT_ROWS;
+  return {left, row: left ? SLOT_ROWS - 1 - slot : slot - SLOT_ROWS};
+}
+
+/** Overview pose for a board of boardLen spaces: p -> s * p + (x, y) in design px. The box is the cards of the rows in use (rows 0..R-1) plus the pawn strip under the last used row;
+ *  s is the largest uniform scale that fits the box plus OVERVIEW_PAD inside the board rectangle, (x, y) centres the box on it. boardLen 20 gives the original constants. */
+function overviewPose(boardLen: number): {s: number; x: number; y: number} {
+  const rows = boardRows(boardLen);
+  const x0 = BOARD_X + CARD_X_LEFT;
+  const x1 = BOARD_X + CARD_X_RIGHT + CARD_W;
+  const y0 = BOARD_Y + ROW0_Y;
+  const y1 = BOARD_Y + ROW0_Y + (rows - 1) * ROW_PITCH + CARD_H + WAIT_BELOW_LAST_ROW;
+  const s = Math.min((BOARD_W - 2 * OVERVIEW_PAD) / (x1 - x0), (BOARD_H - 2 * OVERVIEW_PAD) / (y1 - y0));
+  return {s, x: BOARD_X + BOARD_W / 2 - (s * (x0 + x1)) / 2, y: BOARD_Y + BOARD_H / 2 - (s * (y0 + y1)) / 2};
+}
+const FULL_BOARD_LEN = SLOT_ROWS * 2;
+const FULL_POSE = overviewPose(FULL_BOARD_LEN);
+const OVERVIEW_S = FULL_POSE.s;
+const OVERVIEW_TX = FULL_POSE.x;
+const OVERVIEW_TY = FULL_POSE.y;
 const CARDS_X0 = BOARD_X + CARD_X_LEFT;
 const CARDS_X1 = BOARD_X + CARD_X_RIGHT + CARD_W;
 const CARDS_Y0 = BOARD_Y + ROW0_Y;
 const CARDS_Y1 = BOARD_Y + WAIT_STRIP_BOTTOM;
-const OVERVIEW_S = Math.min((BOARD_W - 2 * OVERVIEW_PAD) / (CARDS_X1 - CARDS_X0), (BOARD_H - 2 * OVERVIEW_PAD) / (CARDS_Y1 - CARDS_Y0));
-const OVERVIEW_TX = BOARD_X + BOARD_W / 2 - (OVERVIEW_S * (CARDS_X0 + CARDS_X1)) / 2;
-const OVERVIEW_TY = BOARD_Y + BOARD_H / 2 - (OVERVIEW_S * (CARDS_Y0 + CARDS_Y1)) / 2;
 /** Ticks (from a match or tutorial start) on which the pose is re-sent, in case BoardCamera has not subscribed yet. */
 const CAMERA_RESEND_TICKS = 10;
 /** Zoom scale: about 6 rows of the 10 fill the board height, the pawn's column fills the width. */
@@ -170,6 +225,8 @@ export class DcHudViewModel extends UiViewModel {
   public zoomY: number = OVERVIEW_TY;
   /** True whenever the pose is not the identity (always in a match: the overview pose spills past the rectangle): shows the opaque spill masks. */
   public zoomMask: boolean = true;
+  /** Vertical shift (board-local px, 0 or negative) of the off-board pawn strip: it sits under the last used row. */
+  public waitDy: number = 0;
   public seatW: number = 1032;
   public bannerShow: boolean = false;
   public bannerTitle: string = '';
@@ -239,6 +296,7 @@ export class DcHudViewModel extends UiViewModel {
   public p3C1: boolean = false;
   public p3C2: boolean = false;
   public p3C3: boolean = false;
+  public s0Show: boolean = true;
   public s0Card: Maybe<TextureAsset> = null;
   public s0Name: string = '';
   public s0L1: string = '';
@@ -263,6 +321,7 @@ export class DcHudViewModel extends UiViewModel {
   public s0P1: boolean = false;
   public s0P2: boolean = false;
   public s0P3: boolean = false;
+  public s1Show: boolean = true;
   public s1Card: Maybe<TextureAsset> = null;
   public s1Name: string = '';
   public s1L1: string = '';
@@ -286,6 +345,7 @@ export class DcHudViewModel extends UiViewModel {
   public s1P1: boolean = false;
   public s1P2: boolean = false;
   public s1P3: boolean = false;
+  public s2Show: boolean = true;
   public s2Card: Maybe<TextureAsset> = null;
   public s2Name: string = '';
   public s2L1: string = '';
@@ -309,6 +369,7 @@ export class DcHudViewModel extends UiViewModel {
   public s2P1: boolean = false;
   public s2P2: boolean = false;
   public s2P3: boolean = false;
+  public s3Show: boolean = true;
   public s3Card: Maybe<TextureAsset> = null;
   public s3Name: string = '';
   public s3L1: string = '';
@@ -332,6 +393,7 @@ export class DcHudViewModel extends UiViewModel {
   public s3P1: boolean = false;
   public s3P2: boolean = false;
   public s3P3: boolean = false;
+  public s4Show: boolean = true;
   public s4Card: Maybe<TextureAsset> = null;
   public s4Name: string = '';
   public s4L1: string = '';
@@ -355,6 +417,7 @@ export class DcHudViewModel extends UiViewModel {
   public s4P1: boolean = false;
   public s4P2: boolean = false;
   public s4P3: boolean = false;
+  public s5Show: boolean = true;
   public s5Card: Maybe<TextureAsset> = null;
   public s5Name: string = '';
   public s5L1: string = '';
@@ -378,6 +441,7 @@ export class DcHudViewModel extends UiViewModel {
   public s5P1: boolean = false;
   public s5P2: boolean = false;
   public s5P3: boolean = false;
+  public s6Show: boolean = true;
   public s6Card: Maybe<TextureAsset> = null;
   public s6Name: string = '';
   public s6L1: string = '';
@@ -401,6 +465,7 @@ export class DcHudViewModel extends UiViewModel {
   public s6P1: boolean = false;
   public s6P2: boolean = false;
   public s6P3: boolean = false;
+  public s7Show: boolean = true;
   public s7Card: Maybe<TextureAsset> = null;
   public s7Name: string = '';
   public s7L1: string = '';
@@ -424,6 +489,7 @@ export class DcHudViewModel extends UiViewModel {
   public s7P1: boolean = false;
   public s7P2: boolean = false;
   public s7P3: boolean = false;
+  public s8Show: boolean = true;
   public s8Card: Maybe<TextureAsset> = null;
   public s8Name: string = '';
   public s8L1: string = '';
@@ -447,6 +513,7 @@ export class DcHudViewModel extends UiViewModel {
   public s8P1: boolean = false;
   public s8P2: boolean = false;
   public s8P3: boolean = false;
+  public s9Show: boolean = true;
   public s9Card: Maybe<TextureAsset> = null;
   public s9Name: string = '';
   public s9L1: string = '';
@@ -470,6 +537,7 @@ export class DcHudViewModel extends UiViewModel {
   public s9P1: boolean = false;
   public s9P2: boolean = false;
   public s9P3: boolean = false;
+  public s10Show: boolean = true;
   public s10Card: Maybe<TextureAsset> = null;
   public s10Name: string = '';
   public s10L1: string = '';
@@ -493,6 +561,7 @@ export class DcHudViewModel extends UiViewModel {
   public s10P1: boolean = false;
   public s10P2: boolean = false;
   public s10P3: boolean = false;
+  public s11Show: boolean = true;
   public s11Card: Maybe<TextureAsset> = null;
   public s11Name: string = '';
   public s11L1: string = '';
@@ -516,6 +585,7 @@ export class DcHudViewModel extends UiViewModel {
   public s11P1: boolean = false;
   public s11P2: boolean = false;
   public s11P3: boolean = false;
+  public s12Show: boolean = true;
   public s12Card: Maybe<TextureAsset> = null;
   public s12Name: string = '';
   public s12L1: string = '';
@@ -539,6 +609,7 @@ export class DcHudViewModel extends UiViewModel {
   public s12P1: boolean = false;
   public s12P2: boolean = false;
   public s12P3: boolean = false;
+  public s13Show: boolean = true;
   public s13Card: Maybe<TextureAsset> = null;
   public s13Name: string = '';
   public s13L1: string = '';
@@ -562,6 +633,7 @@ export class DcHudViewModel extends UiViewModel {
   public s13P1: boolean = false;
   public s13P2: boolean = false;
   public s13P3: boolean = false;
+  public s14Show: boolean = true;
   public s14Card: Maybe<TextureAsset> = null;
   public s14Name: string = '';
   public s14L1: string = '';
@@ -585,6 +657,7 @@ export class DcHudViewModel extends UiViewModel {
   public s14P1: boolean = false;
   public s14P2: boolean = false;
   public s14P3: boolean = false;
+  public s15Show: boolean = true;
   public s15Card: Maybe<TextureAsset> = null;
   public s15Name: string = '';
   public s15L1: string = '';
@@ -608,6 +681,7 @@ export class DcHudViewModel extends UiViewModel {
   public s15P1: boolean = false;
   public s15P2: boolean = false;
   public s15P3: boolean = false;
+  public s16Show: boolean = true;
   public s16Card: Maybe<TextureAsset> = null;
   public s16Name: string = '';
   public s16L1: string = '';
@@ -631,6 +705,7 @@ export class DcHudViewModel extends UiViewModel {
   public s16P1: boolean = false;
   public s16P2: boolean = false;
   public s16P3: boolean = false;
+  public s17Show: boolean = true;
   public s17Card: Maybe<TextureAsset> = null;
   public s17Name: string = '';
   public s17L1: string = '';
@@ -654,6 +729,7 @@ export class DcHudViewModel extends UiViewModel {
   public s17P1: boolean = false;
   public s17P2: boolean = false;
   public s17P3: boolean = false;
+  public s18Show: boolean = true;
   public s18Card: Maybe<TextureAsset> = null;
   public s18Name: string = '';
   public s18L1: string = '';
@@ -677,6 +753,7 @@ export class DcHudViewModel extends UiViewModel {
   public s18P1: boolean = false;
   public s18P2: boolean = false;
   public s18P3: boolean = false;
+  public s19Show: boolean = true;
   public s19Card: Maybe<TextureAsset> = null;
   public s19Name: string = '';
   public s19L1: string = '';
@@ -980,12 +1057,16 @@ function describeEvent(match: Match, m: MatchEvent): string {
       return `${n(e.seat)} ran out of time`;
     case 'game_over':
       return 'Game over';
+    case 'bailout':
+      return 'The dungeon pays your debt. Once.';
     default:
       return '';
   }
 }
 
 function pushView(vm: DcHudViewModel, view: MatchView): void {
+  const boardLen = view.spaces.length;
+  vm.waitDy = (boardRows(boardLen) - SLOT_ROWS) * ROW_PITCH;
   vm.roundText = view.header.roundText;
   vm.turnText = plain(view.header.phaseText !== '' ? `${view.header.turnText}  ${view.header.phaseText}` : view.header.turnText);
   vm.turnLabel = plain(view.header.turnText);
@@ -1065,594 +1146,654 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.p3C3 = c === 3;
     }
     {
-      const sp = view.spaces[0]!;
-      const k = cardBits(view, sp);
-      vm.s0Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s0Name = sp.name;
-      vm.s0L1 = k.badge;
-      vm.s0L2 = k.tag;
-      vm.s0TagShow = k.tag !== '';
-      vm.s0Stripe = k.stripe;
-      {
-        const stripeHex = PROBE_STRIPE_S0 && sp.setColor ? sp.setColor : '#00000000';
-        if (vm.s0StripeColor !== stripeHex) {
-          if (!stripeProbeLogged && stripeHex !== '#00000000') {
-            stripeProbeLogged = true;
-            console.log(`[DcHud] probe stripe s0=${stripeHex}`);
+      const sp = view.spaces[slotToSpace(boardLen, 0)];
+      vm.s0Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s0Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s0Name = sp.name;
+        vm.s0L1 = k.badge;
+        vm.s0L2 = k.tag;
+        vm.s0TagShow = k.tag !== '';
+        vm.s0Stripe = k.stripe;
+        {
+          const stripeHex = PROBE_STRIPE_S0 && sp.setColor ? sp.setColor : '#00000000';
+          if (vm.s0StripeColor !== stripeHex) {
+            if (!stripeProbeLogged && stripeHex !== '#00000000') {
+              stripeProbeLogged = true;
+              console.log(`[DcHud] probe stripe s0=${stripeHex}`);
+            }
+            vm.s0StripeColor = stripeHex;
           }
-          vm.s0StripeColor = stripeHex;
         }
+        vm.s0Good = k.good;
+        vm.s0Bad = k.bad;
+        vm.s0Here = sp.isCurrentPlayerHere;
+        vm.s0Ogre = sp.ogres > 0;
+        vm.s0Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s0O0 = o === 0;
+        vm.s0O1 = o === 1;
+        vm.s0O2 = o === 2;
+        vm.s0O3 = o === 3;
+        vm.s0T0 = k.tagColor === 0;
+        vm.s0T1 = k.tagColor === 1;
+        vm.s0T2 = k.tagColor === 2;
+        vm.s0T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s0P0 = pw[0] === true;
+        vm.s0P1 = pw[1] === true;
+        vm.s0P2 = pw[2] === true;
+        vm.s0P3 = pw[3] === true;
       }
-      vm.s0Good = k.good;
-      vm.s0Bad = k.bad;
-      vm.s0Here = sp.isCurrentPlayerHere;
-      vm.s0Ogre = sp.ogres > 0;
-      vm.s0Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s0O0 = o === 0;
-      vm.s0O1 = o === 1;
-      vm.s0O2 = o === 2;
-      vm.s0O3 = o === 3;
-      vm.s0T0 = k.tagColor === 0;
-      vm.s0T1 = k.tagColor === 1;
-      vm.s0T2 = k.tagColor === 2;
-      vm.s0T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s0P0 = pw[0] === true;
-      vm.s0P1 = pw[1] === true;
-      vm.s0P2 = pw[2] === true;
-      vm.s0P3 = pw[3] === true;
     }
     {
-      const sp = view.spaces[1]!;
-      const k = cardBits(view, sp);
-      vm.s1Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s1Name = sp.name;
-      vm.s1L1 = k.badge;
-      vm.s1L2 = k.tag;
-      vm.s1TagShow = k.tag !== '';
-      vm.s1Stripe = k.stripe;
-      vm.s1Good = k.good;
-      vm.s1Bad = k.bad;
-      vm.s1Here = sp.isCurrentPlayerHere;
-      vm.s1Ogre = sp.ogres > 0;
-      vm.s1Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s1O0 = o === 0;
-      vm.s1O1 = o === 1;
-      vm.s1O2 = o === 2;
-      vm.s1O3 = o === 3;
-      vm.s1T0 = k.tagColor === 0;
-      vm.s1T1 = k.tagColor === 1;
-      vm.s1T2 = k.tagColor === 2;
-      vm.s1T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s1P0 = pw[0] === true;
-      vm.s1P1 = pw[1] === true;
-      vm.s1P2 = pw[2] === true;
-      vm.s1P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 1)];
+      vm.s1Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s1Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s1Name = sp.name;
+        vm.s1L1 = k.badge;
+        vm.s1L2 = k.tag;
+        vm.s1TagShow = k.tag !== '';
+        vm.s1Stripe = k.stripe;
+        vm.s1Good = k.good;
+        vm.s1Bad = k.bad;
+        vm.s1Here = sp.isCurrentPlayerHere;
+        vm.s1Ogre = sp.ogres > 0;
+        vm.s1Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s1O0 = o === 0;
+        vm.s1O1 = o === 1;
+        vm.s1O2 = o === 2;
+        vm.s1O3 = o === 3;
+        vm.s1T0 = k.tagColor === 0;
+        vm.s1T1 = k.tagColor === 1;
+        vm.s1T2 = k.tagColor === 2;
+        vm.s1T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s1P0 = pw[0] === true;
+        vm.s1P1 = pw[1] === true;
+        vm.s1P2 = pw[2] === true;
+        vm.s1P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[2]!;
-      const k = cardBits(view, sp);
-      vm.s2Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s2Name = sp.name;
-      vm.s2L1 = k.badge;
-      vm.s2L2 = k.tag;
-      vm.s2TagShow = k.tag !== '';
-      vm.s2Stripe = k.stripe;
-      vm.s2Good = k.good;
-      vm.s2Bad = k.bad;
-      vm.s2Here = sp.isCurrentPlayerHere;
-      vm.s2Ogre = sp.ogres > 0;
-      vm.s2Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s2O0 = o === 0;
-      vm.s2O1 = o === 1;
-      vm.s2O2 = o === 2;
-      vm.s2O3 = o === 3;
-      vm.s2T0 = k.tagColor === 0;
-      vm.s2T1 = k.tagColor === 1;
-      vm.s2T2 = k.tagColor === 2;
-      vm.s2T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s2P0 = pw[0] === true;
-      vm.s2P1 = pw[1] === true;
-      vm.s2P2 = pw[2] === true;
-      vm.s2P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 2)];
+      vm.s2Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s2Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s2Name = sp.name;
+        vm.s2L1 = k.badge;
+        vm.s2L2 = k.tag;
+        vm.s2TagShow = k.tag !== '';
+        vm.s2Stripe = k.stripe;
+        vm.s2Good = k.good;
+        vm.s2Bad = k.bad;
+        vm.s2Here = sp.isCurrentPlayerHere;
+        vm.s2Ogre = sp.ogres > 0;
+        vm.s2Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s2O0 = o === 0;
+        vm.s2O1 = o === 1;
+        vm.s2O2 = o === 2;
+        vm.s2O3 = o === 3;
+        vm.s2T0 = k.tagColor === 0;
+        vm.s2T1 = k.tagColor === 1;
+        vm.s2T2 = k.tagColor === 2;
+        vm.s2T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s2P0 = pw[0] === true;
+        vm.s2P1 = pw[1] === true;
+        vm.s2P2 = pw[2] === true;
+        vm.s2P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[3]!;
-      const k = cardBits(view, sp);
-      vm.s3Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s3Name = sp.name;
-      vm.s3L1 = k.badge;
-      vm.s3L2 = k.tag;
-      vm.s3TagShow = k.tag !== '';
-      vm.s3Stripe = k.stripe;
-      vm.s3Good = k.good;
-      vm.s3Bad = k.bad;
-      vm.s3Here = sp.isCurrentPlayerHere;
-      vm.s3Ogre = sp.ogres > 0;
-      vm.s3Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s3O0 = o === 0;
-      vm.s3O1 = o === 1;
-      vm.s3O2 = o === 2;
-      vm.s3O3 = o === 3;
-      vm.s3T0 = k.tagColor === 0;
-      vm.s3T1 = k.tagColor === 1;
-      vm.s3T2 = k.tagColor === 2;
-      vm.s3T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s3P0 = pw[0] === true;
-      vm.s3P1 = pw[1] === true;
-      vm.s3P2 = pw[2] === true;
-      vm.s3P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 3)];
+      vm.s3Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s3Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s3Name = sp.name;
+        vm.s3L1 = k.badge;
+        vm.s3L2 = k.tag;
+        vm.s3TagShow = k.tag !== '';
+        vm.s3Stripe = k.stripe;
+        vm.s3Good = k.good;
+        vm.s3Bad = k.bad;
+        vm.s3Here = sp.isCurrentPlayerHere;
+        vm.s3Ogre = sp.ogres > 0;
+        vm.s3Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s3O0 = o === 0;
+        vm.s3O1 = o === 1;
+        vm.s3O2 = o === 2;
+        vm.s3O3 = o === 3;
+        vm.s3T0 = k.tagColor === 0;
+        vm.s3T1 = k.tagColor === 1;
+        vm.s3T2 = k.tagColor === 2;
+        vm.s3T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s3P0 = pw[0] === true;
+        vm.s3P1 = pw[1] === true;
+        vm.s3P2 = pw[2] === true;
+        vm.s3P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[4]!;
-      const k = cardBits(view, sp);
-      vm.s4Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s4Name = sp.name;
-      vm.s4L1 = k.badge;
-      vm.s4L2 = k.tag;
-      vm.s4TagShow = k.tag !== '';
-      vm.s4Stripe = k.stripe;
-      vm.s4Good = k.good;
-      vm.s4Bad = k.bad;
-      vm.s4Here = sp.isCurrentPlayerHere;
-      vm.s4Ogre = sp.ogres > 0;
-      vm.s4Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s4O0 = o === 0;
-      vm.s4O1 = o === 1;
-      vm.s4O2 = o === 2;
-      vm.s4O3 = o === 3;
-      vm.s4T0 = k.tagColor === 0;
-      vm.s4T1 = k.tagColor === 1;
-      vm.s4T2 = k.tagColor === 2;
-      vm.s4T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s4P0 = pw[0] === true;
-      vm.s4P1 = pw[1] === true;
-      vm.s4P2 = pw[2] === true;
-      vm.s4P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 4)];
+      vm.s4Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s4Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s4Name = sp.name;
+        vm.s4L1 = k.badge;
+        vm.s4L2 = k.tag;
+        vm.s4TagShow = k.tag !== '';
+        vm.s4Stripe = k.stripe;
+        vm.s4Good = k.good;
+        vm.s4Bad = k.bad;
+        vm.s4Here = sp.isCurrentPlayerHere;
+        vm.s4Ogre = sp.ogres > 0;
+        vm.s4Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s4O0 = o === 0;
+        vm.s4O1 = o === 1;
+        vm.s4O2 = o === 2;
+        vm.s4O3 = o === 3;
+        vm.s4T0 = k.tagColor === 0;
+        vm.s4T1 = k.tagColor === 1;
+        vm.s4T2 = k.tagColor === 2;
+        vm.s4T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s4P0 = pw[0] === true;
+        vm.s4P1 = pw[1] === true;
+        vm.s4P2 = pw[2] === true;
+        vm.s4P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[5]!;
-      const k = cardBits(view, sp);
-      vm.s5Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s5Name = sp.name;
-      vm.s5L1 = k.badge;
-      vm.s5L2 = k.tag;
-      vm.s5TagShow = k.tag !== '';
-      vm.s5Stripe = k.stripe;
-      vm.s5Good = k.good;
-      vm.s5Bad = k.bad;
-      vm.s5Here = sp.isCurrentPlayerHere;
-      vm.s5Ogre = sp.ogres > 0;
-      vm.s5Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s5O0 = o === 0;
-      vm.s5O1 = o === 1;
-      vm.s5O2 = o === 2;
-      vm.s5O3 = o === 3;
-      vm.s5T0 = k.tagColor === 0;
-      vm.s5T1 = k.tagColor === 1;
-      vm.s5T2 = k.tagColor === 2;
-      vm.s5T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s5P0 = pw[0] === true;
-      vm.s5P1 = pw[1] === true;
-      vm.s5P2 = pw[2] === true;
-      vm.s5P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 5)];
+      vm.s5Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s5Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s5Name = sp.name;
+        vm.s5L1 = k.badge;
+        vm.s5L2 = k.tag;
+        vm.s5TagShow = k.tag !== '';
+        vm.s5Stripe = k.stripe;
+        vm.s5Good = k.good;
+        vm.s5Bad = k.bad;
+        vm.s5Here = sp.isCurrentPlayerHere;
+        vm.s5Ogre = sp.ogres > 0;
+        vm.s5Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s5O0 = o === 0;
+        vm.s5O1 = o === 1;
+        vm.s5O2 = o === 2;
+        vm.s5O3 = o === 3;
+        vm.s5T0 = k.tagColor === 0;
+        vm.s5T1 = k.tagColor === 1;
+        vm.s5T2 = k.tagColor === 2;
+        vm.s5T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s5P0 = pw[0] === true;
+        vm.s5P1 = pw[1] === true;
+        vm.s5P2 = pw[2] === true;
+        vm.s5P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[6]!;
-      const k = cardBits(view, sp);
-      vm.s6Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s6Name = sp.name;
-      vm.s6L1 = k.badge;
-      vm.s6L2 = k.tag;
-      vm.s6TagShow = k.tag !== '';
-      vm.s6Stripe = k.stripe;
-      vm.s6Good = k.good;
-      vm.s6Bad = k.bad;
-      vm.s6Here = sp.isCurrentPlayerHere;
-      vm.s6Ogre = sp.ogres > 0;
-      vm.s6Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s6O0 = o === 0;
-      vm.s6O1 = o === 1;
-      vm.s6O2 = o === 2;
-      vm.s6O3 = o === 3;
-      vm.s6T0 = k.tagColor === 0;
-      vm.s6T1 = k.tagColor === 1;
-      vm.s6T2 = k.tagColor === 2;
-      vm.s6T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s6P0 = pw[0] === true;
-      vm.s6P1 = pw[1] === true;
-      vm.s6P2 = pw[2] === true;
-      vm.s6P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 6)];
+      vm.s6Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s6Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s6Name = sp.name;
+        vm.s6L1 = k.badge;
+        vm.s6L2 = k.tag;
+        vm.s6TagShow = k.tag !== '';
+        vm.s6Stripe = k.stripe;
+        vm.s6Good = k.good;
+        vm.s6Bad = k.bad;
+        vm.s6Here = sp.isCurrentPlayerHere;
+        vm.s6Ogre = sp.ogres > 0;
+        vm.s6Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s6O0 = o === 0;
+        vm.s6O1 = o === 1;
+        vm.s6O2 = o === 2;
+        vm.s6O3 = o === 3;
+        vm.s6T0 = k.tagColor === 0;
+        vm.s6T1 = k.tagColor === 1;
+        vm.s6T2 = k.tagColor === 2;
+        vm.s6T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s6P0 = pw[0] === true;
+        vm.s6P1 = pw[1] === true;
+        vm.s6P2 = pw[2] === true;
+        vm.s6P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[7]!;
-      const k = cardBits(view, sp);
-      vm.s7Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s7Name = sp.name;
-      vm.s7L1 = k.badge;
-      vm.s7L2 = k.tag;
-      vm.s7TagShow = k.tag !== '';
-      vm.s7Stripe = k.stripe;
-      vm.s7Good = k.good;
-      vm.s7Bad = k.bad;
-      vm.s7Here = sp.isCurrentPlayerHere;
-      vm.s7Ogre = sp.ogres > 0;
-      vm.s7Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s7O0 = o === 0;
-      vm.s7O1 = o === 1;
-      vm.s7O2 = o === 2;
-      vm.s7O3 = o === 3;
-      vm.s7T0 = k.tagColor === 0;
-      vm.s7T1 = k.tagColor === 1;
-      vm.s7T2 = k.tagColor === 2;
-      vm.s7T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s7P0 = pw[0] === true;
-      vm.s7P1 = pw[1] === true;
-      vm.s7P2 = pw[2] === true;
-      vm.s7P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 7)];
+      vm.s7Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s7Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s7Name = sp.name;
+        vm.s7L1 = k.badge;
+        vm.s7L2 = k.tag;
+        vm.s7TagShow = k.tag !== '';
+        vm.s7Stripe = k.stripe;
+        vm.s7Good = k.good;
+        vm.s7Bad = k.bad;
+        vm.s7Here = sp.isCurrentPlayerHere;
+        vm.s7Ogre = sp.ogres > 0;
+        vm.s7Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s7O0 = o === 0;
+        vm.s7O1 = o === 1;
+        vm.s7O2 = o === 2;
+        vm.s7O3 = o === 3;
+        vm.s7T0 = k.tagColor === 0;
+        vm.s7T1 = k.tagColor === 1;
+        vm.s7T2 = k.tagColor === 2;
+        vm.s7T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s7P0 = pw[0] === true;
+        vm.s7P1 = pw[1] === true;
+        vm.s7P2 = pw[2] === true;
+        vm.s7P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[8]!;
-      const k = cardBits(view, sp);
-      vm.s8Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s8Name = sp.name;
-      vm.s8L1 = k.badge;
-      vm.s8L2 = k.tag;
-      vm.s8TagShow = k.tag !== '';
-      vm.s8Stripe = k.stripe;
-      vm.s8Good = k.good;
-      vm.s8Bad = k.bad;
-      vm.s8Here = sp.isCurrentPlayerHere;
-      vm.s8Ogre = sp.ogres > 0;
-      vm.s8Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s8O0 = o === 0;
-      vm.s8O1 = o === 1;
-      vm.s8O2 = o === 2;
-      vm.s8O3 = o === 3;
-      vm.s8T0 = k.tagColor === 0;
-      vm.s8T1 = k.tagColor === 1;
-      vm.s8T2 = k.tagColor === 2;
-      vm.s8T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s8P0 = pw[0] === true;
-      vm.s8P1 = pw[1] === true;
-      vm.s8P2 = pw[2] === true;
-      vm.s8P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 8)];
+      vm.s8Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s8Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s8Name = sp.name;
+        vm.s8L1 = k.badge;
+        vm.s8L2 = k.tag;
+        vm.s8TagShow = k.tag !== '';
+        vm.s8Stripe = k.stripe;
+        vm.s8Good = k.good;
+        vm.s8Bad = k.bad;
+        vm.s8Here = sp.isCurrentPlayerHere;
+        vm.s8Ogre = sp.ogres > 0;
+        vm.s8Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s8O0 = o === 0;
+        vm.s8O1 = o === 1;
+        vm.s8O2 = o === 2;
+        vm.s8O3 = o === 3;
+        vm.s8T0 = k.tagColor === 0;
+        vm.s8T1 = k.tagColor === 1;
+        vm.s8T2 = k.tagColor === 2;
+        vm.s8T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s8P0 = pw[0] === true;
+        vm.s8P1 = pw[1] === true;
+        vm.s8P2 = pw[2] === true;
+        vm.s8P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[9]!;
-      const k = cardBits(view, sp);
-      vm.s9Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s9Name = sp.name;
-      vm.s9L1 = k.badge;
-      vm.s9L2 = k.tag;
-      vm.s9TagShow = k.tag !== '';
-      vm.s9Stripe = k.stripe;
-      vm.s9Good = k.good;
-      vm.s9Bad = k.bad;
-      vm.s9Here = sp.isCurrentPlayerHere;
-      vm.s9Ogre = sp.ogres > 0;
-      vm.s9Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s9O0 = o === 0;
-      vm.s9O1 = o === 1;
-      vm.s9O2 = o === 2;
-      vm.s9O3 = o === 3;
-      vm.s9T0 = k.tagColor === 0;
-      vm.s9T1 = k.tagColor === 1;
-      vm.s9T2 = k.tagColor === 2;
-      vm.s9T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s9P0 = pw[0] === true;
-      vm.s9P1 = pw[1] === true;
-      vm.s9P2 = pw[2] === true;
-      vm.s9P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 9)];
+      vm.s9Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s9Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s9Name = sp.name;
+        vm.s9L1 = k.badge;
+        vm.s9L2 = k.tag;
+        vm.s9TagShow = k.tag !== '';
+        vm.s9Stripe = k.stripe;
+        vm.s9Good = k.good;
+        vm.s9Bad = k.bad;
+        vm.s9Here = sp.isCurrentPlayerHere;
+        vm.s9Ogre = sp.ogres > 0;
+        vm.s9Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s9O0 = o === 0;
+        vm.s9O1 = o === 1;
+        vm.s9O2 = o === 2;
+        vm.s9O3 = o === 3;
+        vm.s9T0 = k.tagColor === 0;
+        vm.s9T1 = k.tagColor === 1;
+        vm.s9T2 = k.tagColor === 2;
+        vm.s9T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s9P0 = pw[0] === true;
+        vm.s9P1 = pw[1] === true;
+        vm.s9P2 = pw[2] === true;
+        vm.s9P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[10]!;
-      const k = cardBits(view, sp);
-      vm.s10Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s10Name = sp.name;
-      vm.s10L1 = k.badge;
-      vm.s10L2 = k.tag;
-      vm.s10TagShow = k.tag !== '';
-      vm.s10Stripe = k.stripe;
-      vm.s10Good = k.good;
-      vm.s10Bad = k.bad;
-      vm.s10Here = sp.isCurrentPlayerHere;
-      vm.s10Ogre = sp.ogres > 0;
-      vm.s10Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s10O0 = o === 0;
-      vm.s10O1 = o === 1;
-      vm.s10O2 = o === 2;
-      vm.s10O3 = o === 3;
-      vm.s10T0 = k.tagColor === 0;
-      vm.s10T1 = k.tagColor === 1;
-      vm.s10T2 = k.tagColor === 2;
-      vm.s10T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s10P0 = pw[0] === true;
-      vm.s10P1 = pw[1] === true;
-      vm.s10P2 = pw[2] === true;
-      vm.s10P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 10)];
+      vm.s10Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s10Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s10Name = sp.name;
+        vm.s10L1 = k.badge;
+        vm.s10L2 = k.tag;
+        vm.s10TagShow = k.tag !== '';
+        vm.s10Stripe = k.stripe;
+        vm.s10Good = k.good;
+        vm.s10Bad = k.bad;
+        vm.s10Here = sp.isCurrentPlayerHere;
+        vm.s10Ogre = sp.ogres > 0;
+        vm.s10Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s10O0 = o === 0;
+        vm.s10O1 = o === 1;
+        vm.s10O2 = o === 2;
+        vm.s10O3 = o === 3;
+        vm.s10T0 = k.tagColor === 0;
+        vm.s10T1 = k.tagColor === 1;
+        vm.s10T2 = k.tagColor === 2;
+        vm.s10T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s10P0 = pw[0] === true;
+        vm.s10P1 = pw[1] === true;
+        vm.s10P2 = pw[2] === true;
+        vm.s10P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[11]!;
-      const k = cardBits(view, sp);
-      vm.s11Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s11Name = sp.name;
-      vm.s11L1 = k.badge;
-      vm.s11L2 = k.tag;
-      vm.s11TagShow = k.tag !== '';
-      vm.s11Stripe = k.stripe;
-      vm.s11Good = k.good;
-      vm.s11Bad = k.bad;
-      vm.s11Here = sp.isCurrentPlayerHere;
-      vm.s11Ogre = sp.ogres > 0;
-      vm.s11Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s11O0 = o === 0;
-      vm.s11O1 = o === 1;
-      vm.s11O2 = o === 2;
-      vm.s11O3 = o === 3;
-      vm.s11T0 = k.tagColor === 0;
-      vm.s11T1 = k.tagColor === 1;
-      vm.s11T2 = k.tagColor === 2;
-      vm.s11T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s11P0 = pw[0] === true;
-      vm.s11P1 = pw[1] === true;
-      vm.s11P2 = pw[2] === true;
-      vm.s11P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 11)];
+      vm.s11Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s11Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s11Name = sp.name;
+        vm.s11L1 = k.badge;
+        vm.s11L2 = k.tag;
+        vm.s11TagShow = k.tag !== '';
+        vm.s11Stripe = k.stripe;
+        vm.s11Good = k.good;
+        vm.s11Bad = k.bad;
+        vm.s11Here = sp.isCurrentPlayerHere;
+        vm.s11Ogre = sp.ogres > 0;
+        vm.s11Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s11O0 = o === 0;
+        vm.s11O1 = o === 1;
+        vm.s11O2 = o === 2;
+        vm.s11O3 = o === 3;
+        vm.s11T0 = k.tagColor === 0;
+        vm.s11T1 = k.tagColor === 1;
+        vm.s11T2 = k.tagColor === 2;
+        vm.s11T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s11P0 = pw[0] === true;
+        vm.s11P1 = pw[1] === true;
+        vm.s11P2 = pw[2] === true;
+        vm.s11P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[12]!;
-      const k = cardBits(view, sp);
-      vm.s12Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s12Name = sp.name;
-      vm.s12L1 = k.badge;
-      vm.s12L2 = k.tag;
-      vm.s12TagShow = k.tag !== '';
-      vm.s12Stripe = k.stripe;
-      vm.s12Good = k.good;
-      vm.s12Bad = k.bad;
-      vm.s12Here = sp.isCurrentPlayerHere;
-      vm.s12Ogre = sp.ogres > 0;
-      vm.s12Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s12O0 = o === 0;
-      vm.s12O1 = o === 1;
-      vm.s12O2 = o === 2;
-      vm.s12O3 = o === 3;
-      vm.s12T0 = k.tagColor === 0;
-      vm.s12T1 = k.tagColor === 1;
-      vm.s12T2 = k.tagColor === 2;
-      vm.s12T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s12P0 = pw[0] === true;
-      vm.s12P1 = pw[1] === true;
-      vm.s12P2 = pw[2] === true;
-      vm.s12P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 12)];
+      vm.s12Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s12Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s12Name = sp.name;
+        vm.s12L1 = k.badge;
+        vm.s12L2 = k.tag;
+        vm.s12TagShow = k.tag !== '';
+        vm.s12Stripe = k.stripe;
+        vm.s12Good = k.good;
+        vm.s12Bad = k.bad;
+        vm.s12Here = sp.isCurrentPlayerHere;
+        vm.s12Ogre = sp.ogres > 0;
+        vm.s12Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s12O0 = o === 0;
+        vm.s12O1 = o === 1;
+        vm.s12O2 = o === 2;
+        vm.s12O3 = o === 3;
+        vm.s12T0 = k.tagColor === 0;
+        vm.s12T1 = k.tagColor === 1;
+        vm.s12T2 = k.tagColor === 2;
+        vm.s12T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s12P0 = pw[0] === true;
+        vm.s12P1 = pw[1] === true;
+        vm.s12P2 = pw[2] === true;
+        vm.s12P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[13]!;
-      const k = cardBits(view, sp);
-      vm.s13Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s13Name = sp.name;
-      vm.s13L1 = k.badge;
-      vm.s13L2 = k.tag;
-      vm.s13TagShow = k.tag !== '';
-      vm.s13Stripe = k.stripe;
-      vm.s13Good = k.good;
-      vm.s13Bad = k.bad;
-      vm.s13Here = sp.isCurrentPlayerHere;
-      vm.s13Ogre = sp.ogres > 0;
-      vm.s13Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s13O0 = o === 0;
-      vm.s13O1 = o === 1;
-      vm.s13O2 = o === 2;
-      vm.s13O3 = o === 3;
-      vm.s13T0 = k.tagColor === 0;
-      vm.s13T1 = k.tagColor === 1;
-      vm.s13T2 = k.tagColor === 2;
-      vm.s13T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s13P0 = pw[0] === true;
-      vm.s13P1 = pw[1] === true;
-      vm.s13P2 = pw[2] === true;
-      vm.s13P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 13)];
+      vm.s13Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s13Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s13Name = sp.name;
+        vm.s13L1 = k.badge;
+        vm.s13L2 = k.tag;
+        vm.s13TagShow = k.tag !== '';
+        vm.s13Stripe = k.stripe;
+        vm.s13Good = k.good;
+        vm.s13Bad = k.bad;
+        vm.s13Here = sp.isCurrentPlayerHere;
+        vm.s13Ogre = sp.ogres > 0;
+        vm.s13Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s13O0 = o === 0;
+        vm.s13O1 = o === 1;
+        vm.s13O2 = o === 2;
+        vm.s13O3 = o === 3;
+        vm.s13T0 = k.tagColor === 0;
+        vm.s13T1 = k.tagColor === 1;
+        vm.s13T2 = k.tagColor === 2;
+        vm.s13T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s13P0 = pw[0] === true;
+        vm.s13P1 = pw[1] === true;
+        vm.s13P2 = pw[2] === true;
+        vm.s13P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[14]!;
-      const k = cardBits(view, sp);
-      vm.s14Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s14Name = sp.name;
-      vm.s14L1 = k.badge;
-      vm.s14L2 = k.tag;
-      vm.s14TagShow = k.tag !== '';
-      vm.s14Stripe = k.stripe;
-      vm.s14Good = k.good;
-      vm.s14Bad = k.bad;
-      vm.s14Here = sp.isCurrentPlayerHere;
-      vm.s14Ogre = sp.ogres > 0;
-      vm.s14Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s14O0 = o === 0;
-      vm.s14O1 = o === 1;
-      vm.s14O2 = o === 2;
-      vm.s14O3 = o === 3;
-      vm.s14T0 = k.tagColor === 0;
-      vm.s14T1 = k.tagColor === 1;
-      vm.s14T2 = k.tagColor === 2;
-      vm.s14T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s14P0 = pw[0] === true;
-      vm.s14P1 = pw[1] === true;
-      vm.s14P2 = pw[2] === true;
-      vm.s14P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 14)];
+      vm.s14Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s14Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s14Name = sp.name;
+        vm.s14L1 = k.badge;
+        vm.s14L2 = k.tag;
+        vm.s14TagShow = k.tag !== '';
+        vm.s14Stripe = k.stripe;
+        vm.s14Good = k.good;
+        vm.s14Bad = k.bad;
+        vm.s14Here = sp.isCurrentPlayerHere;
+        vm.s14Ogre = sp.ogres > 0;
+        vm.s14Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s14O0 = o === 0;
+        vm.s14O1 = o === 1;
+        vm.s14O2 = o === 2;
+        vm.s14O3 = o === 3;
+        vm.s14T0 = k.tagColor === 0;
+        vm.s14T1 = k.tagColor === 1;
+        vm.s14T2 = k.tagColor === 2;
+        vm.s14T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s14P0 = pw[0] === true;
+        vm.s14P1 = pw[1] === true;
+        vm.s14P2 = pw[2] === true;
+        vm.s14P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[15]!;
-      const k = cardBits(view, sp);
-      vm.s15Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s15Name = sp.name;
-      vm.s15L1 = k.badge;
-      vm.s15L2 = k.tag;
-      vm.s15TagShow = k.tag !== '';
-      vm.s15Stripe = k.stripe;
-      vm.s15Good = k.good;
-      vm.s15Bad = k.bad;
-      vm.s15Here = sp.isCurrentPlayerHere;
-      vm.s15Ogre = sp.ogres > 0;
-      vm.s15Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s15O0 = o === 0;
-      vm.s15O1 = o === 1;
-      vm.s15O2 = o === 2;
-      vm.s15O3 = o === 3;
-      vm.s15T0 = k.tagColor === 0;
-      vm.s15T1 = k.tagColor === 1;
-      vm.s15T2 = k.tagColor === 2;
-      vm.s15T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s15P0 = pw[0] === true;
-      vm.s15P1 = pw[1] === true;
-      vm.s15P2 = pw[2] === true;
-      vm.s15P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 15)];
+      vm.s15Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s15Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s15Name = sp.name;
+        vm.s15L1 = k.badge;
+        vm.s15L2 = k.tag;
+        vm.s15TagShow = k.tag !== '';
+        vm.s15Stripe = k.stripe;
+        vm.s15Good = k.good;
+        vm.s15Bad = k.bad;
+        vm.s15Here = sp.isCurrentPlayerHere;
+        vm.s15Ogre = sp.ogres > 0;
+        vm.s15Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s15O0 = o === 0;
+        vm.s15O1 = o === 1;
+        vm.s15O2 = o === 2;
+        vm.s15O3 = o === 3;
+        vm.s15T0 = k.tagColor === 0;
+        vm.s15T1 = k.tagColor === 1;
+        vm.s15T2 = k.tagColor === 2;
+        vm.s15T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s15P0 = pw[0] === true;
+        vm.s15P1 = pw[1] === true;
+        vm.s15P2 = pw[2] === true;
+        vm.s15P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[16]!;
-      const k = cardBits(view, sp);
-      vm.s16Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s16Name = sp.name;
-      vm.s16L1 = k.badge;
-      vm.s16L2 = k.tag;
-      vm.s16TagShow = k.tag !== '';
-      vm.s16Stripe = k.stripe;
-      vm.s16Good = k.good;
-      vm.s16Bad = k.bad;
-      vm.s16Here = sp.isCurrentPlayerHere;
-      vm.s16Ogre = sp.ogres > 0;
-      vm.s16Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s16O0 = o === 0;
-      vm.s16O1 = o === 1;
-      vm.s16O2 = o === 2;
-      vm.s16O3 = o === 3;
-      vm.s16T0 = k.tagColor === 0;
-      vm.s16T1 = k.tagColor === 1;
-      vm.s16T2 = k.tagColor === 2;
-      vm.s16T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s16P0 = pw[0] === true;
-      vm.s16P1 = pw[1] === true;
-      vm.s16P2 = pw[2] === true;
-      vm.s16P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 16)];
+      vm.s16Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s16Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s16Name = sp.name;
+        vm.s16L1 = k.badge;
+        vm.s16L2 = k.tag;
+        vm.s16TagShow = k.tag !== '';
+        vm.s16Stripe = k.stripe;
+        vm.s16Good = k.good;
+        vm.s16Bad = k.bad;
+        vm.s16Here = sp.isCurrentPlayerHere;
+        vm.s16Ogre = sp.ogres > 0;
+        vm.s16Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s16O0 = o === 0;
+        vm.s16O1 = o === 1;
+        vm.s16O2 = o === 2;
+        vm.s16O3 = o === 3;
+        vm.s16T0 = k.tagColor === 0;
+        vm.s16T1 = k.tagColor === 1;
+        vm.s16T2 = k.tagColor === 2;
+        vm.s16T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s16P0 = pw[0] === true;
+        vm.s16P1 = pw[1] === true;
+        vm.s16P2 = pw[2] === true;
+        vm.s16P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[17]!;
-      const k = cardBits(view, sp);
-      vm.s17Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s17Name = sp.name;
-      vm.s17L1 = k.badge;
-      vm.s17L2 = k.tag;
-      vm.s17TagShow = k.tag !== '';
-      vm.s17Stripe = k.stripe;
-      vm.s17Good = k.good;
-      vm.s17Bad = k.bad;
-      vm.s17Here = sp.isCurrentPlayerHere;
-      vm.s17Ogre = sp.ogres > 0;
-      vm.s17Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s17O0 = o === 0;
-      vm.s17O1 = o === 1;
-      vm.s17O2 = o === 2;
-      vm.s17O3 = o === 3;
-      vm.s17T0 = k.tagColor === 0;
-      vm.s17T1 = k.tagColor === 1;
-      vm.s17T2 = k.tagColor === 2;
-      vm.s17T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s17P0 = pw[0] === true;
-      vm.s17P1 = pw[1] === true;
-      vm.s17P2 = pw[2] === true;
-      vm.s17P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 17)];
+      vm.s17Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s17Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s17Name = sp.name;
+        vm.s17L1 = k.badge;
+        vm.s17L2 = k.tag;
+        vm.s17TagShow = k.tag !== '';
+        vm.s17Stripe = k.stripe;
+        vm.s17Good = k.good;
+        vm.s17Bad = k.bad;
+        vm.s17Here = sp.isCurrentPlayerHere;
+        vm.s17Ogre = sp.ogres > 0;
+        vm.s17Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s17O0 = o === 0;
+        vm.s17O1 = o === 1;
+        vm.s17O2 = o === 2;
+        vm.s17O3 = o === 3;
+        vm.s17T0 = k.tagColor === 0;
+        vm.s17T1 = k.tagColor === 1;
+        vm.s17T2 = k.tagColor === 2;
+        vm.s17T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s17P0 = pw[0] === true;
+        vm.s17P1 = pw[1] === true;
+        vm.s17P2 = pw[2] === true;
+        vm.s17P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[18]!;
-      const k = cardBits(view, sp);
-      vm.s18Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s18Name = sp.name;
-      vm.s18L1 = k.badge;
-      vm.s18L2 = k.tag;
-      vm.s18TagShow = k.tag !== '';
-      vm.s18Stripe = k.stripe;
-      vm.s18Good = k.good;
-      vm.s18Bad = k.bad;
-      vm.s18Here = sp.isCurrentPlayerHere;
-      vm.s18Ogre = sp.ogres > 0;
-      vm.s18Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s18O0 = o === 0;
-      vm.s18O1 = o === 1;
-      vm.s18O2 = o === 2;
-      vm.s18O3 = o === 3;
-      vm.s18T0 = k.tagColor === 0;
-      vm.s18T1 = k.tagColor === 1;
-      vm.s18T2 = k.tagColor === 2;
-      vm.s18T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s18P0 = pw[0] === true;
-      vm.s18P1 = pw[1] === true;
-      vm.s18P2 = pw[2] === true;
-      vm.s18P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 18)];
+      vm.s18Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s18Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s18Name = sp.name;
+        vm.s18L1 = k.badge;
+        vm.s18L2 = k.tag;
+        vm.s18TagShow = k.tag !== '';
+        vm.s18Stripe = k.stripe;
+        vm.s18Good = k.good;
+        vm.s18Bad = k.bad;
+        vm.s18Here = sp.isCurrentPlayerHere;
+        vm.s18Ogre = sp.ogres > 0;
+        vm.s18Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s18O0 = o === 0;
+        vm.s18O1 = o === 1;
+        vm.s18O2 = o === 2;
+        vm.s18O3 = o === 3;
+        vm.s18T0 = k.tagColor === 0;
+        vm.s18T1 = k.tagColor === 1;
+        vm.s18T2 = k.tagColor === 2;
+        vm.s18T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s18P0 = pw[0] === true;
+        vm.s18P1 = pw[1] === true;
+        vm.s18P2 = pw[2] === true;
+        vm.s18P3 = pw[3] === true;
+      }
     }
     {
-      const sp = view.spaces[19]!;
-      const k = cardBits(view, sp);
-      vm.s19Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
-      vm.s19Name = sp.name;
-      vm.s19L1 = k.badge;
-      vm.s19L2 = k.tag;
-      vm.s19TagShow = k.tag !== '';
-      vm.s19Stripe = k.stripe;
-      vm.s19Good = k.good;
-      vm.s19Bad = k.bad;
-      vm.s19Here = sp.isCurrentPlayerHere;
-      vm.s19Ogre = sp.ogres > 0;
-      vm.s19Castle = sp.hasCastle;
-      const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
-      vm.s19O0 = o === 0;
-      vm.s19O1 = o === 1;
-      vm.s19O2 = o === 2;
-      vm.s19O3 = o === 3;
-      vm.s19T0 = k.tagColor === 0;
-      vm.s19T1 = k.tagColor === 1;
-      vm.s19T2 = k.tagColor === 2;
-      vm.s19T3 = k.tagColor === 3;
-      const pw = pawnMask(sp);
-      vm.s19P0 = pw[0] === true;
-      vm.s19P1 = pw[1] === true;
-      vm.s19P2 = pw[2] === true;
-      vm.s19P3 = pw[3] === true;
+      const sp = view.spaces[slotToSpace(boardLen, 19)];
+      vm.s19Show = sp !== undefined;
+      if (sp !== undefined) {
+        const k = cardBits(view, sp);
+        vm.s19Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s19Name = sp.name;
+        vm.s19L1 = k.badge;
+        vm.s19L2 = k.tag;
+        vm.s19TagShow = k.tag !== '';
+        vm.s19Stripe = k.stripe;
+        vm.s19Good = k.good;
+        vm.s19Bad = k.bad;
+        vm.s19Here = sp.isCurrentPlayerHere;
+        vm.s19Ogre = sp.ogres > 0;
+        vm.s19Castle = sp.hasCastle;
+        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        vm.s19O0 = o === 0;
+        vm.s19O1 = o === 1;
+        vm.s19O2 = o === 2;
+        vm.s19O3 = o === 3;
+        vm.s19T0 = k.tagColor === 0;
+        vm.s19T1 = k.tagColor === 1;
+        vm.s19T2 = k.tagColor === 2;
+        vm.s19T3 = k.tagColor === 3;
+        const pw = pawnMask(sp);
+        vm.s19P0 = pw[0] === true;
+        vm.s19P1 = pw[1] === true;
+        vm.s19P2 = pw[2] === true;
+        vm.s19P3 = pw[3] === true;
+      }
     }
 }
 
@@ -2000,6 +2141,8 @@ export class DcHud extends Component {
   private customUi: CustomUiComponent | null = null;
   private seed: number = 0;
   private players: number = 2;
+  /** The variant the current match was started with (null for a plain scrimmage); Play again repeats it. */
+  private variant: MatchVariant | null = null;
   private matchesStarted: number = 0;
   private leaveOpen: boolean = false;
   private elapsed: number = 0;
@@ -2022,6 +2165,11 @@ export class DcHud extends Component {
   private tickerSub: string = '';
   /** Zoom target: board-layer transform p -> s * p + (x, y) in HUD design px; vm.zoomS/X/Y ease toward it each tick. */
   private zoomTarget: {s: number; x: number; y: number} = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY};
+  /** Overview pose of the board length now showing (overviewPose; the 20 space pose until a match view says otherwise) and that length. */
+  private overview: {s: number; x: number; y: number} = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY};
+  private boardLen: number = FULL_BOARD_LEN;
+  /** Board length last announced to DcGameComponent's 3D tiles (0 = nothing sent yet). */
+  private sentBoardLen: number = 0;
   /** Last values pushed to BoardCamera (starts at the identity BoardCamera starts at, so the first tick sends the overview pose),
    *  ticks left on which the pose is sent regardless, and whether the zoom-in log line is currently "open" (one log per transition). */
   private sentZoom: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
@@ -2091,9 +2239,9 @@ export class DcHud extends Component {
   }
 
   /** Starts a match: the first one of the session uses its fixed opening, later ones a counter-based seed. */
-  private startMatch(players: number): void {
+  private startMatch(players: number, variant: MatchVariant | null = null): void {
     let diceQueue: readonly number[] | undefined;
-    const opening = this.matchesStarted === 0 ? SCRIMMAGE_OPENINGS.find((o) => o.players === players) : undefined;
+    const opening = this.matchesStarted === 0 && variant === null ? SCRIMMAGE_OPENINGS.find((o) => o.players === players) : undefined;
     if (opening !== undefined) {
       this.seed = opening.seed;
       diceQueue = opening.diceQueue;
@@ -2102,13 +2250,23 @@ export class DcHud extends Component {
     }
     this.matchesStarted += 1;
     this.players = players;
+    this.variant = variant;
     this.tut = null;
     this.overlayCard = null;
     this.lastBeat = '';
     this.leaveOpen = false;
     this.viewModel.showLeave = false;
-    this.match = diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players});
-    console.log(`[DcMenu] start scrimmage players=${players} seed=${this.seed}`);
+    if (variant !== null) {
+      this.match = createMatch({
+        seed: this.seed,
+        players,
+        personas: [...variant.personas],
+        config: {boardLen: variant.boardLen, siege: variant.siege, maxRounds: variant.maxRounds, sideCards: variant.sideCards, bailout: variant.bailout},
+      });
+    } else {
+      this.match = diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players});
+    }
+    console.log(`[DcMenu] start ${variant !== null ? variant.label : 'scrimmage'} players=${players} seed=${this.seed}`);
     this.ticker = 'Match starting';
     this.tickerSub = '';
     this.lastDice = null;
@@ -2138,6 +2296,7 @@ export class DcHud extends Component {
     const welcome = resumeCard(TUTORIAL_STORAGE);
     this.tut = startTutorialSession({storage: TUTORIAL_STORAGE, setPace});
     this.match = this.tut.match;
+    this.variant = null;
     this.resendTicks = CAMERA_RESEND_TICKS;
     this.overlayCard = welcome;
     this.lastBeat = '';
@@ -2256,6 +2415,7 @@ export class DcHud extends Component {
     if (match === null) return;
     const vm = this.viewModel;
     const view = buildMatchView(match.game, match.humanSeat);
+    this.useBoardLen(view.spaces.length);
     pushView(vm, view);
     if (!this.firstViewLogged) {
       this.firstViewLogged = true;
@@ -2363,22 +2523,17 @@ export class DcHud extends Component {
    */
   private aimCamera(view: MatchView, humanSeat: Seat, zoomIn: boolean): void {
     if (!ZOOM_ENABLED || !zoomIn) {
-      this.zoomTarget = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY};
+      this.zoomTarget = {...this.overview};
       if (this.zoomLogged) {
         this.zoomLogged = false;
         console.log('[DcHud] zoom out');
       }
       return;
     }
-    let cx = CARD_X_LEFT + CARD_W / 2;
-    let cy = ROW0_Y + ROW_PITCH * 9 + CARD_H / 2;
     const here = view.spaces.find((sp) => sp.pawns.some((p) => p.seat === humanSeat));
-    if (here !== undefined) {
-      const left = here.index < 10;
-      const row = left ? 9 - here.index : here.index - 10;
-      cx = (left ? CARD_X_LEFT : CARD_X_RIGHT) + CARD_W / 2;
-      cy = ROW0_Y + row * ROW_PITCH + CARD_H / 2;
-    }
+    const cell = slotCell(spaceToSlot(view.spaces.length, here !== undefined ? here.index : 0)); // not on the board yet: the first space
+    const cx = (cell.left ? CARD_X_LEFT : CARD_X_RIGHT) + CARD_W / 2;
+    const cy = ROW0_Y + cell.row * ROW_PITCH + CARD_H / 2;
     const s = ZOOM_SCALE;
     const px = BOARD_X + cx; // focus card centre in design px
     const py = BOARD_Y + cy;
@@ -2395,7 +2550,7 @@ export class DcHud extends Component {
    *  to the current target, so s, x and y arrive together and the last frame is exactly the target. Tells BoardCamera on every change. */
   private easeCamera(dt: number): void {
     const vm = this.viewModel;
-    if (this.match === null) this.zoomTarget = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY}; // menu showing: relax to the overview
+    if (this.match === null) this.zoomTarget = {...this.overview}; // menu showing: relax to the overview
     const t = this.zoomTarget;
     const g = this.zoomGoal;
     if (t.s !== g.s || t.x !== g.x || t.y !== g.y) {
@@ -2639,7 +2794,21 @@ export class DcHud extends Component {
 
   private tapPlayAgain(): void {
     if (!this.ended) return;
-    this.startMatch(this.players);
+    this.startMatch(this.players, this.variant);
+  }
+
+  /** Sets the overview pose for a board of this many spaces and tells the 3D tiles (DcGameComponent) when the length changes. */
+  private useBoardLen(boardLen: number): void {
+    if (boardLen !== this.boardLen) {
+      this.boardLen = boardLen;
+      this.overview = overviewPose(boardLen);
+      const o = this.overview;
+      console.log(`[DcHud] overview pose boardLen=${boardLen} s=${o.s.toFixed(4)} tx=${o.x.toFixed(1)} ty=${o.y.toFixed(1)}`);
+    }
+    if (boardLen !== this.sentBoardLen) {
+      this.sentBoardLen = boardLen;
+      EventService.sendLocally(DcBoardLenEvent, {boardLen});
+    }
   }
 
   /** Hides the HUD and shows the menu; the running match (if any) is discarded. */
@@ -2698,6 +2867,18 @@ export class DcHud extends Component {
     try {
       const opponents = Math.min(3, Math.max(1, Math.floor(p.opponents)));
       this.startMatch(opponents + 1);
+      this.customUi.isVisible = true;
+    } catch (e) {
+      console.log(`[DcMenu] ERROR ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  /** DcMenu -> here: Dungeon Run tapped. Board one test match (see DUNGEON_RUN). */
+  @subscribe(DcStartDungeonRunEvent, {execution: ExecuteOn.Everywhere})
+  onStartDungeonRun(): void {
+    if (this.customUi === null) return;
+    try {
+      this.startMatch(2, DUNGEON_RUN);
       this.customUi.isVisible = true;
     } catch (e) {
       console.log(`[DcMenu] ERROR ${e instanceof Error ? e.message : String(e)}`);

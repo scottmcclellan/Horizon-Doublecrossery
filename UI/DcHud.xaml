@@ -130,15 +130,20 @@
             <Image Width="93.82" Height="70" Source="{Binding wallHImage}" Stretch="Fill"/>
           </StackPanel>
           </Grid>
-          <StackPanel Orientation="Horizontal" Margin="60,1303,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="60,1303,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+            <Grid.RenderTransform>
+              <TranslateTransform Y="{Binding waitDy}"/>
+            </Grid.RenderTransform>
+          <StackPanel Orientation="Horizontal">
             <Grid Margin="-12,0,0,0" Width="64" Height="64" Visibility="{Binding wt0, Converter={StaticResource BoolToVis}}"><Border Background="#F49D37" BorderBrush="#FFFFFFFF" BorderThickness="4" CornerRadius="32"/><Image Width="28" Height="44" HorizontalAlignment="Center" VerticalAlignment="Center" Source="{Binding pawnImage}" Stretch="Uniform"/></Grid>
             <Grid Margin="-12,0,0,0" Width="64" Height="64" Visibility="{Binding wt1, Converter={StaticResource BoolToVis}}"><Border Background="#3A86FF" BorderBrush="#FFFFFFFF" BorderThickness="4" CornerRadius="32"/><Image Width="28" Height="44" HorizontalAlignment="Center" VerticalAlignment="Center" Source="{Binding pawnImage}" Stretch="Uniform"/></Grid>
             <Grid Margin="-12,0,0,0" Width="64" Height="64" Visibility="{Binding wt2, Converter={StaticResource BoolToVis}}"><Border Background="#9B5DE5" BorderBrush="#FFFFFFFF" BorderThickness="4" CornerRadius="32"/><Image Width="28" Height="44" HorizontalAlignment="Center" VerticalAlignment="Center" Source="{Binding pawnImage}" Stretch="Uniform"/></Grid>
             <Grid Margin="-12,0,0,0" Width="64" Height="64" Visibility="{Binding wt3, Converter={StaticResource BoolToVis}}"><Border Background="#06A77D" BorderBrush="#FFFFFFFF" BorderThickness="4" CornerRadius="32"/><Image Width="28" Height="44" HorizontalAlignment="Center" VerticalAlignment="Center" Source="{Binding pawnImage}" Stretch="Uniform"/></Grid>
           </StackPanel>
+          </Grid>
 
           <!-- Space 0 -->
-          <Grid Margin="46,1191,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="46,1191,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s0Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s0Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Width="10" HorizontalAlignment="Left" Background="{Binding s0StripeColor}"/>
@@ -172,7 +177,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 1 -->
-          <Grid Margin="46,1082,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="46,1082,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s1Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s1Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s1Here, Converter={StaticResource BoolToVis}}"/>
@@ -205,7 +210,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 2 -->
-          <Grid Margin="46,973,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="46,973,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s2Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s2Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s2Here, Converter={StaticResource BoolToVis}}"/>
@@ -238,7 +243,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 3 -->
-          <Grid Margin="46,864,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="46,864,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s3Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s3Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s3Here, Converter={StaticResource BoolToVis}}"/>
@@ -271,7 +276,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 4 -->
-          <Grid Margin="46,755,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="46,755,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s4Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s4Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s4Here, Converter={StaticResource BoolToVis}}"/>
@@ -304,7 +309,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 5 -->
-          <Grid Margin="46,646,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="46,646,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s5Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s5Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s5Here, Converter={StaticResource BoolToVis}}"/>
@@ -337,7 +342,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 6 -->
-          <Grid Margin="46,537,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="46,537,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s6Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s6Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s6Here, Converter={StaticResource BoolToVis}}"/>
@@ -370,7 +375,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 7 -->
-          <Grid Margin="46,428,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="46,428,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s7Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s7Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s7Here, Converter={StaticResource BoolToVis}}"/>
@@ -403,7 +408,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 8 -->
-          <Grid Margin="46,319,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="46,319,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s8Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s8Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s8Here, Converter={StaticResource BoolToVis}}"/>
@@ -436,7 +441,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 9 -->
-          <Grid Margin="46,210,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="46,210,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s9Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s9Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s9Here, Converter={StaticResource BoolToVis}}"/>
@@ -469,7 +474,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 10 -->
-          <Grid Margin="540,210,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="540,210,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s10Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s10Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s10Here, Converter={StaticResource BoolToVis}}"/>
@@ -502,7 +507,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 11 -->
-          <Grid Margin="540,319,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="540,319,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s11Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s11Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s11Here, Converter={StaticResource BoolToVis}}"/>
@@ -535,7 +540,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 12 -->
-          <Grid Margin="540,428,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="540,428,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s12Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s12Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s12Here, Converter={StaticResource BoolToVis}}"/>
@@ -568,7 +573,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 13 -->
-          <Grid Margin="540,537,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="540,537,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s13Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s13Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s13Here, Converter={StaticResource BoolToVis}}"/>
@@ -601,7 +606,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 14 -->
-          <Grid Margin="540,646,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="540,646,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s14Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s14Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s14Here, Converter={StaticResource BoolToVis}}"/>
@@ -634,7 +639,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 15 -->
-          <Grid Margin="540,755,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="540,755,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s15Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s15Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s15Here, Converter={StaticResource BoolToVis}}"/>
@@ -667,7 +672,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 16 -->
-          <Grid Margin="540,864,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="540,864,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s16Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s16Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s16Here, Converter={StaticResource BoolToVis}}"/>
@@ -700,7 +705,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 17 -->
-          <Grid Margin="540,973,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="540,973,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s17Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s17Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s17Here, Converter={StaticResource BoolToVis}}"/>
@@ -733,7 +738,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 18 -->
-          <Grid Margin="540,1082,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="540,1082,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s18Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s18Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s18Here, Converter={StaticResource BoolToVis}}"/>
@@ -766,7 +771,7 @@
             </StackPanel>
           </Grid>
           <!-- Space 19 -->
-          <Grid Margin="540,1191,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Margin="540,1191,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s19Show, Converter={StaticResource BoolToVis}}">
             <Image Source="{Binding s19Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s19Here, Converter={StaticResource BoolToVis}}"/>

@@ -112,11 +112,11 @@
         <TextBlock Text="Tutorial" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
       </Button>
 
-      <!-- Dungeon Run: disabled for now (a dimmed non-interactive panel, not a Button) -->
-      <Grid Margin="90,1365,0,0" Width="900" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Opacity="0.4" IsHitTestVisible="False">
-        <Border Background="#FF24415E" BorderBrush="#FF8A8A8A" BorderThickness="4" CornerRadius="16"/>
-        <TextBlock Text="Dungeon Run (coming soon)" FontSize="52" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-      </Grid>
+      <!-- Dungeon Run: board one test match (12 spaces, one cautious AI rival) -->
+      <Button Style="{StaticResource DcBtn}" Margin="90,1365,0,0" Width="900" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onDungeonRun}">
+        <TextBlock Text="Dungeon Run" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Button>
 
       <!-- How to play toggle -->
       <Button Style="{StaticResource DcBtn}" Margin="90,1490,0,0" Width="900" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
