@@ -11,7 +11,7 @@
  * lives in `GameState.rng`.
  */
 import { GAME_DATA, DEFAULTS, boardLenFor, feeOf, minLeft, suddenDeathTarget } from './data';
-import { adjacentSets, dealBoard, dealStarter } from './deal';
+import { adjacentSets, dealBoardChecked, dealStarterChecked } from './deal';
 import { cloneDeep } from './clone';
 import { createRng, type Rng } from './rng';
 import type {
@@ -319,7 +319,9 @@ export function createGame(opts: CreateGameOptions): GameState {
   }
   const rng = createRng(opts.seed);
   const len = config.boardLen || lenFromPlayers;
-  const spaces = opts.starterBoard ? dealStarter(rng, len) : dealBoard(rng, len);
+  const sideCards = config.sideCards ?? 'all';
+  const dealt = opts.starterBoard ? dealStarterChecked(rng, len, sideCards) : dealBoardChecked(rng, len, sideCards);
+  const spaces = dealt.spaces;
 
   let aiIdx = 0;
   const base = opts.players.map((p, i) => {
@@ -353,6 +355,7 @@ export function createGame(opts: CreateGameOptions): GameState {
     turn: 0,
     attacked: false,
     spaces,
+    ...(dealt.fallback ? { dealFallback: true as const } : {}),
     players,
     owners: {},
     bribes: {},
@@ -425,6 +428,16 @@ function charge(ctx: Ctx, seat: Seat, amount: number, creditor: Seat | null): { 
 function knockOut(ctx: Ctx, seat: Seat, creditor: Seat | null, cause: KnockoutCause, amount: number): void {
   const { s, ev } = ctx;
   const p = s.players[seat];
+  // One-time bailout (optional rule): a human seat is restored instead of knocked out; the shortfall is forgiven.
+  if (s.config.bailout === true && !p.isAi && (s.config.bailoutSeat === undefined || s.config.bailoutSeat === seat)) {
+    const used = s.bailouts ?? (s.bailouts = []);
+    if (!used.includes(seat)) {
+      used.push(seat);
+      p.coins = s.config.bailoutCoins ?? s.config.start;
+      ev.push({ type: 'bailout', seat, cause, creditor, tile: p.pos, owed: amount, coins: p.coins });
+      return;
+    }
+  }
   p.out = true;
   s.stats.knockouts += 1;
   p.ko = {

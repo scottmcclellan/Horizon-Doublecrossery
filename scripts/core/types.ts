@@ -6,6 +6,9 @@ export type SetId = string;
 /** Seat index (turn-order position after the shuffle). */
 export type Seat = number;
 
+/** Side-card filter of a game's config: all, none, or only these kinds. */
+export type SideCardFilter = 'all' | 'none' | ReadonlyArray<Exclude<SpaceType, 'prop'>>;
+
 export type SpaceType = 'prop' | 'lucky' | 'tough' | 'thief' | 'tribute' | 'swing' | 'move';
 
 export interface Space {
@@ -212,6 +215,10 @@ export interface GameState {
   prompt: Prompt | null;
   winner: Seat | null;
   endReason: EndReason | null;
+  /** Present (true) only when every deal try failed and the board is the unshuffled prefix of the deck. */
+  dealFallback?: true;
+  /** Seats that have already used their one-time bailout (present only once a bailout happened). */
+  bailouts?: Seat[];
   /** Seeded generator state (one stream for deal, turn order and every die). */
   rng: number;
   /** Tutorial only: scripted die values consumed before the rng; honoured only when `config.scripted` is true. */
@@ -363,6 +370,8 @@ export type GameEvent =
       bribesForfeited: SettledSet[];
       setsReturned: SetId[];
     }
+  /** Bailout rule: the seat would have been knocked out, but got its coins back once instead. */
+  | { type: 'bailout'; seat: Seat; cause: KnockoutCause; creditor: Seat | null; tile: number; owed: number; coins: number }
   | { type: 'turn_ended'; seat: Seat; next: Seat | null; round: number }
   /**
    * HOST-ONLY: the seat's decision timer ran out and the host applied `intent` for them (host.ts appends this to

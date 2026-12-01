@@ -37,6 +37,14 @@ export interface Defaults {
   swingAcross?: boolean;
   /** Optional rule (room setting): end your turn owning N sets (N by board length, see GAME_DATA.suddenDeath) and you win. Absent = off. */
   suddenDeath?: boolean;
+  /** Which side-card spaces may be dealt: 'all' (absent = all), 'none', or a list of kinds (lucky, tough, thief, tribute, swing, move). */
+  sideCards?: 'all' | 'none' | Array<SideCard['t']>;
+  /** Optional rule: the first time a human (non-AI) seat would be knocked out, restore their coins instead. Absent = off. */
+  bailout?: boolean;
+  /** Coins a bailout restores. Absent = the starting coins (`start`). */
+  bailoutCoins?: number;
+  /** Limit the bailout to this seat. Absent = every non-AI seat gets one. */
+  bailoutSeat?: number;
   /** Tutorial only: lets `GameState.diceQueue` feed the dice. Never set from room or network config (createGame ignores it in opts.config). */
   scripted?: boolean;
   /** Fee to stay on a move space. */
