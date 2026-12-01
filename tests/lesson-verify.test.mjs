@@ -130,7 +130,8 @@ test('end-of-script state: complete set + ogre, more gold than the rival', () =>
     for (const e of ev) { const p = popupFor(m, e); if (p) popups.push(p); }
   }
   const g = m.game, h = m.humanSeat, r = 1 - h;
-  assert.equal(g.owners.teal, h);
+  assert.equal(Object.entries(g.owners).filter(([, o]) => o === h).length, 1, 'the player owns exactly one set');
+  assert.equal(g.owners[g.spaces[5].g], h, 'tile 5 (the player landing) belongs to the player');
   assert.deepEqual(g.reinforced, [5]);
   console.log('end of script: human coins', g.players[h].coins, 'rival coins', g.players[r].coins, 'round', g.round, 'queue left', g.diceQueue, 'turn', g.turn, 'step', g.step);
   assert.ok(g.players[h].coins > g.players[r].coins);

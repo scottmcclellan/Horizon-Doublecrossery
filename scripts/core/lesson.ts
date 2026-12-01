@@ -1,23 +1,27 @@
 /**
  * Board one as a playable lesson (plan p3-t11). Pure TypeScript: no SDK imports, no timers.
  *
- * Dungeon Run starts on board one (runData LADDER[0]: 12 spaces, one cautious rival, core rules only). The first run on a
- * device plays this scripted opening: a fixed seed (the deal) and a fixed dice queue, so the teaching beats arrive in order:
- * roll, bid on a set, the lap ends and the set is yours (and an ogre is offered on the same landing), the rival lands on
- * your set and pays a toll. After the toll popup the lesson is done and the match is normal random play.
+ * Dungeon Run starts on board one (runData LADDER[0]: 12 spaces, one cautious rival, core rules plus the tough trap). The
+ * first run on a device plays this scripted match: a fixed seed (the deal) and a fixed dice queue that covers EVERY roll of
+ * the match (both players, all 8 rounds). The only tilt toward the player is the dice (owner decision 2026-12-01): no extra
+ * gold, no per-seat bonuses, no rule changes. The six teaching beats come first, then the rival keeps landing on the
+ * player's set and on the trap until it runs out of gold, while the player's pawn only lands on safe spaces.
  *
- * THE OPENING (seed 3, human = seat 1, so the rival moves first; dice are consumed in this order, two per roll):
- *   board  0-2 purple, 3-4 dblue, 5-6 teal, 7-9 olive, 10 s1, 11 s2
- *   R roll 1+3=4  -> tile 3 (dblue)   bribe prompt; scripted rival bids min+2 (5 gold on a 3 gold set)
- *   H roll 3+4=7  -> tile 6 (teal)    bribe prompt; the player bids the minimum (3)            [beats roll, bid]
- *   R roll 4+5=9  -> tile 0 (purple), completes the rival's lap; bribe prompt, rival passes
- *   H roll 5+6=11 -> tile 5 (teal), completes the player's lap: the bribe phase ends on this landing, teal becomes the
+ * THE DEAL (seed 107, sideCards ['tough']):
+ *   0-1 maroon, 2-4 yellow, 5-6 dblue, 7 s2, 8 s1, 9-10 gray, 11 tough (lander loses 1 gold, no owner)
+ * THE OPENING (human = seat 1, so the rival moves first; dice are consumed two per roll):
+ *   R roll 1+3=4  -> tile 3 (yellow)  bribe prompt; scripted rival bids min+2 (5 gold on a 3 gold set)
+ *   H roll 3+4=7  -> tile 6 (dblue)   bribe prompt; the player bids the minimum (3)            [beats roll, bid]
+ *   R roll 4+5=9  -> tile 0 (maroon), completes the rival's lap; bribe prompt, rival passes
+ *   H roll 5+6=11 -> tile 5 (dblue), completes the player's lap: the bribe phase ends on this landing, dblue becomes the
  *                    player's (phase_ended popup) and the landing on an own set offers an ogre   [beats settled, ogre]
- *   R roll 2+3=5  -> tile 5 (teal)    the rival lands on the set and pays 3 gold toll             [beat toll]
- *   Result: player 10 gold, teal + ogre; rival 6 gold, dblue. Everything after that is random (dice rng, cautious AI).
+ *   R roll 2+3=5  -> tile 5 (dblue)   the rival lands on the set and pays 3 gold toll             [beat toll]
+ * AFTER THE LESSON (still scripted; landings depend only on the dice, so every player policy sees the same ones):
+ *   the rival lands on the trap (tile 11) once and on the player's dblue set twice more, going broke in round 6. The
+ *   player lands on maroon, dblue (own), s1: never on the trap, never on a rival toll, never on a double on a set.
+ *   Rounds 7-8 are filler that is never reached unless the match somehow runs long; past the queue the dice rng takes over.
  * Why the rival moves first: the lap that ends the bribe phase must be the player's, so the settle happens on a landing
- * of an own set (no wasted turn, no prompt to pass on). From seat 0 the player could not land on the own set again
- * (two tiles of a set are never three apart).
+ * of an own set (no wasted turn, no prompt to pass on).
  *
  * NOT FORCEABLE: an ogre does not raise the toll with the shipped rules (config.houseBonus is 0; an ogre only guards
  * the set against a double cross and adds +1 in a siege), so there is no "toll rises" beat. The sequence is therefore
@@ -30,9 +34,17 @@ import { runConfig } from './runData';
 import type { GameEvent, GameState, Intent, Seat } from './types';
 
 /** The fixed deal (a seed of createMatch; see the header). */
-export const LESSON_SEED = 3;
-/** Two dice per roll, consumed in play order: rival, player, rival, player, rival. Then the dice rng takes over. */
-export const LESSON_DICE: readonly number[] = [1, 3, 3, 4, 4, 5, 5, 6, 2, 3];
+export const LESSON_SEED = 107;
+/**
+ * Two dice per roll, consumed in play order (rival, player, rival, ...): 16 rolls = the whole 8-round match. The first five
+ * are the lesson beats; rolls 6-11 take the rival out in round 6 under every player policy; rolls 12-16 are never-reached
+ * filler. Then the dice rng takes over.
+ */
+export const LESSON_DICE: readonly number[] = [
+  1, 3, 3, 4, 4, 5, 5, 6, 2, 3, // beats: R, H, R, H, R
+  5, 2, 5, 1, 3, 2, 2, 5, 2, 1, 6, 5, // H, R (trap), H, R (toll), H, R (toll, rival out)
+  3, 1, 4, 2, 3, 2, 4, 3, 1, 3, // filler: H, R, H, R, H
+];
 /** The scripted rival overbids the price by this much on its first bribe (a weak rival wastes gold). */
 export const LESSON_RIVAL_OVERBID = 2;
 

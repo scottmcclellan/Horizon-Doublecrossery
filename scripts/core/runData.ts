@@ -29,8 +29,8 @@ export const LADDER: readonly LadderBoard[] = [
   {
     board: 1, players: 2, rivals: ['cautious'], lesson: true,
     newIdea: 'Buy sets and collect tolls',
-    config: { ...OFF, boardLen: 12, siege: false, sideCards: 'none', layaway: true, refund: true, favor: true, houses: true, maxRounds: 8, bailout: true },
-    reasoning: 'Core rules only. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival; 8 rounds on 12 spaces keeps the first match to a couple of minutes.',
+    config: { ...OFF, boardLen: 12, siege: false, sideCards: ['tough'], layaway: true, refund: true, favor: true, houses: true, maxRounds: 8, bailout: true },
+    reasoning: 'Core rules only, plus the tough trap (a space that costs the lander 1 or 2 gold, no owner) so the scripted rival has something to stumble on; no castles, no extra gold. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival; 8 rounds on 12 spaces keeps the first match to a couple of minutes.',
   },
   {
     board: 2, players: 3, rivals: ['cautious', 'balanced'], lesson: false,
