@@ -30,6 +30,8 @@ import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi,
 import type {Match, MatchEvent} from './core/matchController';
 import {buildMatchView, cardSpriteKey} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
+import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
+import type {Hop, MoveRecord} from './core/moveSteps';
 import type {Intent, LegalIntent, Seat} from './core/types';
 import {confirmSkipCard} from './core/tutorial/coach-text';
 import type {TutorialCard} from './core/tutorial/coach-text';
@@ -76,6 +78,12 @@ export const PROBE_STRIPE_S0 = true;
 /** 3D tiles display mode: real 3D tiles stand in the 20 slots, so the flat board art (card images, wall frame, arch, board backing,
  *  full-card dark strip) is hidden and only each card's labels, markers and a small name backing are drawn. false = the original flat board. */
 export const SHOW_3D_TILES = true;
+/** Step-by-step pawn move (plan p3-t15, web presenter parity): after a roll the pawn hops one space at a time (150 ms Fast, x1.7 Normal),
+ *  the zoom follows the local pawn, rivals move with the whole board in view, and landing results show only after it arrives.
+ *  false = the old behaviour (the pawn jumps, everything shows at once). Presentation only: the rules are never delayed. */
+export const MOVE_STEPS_ENABLED = true;
+/** Shortest zoom ease while following a pawn (seconds); the follow ease is one hop long otherwise. */
+const MOVE_ZOOM_MIN = 0.12;
 /** Set once the P2 stripe probe line has been logged. */
 let stripeProbeLogged = false;
 /** Seconds between AI actions. */
@@ -2179,6 +2187,14 @@ export class DcHud extends Component {
   private zoomFrom: {s: number; x: number; y: number} = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY};
   private zoomGoal: {s: number; x: number; y: number} = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY};
   private zoomK: number = 1;
+  /** Duration (seconds) of the ease now running: ZOOM_DURATION, or one hop while a pawn is followed. Same single ease. */
+  private zoomDur: number = ZOOM_DURATION;
+  /** The move being replayed (null = none), the view from before it (what it is replayed over), the hops last drawn, and the
+   *  ticker line of the events after the landing, held back until the pawn arrives. */
+  private anim: MoveAnimator | null = null;
+  private animBase: MatchView | null = null;
+  private animLastShown: number = 0;
+  private heldTicker: {ticker: string; sub: string} | null = null;
   private dbgFrames: number = 0;
   private dbgSum: number = 0;
   private dbgMax: number = 0;
@@ -2252,6 +2268,7 @@ export class DcHud extends Component {
     this.players = players;
     this.variant = variant;
     this.tut = null;
+    this.clearMove();
     this.overlayCard = null;
     this.lastBeat = '';
     this.leaveOpen = false;
@@ -2285,7 +2302,7 @@ export class DcHud extends Component {
   /** True while the person must decide: their turn, nothing blocking, match running. */
   private deciding(): boolean {
     const match = this.match;
-    if (match === null || this.ended || this.halted || this.popups.length > 0 || this.overlayCard !== null) return false;
+    if (match === null || this.ended || this.halted || this.popups.length > 0 || this.overlayCard !== null || this.anim !== null) return false;
     if (this.tut !== null) return this.tut.awaiting() === 'human';
     const a = whoActs(match);
     return a !== null && a.human;
@@ -2296,6 +2313,7 @@ export class DcHud extends Component {
     const welcome = resumeCard(TUTORIAL_STORAGE);
     this.tut = startTutorialSession({storage: TUTORIAL_STORAGE, setPace});
     this.match = this.tut.match;
+    this.clearMove();
     this.variant = null;
     this.resendTicks = CAMERA_RESEND_TICKS;
     this.overlayCard = welcome;
@@ -2340,7 +2358,7 @@ export class DcHud extends Component {
 
   private tapCoachNext(): void {
     const t = this.tut;
-    if (t === null || this.overlayCard !== null) return;
+    if (t === null || this.overlayCard !== null || this.anim !== null) return;
     if (t.awaiting() !== 'screen' || t.view().advancedBy !== 'next') return;
     t.next();
     this.tutorialAfter();
@@ -2410,11 +2428,97 @@ export class DcHud extends Component {
     }));
   }
 
+  /** The view from before an intent is applied, kept only when a move may be replayed over it. */
+  private viewBefore(match: Match): MatchView | null {
+    return MOVE_STEPS_ENABLED ? buildMatchView(match.game, match.humanSeat) : null;
+  }
+
+  /** Hops of the 'moved' events of one applied step (empty when the feature is off or nobody moved). */
+  private hopsOf(match: Match, events: MatchEvent[]): Hop[] {
+    if (!MOVE_STEPS_ENABLED) return [];
+    const moves: MoveRecord[] = [];
+    for (const m of events) {
+      const e = m.event;
+      if (e.type === 'moved') moves.push({seat: e.seat, from: e.from, to: e.to, path: e.path});
+    }
+    return planHops(moves, match.game.spaces.length);
+  }
+
+  private beginMove(match: Match, before: MatchView, hops: Hop[], held: {ticker: string; sub: string} | null): void {
+    const first = hops[0];
+    const last = hops[hops.length - 1];
+    if (first === undefined || last === undefined) return;
+    const t = moveTiming(getPace() === 'normal');
+    this.anim = new MoveAnimator(hops, t.step, t.lead, t.tail);
+    this.animBase = before;
+    this.animLastShown = 0;
+    this.heldTicker = held;
+    const start = before.spaces.find((sp) => sp.pawns.some((p) => p.seat === first.seat));
+    console.log(`[DcHud] move seat=${first.seat} from=${start !== undefined ? start.index : -1} to=${last.space} steps=${hops.length} follow=${first.seat === match.humanSeat}`);
+  }
+
+  /** Seat of the pawn being moved, or -1. */
+  private animSeat(): number {
+    const a = this.anim;
+    const h = a !== null ? a.hops[0] : undefined;
+    return h !== undefined ? h.seat : -1;
+  }
+
+  /** The view to draw: while a move plays, the view from before it with the moving pawn on its current hop. */
+  private displayView(real: MatchView): MatchView {
+    const a = this.anim;
+    const base = this.animBase;
+    if (a === null || base === null) return real;
+    const cur = a.current;
+    return cur === null ? base : viewWithPawnAt(base, cur.seat, cur.space);
+  }
+
+  /** Advances the move; redraws on each new hop and when it ends (then the held ticker, the landing's pop-ups and prompts show). */
+  private tickMove(dt: number): void {
+    const a = this.anim;
+    if (a === null) return;
+    if (this.match === null) {
+      this.clearMove();
+      return;
+    }
+    try {
+      a.advance(dt);
+      if (a.done) this.finishMove();
+      else if (a.shown !== this.animLastShown) {
+        this.animLastShown = a.shown;
+        this.render();
+      }
+    } catch (e) {
+      this.clearMove();
+      console.log(`[DcMatch] ERROR move ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  /** Drops any running move without showing anything. */
+  private clearMove(): void {
+    this.anim = null;
+    this.animBase = null;
+    this.animLastShown = 0;
+    this.heldTicker = null;
+  }
+
+  /** Ends a running move at once and shows the real state (ticker, pop-ups, prompts). */
+  private finishMove(): void {
+    if (this.anim === null) return;
+    const held = this.heldTicker;
+    this.clearMove();
+    if (held !== null) {
+      this.ticker = held.ticker;
+      this.tickerSub = held.sub;
+    }
+    this.render();
+  }
+
   private render(): void {
     const match = this.match;
     if (match === null) return;
     const vm = this.viewModel;
-    const view = buildMatchView(match.game, match.humanSeat);
+    const view = this.displayView(buildMatchView(match.game, match.humanSeat));
     this.useBoardLen(view.spaces.length);
     pushView(vm, view);
     if (!this.firstViewLogged) {
@@ -2489,7 +2593,7 @@ export class DcHud extends Component {
     setChooserRows(vm, rowViews);
 
     // event popup
-    const pop = this.popups[0];
+    const pop = this.anim === null ? this.popups[0] : undefined; // a landing's pop-up waits for the pawn to arrive
     vm.showPopup = pop !== undefined;
     vm.popupTitle = pop !== undefined ? pop.title : '';
     vm.popupBody = pop !== undefined ? pop.body : '';
@@ -2497,11 +2601,12 @@ export class DcHud extends Component {
     vm.popupArt = pop !== undefined && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
 
     this.renderTutorial(match, chooserShown, pop !== undefined, deciding);
-    this.aimCamera(view, match.humanSeat, deciding && !chooserShown && !this.boardHighlighted && !this.leaveOpen);
+    const followMine = this.anim !== null && this.animSeat() === match.humanSeat; // the zoom follows the local pawn; a rival's move shows the whole board
+    this.aimCamera(view, match.humanSeat, ((deciding && !chooserShown) || followMine) && !this.boardHighlighted && !this.leaveOpen);
 
     // match-end panel (after any popups are dismissed)
     const result = this.tut !== null ? null : matchResult(match);
-    const endShown = this.ended && result !== null && this.popups.length === 0;
+    const endShown = this.ended && result !== null && this.popups.length === 0 && this.anim === null;
     vm.showEnd = endShown;
     if (endShown && result !== null) {
       const winnerName = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : '';
@@ -2557,6 +2662,7 @@ export class DcHud extends Component {
       this.zoomGoal = {s: t.s, x: t.x, y: t.y};
       this.zoomFrom = {s: vm.zoomS, x: vm.zoomX, y: vm.zoomY};
       this.zoomK = 0;
+      this.zoomDur = this.anim !== null && this.match !== null && this.animSeat() === this.match.humanSeat ? Math.max(MOVE_ZOOM_MIN, this.anim.step) : ZOOM_DURATION;
       this.dbgFrames = 0;
       this.dbgSum = 0;
       this.dbgMax = 0;
@@ -2571,13 +2677,13 @@ export class DcHud extends Component {
         if (dt > this.dbgMax) this.dbgMax = dt;
       }
       // One tick advances at most 1/8 of the move, so a long first tick (after an AI step or popup) cannot finish the ease at once.
-      this.zoomK = Math.min(1, this.zoomK + Math.min(dt / ZOOM_DURATION, 0.125));
+      this.zoomK = Math.min(1, this.zoomK + Math.min(dt / this.zoomDur, 0.125));
       if (this.zoomK >= 1 && ZOOM_DEBUG) {
         console.log(`[DcHud] zoom done frames=${this.dbgFrames} maxDt=${this.dbgMax.toFixed(4)} dur=${this.dbgSum.toFixed(3)}`);
       }
       if (this.zoomK < 1) {
         const k = this.zoomK;
-        const e = k * k * (3 - 2 * k);
+        const e = this.zoomDur < ZOOM_DURATION ? k : k * k * (3 - 2 * k); // per-hop follow retarget: linear, so hops chain without stopping
         const f = this.zoomFrom;
         s = f.s + (t.s - f.s) * e;
         x = f.x + (t.x - f.x) * e;
@@ -2632,7 +2738,7 @@ export class DcHud extends Component {
     for (const h of hl) if (h.startsWith('action:')) inAction = true;
     const hint = tv.hintText !== null && tv.hintText !== '' ? tv.hintText : tv.notice !== null ? tv.notice : '';
 
-    vm.coachShow = card === null && tv.coachText !== '';
+    vm.coachShow = card === null && tv.coachText !== '' && this.anim === null; // hidden while a move animates; shows again on arrival
     // Never cover what the step points at: while the person acts (buttons at the bottom) the coach goes to the top, under the
     // seat strip; a 'board' step or the chooser keeps the board in full view with the coach at the bottom.
     this.boardHighlighted = hl.has('board');
@@ -2663,12 +2769,21 @@ export class DcHud extends Component {
   }
 
   /** Ticker, popups, end detection and redraw after any applied intent. */
-  private afterStep(match: Match, events: MatchEvent[]): void {
-    for (const m of events) {
+  private afterStep(match: Match, events: MatchEvent[], before: MatchView | null = null): void {
+    this.finishMove(); // a newer step arrived mid-move (not expected: input and the AI wait for the move): show it, then chain
+    const hops = before !== null ? this.hopsOf(match, events) : [];
+    let lastMoved = -1;
+    if (hops.length > 0) events.forEach((m, i) => (lastMoved = m.event.type === 'moved' ? i : lastMoved));
+    let held: {ticker: string; sub: string} | null = null;
+    for (let i = 0; i < events.length; i++) {
+      const m = events[i]!;
       const text = describeEvent(match, m);
       if (text !== '') {
-        this.ticker = text;
-        this.tickerSub = '';
+        if (i > lastMoved && lastMoved >= 0) held = {ticker: text, sub: ''};
+        else {
+          this.ticker = text;
+          this.tickerSub = '';
+        }
       }
       if (m.event.type === 'rolled') {
         this.lastDice = [...m.event.dice];
@@ -2677,6 +2792,7 @@ export class DcHud extends Component {
       const p = popupFor(match, m, text);
       if (p !== null) this.popups.push(p);
     }
+    if (hops.length > 0 && before !== null) this.beginMove(match, before, hops, held);
     drainEvents(match);
     this.chooserOpen = false;
     this.chooserPage = 0;
@@ -2697,8 +2813,9 @@ export class DcHud extends Component {
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
     this.easeCamera(ev.deltaTime);
+    this.tickMove(ev.deltaTime);
     // fast pace: a scrimmage popup dismisses itself (never in the tutorial, which waits on its own reads)
-    if (match !== null && this.tut === null && this.popups.length > 0 && getPace() === 'fast' && !this.leaveOpen) {
+    if (match !== null && this.tut === null && this.popups.length > 0 && this.anim === null && getPace() === 'fast' && !this.leaveOpen) {
       this.popupAge += ev.deltaTime;
       if (this.popupAge >= FAST_POPUP_SECONDS) {
         this.popupAge = 0;
@@ -2713,7 +2830,7 @@ export class DcHud extends Component {
     const a = tut === null ? whoActs(match) : null;
     // AI waits while a popup is up or the person has to decide (tutorial: until the lesson is on a rivals beat)
     const waiting = tut !== null ? tut.awaiting() !== 'rivals' : a === null || a.human;
-    if (this.popups.length > 0 || waiting) {
+    if (this.popups.length > 0 || waiting || this.anim !== null) {
       this.elapsed = 0;
       return;
     }
@@ -2722,7 +2839,8 @@ export class DcHud extends Component {
     this.elapsed = 0;
     try {
       if (match.step >= MAX_STEPS) throw new Error(`no result after ${MAX_STEPS} steps`);
-      this.afterStep(match, tut !== null ? tut.stepAi() : stepAi(match));
+      const before = this.viewBefore(match);
+      this.afterStep(match, tut !== null ? tut.stepAi() : stepAi(match), before);
     } catch (e) {
       this.halted = true;
       console.log(`[DcMatch] ERROR ${e instanceof Error ? e.message : String(e)}`);
@@ -2733,6 +2851,7 @@ export class DcHud extends Component {
   private humanAct(intent: Intent): void {
     const match = this.match;
     if (match === null || !this.deciding()) return;
+    const before = this.viewBefore(match);
     const r = this.tut !== null ? this.tut.applyHuman(intent) : applyHuman(match, intent);
     if (!r.ok) {
       console.log(`[DcMatch] ERROR human ${intent.type} rejected: ${r.reason}`);
@@ -2740,7 +2859,7 @@ export class DcHud extends Component {
       return;
     }
     console.log(`[DcMatch] human ${intent.type}`);
-    this.afterStep(match, r.events);
+    this.afterStep(match, r.events, before);
   }
 
   private tapAction(i: number): void {
@@ -2787,6 +2906,7 @@ export class DcHud extends Component {
   }
 
   private tapPopup(): void {
+    if (this.anim !== null) return;
     this.popupAge = 0;
     this.popups.shift();
     this.render();
@@ -2814,6 +2934,7 @@ export class DcHud extends Component {
   /** Hides the HUD and shows the menu; the running match (if any) is discarded. */
   private goToMenu(): void {
     this.match = null;
+    this.clearMove();
     this.zoomLogged = false;
     this.tut = null;
     this.overlayCard = null;
