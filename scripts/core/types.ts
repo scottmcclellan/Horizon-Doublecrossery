@@ -219,6 +219,8 @@ export interface GameState {
   dealFallback?: true;
   /** Seats that have already used their one-time bailout (present only once a bailout happened). */
   bailouts?: Seat[];
+  /** Free ogres / castles / thief cards a seat has used up (SeatMods); entries appear on first use only. */
+  seatUsed?: Record<Seat, { ogres?: number; castles?: number; thief?: number }>;
   /** Seeded generator state (one stream for deal, turn order and every die). */
   rng: number;
   /** Tutorial only: scripted die values consumed before the rng; honoured only when `config.scripted` is true. */

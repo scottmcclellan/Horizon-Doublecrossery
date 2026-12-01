@@ -51,7 +51,7 @@ test('boss restrictions change the named fields from the defaults', () => {
 
 test('every item without needsRules changes only fields that exist in the config', () => {
   for (const it of [...POWER_UPS, ...PERMANENT_ITEMS]) {
-    assert.ok(it.changes.length > 0 && it.price > 0, it.id);
+    assert.ok((it.changes.length > 0 || it.seat) && it.price > 0, it.id);
     assert.equal(it.name.split(' ').length <= 3, true, it.id);
     if (it.needsRules) { assert.ok(it.missing, `${it.id} explains what is missing`); continue; }
     for (const c of it.changes) assert.ok(c.field in DEFAULTS || OPTIONAL_FIELDS.includes(c.field), `${it.id}: ${c.field}`);

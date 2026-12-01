@@ -4,6 +4,37 @@ export const GAME_NAME = 'Doublecrossery';
 
 export type EditionId = 'dungeon' | 'pirates' | 'gangs';
 
+/**
+ * Per-seat bonuses (roguelike power-ups and items). Every field is optional and defaults to 0; a seat absent from
+ * `Defaults.seatMods` plays by the table-wide rules. Price fields are deltas (a price never goes below 0).
+ */
+export interface SeatMods {
+  /** Extra coins this seat starts with. */
+  startCoins?: number;
+  /** Delta on this seat's ogre (guard) price. */
+  housePriceDelta?: number;
+  /** Delta on the siege fee this seat pays. */
+  siegeFeeDelta?: number;
+  /** Delta on the fee this seat pays to stay on a move space. */
+  moveCostDelta?: number;
+  /** Delta on this seat's castle price. */
+  castlePriceDelta?: number;
+  /** The first N ogres this seat buys cost nothing. */
+  freeOgres?: number;
+  /** The first N castles this seat buys cost nothing. */
+  freeCastles?: number;
+  /** Added to every toll this seat collects (the payer pays it). */
+  tollBonus?: number;
+  /** Added to the tribute each rival pays this seat. */
+  tributeBonus?: number;
+  /** Added to this seat's revenge bonus. */
+  revengeBonus?: number;
+  /** Added to the coins this seat steals with a thief. */
+  thiefStealBonus?: number;
+  /** The seat's first N landings on a rival-owned set also trigger a thief (after the toll is paid). */
+  thiefCards?: number;
+}
+
 export interface Defaults {
   /** Starting coins per player. */
   start: number;
@@ -55,6 +86,11 @@ export interface Defaults {
   revengeBonus: number;
   /** Gold an attacker pays up front per siege: to the defender if the defense holds, else to the bank. */
   siegeFee: number;
+  /**
+   * Per-seat bonuses, absent by default. In createGame's `opts.config` the keys are the players' input indexes
+   * (like personas); the game state's copy is keyed by engine seat (createGame shuffles the players).
+   */
+  seatMods?: { [seat: number]: SeatMods };
 }
 
 export interface SetDef {

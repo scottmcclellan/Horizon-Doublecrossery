@@ -11,6 +11,7 @@
  * lives in `GameState.rng`.
  */
 import { GAME_DATA, DEFAULTS, boardLenFor, feeOf, minLeft, suddenDeathTarget } from './data';
+import type { SeatMods } from './data';
 import { adjacentSets, dealBoardChecked, dealStarterChecked } from './deal';
 import { cloneDeep } from './clone';
 import { createRng, type Rng } from './rng';
@@ -66,6 +67,36 @@ function setPrice(c: Config, g: SetId): number {
 function setToll(c: Config, g: SetId): number {
   const size = setSize(g);
   return size === 1 ? c.rent1 : size === 2 ? c.rent2 : c.rent3;
+}
+
+/** One per-seat bonus (SeatMods) of `seat`; 0 when the seat has none. The single read point for every seat modifier. */
+export function seatMod(s: GameState, seat: Seat, key: keyof SeatMods): number {
+  return s.config.seatMods?.[seat]?.[key] ?? 0;
+}
+
+/** Ogre or castle price for `seat`: table price plus the seat's delta (never below 0), or 0 while a free one is left. */
+function buildPrice(s: GameState, seat: Seat, kind: 'ogres' | 'castles'): { price: number; free: boolean } {
+  const ogre = kind === 'ogres';
+  const price = Math.max(0, (ogre ? s.config.housePrice : GAME_DATA.castle.price) + seatMod(s, seat, ogre ? 'housePriceDelta' : 'castlePriceDelta'));
+  const free = price > 0 && (s.seatUsed?.[seat]?.[kind] ?? 0) < seatMod(s, seat, ogre ? 'freeOgres' : 'freeCastles');
+  return { price: free ? 0 : price, free };
+}
+
+/** Counts one free ogre / castle / thief card as used by `seat`. */
+function markUsed(s: GameState, seat: Seat, kind: 'ogres' | 'castles' | 'thief'): void {
+  const all = s.seatUsed ?? (s.seatUsed = {});
+  const mine = all[seat] ?? (all[seat] = {});
+  mine[kind] = (mine[kind] ?? 0) + 1;
+}
+
+/** Siege fee `seat` pays: the table fee plus the seat's delta, never below 0. */
+function siegeFeeOf(s: GameState, seat: Seat): number {
+  return Math.max(0, feeOf(s.config) + seatMod(s, seat, 'siegeFeeDelta'));
+}
+
+/** The thief prompt for `seat` (targets already worked out). */
+function thiefPrompt(s: GameState, seat: Seat, tile: number, targets: ReturnType<typeof thiefTargets>): Prompt {
+  return { kind: 'thief', seat, tile, steal: GAME_DATA.thief.steal + seatMod(s, seat, 'thiefStealBonus'), targets, preferred: targets[0].seat };
 }
 
 export function tileToll(s: GameState, i: number): number {
@@ -197,7 +228,7 @@ export function pWin(k: number): number {
 export function siegeOptions(state: GameState, seat: Seat): SiegeOption[] {
   const p = state.players[seat];
   if (!p || !state.config.siege || state.phase !== 'main' || p.out) return [];
-  if (p.coins - feeOf(state.config) < minLeft()) return [];
+  if (p.coins - siegeFeeOf(state, seat) < minLeft()) return [];
   const best: Record<SetId, SiegeOption> = {};
   for (const g of Object.keys(state.owners)) {
     if (state.owners[g] !== seat) continue;
@@ -331,14 +362,18 @@ export function createGame(opts: CreateGameOptions): GameState {
     if (isAi) aiIdx++;
     return { ...p, isAi, persona, color: GAME_DATA.playerColors[i % GAME_DATA.playerColors.length] };
   });
-  const players: Player[] = rng.shuffled(base).map((p, seat) => {
+  const inMods = config.seatMods;
+  const seatMods: { [seat: number]: SeatMods } = {};
+  const players: Player[] = rng.shuffled(base.map((p, idx) => ({ ...p, idx }))).map((p, seat) => {
+    const mods = inMods?.[p.idx];
+    if (mods) seatMods[seat] = { ...mods };
     const pl: Player = {
       id: p.id,
       seat,
       name: p.name,
       color: p.color,
       isAi: p.isAi,
-      coins: config.start,
+      coins: config.start + (mods?.startCoins ?? 0),
       pos: -1,
       laps: 0,
       out: false,
@@ -346,6 +381,11 @@ export function createGame(opts: CreateGameOptions): GameState {
     if (p.persona !== undefined) pl.persona = p.persona;
     return pl;
   });
+  // Seat mods arrive keyed by input index; the state keeps them keyed by the shuffled engine seat.
+  if (inMods) {
+    if (Object.keys(seatMods).length) config.seatMods = seatMods;
+    else delete config.seatMods;
+  }
 
   return {
     config,
@@ -555,7 +595,7 @@ function land(ctx: Ctx, seat: Seat, dice: readonly number[] | null): Prompt | nu
   if (sp.t === 'move') {
     const dir = sp.dir as 1 | -1;
     const L = s.spaces.length;
-    return { kind: 'move_choice', seat, tile, dir, cost: s.config.moveCost, dest: (tile + dir + L) % L };
+    return { kind: 'move_choice', seat, tile, dir, cost: Math.max(0, s.config.moveCost + seatMod(s, seat, 'moveCostDelta')), dest: (tile + dir + L) % L };
   }
   if (sp.t === 'swing') {
     const L = s.spaces.length;
@@ -570,10 +610,10 @@ function land(ctx: Ctx, seat: Seat, dice: readonly number[] | null): Prompt | nu
       ev.push({ type: 'thief', seat, tile, target: null, amount: 0, paid: 0 });
       return null;
     }
-    return { kind: 'thief', seat, tile, steal: GAME_DATA.thief.steal, targets, preferred: targets[0].seat };
+    return thiefPrompt(s, seat, tile, targets);
   }
   if (sp.t === 'tribute') {
-    const each = s.config.tribute;
+    const each = s.config.tribute + seatMod(s, seat, 'tributeBonus');
     let total = 0;
     const payers: Array<{ seat: Seat; paid: number }> = [];
     const busted: Seat[] = [];
@@ -641,9 +681,9 @@ function land(ctx: Ctx, seat: Seat, dice: readonly number[] | null): Prompt | nu
       });
       return null;
     }
-    const price = s.config.housePrice;
+    const price = buildPrice(s, seat, 'ogres').price;
     if (s.config.castles && s.castles) {
-      const cp = GAME_DATA.castle.price;
+      const cp = buildPrice(s, seat, 'castles').price;
       const occupied = s.reinforced.includes(tile) || s.castles.includes(tile);
       const guardOk = s.config.houses && p.coins > price;
       const castleOk = p.coins > cp;
@@ -669,15 +709,22 @@ function land(ctx: Ctx, seat: Seat, dice: readonly number[] | null): Prompt | nu
     ev.push({ type: 'grace', seat, set: g, owner: o });
     return null;
   }
-  const amount = tileToll(s, tile);
+  const amount = tileToll(s, tile) + seatMod(s, o, 'tollBonus');
   const r = charge(ctx, seat, amount, o);
   inc(s.stats.toll, g, r.paid);
   inc(s.stats.tollHits, o);
   inc(s.stats.tollGot, o, r.paid);
   inc(s.stats.tollPaid, seat, r.paid);
   ev.push({ type: 'toll_paid', seat, owner: o, set: g, tile, amount, paid: r.paid });
-  if (r.bust) knockOut(ctx, seat, o, 'toll', amount);
-  return null;
+  if (r.bust) {
+    knockOut(ctx, seat, o, 'toll', amount);
+    return null;
+  }
+  // Thief card (SeatMods.thiefCards): one of the seat's first N rival landings also opens a thief prompt.
+  const targets = (s.seatUsed?.[seat]?.thief ?? 0) < seatMod(s, seat, 'thiefCards') ? thiefTargets(s, seat) : [];
+  if (!targets.length) return null;
+  markUsed(s, seat, 'thief');
+  return thiefPrompt(s, seat, tile, targets);
 }
 
 /**
@@ -723,7 +770,7 @@ function doSiege(ctx: Ctx, seat: Seat, o: SiegeOption): void {
   const defBonus = unitBonus(o.def) + (o.castleDef ?? 0);
   const win = attRoll + attBonus > defRoll + defBonus;
   // The fee is paid up front (siegeOptions guarantees the attacker can afford it); a hold hands it to the defender.
-  const fee = feeOf(s.config);
+  const fee = siegeFeeOf(s, seat);
   s.players[seat].coins -= fee;
   const feeToDefender = !win;
   if (feeToDefender) s.players[o.owner].coins += fee;
@@ -740,7 +787,7 @@ function doSiege(ctx: Ctx, seat: Seat, o: SiegeOption): void {
       const L = s.stats.lost[o.to];
       if (L && L.from === seat && L.by === o.owner) {
         revenge = true;
-        revengeBonus = s.config.revengeBonus;
+        revengeBonus = s.config.revengeBonus + seatMod(s, seat, 'revengeBonus');
         s.players[seat].coins += revengeBonus;
         delete s.stats.lost[o.to];
         delete s.captured[o.to];
@@ -991,6 +1038,7 @@ export function applyIntent(state: GameState, seat: Seat, intent: Intent): Apply
     case 'reinforce': {
       const prompt = pr as Extract<Prompt, { kind: 'reinforce' }>;
       if (intent.castle && prompt.castlePrice !== undefined) {
+        if (buildPrice(s, seat, 'castles').free) markUsed(s, seat, 'castles');
         p.coins -= prompt.castlePrice;
         s.castles = [...(s.castles ?? []), prompt.tile].sort((a, b) => a - b);
         s.stats.reinforcements += 1;
@@ -1006,6 +1054,7 @@ export function applyIntent(state: GameState, seat: Seat, intent: Intent): Apply
         conclude(ctx, seat, null);
         break;
       }
+      if (buildPrice(s, seat, 'ogres').free) markUsed(s, seat, 'ogres');
       p.coins -= prompt.price;
       addReinforcement(s, prompt.tile);
       s.stats.reinforcements += 1;

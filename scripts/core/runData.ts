@@ -1,7 +1,7 @@
 // Roguelike run content as data (plan task p3-t1). Pure TypeScript: no SDK imports, no engine imports (type only).
 // EVERY NUMBER HERE IS A PROPOSAL for the owner to approve; none is decided.
 import { DEFAULTS } from './data';
-import type { Defaults } from './data';
+import type { Defaults, SeatMods } from './data';
 
 /** Config fields a ladder board or boss restriction may set (all exist in Defaults). */
 export type RunConfig = Partial<Defaults>;
@@ -130,48 +130,86 @@ export interface RunItem {
   name: string;
   /** One line, player-facing. */
   effect: string;
-  /** Field(s) changed and by how much. */
+  /** Table-wide config changes (empty for items that only touch the person's seat). */
   changes: ConfigChange[];
+  /** Per-seat bonuses for the person's seat only (SeatMods); rivals are unaffected. */
+  seat?: SeatMods;
   /** Gold for shop power-ups, gems for permanent items (proposal). */
   price: number;
-  /** 'table' = the field is global, so rivals feel it too. 'person' = only the person should feel it. */
+  /** 'table' = a config switch rivals feel too. 'person' = only the person's seat feels it. */
   scope: 'table' | 'person';
-  /** True when the effect cannot be expressed through an existing config field as written. */
+  /** True when the rules cannot express the effect yet (none at present). */
   needsRules?: boolean;
   /** What rule support is missing (only with needsRules). */
   missing?: string;
 }
 
-const PER_SEAT = 'Config is global to the table; needs a per-seat override for the person only.';
-const NOT_CONFIG = 'This number lives in game data, not in the config, so it cannot be overridden per match yet.';
-
 /** Session power-ups: bought in the shop with gold or picked free at a power-up stop; lost when the run ends. */
 export const POWER_UPS: readonly RunItem[] = [
-  { id: 'fat-purse', name: 'Fat Purse', effect: 'Start each match with 4 extra gold.', changes: [{ field: 'start', op: 'add', value: 4 }], price: 6, scope: 'person', needsRules: true, missing: PER_SEAT },
-  { id: 'free-ogre', name: 'Free Ogre', effect: 'Your first ogre each match costs nothing.', changes: [{ field: 'housePrice', op: 'set', value: 0 }], price: 8, scope: 'person', needsRules: true, missing: 'Needs a one-use free ogre for the person only (a per-seat price, or a starting ogre piece); housePrice is table-wide.' },
-  { id: 'free-castle', name: 'Free Castle', effect: 'Your first castle each match costs nothing.', changes: [{ field: 'castle.price', op: 'set', value: 0 }], price: 10, scope: 'person', needsRules: true, missing: NOT_CONFIG + ' ' + PER_SEAT },
-  { id: 'thief-card', name: 'Thief Card', effect: 'Start with one thief card to play once.', changes: [{ field: 'thief.steal', op: 'add', value: 0 }], price: 7, scope: 'person', needsRules: true, missing: 'There are no hand cards; side cards are spaces on the board. Needs a playable one-shot thief in hand.' },
-  { id: 'cheap-ogres', name: 'Cheap Ogres', effect: 'Ogres cost 1 less for everyone.', changes: [{ field: 'housePrice', op: 'add', value: -1 }], price: 5, scope: 'table' },
-  { id: 'cheap-sieges', name: 'Cheap Sieges', effect: 'The siege fee drops by 1 for everyone.', changes: [{ field: 'siegeFee', op: 'add', value: -1 }], price: 4, scope: 'table' },
-  { id: 'easy-stays', name: 'Easy Stays', effect: 'Staying on a move space costs 1 less for everyone.', changes: [{ field: 'moveCost', op: 'add', value: -1 }], price: 4, scope: 'table' },
+  { id: 'fat-purse', name: 'Fat Purse', effect: 'Start each match with 4 extra gold.', changes: [], seat: { startCoins: 4 }, price: 6, scope: 'person' },
+  { id: 'free-ogre', name: 'Free Ogre', effect: 'Your first ogre each match costs nothing.', changes: [], seat: { freeOgres: 1 }, price: 8, scope: 'person' },
+  { id: 'free-castle', name: 'Free Castle', effect: 'Your first castle each match costs nothing.', changes: [], seat: { freeCastles: 1 }, price: 10, scope: 'person' },
+  { id: 'thief-card', name: 'Thief Card', effect: 'Your first landing on a rival-owned space also lets you steal from someone.', changes: [], seat: { thiefCards: 1 }, price: 7, scope: 'person' },
+  { id: 'cheap-ogres', name: 'Cheap Ogres', effect: 'Your ogres cost 1 less.', changes: [], seat: { housePriceDelta: -1 }, price: 5, scope: 'person' },
+  { id: 'cheap-sieges', name: 'Cheap Sieges', effect: 'Your siege fee drops by 1.', changes: [], seat: { siegeFeeDelta: -1 }, price: 4, scope: 'person' },
+  { id: 'easy-stays', name: 'Easy Stays', effect: 'Staying on a move space costs you 1 less.', changes: [], seat: { moveCostDelta: -1 }, price: 4, scope: 'person' },
   { id: 'second-wind', name: 'Second Wind', effect: 'A one-time bailout with 10 gold, on any board.', changes: [{ field: 'bailout', op: 'set', value: true }, { field: 'bailoutCoins', op: 'set', value: 10 }], price: 6, scope: 'person' },
-  { id: 'toll-collector', name: 'Toll Collector', effect: 'Pairs you own pay you 1 more in tolls.', changes: [{ field: 'rent2', op: 'add', value: 1 }], price: 8, scope: 'person', needsRules: true, missing: PER_SEAT },
-  { id: 'tribute-rights', name: 'Tribute Rights', effect: 'Tribute cards pay you 1 more per rival.', changes: [{ field: 'tribute', op: 'add', value: 1 }], price: 6, scope: 'person', needsRules: true, missing: PER_SEAT },
+  { id: 'toll-collector', name: 'Toll Collector', effect: 'Every toll you collect is 1 higher.', changes: [], seat: { tollBonus: 1 }, price: 10, scope: 'person' },
+  { id: 'tribute-rights', name: 'Tribute Rights', effect: 'Tribute cards pay you 1 more per rival.', changes: [], seat: { tributeBonus: 1 }, price: 6, scope: 'person' },
 ];
 
 /** Permanent items: bought with gems, last forever (owner-stated for this task; consumed-on-use stays open in HANDOFF). */
 export const PERMANENT_ITEMS: readonly RunItem[] = [
-  { id: 'deep-pockets', name: 'Deep Pockets', effect: 'Every match starts with 2 extra gold.', changes: [{ field: 'start', op: 'add', value: 2 }], price: 12, scope: 'person', needsRules: true, missing: PER_SEAT },
-  { id: 'ogre-discount', name: 'Ogre Discount', effect: 'Ogres cost 1 less for everyone.', changes: [{ field: 'housePrice', op: 'add', value: -1 }], price: 10, scope: 'table' },
+  { id: 'deep-pockets', name: 'Deep Pockets', effect: 'Every match starts with 2 extra gold.', changes: [], seat: { startCoins: 2 }, price: 12, scope: 'person' },
+  { id: 'ogre-discount', name: 'Ogre Discount', effect: 'Your ogres cost 1 less.', changes: [], seat: { housePriceDelta: -1 }, price: 10, scope: 'person' },
   { id: 'lasting-bailout', name: 'Lasting Bailout', effect: 'Your bailout restores 4 more gold.', changes: [{ field: 'bailoutCoins', op: 'add', value: 4 }], price: 8, scope: 'person' },
-  { id: 'cheaper-sieges', name: 'Cheaper Sieges', effect: 'The siege fee drops by 1 for everyone.', changes: [{ field: 'siegeFee', op: 'add', value: -1 }], price: 8, scope: 'table' },
-  { id: 'sure-footing', name: 'Sure Footing', effect: 'Staying on a move space costs 1 less for everyone.', changes: [{ field: 'moveCost', op: 'add', value: -1 }], price: 8, scope: 'table' },
+  { id: 'cheaper-sieges', name: 'Cheaper Sieges', effect: 'Your siege fee drops by 1.', changes: [], seat: { siegeFeeDelta: -1 }, price: 8, scope: 'person' },
+  { id: 'sure-footing', name: 'Sure Footing', effect: 'Staying on a move space costs you 1 less.', changes: [], seat: { moveCostDelta: -1 }, price: 8, scope: 'person' },
   { id: 'wide-roads', name: 'Wide Roads', effect: 'Swing spaces can hop straight across the board.', changes: [{ field: 'swingAcross', op: 'set', value: true }], price: 10, scope: 'table' },
   { id: 'sudden-victory', name: 'Sudden Victory', effect: 'Own enough sets and you win on the spot, on any board.', changes: [{ field: 'suddenDeath', op: 'set', value: true }], price: 14, scope: 'table' },
-  { id: 'sharper-revenge', name: 'Sharper Revenge', effect: 'Taking back a captured set pays 1 more.', changes: [{ field: 'revengeBonus', op: 'add', value: 1 }], price: 10, scope: 'person', needsRules: true, missing: PER_SEAT },
-  { id: 'castle-deal', name: 'Castle Deal', effect: 'Castles cost 1 less.', changes: [{ field: 'castle.price', op: 'add', value: -1 }], price: 12, scope: 'person', needsRules: true, missing: NOT_CONFIG + ' ' + PER_SEAT },
-  { id: 'thief-bounty', name: 'Thief Bounty', effect: 'Your thief steals 1 more coin.', changes: [{ field: 'thief.steal', op: 'add', value: 1 }], price: 12, scope: 'person', needsRules: true, missing: NOT_CONFIG + ' ' + PER_SEAT },
+  { id: 'sharper-revenge', name: 'Sharper Revenge', effect: 'Taking back a captured set pays 1 more.', changes: [], seat: { revengeBonus: 1 }, price: 10, scope: 'person' },
+  { id: 'castle-deal', name: 'Castle Deal', effect: 'Your castles cost 1 less.', changes: [], seat: { castlePriceDelta: -1 }, price: 12, scope: 'person' },
+  { id: 'thief-bounty', name: 'Thief Bounty', effect: 'Your thief steals 1 more coin.', changes: [], seat: { thiefStealBonus: 1 }, price: 12, scope: 'person' },
 ];
+
+/** Adds up per-seat bonuses of several items (stacked copies add). */
+export function sumSeatMods(items: readonly RunItem[]): SeatMods {
+  const out: Record<string, number> = {};
+  for (const it of items) {
+    const seat = (it.seat ?? {}) as Record<string, number | undefined>;
+    for (const k of Object.keys(seat)) out[k] = (out[k] ?? 0) + (seat[k] ?? 0);
+  }
+  return out as SeatMods;
+}
+
+/**
+ * Ladder board plus the owned power-ups and permanent items, ready for createMatch / createGame. Table-wide
+ * changes merge into `config`; per-seat bonuses go to `config.seatMods[humanSeat]` (createGame reads those keys as
+ * the person's input index, 0 in createMatch's default, and re-keys them to the shuffled engine seat). Ids may repeat
+ * (stacked copies add); an unknown id throws.
+ */
+export function runConfig(
+  boardIndex: number,
+  ownedPowerUpIds: readonly string[],
+  ownedItemIds: readonly string[],
+  humanSeat = 0,
+  restrictionIds: readonly string[] = [],
+): LadderSetup {
+  const setup = ladderConfig(boardIndex, restrictionIds);
+  const owned: RunItem[] = [];
+  for (const [ids, list] of [[ownedPowerUpIds, POWER_UPS], [ownedItemIds, PERMANENT_ITEMS]] as const) {
+    for (const id of ids) {
+      const it = list.find((x) => x.id === id);
+      if (!it) throw new Error(`unknown run item ${id}`);
+      owned.push(it);
+    }
+  }
+  let config = setup.config;
+  for (const it of owned) config = applyChanges(config, it.changes, DEFAULTS);
+  const seat = sumSeatMods(owned);
+  if (Object.keys(seat).length) config = { ...config, seatMods: { [humanSeat]: seat } };
+  return { players: setup.players, personas: setup.personas, config };
+}
 
 // ---------- Pawn skins (cosmetic only, permanent once bought, no effect on rules) ----------
 
