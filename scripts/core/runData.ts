@@ -469,3 +469,289 @@ export function stepLessonRival(match: Match, lesson: Lesson): MatchEvent[] | nu
   if (!r.ok) throw new Error(`lesson rival intent rejected: seat=${seat} intent=${JSON.stringify(intent)} reason=${r.reason}`);
   return commit(match, r.state, r.events);
 }
+
+// ============================================================================
+// Run map and run state (plan p3-t2)
+// ============================================================================
+/**
+ * Pure map generation and run state machine. Every shape number is a named constant (proposals, owner has not confirmed).
+ * A run plays the 8 ladder boards in order; stops sit at the board positions of FIRST_RUN_STOPS (after boards 2, 4, 5, 6).
+ * A seeded map offers two different stops at each position (the first-run kind and the other kind, in seeded order); the
+ * first-run map offers only the listed stop (no choice). The boss node carries one restriction, visible from the start.
+ */
+
+/** Boards in a run (the last is the boss). */
+export const RUN_BOARD_COUNT = 8;
+/** Options offered at a stop position on a seeded map. */
+export const FORK_OPTION_COUNT = 2;
+/** Boss restrictions applied to the boss board. */
+export const BOSS_RESTRICTION_COUNT = 1;
+/** Gold at the start of a run. */
+export const RUN_START_GOLD = 0;
+/** Proposal: gold carries between boards within a run (false would zero it after every match); it always resets each run. */
+export const GOLD_CARRIES_BETWEEN_BOARDS = true;
+/** Free power-up picks at one power-up stop. */
+export const POWERUP_PICKS_PER_STOP = 1;
+
+export type RunStopKind = 'shop' | 'powerup' | 'none';
+export type RunNodeKind = 'match' | 'boss' | 'shop' | 'powerup';
+
+export interface RunMapNode {
+  id: string;
+  kind: RunNodeKind;
+  /** The board played (match/boss) or the board just completed (shop/powerup). */
+  boardIndex: number;
+}
+
+export interface RunMapLayer {
+  /** The match (or boss) of this layer. */
+  match: RunMapNode;
+  /** Stop options after the match: 0 (none), 1 (forced) or FORK_OPTION_COUNT (a fork). */
+  stops: RunMapNode[];
+}
+
+export interface RunMap {
+  seed: number;
+  layers: RunMapLayer[];
+  /** Restriction ids on the boss board, visible from the start. */
+  bossRestrictionIds: string[];
+}
+
+/** Small deterministic PRNG (mulberry32); returns floats in [0, 1). */
+export function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function stopNode(kind: 'shop' | 'powerup', boardIndex: number, suffix: string): RunMapNode {
+  return { id: `s${boardIndex}${suffix}`, kind, boardIndex };
+}
+
+function buildMap(seed: number, fork: boolean): RunMap {
+  const rng = mulberry32(seed);
+  const layers: RunMapLayer[] = [];
+  for (let b = 1; b <= RUN_BOARD_COUNT; b++) {
+    const boss = b === RUN_BOARD_COUNT;
+    const layer: RunMapLayer = { match: { id: `m${b}`, kind: boss ? 'boss' : 'match', boardIndex: b }, stops: [] };
+    const first = FIRST_RUN_STOPS.find((n) => (n.type === 'shop' || n.type === 'powerup') && n.boardIndex === b);
+    if (first && !boss) {
+      const a: 'shop' | 'powerup' = first.type === 'shop' ? 'shop' : 'powerup';
+      if (!fork) layer.stops = [stopNode(a, b, 'a')];
+      else {
+        const other: 'shop' | 'powerup' = a === 'shop' ? 'powerup' : 'shop';
+        const swap = rng() < 0.5;
+        layer.stops = swap ? [stopNode(other, b, 'a'), stopNode(a, b, 'b')] : [stopNode(a, b, 'a'), stopNode(other, b, 'b')];
+      }
+    }
+    layers.push(layer);
+  }
+  const bossIds: string[] = [];
+  const pool = BOSS_RESTRICTIONS.map((r) => r.id);
+  for (let i = 0; i < BOSS_RESTRICTION_COUNT && pool.length; i++) bossIds.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+  return { seed: seed >>> 0, layers, bossRestrictionIds: bossIds };
+}
+
+/** Seeded map: the same seed always gives a deep-equal map. */
+export function generateRunMap(seed: number): RunMap {
+  return buildMap(seed, true);
+}
+
+/** The fixed first-run map: FIRST_RUN_STOPS exactly, no choices; the boss restriction is the first listed. */
+export function firstRunMap(): RunMap {
+  const m = buildMap(0, false);
+  m.bossRestrictionIds = BOSS_RESTRICTIONS.slice(0, BOSS_RESTRICTION_COUNT).map((r) => r.id);
+  return m;
+}
+
+export type RunPhase = 'match' | 'fork' | 'stop' | 'done';
+
+export interface RunPosition {
+  /** 1..8: the layer (board) the position belongs to. */
+  layer: number;
+  phase: RunPhase;
+  /** Node id: the match node (phase match), the chosen stop (phase stop), else ''. */
+  nodeId: string;
+  /** Power-up picks used at the current stop. */
+  picks: number;
+}
+
+export type RunStatus = 'playing' | 'won' | 'lost';
+
+export interface RunHistoryEntry {
+  type: 'match' | 'stop' | 'buy' | 'take' | 'leave';
+  boardIndex: number;
+  /** Match: won; otherwise undefined. */
+  won?: boolean;
+  /** Node id (stop), item id (buy/take). */
+  ref?: string;
+}
+
+export interface RunState {
+  seed: number;
+  map: RunMap;
+  position: RunPosition;
+  boardIndex: number;
+  gold: number;
+  gems: number;
+  ownedPowerUpIds: string[];
+  ownedItemIds: string[];
+  pawnSkinId: string;
+  bailoutUsed: boolean;
+  status: RunStatus;
+  history: RunHistoryEntry[];
+}
+
+export interface CreateRunOptions {
+  ownedItemIds?: readonly string[];
+  pawnSkinId?: string;
+  /** Use the fixed first-run map instead of the seeded one. */
+  firstRun?: boolean;
+}
+
+export function createRun(seed: number, opts: CreateRunOptions = {}): RunState {
+  const map = opts.firstRun ? firstRunMap() : generateRunMap(seed);
+  return {
+    seed: seed >>> 0,
+    map,
+    position: { layer: 1, phase: 'match', nodeId: map.layers[0].match.id, picks: 0 },
+    boardIndex: 1,
+    gold: RUN_START_GOLD,
+    gems: 0,
+    ownedPowerUpIds: [],
+    ownedItemIds: [...(opts.ownedItemIds ?? [])],
+    pawnSkinId: opts.pawnSkinId ?? 'basic',
+    bailoutUsed: false,
+    status: 'playing',
+    history: [],
+  };
+}
+
+export type RunNext =
+  | { kind: 'match'; boardIndex: number }
+  | { kind: 'fork'; options: RunMapNode[] }
+  | { kind: 'shop' | 'powerup'; nodeId: string }
+  | { kind: 'end'; won: boolean };
+
+function assertPlaying(s: RunState, what: string): void {
+  if (s.status !== 'playing') throw new Error(`${what}: the run is over (${s.status})`);
+}
+
+function stopOf(s: RunState): RunMapNode {
+  const node = s.map.layers[s.position.layer - 1].stops.find((n) => n.id === s.position.nodeId);
+  if (!node) throw new Error(`no stop ${s.position.nodeId}`);
+  return node;
+}
+
+function cloneState(s: RunState): RunState {
+  return { ...s, position: { ...s.position }, ownedPowerUpIds: [...s.ownedPowerUpIds], ownedItemIds: [...s.ownedItemIds], history: [...s.history] };
+}
+
+export function runNext(s: RunState): RunNext {
+  if (s.status !== 'playing') return { kind: 'end', won: s.status === 'won' };
+  const p = s.position;
+  if (p.phase === 'match') return { kind: 'match', boardIndex: s.boardIndex };
+  if (p.phase === 'fork') return { kind: 'fork', options: s.map.layers[p.layer - 1].stops.map((n) => ({ ...n })) };
+  if (p.phase === 'stop') {
+    const n = stopOf(s);
+    return { kind: n.kind === 'shop' ? 'shop' : 'powerup', nodeId: n.id };
+  }
+  return { kind: 'end', won: false };
+}
+
+function enterStop(n: RunState, node: RunMapNode): void {
+  n.position = { layer: n.position.layer, phase: 'stop', nodeId: node.id, picks: 0 };
+  n.history.push({ type: 'stop', boardIndex: n.boardIndex, ref: node.id });
+}
+
+function advanceLayer(n: RunState): void {
+  const layer = n.position.layer + 1;
+  n.boardIndex = layer;
+  n.position = { layer, phase: 'match', nodeId: n.map.layers[layer - 1].match.id, picks: 0 };
+}
+
+export function chooseStop(s: RunState, nodeId: string): RunState {
+  assertPlaying(s, 'chooseStop');
+  if (s.position.phase !== 'fork') throw new Error(`chooseStop: not at a fork (phase ${s.position.phase})`);
+  const node = s.map.layers[s.position.layer - 1].stops.find((x) => x.id === nodeId);
+  if (!node) throw new Error(`chooseStop: ${nodeId} is not an option here`);
+  const n = cloneState(s);
+  enterStop(n, node);
+  return n;
+}
+
+export function matchResult(s: RunState, r: { won: boolean; siegeWins?: number; goldEarned?: number }): RunState {
+  assertPlaying(s, 'matchResult');
+  if (s.position.phase !== 'match') throw new Error(`matchResult: no match is being played (phase ${s.position.phase})`);
+  const n = cloneState(s);
+  n.history.push({ type: 'match', boardIndex: s.boardIndex, won: r.won });
+  if (!r.won) {
+    n.status = 'lost';
+    n.position = { ...n.position, phase: 'done', nodeId: '' };
+    return n;
+  }
+  const boss = s.boardIndex === RUN_BOARD_COUNT;
+  const siegeWins = Number.isFinite(r.siegeWins) ? Math.floor(Math.max(0, r.siegeWins as number)) : 0;
+  const goldEarned = Number.isFinite(r.goldEarned) ? Math.max(0, r.goldEarned as number) : 0;
+  n.gems += GEM_REWARDS.matchWin + siegeWins * GEM_REWARDS.siegeWin + (boss ? GEM_REWARDS.boss : 0);
+  n.gold = (GOLD_CARRIES_BETWEEN_BOARDS ? n.gold : 0) + goldEarned;
+  if (boss) {
+    n.status = 'won';
+    n.position = { ...n.position, phase: 'done', nodeId: '' };
+    return n;
+  }
+  const stops = s.map.layers[s.position.layer - 1].stops;
+  if (stops.length === 0) advanceLayer(n);
+  else if (stops.length === 1) enterStop(n, stops[0]);
+  else n.position = { layer: n.position.layer, phase: 'fork', nodeId: '', picks: 0 };
+  return n;
+}
+
+export function buyPowerUp(s: RunState, id: string): RunState {
+  assertPlaying(s, 'buyPowerUp');
+  if (s.position.phase !== 'stop' || stopOf(s).kind !== 'shop') throw new Error('buyPowerUp: not at a shop');
+  const item = POWER_UPS.find((x) => x.id === id);
+  if (!item) throw new Error(`buyPowerUp: unknown power-up ${id}`);
+  if (s.ownedPowerUpIds.includes(id)) throw new Error(`buyPowerUp: ${id} is already owned`);
+  if (s.gold < item.price) throw new Error(`buyPowerUp: ${id} costs ${item.price} gold, you have ${s.gold}`);
+  const n = cloneState(s);
+  n.gold -= item.price;
+  n.ownedPowerUpIds.push(id);
+  n.history.push({ type: 'buy', boardIndex: s.boardIndex, ref: id });
+  return n;
+}
+
+export function takePowerUp(s: RunState, id: string): RunState {
+  assertPlaying(s, 'takePowerUp');
+  if (s.position.phase !== 'stop' || stopOf(s).kind !== 'powerup') throw new Error('takePowerUp: not at a power-up stop');
+  if (!POWER_UPS.some((x) => x.id === id)) throw new Error(`takePowerUp: unknown power-up ${id}`);
+  if (s.ownedPowerUpIds.includes(id)) throw new Error(`takePowerUp: ${id} is already owned`);
+  if (s.position.picks >= POWERUP_PICKS_PER_STOP) throw new Error('takePowerUp: no picks left at this stop');
+  const n = cloneState(s);
+  n.position.picks += 1;
+  n.ownedPowerUpIds.push(id);
+  n.history.push({ type: 'take', boardIndex: s.boardIndex, ref: id });
+  return n;
+}
+
+export function leaveStop(s: RunState): RunState {
+  assertPlaying(s, 'leaveStop');
+  if (s.position.phase !== 'stop') throw new Error(`leaveStop: not at a stop (phase ${s.position.phase})`);
+  const n = cloneState(s);
+  n.history.push({ type: 'leave', boardIndex: s.boardIndex, ref: s.position.nodeId });
+  advanceLayer(n);
+  return n;
+}
+
+/** The config for the match now awaiting play: owned power-ups and items, plus the map's restriction on the boss. */
+export function matchSetup(s: RunState, humanSeat = 0): LadderSetup {
+  assertPlaying(s, 'matchSetup');
+  if (s.position.phase !== 'match') throw new Error(`matchSetup: no match is next (phase ${s.position.phase})`);
+  const restrictions = s.boardIndex === RUN_BOARD_COUNT ? s.map.bossRestrictionIds : [];
+  return runConfig(s.boardIndex, s.ownedPowerUpIds, s.ownedItemIds, humanSeat, restrictions);
+}
