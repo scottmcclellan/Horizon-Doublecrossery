@@ -33,8 +33,8 @@ import {buildMatchView, cardSpriteKey} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {runConfig} from './core/runData';
-import type {RunConfig} from './core/runData';
+import {POWER_UPS, RUN_BOARD_COUNT, chooseStop, createRun, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runNext, takePowerUp} from './core/runData';
+import type {RunConfig, RunState} from './core/runData';
 import type {Intent, LegalIntent, Seat} from './core/types';
 import {confirmSkipCard} from './core/tutorial/coach-text';
 import type {TutorialCard} from './core/tutorial/coach-text';
@@ -71,7 +71,11 @@ function boardOneVariant(): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-01-lesson-2';
+const BUILD_STAMP = '2026-12-02-run-1';
+/** Interim: until the stop screens exist, forks and stops between boards are passed through automatically (first option, first power-up, shop skipped). */
+const RUN_STOPS_AUTO = true;
+/** Seed of the Dungeon Run (the first-run map ignores it; fixed for now). */
+const RUN_SEED = 1;
 /** true = the lesson plays on every Dungeon Run start (testing; persistence is session-only for now). false = only until it was completed once. */
 export const LESSON_EVERY_TIME = true;
 /** Seconds a closing or double-cross line stays up (Normal pace; Fast pace uses the shorter one). */
@@ -2174,6 +2178,10 @@ export class DcHud extends Component {
   /** The variant the current match was started with (null for a plain scrimmage); Play again repeats it. */
   private variant: MatchVariant | null = null;
   private matchesStarted: number = 0;
+  /** The Dungeon Run in progress (null for scrimmage, tutorial, or after a run error). */
+  private run: RunState | null = null;
+  /** True when the run match just won and the run continues: the first end-panel button advances to the next board. */
+  private runCanAdvance: boolean = false;
   private leaveOpen: boolean = false;
   private elapsed: number = 0;
   private ticker: string = 'Match starting';
@@ -2289,6 +2297,7 @@ export class DcHud extends Component {
     this.matchesStarted += 1;
     this.players = players;
     this.variant = variant;
+    this.runCanAdvance = false;
     this.tut = null;
     this.lesson = null;
     this.lessonBeatLogged = '';
@@ -2644,7 +2653,7 @@ export class DcHud extends Component {
     if (endShown && result !== null) {
       const winnerName = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : '';
       vm.endTitle = result.winner === null ? 'No winner' : result.humanWon ? 'You win!' : `${winnerName} wins`;
-      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.`;
+      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.runCanAdvance && this.run !== null ? ` Board ${this.run.boardIndex} of ${RUN_BOARD_COUNT} is next.` : '');
       const lines = view.seats.map((s) => `${s.name}  ${s.isOut ? 'Out' : s.goldText}  ${s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`}`);
       vm.endL0 = lines[0] ?? '';
       vm.endL1 = lines[1] ?? '';
@@ -2947,6 +2956,7 @@ export class DcHud extends Component {
       this.ended = true;
       const winner = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : 'none';
       console.log(`[DcMatch] ended winner=${winner} reason=${result.reason} steps=${match.step}`);
+      this.runOnEnd(result.humanWon);
     }
     this.render();
   }
@@ -3068,7 +3078,78 @@ export class DcHud extends Component {
 
   private tapPlayAgain(): void {
     if (!this.ended) return;
+    if (this.runCanAdvance && this.run !== null) {
+      if (this.runAdvance()) return;
+    } else if (this.run !== null && this.variant !== null) {
+      // the run is over (lost or won the boss): Play again starts a fresh run from board one
+      try {
+        this.run = createRun(RUN_SEED, {firstRun: true});
+        console.log(`[DcRun] start seed=${RUN_SEED}`);
+        const board = boardOneVariant();
+        this.startMatch(board.players, board);
+        return;
+      } catch (e) {
+        console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
+        this.run = null;
+        this.runCanAdvance = false;
+      }
+    }
     this.startMatch(this.players, this.variant);
+  }
+
+  /** A run match ended: record the result in the run state; on a win with the run still playing the end panel offers the next board. */
+  private runOnEnd(humanWon: boolean): void {
+    const run = this.run;
+    if (run === null) return;
+    try {
+      const board = run.boardIndex;
+      this.run = runMatchResult(run, {won: humanWon, siegeWins: 0});
+      console.log(`[DcRun] result board=${board} won=${humanWon} gems=${this.run.gems} status=${this.run.status}`);
+      this.runCanAdvance = humanWon && this.run.status === 'playing';
+    } catch (e) {
+      console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
+      this.run = null;
+      this.runCanAdvance = false;
+    }
+  }
+
+  /** Passes the stops automatically (RUN_STOPS_AUTO) and starts the next board. Returns false (run dropped) on error so the caller falls back. */
+  private runAdvance(): boolean {
+    try {
+      let s = this.run;
+      if (s === null || !RUN_STOPS_AUTO) return false;
+      for (let guard = 0; guard < 8; guard++) {
+        const n = runNext(s);
+        if (n.kind === 'match') break;
+        if (n.kind === 'fork') {
+          const pick = n.options[0].id;
+          console.log(`[DcRun] stop auto kind=fork picked=${pick}`);
+          s = chooseStop(s, pick);
+        } else if (n.kind === 'powerup') {
+          const owned = s.ownedPowerUpIds;
+          const offer = POWER_UPS.find((x) => !owned.includes(x.id));
+          console.log(`[DcRun] stop auto kind=powerup picked=${offer !== undefined ? offer.id : 'none'}`);
+          if (offer !== undefined) s = takePowerUp(s, offer.id);
+          s = leaveStop(s);
+        } else if (n.kind === 'shop') {
+          console.log('[DcRun] stop auto kind=shop picked=none');
+          s = leaveStop(s);
+        } else {
+          throw new Error('run ended before the next board');
+        }
+      }
+      const setup = matchSetup(s, 0); // human is input seat 0; createGame re-keys seatMods to the shuffled engine seat
+      const variant: MatchVariant = {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, lessonBoard: false};
+      this.run = s;
+      console.log(`[DcRun] board=${s.boardIndex} of ${RUN_BOARD_COUNT} spaces=${setup.config.boardLen ?? 'default'} players=${setup.players} powerups=${s.ownedPowerUpIds.join(',') || 'none'}`);
+      this.startMatch(setup.players, variant);
+      return true;
+    } catch (e) {
+      console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
+      this.run = null;
+      this.runCanAdvance = false;
+      return false;
+    }
   }
 
   /** Sets the overview pose for a board of this many spaces and tells the 3D tiles (DcGameComponent) when the length changes. */
@@ -3088,6 +3169,8 @@ export class DcHud extends Component {
   /** Hides the HUD and shows the menu; the running match (if any) is discarded. */
   private goToMenu(): void {
     this.match = null;
+    this.run = null;
+    this.runCanAdvance = false;
     this.clearMove();
     this.zoomLogged = false;
     this.tut = null;
@@ -3143,6 +3226,8 @@ export class DcHud extends Component {
   onStartScrimmage(p: DcStartScrimmagePayload): void {
     if (this.customUi === null) return;
     try {
+      this.run = null;
+      this.runCanAdvance = false;
       const opponents = Math.min(3, Math.max(1, Math.floor(p.opponents)));
       this.startMatch(opponents + 1);
       this.customUi.isVisible = true;
@@ -3156,6 +3241,13 @@ export class DcHud extends Component {
   onStartDungeonRun(): void {
     if (this.customUi === null) return;
     try {
+      this.run = null;
+      try {
+        this.run = createRun(RUN_SEED, {firstRun: true});
+        console.log(`[DcRun] start seed=${RUN_SEED}`);
+      } catch (e) {
+        console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
+      }
       const board = boardOneVariant();
       this.startMatch(board.players, board);
       this.customUi.isVisible = true;
@@ -3169,6 +3261,8 @@ export class DcHud extends Component {
   onStartTutorial(): void {
     if (this.customUi === null) return;
     try {
+      this.run = null;
+      this.runCanAdvance = false;
       this.startTutorial();
       this.customUi.isVisible = true;
     } catch (e) {
