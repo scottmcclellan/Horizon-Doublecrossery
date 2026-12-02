@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyHuman, humanOptions, matchResult, stepAi, whoActs, createMatch } from '../scripts/core/matchController.ts';
-import { Lesson, LESSON_DICE, LESSON_SEED, createLessonMatch, stepLessonRival } from '../scripts/core/lesson.ts';
+import { Lesson, LESSON_DICE, LESSON_SEED, createLessonMatch, stepLessonRival } from '../scripts/core/runData.ts';
 import { runConfig } from '../scripts/core/runData.ts';
 import { createRng } from '../scripts/core/rng.ts';
 
@@ -150,7 +150,7 @@ test('free cautious AI instead of the scripted rival: does the script survive or
 
 test('Pace/anim cannot change game state: lesson reads no pace (static check)', async () => {
   const fs = await import('node:fs');
-  const src = fs.readFileSync(new URL('../scripts/core/lesson.ts', import.meta.url), 'utf8');
+  const src = fs.readFileSync(new URL('../scripts/core/runData.ts', import.meta.url), 'utf8');
   assert.ok(!/from 'meta\/worlds'/.test(src));
   assert.ok(!/setTimeout|setInterval|Date\.|Math\.random/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')));
 });

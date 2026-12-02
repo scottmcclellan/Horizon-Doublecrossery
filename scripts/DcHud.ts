@@ -26,7 +26,7 @@ import {dcTexture} from './DcAssets';
 import {DcBoardLenEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
-import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, stepLessonRival} from './core/lesson';
+import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
 import {buildMatchView, cardSpriteKey} from './core/matchView';
@@ -71,6 +71,7 @@ function boardOneVariant(): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
+const BUILD_STAMP = '2026-12-01-lesson-2';
 /** true = the lesson plays on every Dungeon Run start (testing; persistence is session-only for now). false = only until it was completed once. */
 export const LESSON_EVERY_TIME = true;
 /** Seconds a closing or double-cross line stays up (Normal pace; Fast pace uses the shorter one). */
@@ -2244,7 +2245,7 @@ export class DcHud extends Component {
       this.viewModel.gateImage = dcTexture('gate');
       this.viewModel.paceText = paceLabel();
       customUi.dataContext = this.viewModel;
-      console.log('[DcHud] ready bindings ok');
+      console.log('[DcHud] ready bindings ok build=' + BUILD_STAMP);
       this.customUi = customUi;
       onPaceChanged(() => {
         this.viewModel.paceText = paceLabel();

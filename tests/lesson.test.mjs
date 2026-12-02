@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyHuman, humanOptions, matchResult, stepAi, whoActs } from '../scripts/core/matchController.ts';
-import { Lesson, LESSON_DICE, LESSON_SEED, LESSON_TEXT, createLessonMatch, stepLessonRival } from '../scripts/core/lesson.ts';
+import { Lesson, LESSON_DICE, LESSON_SEED, LESSON_TEXT, createLessonMatch, stepLessonRival } from '../scripts/core/runData.ts';
 import { legalIntents } from '../scripts/core/rules.ts';
 import { runConfig } from '../scripts/core/runData.ts';
 import { createRng } from '../scripts/core/rng.ts';
