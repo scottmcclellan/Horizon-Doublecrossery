@@ -1,8 +1,8 @@
 // Roguelike run content as data (plan task p3-t1). Pure TypeScript: no SDK imports, no engine imports (type only).
 // EVERY NUMBER HERE IS A PROPOSAL for the owner to approve; none is decided.
-import { commit, createMatch } from './matchController';
+import { applyHuman, commit, createMatch, loadMatch, saveMatch, stepAi, whoActs } from './matchController';
 import type { Match, MatchEvent } from './matchController';
-import { applyIntent } from './rules';
+import { applyIntent, legalIntents } from './rules';
 import type { GameEvent, GameState, Intent, Seat } from './types';
 import { DEFAULTS } from './data';
 import type { Defaults, SeatMods } from './data';
@@ -602,6 +602,10 @@ export interface RunState {
   ownedPowerUpIds: string[];
   ownedItemIds: string[];
   pawnSkinId: string;
+  /** Pawn skins owned (always includes the free 'basic'); a shop never offers one of these again. */
+  ownedPawnSkinIds: string[];
+  /** Which run of the profile this is (profile.runsStarted when it began); with the seed it identifies the run. */
+  runNo: number;
   bailoutUsed: boolean;
   status: RunStatus;
   history: RunHistoryEntry[];
@@ -610,12 +614,19 @@ export interface RunState {
 export interface CreateRunOptions {
   ownedItemIds?: readonly string[];
   pawnSkinId?: string;
+  /** Default ['basic']; the equipped skin is added when missing. */
+  ownedPawnSkinIds?: readonly string[];
+  /** Default 0. */
+  runNo?: number;
   /** Use the fixed first-run map instead of the seeded one. */
   firstRun?: boolean;
 }
 
 export function createRun(seed: number, opts: CreateRunOptions = {}): RunState {
   const map = opts.firstRun ? firstRunMap() : generateRunMap(seed);
+  const pawnSkinId = opts.pawnSkinId ?? 'basic';
+  const skins = ['basic'];
+  for (const id of [...(opts.ownedPawnSkinIds ?? []), pawnSkinId]) if (!skins.includes(id)) skins.push(id);
   return {
     seed: seed >>> 0,
     map,
@@ -625,7 +636,9 @@ export function createRun(seed: number, opts: CreateRunOptions = {}): RunState {
     gems: 0,
     ownedPowerUpIds: [],
     ownedItemIds: [...(opts.ownedItemIds ?? [])],
-    pawnSkinId: opts.pawnSkinId ?? 'basic',
+    pawnSkinId,
+    ownedPawnSkinIds: skins,
+    runNo: opts.runNo ?? 0,
     bailoutUsed: false,
     status: 'playing',
     history: [],
@@ -649,7 +662,7 @@ function stopOf(s: RunState): RunMapNode {
 }
 
 function cloneState(s: RunState): RunState {
-  return { ...s, position: { ...s.position }, ownedPowerUpIds: [...s.ownedPowerUpIds], ownedItemIds: [...s.ownedItemIds], history: [...s.history] };
+  return { ...s, position: { ...s.position }, ownedPowerUpIds: [...s.ownedPowerUpIds], ownedItemIds: [...s.ownedItemIds], ownedPawnSkinIds: [...s.ownedPawnSkinIds], history: [...s.history] };
 }
 
 export function runNext(s: RunState): RunNext {
@@ -869,7 +882,7 @@ export function stopOffers(s: RunState): StopOffer {
   for (const it of PERMANENT_ITEMS) if (!s.ownedItemIds.includes(it.id) || here.includes(it.id)) gems.push({ kind: 'item', it });
   for (const sk of PAWN_SKINS) {
     if (sk.price <= 0) continue;
-    const had = s.pawnSkinId === sk.id || s.history.some((h) => h.type === 'buy' && h.ref === sk.id);
+    const had = s.ownedPawnSkinIds.includes(sk.id);
     if (!had || here.includes(sk.id)) gems.push({ kind: 'pawn', sk });
   }
   const gemPick = shuffled(gems, s.seed, salt + ':g').slice(0, SHOP_GEM_ENTRIES);
@@ -879,7 +892,7 @@ export function stopOffers(s: RunState): StopOffer {
       const owned = s.ownedItemIds.includes(g.it.id);
       entries.push({ id: g.it.id, kind: 'item', name: g.it.name, description: g.it.effect, price: g.it.price, currency: 'gems', affordable: !owned && s.gems >= g.it.price, owned });
     } else {
-      const owned = s.pawnSkinId === g.sk.id || s.history.some((h) => h.type === 'buy' && h.ref === g.sk.id);
+      const owned = s.ownedPawnSkinIds.includes(g.sk.id);
       entries.push({ id: g.sk.id, kind: 'pawn', name: g.sk.name, description: g.sk.description, price: g.sk.price, currency: 'gems', affordable: !owned && s.gems >= g.sk.price, owned });
     }
   }
@@ -918,6 +931,432 @@ export function buyPawnSkin(s: RunState, id: string): RunState {
   const n = cloneState(s);
   n.gems -= e.price;
   n.pawnSkinId = id;
+  if (!n.ownedPawnSkinIds.includes(id)) n.ownedPawnSkinIds.push(id);
   n.history.push({ type: 'buy', boardIndex: s.boardIndex, ref: id });
   return n;
+}
+
+// ============================================================================
+// Save format (plan p3-t4)
+// ============================================================================
+/**
+ * Pure, versioned, compact save text for the one storage slot (at most SAVE_MAX_CHARS characters).
+ *
+ * Layout of the text (JSON, short keys, arrays): {"v":1,"p":[profile],"r":[run],"m":[match],"d":1}
+ *  - the run map and the stop offers are DERIVED from the run seed (map flag first-run/seeded), never stored;
+ *  - history is one short token per entry ("m3w" match 3 won, "b4:id" buy, "s2:s2a" stop, "t4:id" take, "l2:s2a" leave);
+ *  - a mid-match snapshot holds the engine state as it is (the engine state is plain JSON and the rng states are inside
+ *    it: game.rng for dice/deal, botRng per seat); the controller's `pending` event queue is NOT stored, so the screen
+ *    layer must drain events (drainEvents) before it snapshots. A restored match continues with the identical events.
+ *  - "d":1 marks that the match part was dropped because the full text would exceed SAVE_MAX_CHARS: the run resumes at
+ *    the start of its current board (match: null).
+ *
+ * The text is the JSON followed by 8 lowercase hex characters: the FNV-1a 32-bit hash of the JSON text. decodeSave checks
+ * it first, so any altered or truncated save fails with reason 'checksum' (counted inside SAVE_MAX_CHARS).
+ *
+ * decodeSave never throws. Rules, per case:
+ *  - empty / whitespace text: ok, defaultSave() (a new player).
+ *  - not JSON, truncated, longer than SAVE_MAX_CHARS, wrong container types, unknown version v, a wrong-length array:
+ *    ok:false.
+ *  - a negative, fractional-where-integer, non-finite or out-of-range number anywhere (gems, gold, counters, seed,
+ *    boardIndex outside 1..RUN_BOARD_COUNT, picks, bot rng states): ok:false.
+ *  - profile ids that no longer exist in the data tables (items, pawn skins): DROPPED (sanitized); an unknown or unowned
+ *    equipped pawnSkinId becomes 'basic'. Duplicates are removed.
+ *  - run ids that no longer exist (power-up, item, pawn skin, stop node, history ref) or a position that does not fit the
+ *    map: the RUN (and its match) is dropped, the profile is kept (run: null), and `notes` says why.
+ *  - a match snapshot that does not fit the run (run not in phase 'match', wrong seat count) or that the engine cannot
+ *    resume (shape wrong, legalIntents throws): the match alone is dropped (resume at the start of the board).
+ */
+
+export const SAVE_VERSION = 1;
+/** The storage slot holds at most this many characters. */
+export const SAVE_MAX_CHARS = 9000;
+
+export interface Profile {
+  gems: number;
+  /** Permanent items bought (PERMANENT_ITEMS ids). */
+  ownedItemIds: string[];
+  /** Pawn skins bought (PAWN_SKINS ids; the free 'basic' skin is always usable and need not be listed). */
+  ownedPawnSkinIds: string[];
+  pawnSkinId: string;
+  lessonDone: boolean;
+  runsStarted: number;
+  runsWon: number;
+  /** Id (`seed:runNo`) of the last run profileAfterRun settled; a second settle of the same run changes nothing. '' = none. */
+  settledRun: string;
+}
+
+/** A match in progress: the engine state plus the controller state needed to continue it exactly. */
+export interface MatchSnapshot {
+  /** Engine seat of the person. */
+  h: Seat;
+  /** Bot rng states per engine seat. */
+  b: number[];
+  /** Controller step counter. */
+  s: number;
+  /** The whole engine state (config, board, players, rng, stats). */
+  g: GameState;
+}
+
+export interface SaveData {
+  v: 1;
+  profile: Profile;
+  /** The run in progress (between boards or mid-match), or null. */
+  run: RunState | null;
+  /** Snapshot of the match being played, or null (then resume at the start of the run's current board). */
+  match: MatchSnapshot | null;
+}
+
+export type DecodeResult =
+  | { ok: true; data: SaveData; notes: string[] }
+  | { ok: false; reason: string };
+
+export function defaultProfile(): Profile {
+  return { gems: 0, ownedItemIds: [], ownedPawnSkinIds: [], pawnSkinId: 'basic', lessonDone: false, runsStarted: 0, runsWon: 0, settledRun: '' };
+}
+
+export function defaultSave(): SaveData {
+  return { v: 1, profile: defaultProfile(), run: null, match: null };
+}
+
+/** Plain-JSON snapshot of a match (pending events are not part of it, so it throws while any are queued). */
+export function snapshotMatch(match: Match): MatchSnapshot {
+  if (match.pending.length > 0) throw new Error('snapshotMatch: drain events first');
+  const m = saveMatch(match);
+  return { h: m.humanSeat, b: m.botRng.slice(), s: m.step, g: JSON.parse(JSON.stringify(m.snapshot.state)) as GameState };
+}
+
+/** Rebuilds a Match that continues exactly like the snapshotted one (scripted lesson dice included). */
+export function restoreMatch(snap: MatchSnapshot): Match {
+  return loadMatch({
+    formatVersion: 1,
+    snapshot: { formatVersion: 1, state: JSON.parse(JSON.stringify(snap.g)) as GameState },
+    humanSeat: snap.h,
+    botRng: snap.b.slice(),
+    step: snap.s,
+    pending: [],
+  });
+}
+
+const PHASE_CODE: Record<RunPhase, string> = { match: 'm', fork: 'f', stop: 's', done: 'd' };
+const STATUS_CODE: Record<RunStatus, string> = { playing: 'p', won: 'w', lost: 'l' };
+const HIST_CODE: Record<RunHistoryEntry['type'], string> = { match: 'm', stop: 's', buy: 'b', take: 't', leave: 'l' };
+
+function sameJson(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function encodeHistory(h: RunHistoryEntry): string {
+  const head = HIST_CODE[h.type] + String(h.boardIndex);
+  if (h.type === 'match') return head + (h.won === undefined ? '' : h.won ? 'w' : 'l');
+  return h.ref === undefined ? head : `${head}:${h.ref}`;
+}
+
+function encodeRun(r: RunState): unknown[] {
+  let fm: number;
+  if (sameJson(r.map, generateRunMap(r.seed))) fm = 0;
+  else if (sameJson(r.map, firstRunMap())) fm = 1;
+  else throw new Error('encodeSave: the run map is neither the seeded nor the first-run map, so it cannot be regenerated');
+  return [
+    r.seed, fm, r.boardIndex, PHASE_CODE[r.position.phase], r.position.phase === 'stop' ? r.position.nodeId : '', r.position.picks,
+    r.gold, r.gems, r.ownedPowerUpIds, r.ownedItemIds, r.pawnSkinId, r.bailoutUsed ? 1 : 0, STATUS_CODE[r.status], r.history.map(encodeHistory), r.ownedPawnSkinIds, r.runNo,
+  ];
+}
+
+function encodeText(data: SaveData, withMatch: boolean, dropped: boolean): string {
+  const p = data.profile;
+  const o: Record<string, unknown> = {
+    v: SAVE_VERSION,
+    p: [p.gems, p.ownedItemIds, p.ownedPawnSkinIds, p.pawnSkinId, p.lessonDone ? 1 : 0, p.runsStarted, p.runsWon, p.settledRun],
+  };
+  if (data.run) o.r = encodeRun(data.run);
+  if (withMatch && data.match) o.m = [data.match.h, data.match.b, data.match.s, data.match.g];
+  if (dropped) o.d = 1;
+  return JSON.stringify(o);
+}
+
+const CHECKSUM_CHARS = 8;
+
+/** FNV-1a 32-bit hash of the text's UTF-16 code units, as 8 lowercase hex characters. */
+function checksumOf(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(CHECKSUM_CHARS, '0');
+}
+
+function withChecksum(json: string): string {
+  return json + checksumOf(json);
+}
+
+/**
+ * Compact text of the save, at most SAVE_MAX_CHARS. When the match snapshot would not fit it is left out and the text
+ * carries a "resume at the start of the board" flag; throws a clear Error when even that does not fit.
+ */
+export function encodeSave(data: SaveData): string {
+  if (data.v !== SAVE_VERSION) throw new Error(`encodeSave: unsupported version ${String(data.v)}`);
+  if (data.match && !data.run) throw new Error('encodeSave: a match snapshot needs the run it belongs to');
+  let text = withChecksum(encodeText(data, true, false));
+  if (text.length > SAVE_MAX_CHARS && data.match) text = withChecksum(encodeText(data, false, true));
+  if (text.length > SAVE_MAX_CHARS) throw new Error(`encodeSave: the save is ${text.length} characters, over the ${SAVE_MAX_CHARS} limit`);
+  return text;
+}
+
+// ---------- decode ----------
+
+function bad(reason: string): never {
+  throw new Error(reason);
+}
+
+function isObj(x: unknown): x is Record<string, unknown> {
+  return typeof x === 'object' && x !== null && !Array.isArray(x);
+}
+
+function arrOf(x: unknown, len: number, what: string): unknown[] {
+  if (!Array.isArray(x) || x.length !== len) bad(`${what}: expected an array of ${len}`);
+  return x;
+}
+
+function numIn(x: unknown, min: number, max: number, what: string, integer = true): number {
+  if (typeof x !== 'number' || !Number.isFinite(x) || x < min || x > max || (integer && !Number.isInteger(x))) bad(`${what}: ${String(x)} is not ${integer ? 'an integer' : 'a number'} in ${min}..${max}`);
+  return x;
+}
+
+function flag(x: unknown, what: string): boolean {
+  if (x !== 0 && x !== 1) bad(`${what}: expected 0 or 1`);
+  return x === 1;
+}
+
+function strOf(x: unknown, what: string): string {
+  if (typeof x !== 'string' || x.length > 64) bad(`${what}: expected a short string`);
+  return x;
+}
+
+function strList(x: unknown, what: string): string[] {
+  if (!Array.isArray(x) || x.length > 64) bad(`${what}: expected a short list`);
+  return x.map((e, i) => strOf(e, `${what}[${i}]`));
+}
+
+const GOLD_MAX = 1e9;
+const GEMS_MAX = 1e9;
+const COUNT_MAX = 1e9;
+
+function keepKnown(ids: string[], known: ReadonlySet<string>): string[] {
+  const out: string[] = [];
+  for (const id of ids) if (known.has(id) && !out.includes(id)) out.push(id);
+  return out;
+}
+
+function decodeProfile(x: unknown): Profile {
+  const a = arrOf(x, 8, 'profile');
+  const items = keepKnown(strList(a[1], 'profile.items'), new Set(PERMANENT_ITEMS.map((i) => i.id)));
+  const skins = keepKnown(strList(a[2], 'profile.skins'), new Set(PAWN_SKINS.map((i) => i.id)));
+  const skin = strOf(a[3], 'profile.pawnSkinId');
+  return {
+    gems: numIn(a[0], 0, GEMS_MAX, 'profile.gems'),
+    ownedItemIds: items,
+    ownedPawnSkinIds: skins,
+    pawnSkinId: skin === 'basic' || skins.includes(skin) ? skin : 'basic',
+    lessonDone: flag(a[4], 'profile.lessonDone'),
+    runsStarted: numIn(a[5], 0, COUNT_MAX, 'profile.runsStarted'),
+    runsWon: numIn(a[6], 0, COUNT_MAX, 'profile.runsWon'),
+    settledRun: strOf(a[7], 'profile.settledRun'),
+  };
+}
+
+const HIST_TYPE: Record<string, RunHistoryEntry['type']> = { m: 'match', s: 'stop', b: 'buy', t: 'take', l: 'leave' };
+const PHASE_BY_CODE: Record<string, RunPhase> = { m: 'match', f: 'fork', s: 'stop', d: 'done' };
+const STATUS_BY_CODE: Record<string, RunStatus> = { p: 'playing', w: 'won', l: 'lost' };
+
+/** Thrown inside decodeRun for a run that cannot be kept but should not sink the profile. */
+class DropRun extends Error {}
+
+function drop(reason: string): never {
+  throw new DropRun(reason);
+}
+
+function decodeRun(x: unknown): RunState {
+  const a = arrOf(x, 16, 'run');
+  const seed = numIn(a[0], 0, 4294967295, 'run.seed');
+  const firstMap = flag(a[1], 'run.map');
+  const boardIndex = numIn(a[2], 1, RUN_BOARD_COUNT, 'run.boardIndex');
+  const phase = PHASE_BY_CODE[strOf(a[3], 'run.phase')];
+  const nodeStr = strOf(a[4], 'run.nodeId');
+  const picks = numIn(a[5], 0, POWERUP_PICKS_PER_STOP, 'run.picks');
+  const gold = numIn(a[6], 0, GOLD_MAX, 'run.gold', false);
+  const gems = numIn(a[7], 0, GEMS_MAX, 'run.gems');
+  const powerUps = strList(a[8], 'run.powerUps');
+  const items = strList(a[9], 'run.items');
+  const pawn = strOf(a[10], 'run.pawnSkinId');
+  const bailoutUsed = flag(a[11], 'run.bailoutUsed');
+  const status = STATUS_BY_CODE[strOf(a[12], 'run.status')];
+  if (!phase) bad('run.phase: unknown code');
+  if (!status) bad('run.status: unknown code');
+  if (!Array.isArray(a[13]) || a[13].length > 200) bad('run.history: expected a list');
+  const tokens = a[13].map((t, i) => strOf(t, `run.history[${i}]`));
+  const skins = strList(a[14], 'run.pawnSkins');
+  const runNo = numIn(a[15], 0, COUNT_MAX, 'run.runNo');
+
+  const map = firstMap ? firstRunMap() : generateRunMap(seed);
+  const layer = map.layers[boardIndex - 1];
+  const known = new Set<string>([...POWER_UPS.map((i) => i.id), ...PERMANENT_ITEMS.map((i) => i.id), ...PAWN_SKINS.map((i) => i.id)]);
+  const nodeIds = new Set<string>(map.layers.flatMap((l) => [l.match.id, ...l.stops.map((n) => n.id)]));
+
+  for (const id of powerUps) if (!POWER_UPS.some((i) => i.id === id)) drop(`unknown power-up ${id}`);
+  for (const id of items) if (!PERMANENT_ITEMS.some((i) => i.id === id)) drop(`unknown item ${id}`);
+  if (!PAWN_SKINS.some((i) => i.id === pawn)) drop(`unknown pawn skin ${pawn}`);
+  for (const id of skins) if (!PAWN_SKINS.some((i) => i.id === id)) drop(`unknown pawn skin ${id}`);
+  if (!skins.includes(pawn) || new Set(skins).size !== skins.length) drop('pawn skins owned do not fit');
+
+  const history: RunHistoryEntry[] = tokens.map((t) => {
+    const m = /^([mstbl])([1-9][0-9]?)(?:([wl])|:(.+))?$/.exec(t);
+    if (!m) bad(`run.history: bad token ${t}`);
+    const type = HIST_TYPE[m[1]];
+    const idx = Number(m[2]);
+    if (idx < 1 || idx > RUN_BOARD_COUNT) bad(`run.history: board ${idx} out of range`);
+    const e: RunHistoryEntry = { type, boardIndex: idx };
+    if (type === 'match') {
+      if (m[4] !== undefined) bad(`run.history: bad token ${t}`);
+      if (m[3] !== undefined) e.won = m[3] === 'w';
+    } else {
+      if (m[3] !== undefined || m[4] === undefined) bad(`run.history: bad token ${t}`);
+      e.ref = m[4];
+      if ((type === 'stop' || type === 'leave') && !nodeIds.has(e.ref)) drop(`unknown stop ${e.ref}`);
+      if ((type === 'buy' || type === 'take') && !known.has(e.ref)) drop(`unknown item ${e.ref}`);
+    }
+    return e;
+  });
+
+  let nodeId = '';
+  if (phase === 'match') {
+    if (status !== 'playing') drop('a finished run cannot be in a match');
+    nodeId = layer.match.id;
+  } else if (phase === 'fork') {
+    if (status !== 'playing' || layer.stops.length < FORK_OPTION_COUNT) drop('no fork here');
+  } else if (phase === 'stop') {
+    if (status !== 'playing' || !layer.stops.some((n) => n.id === nodeStr)) drop(`no stop ${nodeStr} on board ${boardIndex}`);
+    nodeId = nodeStr;
+  } else if (status === 'playing') drop('a run in progress cannot be done');
+
+  return {
+    seed, map, position: { layer: boardIndex, phase, nodeId, picks }, boardIndex, gold, gems,
+    ownedPowerUpIds: powerUps, ownedItemIds: items, pawnSkinId: pawn, ownedPawnSkinIds: skins, runNo, bailoutUsed, status, history,
+  };
+}
+
+/** Steps a restored COPY a few times (first legal choice for the person, the AI otherwise); throws if the engine chokes. */
+function smokePlay(m: Match): void {
+  for (let i = 0; i < 8; i++) {
+    const a = whoActs(m);
+    if (!a) return;
+    if (a.human) {
+      const opts = legalIntents(m.game, a.seat);
+      if (opts.length === 0) bad('match: no legal intent for the person');
+      if (!applyHuman(m, opts[0] as unknown as Intent).ok) return;
+    } else {
+      stepAi(m);
+    }
+  }
+}
+
+/** Throws (caught by the caller) for a snapshot that does not fit the run or cannot be resumed. */
+function decodeMatch(x: unknown, run: RunState): MatchSnapshot {
+  const a = arrOf(x, 4, 'match');
+  const g = a[3];
+  if (!isObj(g) || !Array.isArray(g.players) || !Array.isArray(g.spaces) || !isObj(g.config) || typeof g.rng !== 'number') bad('match.g: not an engine state');
+  const seats = g.players.length;
+  if (run.status !== 'playing' || run.position.phase !== 'match') bad('match: the run is not waiting on a match');
+  if (seats !== matchSetup(run).players) bad('match: seat count does not fit the board');
+  const h = numIn(a[0], 0, seats - 1, 'match.h');
+  if (!Array.isArray(a[1]) || a[1].length !== seats) bad('match.b: one rng state per seat');
+  const b = a[1].map((n, i) => numIn(n, 0, 4294967295, `match.b[${i}]`));
+  const snap: MatchSnapshot = { h, b, s: numIn(a[2], 0, COUNT_MAX, 'match.s'), g: g as unknown as GameState };
+  const m = restoreMatch(snap);
+  const acting = whoActs(m);
+  if (acting) legalIntents(m.game, acting.seat);
+  smokePlay(restoreMatch(snap));
+  return snap;
+}
+
+/** Parses save text; never throws. See the rules above this section. */
+export function decodeSave(text: string): DecodeResult {
+  try {
+    if (typeof text !== 'string') return { ok: false, reason: 'save text is not a string' };
+    if (text.trim() === '') return { ok: true, data: defaultSave(), notes: [] };
+    if (text.length > SAVE_MAX_CHARS) return { ok: false, reason: `save text is ${text.length} characters, over ${SAVE_MAX_CHARS}` };
+    const json = text.slice(0, -CHECKSUM_CHARS);
+    if (text.length <= CHECKSUM_CHARS || checksumOf(json) !== text.slice(-CHECKSUM_CHARS)) return { ok: false, reason: 'checksum' };
+    text = json;
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return { ok: false, reason: 'save text is not valid JSON (truncated?)' };
+    }
+    if (!isObj(raw)) return { ok: false, reason: 'save text is not an object' };
+    if (raw.v !== SAVE_VERSION) return { ok: false, reason: `unsupported save version ${String(raw.v)}` };
+    const notes: string[] = [];
+    const profile = decodeProfile(raw.p);
+    let run: RunState | null = null;
+    let match: MatchSnapshot | null = null;
+    if (raw.r !== undefined) {
+      try {
+        run = decodeRun(raw.r);
+      } catch (e) {
+        if (!(e instanceof DropRun)) throw e;
+        notes.push(`run dropped: ${e.message}`);
+      }
+    }
+    if (run && raw.m !== undefined) {
+      try {
+        match = decodeMatch(raw.m, run);
+      } catch (e) {
+        notes.push(`match dropped: ${e instanceof Error ? e.message : 'unreadable'}`);
+      }
+    }
+    if (raw.d === 1 && run) notes.push('match was too large to save; resume at the start of the board');
+    return { ok: true, data: { v: 1, profile, run, match }, notes };
+  } catch (e) {
+    return { ok: false, reason: e instanceof Error ? e.message : 'unreadable save' };
+  }
+}
+
+// ---------- helpers for the screen layer ----------
+
+function copyProfile(p: Profile): Profile {
+  return { ...p, ownedItemIds: [...p.ownedItemIds], ownedPawnSkinIds: [...p.ownedPawnSkinIds] };
+}
+
+/** Save data for the run now in play (run null = between runs). The run holds the live gems; the profile is updated by profileAfterRun. */
+export function saveFromRun(profile: Profile, run: RunState | null, match: MatchSnapshot | null): SaveData {
+  return { v: 1, profile: copyProfile(profile), run: run ? cloneState(run) : null, match: run ? match : null };
+}
+
+/**
+ * The profile after a run ends (won, lost or abandoned): gems and permanent purchases are carried out of the run, the
+ * equipped skin is kept, runsStarted counts every run that reaches here (one more), runsWon counts a won run.
+ * Idempotent: the profile remembers the id (`seed:runNo`) of the last run it settled, and settling that run again returns
+ * the profile unchanged (the marker is part of the save, so it survives encode/decode).
+ */
+export function profileAfterRun(profile: Profile, run: RunState): Profile {
+  const p = copyProfile(profile);
+  const id = `${run.seed}:${run.runNo}`;
+  if (p.settledRun === id) return p;
+  p.settledRun = id;
+  p.gems = run.gems;
+  for (const id of run.ownedItemIds) if (!p.ownedItemIds.includes(id)) p.ownedItemIds.push(id);
+  const skins = [...run.ownedPawnSkinIds];
+  for (const id of skins) if (id !== 'basic' && !p.ownedPawnSkinIds.includes(id)) p.ownedPawnSkinIds.push(id);
+  p.pawnSkinId = run.pawnSkinId;
+  p.runsStarted += 1;
+  if (run.status === 'won') p.runsWon += 1;
+  return p;
+}
+
+/** A new run for this profile: the first run (runsStarted 0) uses the first-run map; owned items and the equipped skin flow in; the run starts with the profile's gems. */
+export function createRunFromProfile(seed: number, profile: Profile): RunState {
+  const run = createRun(seed, { ownedItemIds: profile.ownedItemIds, pawnSkinId: profile.pawnSkinId, ownedPawnSkinIds: profile.ownedPawnSkinIds, runNo: profile.runsStarted, firstRun: profile.runsStarted === 0 });
+  run.gems = profile.gems;
+  return run;
 }
