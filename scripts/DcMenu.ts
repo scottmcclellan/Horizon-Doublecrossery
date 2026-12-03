@@ -47,6 +47,18 @@ export class DcBoardLenPayload {
   @property() readonly boardLen: number = 20;
 }
 export const DcBoardLenEvent = new LocalEvent('Dc-BoardLen', DcBoardLenPayload);
+/** DcHud -> DcGameComponent: the 3D tile template each space wants, one key per space joined by ',' (empty key = no real tile). String payload field precedent: NuxTutorialSeenPayload.variableName. */
+@serializable()
+export class DcTileKeysPayload {
+  @property() readonly keys: string = '';
+}
+export const DcTileKeysEvent = new LocalEvent('Dc-TileKeys', DcTileKeysPayload);
+
+/** Template key for a chamber name: lower-case letters only; 'tollgate' | 'glowcapden' | 'mazegate' | 'bullshall' | 'hornedthrone', or '' when no real tile exists. */
+export function tileTemplateKey(name: string): string {
+  const k = name.toLowerCase().replace(/[^a-z]/g, '');
+  return k === 'tollgate' || k === 'glowcapden' || k === 'mazegate' || k === 'bullshall' || k === 'hornedthrone' ? k : '';
+}
 /** DcHud -> DcMenu: show the menu (the HUD hides itself). */
 export const DcShowMenuEvent = new LocalEvent('Dc-ShowMenu', DcMenuEmptyPayload);
 

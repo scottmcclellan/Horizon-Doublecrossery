@@ -23,7 +23,7 @@ import {
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {DcBoardZoomEvent} from './Board/BoardCamera';
 import {dcTexture} from './DcAssets';
-import {DcBoardLenEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardLenEvent, DcTileKeysEvent, tileTemplateKey, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
 import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, stepLessonRival} from './core/runData';
@@ -71,7 +71,7 @@ function boardOneVariant(): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-03-owner-1';
+const BUILD_STAMP = '2026-12-03-tiles-1';
 /** Interim: forks are always passed automatically (first option); stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2284,6 +2284,7 @@ export class DcHud extends Component {
   private boardLen: number = FULL_BOARD_LEN;
   /** Board length last announced to DcGameComponent's 3D tiles (0 = nothing sent yet). */
   private sentBoardLen: number = 0;
+  private sentTileKeys: string = '';
   /** Last values pushed to BoardCamera (starts at the identity BoardCamera starts at, so the first tick sends the overview pose),
    *  ticks left on which the pose is sent regardless, and whether the zoom-in log line is currently "open" (one log per transition). */
   private sentZoom: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
@@ -2371,6 +2372,7 @@ export class DcHud extends Component {
       this.seed = LATER_SEED_BASE + this.matchesStarted;
     }
     this.matchesStarted += 1;
+    this.sentTileKeys = ''; // resend the tile keys for the new match even when the board is unchanged
     this.players = players;
     this.variant = variant;
     this.runCanAdvance = false;
@@ -2636,6 +2638,7 @@ export class DcHud extends Component {
     const vm = this.viewModel;
     const view = this.displayView(buildMatchView(match.game, match.humanSeat));
     this.useBoardLen(view.spaces.length);
+    this.useTileKeys(view);
     pushView(vm, view);
     if (!this.firstViewLogged) {
       this.firstViewLogged = true;
@@ -3422,6 +3425,14 @@ export class DcHud extends Component {
       this.sentBoardLen = boardLen;
       EventService.sendLocally(DcBoardLenEvent, {boardLen});
     }
+  }
+
+  /** Tells the 3D tiles (DcGameComponent) which template each space wants, only when the list changed. */
+  private useTileKeys(view: MatchView): void {
+    const keys = view.spaces.map((sp) => tileTemplateKey(sp.name)).join(',');
+    if (keys === this.sentTileKeys) return;
+    this.sentTileKeys = keys;
+    EventService.sendLocally(DcTileKeysEvent, {keys});
   }
 
   /** Hides the HUD and shows the menu; the running match (if any) is discarded. */

@@ -3,8 +3,8 @@
  * attached to the GameRoot entity. Add the game rules here.
  */
 import {hudPxPerMeter, hudPxToTable} from './Board/BoardCamera';
-import {DcBoardLenEvent} from './DcMenu';
-import type {DcBoardLenPayload} from './DcMenu';
+import {DcBoardLenEvent, DcTileKeysEvent} from './DcMenu';
+import type {DcBoardLenPayload, DcTileKeysPayload} from './DcMenu';
 import {slotCell, slotToSpace} from './DcHud';
 import {
   CameraService,
@@ -26,6 +26,20 @@ import {
 const TILE_BOARD_MOCK = true;
 const TOLL_GATE_TEMPLATE = new TemplateAsset('@Templates/Tiles/TollGate.hstf');
 const GLOWCAP_DEN_TEMPLATE = new TemplateAsset('@Templates/Tiles/GlowcapDen.hstf');
+const MAZE_GATE_TEMPLATE = new TemplateAsset('@Templates/Tiles/MazeGate.hstf');
+const BULLS_HALL_TEMPLATE = new TemplateAsset('@Templates/Tiles/BullsHall.hstf');
+const HORNED_THRONE_TEMPLATE = new TemplateAsset('@Templates/Tiles/HornedThrone.hstf');
+// Show the real template for the chamber dealt to each space (keys from DcHud); false = the mock pattern only, as before.
+const REAL_TILES_ENABLED = true;
+
+// Template per key (DcMenu tileTemplateKey); the mock pattern uses the first two.
+const TEMPLATES: Record<string, TemplateAsset> = {
+  tollgate: TOLL_GATE_TEMPLATE,
+  glowcapden: GLOWCAP_DEN_TEMPLATE,
+  mazegate: MAZE_GATE_TEMPLATE,
+  bullshall: BULLS_HALL_TEMPLATE,
+  hornedthrone: HORNED_THRONE_TEMPLATE,
+};
 
 // HUD card geometry in the 1080 x 2340 design, mirrored from scripts/DcHud.ts (card geometry constants) and UI/DcHud.xaml
 // (board rect Margin 24,564; card Grids Margin 46|540, 210 + 109 * row, 446 x 102).
@@ -48,11 +62,15 @@ const PARK_X = 5000;
 
 // Temporary pattern until tiles are chosen from the dealt board: slots alternate in pairs
 // (0,1 Toll Gate; 2,3 Glowcap Den; 4,5 Toll Gate; ...). Same as the old space pattern on a 20 space board.
-function mockTileFor(slot: number): TemplateAsset {
-  return Math.floor(slot / 2) % 2 === 0 ? TOLL_GATE_TEMPLATE : GLOWCAP_DEN_TEMPLATE;
+function mockTileFor(slot: number): string {
+  return Math.floor(slot / 2) % 2 === 0 ? 'tollgate' : 'glowcapden';
 }
 
 type SpawnedTile = Awaited<ReturnType<typeof WorldService.prototype.spawnTemplate>>;
+interface SlotTile {
+  entity: SpawnedTile;
+  key: string;
+}
 
 /**
  * World position and orientation for an HUD slot. Slots 0..9 run up the left column (slot 0 at the bottom row);
@@ -70,8 +88,13 @@ function tileSlotTransform(aspect: number, slot: number): {x: number; z: number;
 
 @component()
 export class DcGameComponent extends Component {
-  // Spawned tile per HUD slot (undefined until the slot is first in use).
-  private tiles: Array<SpawnedTile | undefined> = [];
+  // Tile per HUD slot with the template key it shows (undefined while the slot has none).
+  private tiles: Array<SlotTile | undefined> = [];
+  // Parked tiles per template key, reused instead of spawning again.
+  private pool: Record<string, SpawnedTile[]> = {};
+  // Template key per space from DcHud (empty = no real tile); empty until the first event, which gives the mock board.
+  private spaceKeys: string[] = [];
+  private keysSig = '';
   // Board length of the match showing; the full board until DcHud says otherwise.
   private boardLen = SLOT_COUNT;
   private syncing = false;
@@ -92,13 +115,43 @@ export class DcGameComponent extends Component {
     this.requestTileSync();
   }
 
+  @subscribe(DcTileKeysEvent, {execution: ExecuteOn.Everywhere})
+  onTileKeys(payload: DcTileKeysPayload): void {
+    if (NetworkingService.get().isServerContext()) return;
+    if (!TILE_BOARD_MOCK || !REAL_TILES_ENABLED || payload.keys === this.keysSig) return;
+    this.keysSig = payload.keys;
+    this.spaceKeys = payload.keys.split(',');
+    this.requestTileSync();
+  }
+
   private requestTileSync(): void {
     this.syncTiles().catch((error: unknown) => {
       console.log(`[DcTile] board mock failed: ${error instanceof Error ? error.message : String(error)}`);
     });
   }
 
-  /** Spawns a tile for every slot in use that has none, moves the tiles of slots in use to their slot and parks the rest. */
+  /** Template key a slot should show: the real one for its space when known, else the mock pattern; undefined when the slot is unused. */
+  private wantedKey(boardLen: number, slot: number): {key: string; real: boolean} | undefined {
+    const space = slotToSpace(boardLen, slot);
+    if (space < 0) return undefined;
+    const k = REAL_TILES_ENABLED ? (this.spaceKeys[space] ?? '') : '';
+    if (k !== '' && TEMPLATES[k] !== undefined) return {key: k, real: true};
+    return {key: mockTileFor(slot), real: false};
+  }
+
+  /** Puts a slot's tile back in the pool of its template key, parked off the table. */
+  private releaseSlot(slot: number): void {
+    const cur = this.tiles[slot];
+    if (cur === undefined) return;
+    this.tiles[slot] = undefined;
+    const tf = cur.entity.getComponent(TransformComponent);
+    if (tf) tf.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+    const list = this.pool[cur.key] ?? [];
+    list.push(cur.entity);
+    this.pool[cur.key] = list;
+  }
+
+  /** Makes every slot in use show its wanted template (reusing pooled tiles, spawning only when the pool is empty) and parks the rest. */
   private async syncTiles(): Promise<void> {
     if (this.syncing) {
       this.again = true;
@@ -134,35 +187,57 @@ export class DcGameComponent extends Component {
       }
     }
     let spawned = 0;
-    let used = 0;
+    let reused = 0;
+    let real = 0;
+    let mock = 0;
     for (let slot = 0; slot < SLOT_COUNT; slot++) {
-      if (this.again) return; // the board length changed mid-pass: start over
-      const inUse = slotToSpace(boardLen, slot) >= 0;
-      if (inUse) used++;
+      if (this.again) return; // the board changed mid-pass: start over
+      const want = this.wantedKey(boardLen, slot);
+      if (want !== undefined) {
+        if (want.real) real++;
+        else mock++;
+      }
       try {
         const slotPos = tileSlotTransform(aspect, slot);
-        const existing = this.tiles[slot];
-        if (existing !== undefined) {
-          const tf = existing.getComponent(TransformComponent);
-          if (tf) tf.worldPosition = inUse ? new Vec3(slotPos.x, TILE_Y, slotPos.z) : new Vec3(PARK_X, TILE_Y, 0);
+        const rot = Quaternion.fromAxisAngle(Vec3.up, slotPos.flipped ? Math.PI : 0);
+        const cur = this.tiles[slot];
+        if (cur !== undefined && (want === undefined || cur.key !== want.key)) this.releaseSlot(slot);
+        if (want === undefined) continue;
+        if (this.tiles[slot] !== undefined) {
+          const tf = this.tiles[slot]!.entity.getComponent(TransformComponent);
+          if (tf) tf.worldPosition = new Vec3(slotPos.x, TILE_Y, slotPos.z);
           else console.log(`[DcTile] no transform on tile slot=${slot}`);
-        } else if (inUse) {
-          const entity = await WorldService.get().spawnTemplate({
-            templateAsset: mockTileFor(slot),
-            networkMode: NetworkMode.LocalOnly,
-            position: new Vec3(slotPos.x, TILE_Y, slotPos.z),
-            rotation: slotPos.flipped ? Quaternion.fromAxisAngle(Vec3.up, Math.PI) : null,
-            scale: null,
-          });
-          if (entity.valid) {
-            this.tiles[slot] = entity;
-            spawned++;
-          } else console.log(`[DcTile] spawn failed slot=${slot}: entity not valid`);
+          continue;
         }
+        const pooled = (this.pool[want.key] ?? []).pop();
+        if (pooled !== undefined) {
+          const tf = pooled.getComponent(TransformComponent);
+          if (tf) {
+            tf.worldPosition = new Vec3(slotPos.x, TILE_Y, slotPos.z);
+            tf.worldRotation = rot;
+            this.tiles[slot] = {entity: pooled, key: want.key};
+            reused++;
+            continue;
+          }
+          console.log(`[DcTile] no transform on pooled tile key=${want.key}`);
+        }
+        const template = TEMPLATES[want.key];
+        if (template === undefined) continue;
+        const entity = await WorldService.get().spawnTemplate({
+          templateAsset: template,
+          networkMode: NetworkMode.LocalOnly,
+          position: new Vec3(slotPos.x, TILE_Y, slotPos.z),
+          rotation: slotPos.flipped ? rot : null,
+          scale: null,
+        });
+        if (entity.valid) {
+          this.tiles[slot] = {entity, key: want.key};
+          spawned++;
+        } else console.log(`[DcTile] spawn failed slot=${slot}: entity not valid`);
       } catch (error: unknown) {
         console.log(`[DcTile] spawn failed slot=${slot}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
-    console.log(`[DcTile] board mock boardLen=${boardLen} slotsInUse=${used} newlySpawned=${spawned} ms=n/a`);
+    console.log(`[DcTiles] sync real=${real} mock=${mock} spawned=${spawned} reused=${reused}`);
   }
 }
