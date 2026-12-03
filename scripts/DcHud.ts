@@ -33,8 +33,8 @@ import {buildMatchView, cardSpriteKey} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {POWER_UPS, RUN_BOARD_COUNT, chooseStop, createRun, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runNext, takePowerUp} from './core/runData';
-import type {RunConfig, RunState} from './core/runData';
+import {RUN_BOARD_COUNT, buyItem, buyPawnSkin, buyPowerUp, chooseStop, createRun, goldFromMatch, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runNext, stopHeader, stopOffers, takePowerUp} from './core/runData';
+import type {OfferEntry, RunConfig, RunState, StopOffer} from './core/runData';
 import type {Intent, LegalIntent, Seat} from './core/types';
 import {confirmSkipCard} from './core/tutorial/coach-text';
 import type {TutorialCard} from './core/tutorial/coach-text';
@@ -71,9 +71,20 @@ function boardOneVariant(): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-02-run-1';
-/** Interim: until the stop screens exist, forks and stops between boards are passed through automatically (first option, first power-up, shop skipped). */
+const BUILD_STAMP = '2026-12-03-stops-1';
+/** Interim: forks are always passed automatically (first option); stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
+/** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
+const STOP_SCREENS_ENABLED = true;
+/** Stop screen card colors (hex strings bound to Border backgrounds; a frame Border plus an inset fill Border make the card border). */
+const STOP_CARD_BORDER = '#FF6B5A2A';
+const STOP_CARD_BORDER_PICKED = '#FFFFD23F';
+const STOP_CARD_BG = '#FF101018';
+const STOP_CARD_BG_PICKED = '#FF2E2610';
+const STOP_DIM_ON = '#B0101018';
+const STOP_DIM_OFF = '#00000000';
+const STOP_PRIMARY_ON = '#FF8A6A12';
+const STOP_PRIMARY_OFF = '#FF2A2A30';
 /** Seed of the Dungeon Run (the first-run map ignores it; fixed for now). */
 const RUN_SEED = 1;
 /** true = the lesson plays on every Dungeon Run start (testing; persistence is session-only for now). false = only until it was completed once. */
@@ -147,6 +158,12 @@ const onCard0 = new UiEvent('DcHud-onCard0');
 const onCard1 = new UiEvent('DcHud-onCard1');
 const onCard2 = new UiEvent('DcHud-onCard2');
 const onPaceToggle = new UiEvent('DcHud-onPaceToggle');
+const onStopCard0 = new UiEvent('DcHud-onStopCard0');
+const onStopCard1 = new UiEvent('DcHud-onStopCard1');
+const onStopCard2 = new UiEvent('DcHud-onStopCard2');
+const onStopCard3 = new UiEvent('DcHud-onStopCard3');
+const onStopPrimary = new UiEvent('DcHud-onStopPrimary');
+const onStopSecondary = new UiEvent('DcHud-onStopSecondary');
 
 /** Tutorial progress lasts for the session (in-memory only; nothing is persisted yet). */
 const TUTORIAL_STORAGE = memoryStorage();
@@ -897,6 +914,49 @@ export class DcHudViewModel extends UiViewModel {
   public k2Text: string = '';
   public k2Pri: boolean = false;
   public paceText: string = 'Pace: Normal';
+  public playAgainText: string = 'Play again';
+  public stopShow: boolean = false;
+  public stopTitle: string = '';
+  public stopSub: string = '';
+  public stopBoard: string = '';
+  public stopGold: string = '';
+  public stopGems: string = '';
+  public stop0Show: boolean = false;
+  public stop0Name: string = '';
+  public stop0Desc: string = '';
+  public stop0Price: string = '';
+  public stop0Border: string = STOP_CARD_BORDER;
+  public stop0Bg: string = STOP_CARD_BG;
+  public stop0Dim: string = STOP_DIM_OFF;
+  public stop0Picked: boolean = false;
+  public stop1Show: boolean = false;
+  public stop1Name: string = '';
+  public stop1Desc: string = '';
+  public stop1Price: string = '';
+  public stop1Border: string = STOP_CARD_BORDER;
+  public stop1Bg: string = STOP_CARD_BG;
+  public stop1Dim: string = STOP_DIM_OFF;
+  public stop1Picked: boolean = false;
+  public stop2Show: boolean = false;
+  public stop2Name: string = '';
+  public stop2Desc: string = '';
+  public stop2Price: string = '';
+  public stop2Border: string = STOP_CARD_BORDER;
+  public stop2Bg: string = STOP_CARD_BG;
+  public stop2Dim: string = STOP_DIM_OFF;
+  public stop2Picked: boolean = false;
+  public stop3Show: boolean = false;
+  public stop3Name: string = '';
+  public stop3Desc: string = '';
+  public stop3Price: string = '';
+  public stop3Border: string = STOP_CARD_BORDER;
+  public stop3Bg: string = STOP_CARD_BG;
+  public stop3Dim: string = STOP_DIM_OFF;
+  public stop3Picked: boolean = false;
+  public stopPrimaryText: string = '';
+  public stopPrimaryBg: string = STOP_PRIMARY_OFF;
+  public stopPrimaryDim: string = STOP_DIM_ON;
+  public stopSecondaryText: string = '';
   public flatBoardShow: boolean = !SHOW_3D_TILES;
   public hlBoard: boolean = false;
   public hlPopup: boolean = false;
@@ -963,11 +1023,22 @@ export class DcHudViewModel extends UiViewModel {
     onCard1,
     onCard2,
     onPaceToggle,
+    onStopCard0,
+    onStopCard1,
+    onStopCard2,
+    onStopCard3,
+    onStopPrimary,
+    onStopSecondary,
   };
 }
 
 function colorIndex(hex: string): number {
   return GAME_DATA.playerColors.indexOf(hex);
+}
+
+/** A stop screen card can be picked: not owned, affordable, and (power-up stop) a free pick is left. */
+function stopEntrySelectable(e: OfferEntry, offer: StopOffer): boolean {
+  return !e.owned && e.affordable && (offer.kind === 'shop' || offer.picksLeft > 0);
 }
 
 function plain(s: string): string {
@@ -2182,6 +2253,11 @@ export class DcHud extends Component {
   private run: RunState | null = null;
   /** True when the run match just won and the run continues: the first end-panel button advances to the next board. */
   private runCanAdvance: boolean = false;
+  /** A shop or power-up stop screen is up (the run sits at that stop); stopPicked = the selected offer id. */
+  private stopOn: boolean = false;
+  private stopPicked: string | null = null;
+  /** Set false after any stop screen error: later stops are auto-passed. */
+  private stopScreensOk: boolean = true;
   private leaveOpen: boolean = false;
   private elapsed: number = 0;
   private ticker: string = 'Match starting';
@@ -2298,6 +2374,9 @@ export class DcHud extends Component {
     this.players = players;
     this.variant = variant;
     this.runCanAdvance = false;
+    this.stopOn = false;
+    this.stopPicked = null;
+    this.viewModel.stopShow = false;
     this.tut = null;
     this.lesson = null;
     this.lessonBeatLogged = '';
@@ -2660,6 +2739,167 @@ export class DcHud extends Component {
       vm.endL2 = lines[2] ?? '';
       vm.endL3 = lines[3] ?? '';
     }
+    vm.playAgainText = this.runCanAdvance && this.run !== null ? 'Next board' : 'Play again';
+    this.applyStop();
+  }
+
+  /** Fills the stop screen fields (shop / power-up) from the run state; while it is up the match-end panel, popups, coach and chooser are hidden. */
+  private applyStop(): void {
+    const vm = this.viewModel;
+    const run = this.run;
+    if (!this.stopOn || run === null) {
+      vm.stopShow = false;
+      return;
+    }
+    try {
+      const offer = stopOffers(run);
+      const hdr = stopHeader(run);
+      const shop = offer.kind === 'shop';
+      vm.stopTitle = shop ? 'The Goblin Market' : 'The Ember Well';
+      vm.stopSub = shop ? 'Spend your gold before the next board.' : 'Pick one. It lasts for this run.';
+      vm.stopBoard = `Board ${hdr.boardIndexNext} of ${hdr.boardCount}`;
+      vm.stopGold = `Gold ${hdr.gold}`;
+      vm.stopGems = `Gems ${hdr.gems}`;
+      const cards: Array<{show: boolean; name: string; desc: string; price: string; border: string; bg: string; dim: string; picked: boolean}> = [];
+      for (let i = 0; i < 4; i++) {
+        const e = offer.entries[i];
+        if (e === undefined) {
+          cards.push({show: false, name: '', desc: '', price: '', border: STOP_CARD_BORDER, bg: STOP_CARD_BG, dim: STOP_DIM_OFF, picked: false});
+          continue;
+        }
+        const picked = this.stopPicked === e.id;
+        const price = e.owned ? 'Owned' : e.price <= 0 ? 'Free' : `${e.price} ${e.currency}`;
+        cards.push({
+          show: true,
+          name: plain(e.name),
+          desc: plain(e.description),
+          price,
+          border: picked ? STOP_CARD_BORDER_PICKED : STOP_CARD_BORDER,
+          bg: picked ? STOP_CARD_BG_PICKED : STOP_CARD_BG,
+          dim: picked || stopEntrySelectable(e, offer) ? STOP_DIM_OFF : STOP_DIM_ON,
+          picked,
+        });
+      }
+      vm.stop0Show = cards[0]!.show; vm.stop0Name = cards[0]!.name; vm.stop0Desc = cards[0]!.desc; vm.stop0Price = cards[0]!.price;
+      vm.stop0Border = cards[0]!.border; vm.stop0Bg = cards[0]!.bg; vm.stop0Dim = cards[0]!.dim; vm.stop0Picked = cards[0]!.picked;
+      vm.stop1Show = cards[1]!.show; vm.stop1Name = cards[1]!.name; vm.stop1Desc = cards[1]!.desc; vm.stop1Price = cards[1]!.price;
+      vm.stop1Border = cards[1]!.border; vm.stop1Bg = cards[1]!.bg; vm.stop1Dim = cards[1]!.dim; vm.stop1Picked = cards[1]!.picked;
+      vm.stop2Show = cards[2]!.show; vm.stop2Name = cards[2]!.name; vm.stop2Desc = cards[2]!.desc; vm.stop2Price = cards[2]!.price;
+      vm.stop2Border = cards[2]!.border; vm.stop2Bg = cards[2]!.bg; vm.stop2Dim = cards[2]!.dim; vm.stop2Picked = cards[2]!.picked;
+      vm.stop3Show = cards[3]!.show; vm.stop3Name = cards[3]!.name; vm.stop3Desc = cards[3]!.desc; vm.stop3Price = cards[3]!.price;
+      vm.stop3Border = cards[3]!.border; vm.stop3Bg = cards[3]!.bg; vm.stop3Dim = cards[3]!.dim; vm.stop3Picked = cards[3]!.picked;
+      const picked = this.stopPickedEntry(offer);
+      const canGo = picked !== null && stopEntrySelectable(picked, offer);
+      vm.stopPrimaryText = shop ? 'Buy' : 'Take it';
+      vm.stopPrimaryBg = canGo ? STOP_PRIMARY_ON : STOP_PRIMARY_OFF;
+      vm.stopPrimaryDim = canGo ? STOP_DIM_OFF : STOP_DIM_ON;
+      vm.stopSecondaryText = shop ? 'Leave' : 'Skip';
+      vm.stopShow = true;
+      vm.showEnd = false;
+      vm.showPopup = false;
+      vm.coachShow = false;
+      vm.cardShow = false;
+      vm.showChooser = false;
+    } catch (e) {
+      console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
+      this.stopOn = false;
+      this.stopPicked = null;
+      this.stopScreensOk = false;
+      vm.stopShow = false;
+    }
+  }
+
+  private stopPickedEntry(offer: StopOffer): OfferEntry | null {
+    const id = this.stopPicked;
+    if (id === null) return null;
+    return offer.entries.find((e) => e.id === id) ?? null;
+  }
+
+  /** Shows the stop screen for the run's current stop. */
+  private openStop(kind: 'shop' | 'powerup'): void {
+    const run = this.run;
+    if (run === null) throw new Error('openStop: no run');
+    const offer = stopOffers(run);
+    this.stopOn = true;
+    this.stopPicked = null;
+    console.log(`[DcRun] stop show kind=${kind} entries=${offer.entries.map((e) => e.id).join(',')}`);
+    this.render();
+  }
+
+  private tapStopCard(i: number): void {
+    const run = this.run;
+    if (!this.stopOn || run === null) return;
+    try {
+      const offer = stopOffers(run);
+      const e = offer.entries[i];
+      if (e === undefined || !stopEntrySelectable(e, offer)) return;
+      this.stopPicked = e.id;
+      console.log(`[DcRun] stop pick id=${e.id}`);
+      this.render();
+    } catch (err) {
+      this.stopFail(err);
+    }
+  }
+
+  private tapStopPrimary(): void {
+    const run = this.run;
+    if (!this.stopOn || run === null) return;
+    try {
+      const offer = stopOffers(run);
+      const e = this.stopPickedEntry(offer);
+      if (e === null || !stopEntrySelectable(e, offer)) return;
+      if (offer.kind === 'powerup') {
+        this.run = takePowerUp(run, e.id);
+        console.log(`[DcRun] stop take id=${e.id}`);
+        this.stopLeave();
+        return;
+      }
+      const next = e.kind === 'powerup' ? buyPowerUp(run, e.id) : e.kind === 'item' ? buyItem(run, e.id) : buyPawnSkin(run, e.id);
+      this.run = next;
+      this.stopPicked = null;
+      console.log(`[DcRun] stop buy id=${e.id} gold=${next.gold} gems=${next.gems}`);
+      this.render();
+    } catch (err) {
+      this.stopFail(err);
+    }
+  }
+
+  private tapStopSecondary(): void {
+    if (!this.stopOn || this.run === null) return;
+    this.stopLeave();
+  }
+
+  /** Leaves the stop the run is at and continues to the next board (or the next stop screen). */
+  private stopLeave(): void {
+    try {
+      const run = this.run;
+      if (run === null) return;
+      console.log('[DcRun] stop leave');
+      this.run = leaveStop(run);
+      this.stopOn = false;
+      this.stopPicked = null;
+      this.viewModel.stopShow = false;
+      this.runContinue(true);
+    } catch (err) {
+      this.stopFail(err);
+    }
+  }
+
+  /** Any stop screen error: hide the panel, stop using screens, and carry on to the next board with the old auto-pass. */
+  private stopFail(err: unknown): void {
+    console.log(`[DcRun] ERROR ${err instanceof Error ? err.message : String(err)}`);
+    this.stopOn = false;
+    this.stopPicked = null;
+    this.stopScreensOk = false;
+    this.viewModel.stopShow = false;
+    try {
+      this.runContinue(false);
+    } catch (err2) {
+      console.log(`[DcRun] ERROR ${err2 instanceof Error ? err2.message : String(err2)}`);
+      this.run = null;
+      this.runCanAdvance = false;
+      this.startMatch(this.players, this.variant);
+    }
   }
 
   /**
@@ -3009,7 +3249,7 @@ export class DcHud extends Component {
   /** Every human tap ends here: one legal intent through applyHuman. */
   private humanAct(intent: Intent): void {
     const match = this.match;
-    if (match === null || !this.deciding()) return;
+    if (match === null || this.stopOn || !this.deciding()) return;
     if (this.lessonActive() && this.lesson !== null && !this.lesson.allows(intent, match.game)) {
       console.log(`[DcHud] lesson blocked ${intent.type}`);
       return;
@@ -3026,6 +3266,7 @@ export class DcHud extends Component {
   }
 
   private tapAction(i: number): void {
+    if (this.stopOn) return;
     const e = this.slots[i];
     if (e === null || e === undefined) return;
     if (e.kind === 'chooser') {
@@ -3040,6 +3281,7 @@ export class DcHud extends Component {
   }
 
   private tapChoose(i: number): void {
+    if (this.stopOn) return;
     const e = this.rows[this.chooserPage * CHOOSER_ROWS + i];
     if (e === undefined || e.intent === null) return;
     this.humanAct(e.intent);
@@ -3069,7 +3311,7 @@ export class DcHud extends Component {
   }
 
   private tapPopup(): void {
-    if (this.anim !== null) return;
+    if (this.stopOn || this.anim !== null) return;
     this.popupAge = 0;
     this.popups.shift();
     this.lessonAfterPopup();
@@ -3077,7 +3319,7 @@ export class DcHud extends Component {
   }
 
   private tapPlayAgain(): void {
-    if (!this.ended) return;
+    if (!this.ended || this.stopOn) return;
     if (this.runCanAdvance && this.run !== null) {
       if (this.runAdvance()) return;
     } else if (this.run !== null && this.variant !== null) {
@@ -3103,7 +3345,9 @@ export class DcHud extends Component {
     if (run === null) return;
     try {
       const board = run.boardIndex;
-      this.run = runMatchResult(run, {won: humanWon, siegeWins: 0});
+      const match = this.match;
+      const humanCoins = match !== null ? (match.game.players[match.humanSeat]?.coins ?? 0) : 0;
+      this.run = runMatchResult(run, {won: humanWon, siegeWins: 0, goldEarned: goldFromMatch(humanCoins, humanWon)});
       console.log(`[DcRun] result board=${board} won=${humanWon} gems=${this.run.gems} status=${this.run.status}`);
       this.runCanAdvance = humanWon && this.run.status === 'playing';
     } catch (e) {
@@ -3113,36 +3357,13 @@ export class DcHud extends Component {
     }
   }
 
-  /** Passes the stops automatically (RUN_STOPS_AUTO) and starts the next board. Returns false (run dropped) on error so the caller falls back. */
+  /** Moves the run on from the end panel: stop screens (STOP_SCREENS_ENABLED) or the auto-pass (RUN_STOPS_AUTO), then the next board. Returns false (run dropped) on error so the caller falls back. */
   private runAdvance(): boolean {
     try {
-      let s = this.run;
-      if (s === null || !RUN_STOPS_AUTO) return false;
-      for (let guard = 0; guard < 8; guard++) {
-        const n = runNext(s);
-        if (n.kind === 'match') break;
-        if (n.kind === 'fork') {
-          const pick = n.options[0].id;
-          console.log(`[DcRun] stop auto kind=fork picked=${pick}`);
-          s = chooseStop(s, pick);
-        } else if (n.kind === 'powerup') {
-          const owned = s.ownedPowerUpIds;
-          const offer = POWER_UPS.find((x) => !owned.includes(x.id));
-          console.log(`[DcRun] stop auto kind=powerup picked=${offer !== undefined ? offer.id : 'none'}`);
-          if (offer !== undefined) s = takePowerUp(s, offer.id);
-          s = leaveStop(s);
-        } else if (n.kind === 'shop') {
-          console.log('[DcRun] stop auto kind=shop picked=none');
-          s = leaveStop(s);
-        } else {
-          throw new Error('run ended before the next board');
-        }
-      }
-      const setup = matchSetup(s, 0); // human is input seat 0; createGame re-keys seatMods to the shuffled engine seat
-      const variant: MatchVariant = {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, lessonBoard: false};
-      this.run = s;
-      console.log(`[DcRun] board=${s.boardIndex} of ${RUN_BOARD_COUNT} spaces=${setup.config.boardLen ?? 'default'} players=${setup.players} powerups=${s.ownedPowerUpIds.join(',') || 'none'}`);
-      this.startMatch(setup.players, variant);
+      if (this.run === null) return false;
+      const screens = STOP_SCREENS_ENABLED && this.stopScreensOk;
+      if (!screens && !RUN_STOPS_AUTO) return false;
+      this.runContinue(screens);
       return true;
     } catch (e) {
       console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
@@ -3150,6 +3371,43 @@ export class DcHud extends Component {
       this.runCanAdvance = false;
       return false;
     }
+  }
+
+  /** Walks the run from its current position to the next board. Forks take the first option; at a stop either the stop screen opens (screens true, this returns with the match not started) or the stop is auto-passed. Throws on error. */
+  private runContinue(screens: boolean): void {
+    let s = this.run;
+    if (s === null) throw new Error('runContinue: no run');
+    for (let guard = 0; guard < 8; guard++) {
+      const n = runNext(s);
+      if (n.kind === 'match') break;
+      if (n.kind === 'fork') {
+        const pick = n.options[0].id;
+        console.log(`[DcRun] stop auto kind=fork picked=${pick}`);
+        s = chooseStop(s, pick);
+      } else if (n.kind === 'powerup' || n.kind === 'shop') {
+        if (screens) {
+          this.run = s;
+          this.openStop(n.kind);
+          return;
+        }
+        if (n.kind === 'powerup') {
+          const offer = stopOffers(s);
+          const first = offer.entries.find((e) => !e.owned);
+          console.log(`[DcRun] stop auto kind=powerup picked=${first !== undefined && offer.picksLeft > 0 ? first.id : 'none'}`);
+          if (first !== undefined && offer.picksLeft > 0) s = takePowerUp(s, first.id);
+        } else {
+          console.log('[DcRun] stop auto kind=shop picked=none');
+        }
+        s = leaveStop(s);
+      } else {
+        throw new Error('run ended before the next board');
+      }
+    }
+    const setup = matchSetup(s, 0); // human is input seat 0; createGame re-keys seatMods to the shuffled engine seat
+    const variant: MatchVariant = {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, lessonBoard: false};
+    this.run = s;
+    console.log(`[DcRun] board=${s.boardIndex} of ${RUN_BOARD_COUNT} spaces=${setup.config.boardLen ?? 'default'} players=${setup.players} powerups=${s.ownedPowerUpIds.join(',') || 'none'}`);
+    this.startMatch(setup.players, variant);
   }
 
   /** Sets the overview pose for a board of this many spaces and tells the 3D tiles (DcGameComponent) when the length changes. */
@@ -3194,12 +3452,12 @@ export class DcHud extends Component {
 
   /** Menu tapped on the match end panel. */
   private tapEndMenu(): void {
-    if (!this.ended) return;
+    if (!this.ended || this.stopOn) return;
     this.goToMenu();
   }
 
   private tapMenuOpen(): void {
-    if (this.match === null || this.ended) return;
+    if (this.match === null || this.ended || this.stopOn) return;
     this.leaveOpen = true;
     this.viewModel.showLeave = true;
     this.render(); // full board while the Leave overlay is up
@@ -3268,6 +3526,36 @@ export class DcHud extends Component {
     } catch (e) {
       console.log(`[DcTutorial] ERROR ${e instanceof Error ? e.message : String(e)}`);
     }
+  }
+
+  @subscribe(onStopCard0, {execution: ExecuteOn.Everywhere})
+  handleStopCard0(): void {
+    this.guard(() => this.tapStopCard(0));
+  }
+
+  @subscribe(onStopCard1, {execution: ExecuteOn.Everywhere})
+  handleStopCard1(): void {
+    this.guard(() => this.tapStopCard(1));
+  }
+
+  @subscribe(onStopCard2, {execution: ExecuteOn.Everywhere})
+  handleStopCard2(): void {
+    this.guard(() => this.tapStopCard(2));
+  }
+
+  @subscribe(onStopCard3, {execution: ExecuteOn.Everywhere})
+  handleStopCard3(): void {
+    this.guard(() => this.tapStopCard(3));
+  }
+
+  @subscribe(onStopPrimary, {execution: ExecuteOn.Everywhere})
+  handleStopPrimary(): void {
+    this.guard(() => this.tapStopPrimary());
+  }
+
+  @subscribe(onStopSecondary, {execution: ExecuteOn.Everywhere})
+  handleStopSecondary(): void {
+    this.guard(() => this.tapStopSecondary());
   }
 
   @subscribe(onPaceToggle, {execution: ExecuteOn.Everywhere})

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../scripts/core/rules.ts';
 import {
-  generateRunMap, firstRunMap, createRun, runNext, chooseStop, matchResult, buyPowerUp, takePowerUp, leaveStop, matchSetup,
+  generateRunMap, firstRunMap, createRun, runNext, chooseStop, matchResult, buyPowerUp, takePowerUp, leaveStop, matchSetup, stopOffers,
   BOSS_RESTRICTIONS, GEM_REWARDS, POWER_UPS, RUN_BOARD_COUNT, FIRST_RUN_STOPS,
 } from '../scripts/core/runData.ts';
 
@@ -99,18 +99,20 @@ test('shop buying: unaffordable, owned, unknown and wrong phase are rejected', (
   s = matchResult(s, { won: true, goldEarned: 7 });
   s = matchResult(s, { won: true, goldEarned: 0 });
   assert.deepEqual(runNext(s), { kind: 'powerup', nodeId: 's2a' });
-  s = takePowerUp(s, 'free-ogre');
-  assert.throws(() => takePowerUp(s, 'fat-purse'), /no picks/);
+  const offer = stopOffers(s).entries.map((e) => e.id);
+  s = takePowerUp(s, offer[0]);
+  assert.throws(() => takePowerUp(s, offer[1]), /no picks/);
   s = leaveStop(s);
   while (runNext(s).kind !== 'shop') s = runNext(s).kind === 'match' ? matchResult(s, { won: true }) : leaveStop(s);
   assert.equal(s.gold, 7);
-  const dear = POWER_UPS.find((p) => p.price > s.gold && !s.ownedPowerUpIds.includes(p.id));
-  assert.throws(() => buyPowerUp(s, dear.id), /costs/);
+  const dear = stopOffers(s).entries.find((p) => p.kind === 'powerup' && !p.owned);
+  assert.throws(() => buyPowerUp({ ...s, gold: dear.price - 1 }, dear.id), /costs/);
   assert.throws(() => buyPowerUp(s, 'nope'), /unknown/);
   assert.throws(() => chooseStop(s, 'x'), /not at a fork/);
-  const bought = buyPowerUp(s, 'cheap-sieges');
-  assert.equal(bought.gold, 7 - POWER_UPS.find((p) => p.id === 'cheap-sieges').price);
-  assert.throws(() => buyPowerUp(bought, 'cheap-sieges'), /already owned/);
+  const cheap = stopOffers(s).entries.find((p) => p.kind === 'powerup' && p.price <= s.gold);
+  const bought = buyPowerUp(s, cheap.id);
+  assert.equal(bought.gold, 7 - POWER_UPS.find((p) => p.id === cheap.id).price);
+  assert.throws(() => buyPowerUp(bought, cheap.id), /already owned/);
 });
 
 test('transitions do not mutate their input', () => {
@@ -125,7 +127,7 @@ test('transitions do not mutate their input', () => {
     else if (k === 'match') s = check((f) => matchResult(f, { won: true, goldEarned: 30 }));
     else s = check((f) => leaveStop(f));
   }
-  s = check((f) => buyPowerUp(f, 'cheap-sieges'));
+  s = check((f) => buyPowerUp(f, stopOffers(f).entries.find((e) => e.kind === 'powerup' && e.price <= f.gold).id));
   s = check((f) => leaveStop(f));
   const lost = check((f) => matchResult(f, { won: false }));
   assert.equal(lost.status, 'lost');

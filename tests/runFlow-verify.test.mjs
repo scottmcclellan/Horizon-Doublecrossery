@@ -4,7 +4,7 @@ import { createMatch, whoActs, applyHuman, stepAi, humanOptions, matchResult, dr
 import { buildMatchView } from '../scripts/core/matchView.ts';
 import { planHops, viewWithPawnAt, MoveAnimator, moveTiming } from '../scripts/core/moveSteps.ts';
 import {
-  createRun, runNext, chooseStop, matchResult as runMatchResult, matchSetup, takePowerUp, leaveStop,
+  createRun, runNext, chooseStop, matchResult as runMatchResult, matchSetup, takePowerUp, leaveStop, stopOffers,
   POWER_UPS, RUN_BOARD_COUNT, createLessonMatch, runConfig,
 } from '../scripts/core/runData.ts';
 
@@ -89,7 +89,7 @@ function advance(s0, log) {
     const n = runNext(s);
     if (n.kind === 'match') break;
     if (n.kind === 'fork') s = chooseStop(s, n.options[0].id);
-    else if (n.kind === 'powerup') { log.push('powerup'); const offer = POWER_UPS.find((x) => !s.ownedPowerUpIds.includes(x.id)); if (offer) s = takePowerUp(s, offer.id); s = leaveStop(s); }
+    else if (n.kind === 'powerup') { log.push('powerup'); const offer = stopOffers(s).entries.find((x) => !s.ownedPowerUpIds.includes(x.id)); if (offer) s = takePowerUp(s, offer.id); s = leaveStop(s); }
     else if (n.kind === 'shop') { log.push('shop'); s = leaveStop(s); }
     else throw new Error('end before next board');
   }

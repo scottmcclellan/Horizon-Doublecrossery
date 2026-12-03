@@ -1164,7 +1164,7 @@
         <TextBlock Margin="124,1110,0,0" Width="832" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL3}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Button Style="{StaticResource DcBtn}" Margin="114,1400,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onPlayAgain}">
-          <TextBlock Text="Play again" FontSize="48" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Text="{Binding playAgainText}" FontSize="48" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
         <Button Style="{StaticResource DcBtn}" Margin="546,1400,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onEndMenu}">
@@ -1189,6 +1189,78 @@
         <Button Style="{StaticResource DcBtn}" Margin="546,1200,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onLeaveStay}">
           <TextBlock Text="Stay" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+      </Grid>
+
+      <!-- Run stop screens (shop and power-up pick, plan p3-t6): one full-screen opaque panel over the match screen, shown while stopShow. Design 1080 x 2340. The title band (y 270, height 340) is a fixed-height frame for the painted scene Image to be dropped in later. Card border and fill are two stacked Borders with bound hex Backgrounds; dimming is a bound-color overlay. -->
+      <Grid Visibility="{Binding stopShow, Converter={StaticResource BoolToVis}}">
+        <Rectangle Fill="#FF0A0A10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <Border Margin="40,150,0,0" Width="1000" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,174,0,0" Width="420" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopBoard}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="560,174,0,0" Width="220" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopGold}" FontSize="40" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="800,174,0,0" Width="210" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopGems}" FontSize="40" Foreground="#5FE3F0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Border Margin="40,270,0,0" Width="1000" Height="340" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF101018" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="20" IsHitTestVisible="False"/>
+        <TextBlock Margin="70,380,0,0" Width="940" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopTitle}" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="70,490,0,0" Width="940" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopSub}" FontSize="36" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcBtn}" Margin="40,640,0,0" Width="1000" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onStopCard0}" Visibility="{Binding stop0Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="1000" Height="200">
+            <Border Background="{Binding stop0Border}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding stop0Bg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="34,20,0,0" Width="640" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop0Name}" FontSize="52" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="34,94,0,0" Width="640" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop0Desc}" FontSize="34" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,26,0,0" Width="280" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop0Price}" FontSize="48" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,120,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Picked" FontSize="38" Foreground="#FFD23F" TextAlignment="Right" Visibility="{Binding stop0Picked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <Border Background="{Binding stop0Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="40,860,0,0" Width="1000" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onStopCard1}" Visibility="{Binding stop1Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="1000" Height="200">
+            <Border Background="{Binding stop1Border}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding stop1Bg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="34,20,0,0" Width="640" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop1Name}" FontSize="52" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="34,94,0,0" Width="640" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop1Desc}" FontSize="34" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,26,0,0" Width="280" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop1Price}" FontSize="48" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,120,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Picked" FontSize="38" Foreground="#FFD23F" TextAlignment="Right" Visibility="{Binding stop1Picked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <Border Background="{Binding stop1Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="40,1080,0,0" Width="1000" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onStopCard2}" Visibility="{Binding stop2Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="1000" Height="200">
+            <Border Background="{Binding stop2Border}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding stop2Bg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="34,20,0,0" Width="640" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop2Name}" FontSize="52" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="34,94,0,0" Width="640" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop2Desc}" FontSize="34" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,26,0,0" Width="280" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop2Price}" FontSize="48" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,120,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Picked" FontSize="38" Foreground="#FFD23F" TextAlignment="Right" Visibility="{Binding stop2Picked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <Border Background="{Binding stop2Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="40,1300,0,0" Width="1000" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onStopCard3}" Visibility="{Binding stop3Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="1000" Height="200">
+            <Border Background="{Binding stop3Border}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding stop3Bg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="34,20,0,0" Width="640" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop3Name}" FontSize="52" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="34,94,0,0" Width="640" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop3Desc}" FontSize="34" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,26,0,0" Width="280" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop3Price}" FontSize="48" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,120,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Picked" FontSize="38" Foreground="#FFD23F" TextAlignment="Right" Visibility="{Binding stop3Picked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <Border Background="{Binding stop3Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="40,1560,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onStopPrimary}">
+          <Grid Width="1000" Height="140">
+            <Border Background="{Binding stopPrimaryBg}" CornerRadius="16" IsHitTestVisible="False"/>
+            <TextBlock Text="{Binding stopPrimaryText}" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <Border Background="{Binding stopPrimaryDim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="240,1730,0,0" Width="600" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onStopSecondary}">
+          <TextBlock Text="{Binding stopSecondaryText}" FontSize="48" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
       </Grid>
     </Grid>

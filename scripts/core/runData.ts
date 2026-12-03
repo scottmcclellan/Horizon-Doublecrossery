@@ -718,6 +718,7 @@ export function buyPowerUp(s: RunState, id: string): RunState {
   const item = POWER_UPS.find((x) => x.id === id);
   if (!item) throw new Error(`buyPowerUp: unknown power-up ${id}`);
   if (s.ownedPowerUpIds.includes(id)) throw new Error(`buyPowerUp: ${id} is already owned`);
+  if (!stopOffers(s).entries.some((e) => e.kind === 'powerup' && e.id === id)) throw new Error(`buyPowerUp: ${id} is not in this shop's offer`);
   if (s.gold < item.price) throw new Error(`buyPowerUp: ${id} costs ${item.price} gold, you have ${s.gold}`);
   const n = cloneState(s);
   n.gold -= item.price;
@@ -731,6 +732,7 @@ export function takePowerUp(s: RunState, id: string): RunState {
   if (s.position.phase !== 'stop' || stopOf(s).kind !== 'powerup') throw new Error('takePowerUp: not at a power-up stop');
   if (!POWER_UPS.some((x) => x.id === id)) throw new Error(`takePowerUp: unknown power-up ${id}`);
   if (s.ownedPowerUpIds.includes(id)) throw new Error(`takePowerUp: ${id} is already owned`);
+  if (!stopOffers(s).entries.some((e) => e.id === id)) throw new Error(`takePowerUp: ${id} is not in this stop's offer`);
   if (s.position.picks >= POWERUP_PICKS_PER_STOP) throw new Error('takePowerUp: no picks left at this stop');
   const n = cloneState(s);
   n.position.picks += 1;
@@ -754,4 +756,168 @@ export function matchSetup(s: RunState, humanSeat = 0): LadderSetup {
   if (s.position.phase !== 'match') throw new Error(`matchSetup: no match is next (phase ${s.position.phase})`);
   const restrictions = s.boardIndex === RUN_BOARD_COUNT ? s.map.bossRestrictionIds : [];
   return runConfig(s.boardIndex, s.ownedPowerUpIds, s.ownedItemIds, humanSeat, restrictions);
+}
+
+// ---------- Stop offers (plan p3-t3) ----------
+//
+// Offers are derived, not stored: shuffled from (run seed, stop node id), so the same state always shows the same
+// offers and a JSON round trip changes nothing. Items owned BEFORE the stop was entered are excluded; items bought
+// or taken at this stop (found in history after the 'stop' entry) stay in the offer, flagged owned, so the screen
+// does not reshuffle after a purchase.
+
+/** Power-ups offered at a power-up stop (free, pick POWERUP_PICKS_PER_STOP). */
+export const POWERUP_OFFER_COUNT = 3;
+/** Entries in a shop: power-ups for gold, plus up to SHOP_GEM_ENTRIES for gems. */
+export const SHOP_OFFER_COUNT = 4;
+/** Shop slots given to one permanent item or pawn skin sold for gems. */
+export const SHOP_GEM_ENTRIES = 1;
+/** Proposal: gold paid out per coin the player holds when a match they won ends. */
+export const GOLD_PER_COIN = 1;
+
+/** Proposal: gold earned from a match = coins held at the end if the player won, else 0. */
+export function goldFromMatch(humanCoinsAtEnd: number, won: boolean): number {
+  if (!won || !Number.isFinite(humanCoinsAtEnd)) return 0;
+  return Math.floor(Math.max(0, humanCoinsAtEnd) * GOLD_PER_COIN);
+}
+
+export type OfferKind = 'powerup' | 'item' | 'pawn';
+export type OfferCurrency = 'gold' | 'gems';
+
+export interface OfferEntry {
+  id: string;
+  kind: OfferKind;
+  name: string;
+  description: string;
+  price: number;
+  currency: OfferCurrency;
+  affordable: boolean;
+  owned: boolean;
+}
+
+export interface StopOffer {
+  kind: 'shop' | 'powerup';
+  nodeId: string;
+  entries: OfferEntry[];
+  /** Free picks still left (power-up stop); 0 at a shop. */
+  picksLeft: number;
+}
+
+export interface StopHeader {
+  gold: number;
+  gems: number;
+  /** The board played after this stop (1-based). */
+  boardIndexNext: number;
+  boardCount: number;
+}
+
+function hashString(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+function shuffled<T>(list: readonly T[], seed: number, salt: string): T[] {
+  const rng = mulberry32((seed ^ hashString(salt)) >>> 0);
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+/** Refs of buy/take history entries made at the current stop (after its 'stop' entry). */
+function refsAtThisStop(s: RunState): string[] {
+  let start = -1;
+  for (let i = s.history.length - 1; i >= 0; i--) {
+    const h = s.history[i];
+    if (h.type === 'stop' && h.ref === s.position.nodeId) { start = i; break; }
+  }
+  const out: string[] = [];
+  for (let i = start + 1; i < s.history.length; i++) {
+    const h = s.history[i];
+    if ((h.type === 'buy' || h.type === 'take') && h.ref !== undefined) out.push(h.ref);
+  }
+  return out;
+}
+
+function powerUpEntry(s: RunState, it: RunItem, priced: boolean): OfferEntry {
+  const owned = s.ownedPowerUpIds.includes(it.id);
+  const price = priced ? it.price : 0;
+  return { id: it.id, kind: 'powerup', name: it.name, description: it.effect, price, currency: 'gold', affordable: !owned && s.gold >= price, owned };
+}
+
+/** What the current stop shows. Throws when the run is not at a stop. */
+export function stopOffers(s: RunState): StopOffer {
+  assertPlaying(s, 'stopOffers');
+  if (s.position.phase !== 'stop') throw new Error(`stopOffers: not at a stop (phase ${s.position.phase})`);
+  const node = stopOf(s);
+  const here = refsAtThisStop(s);
+  const salt = node.id;
+  const freshPowerUps = shuffled(POWER_UPS, s.seed, salt + ':p').filter((x) => !s.ownedPowerUpIds.includes(x.id) || here.includes(x.id));
+  if (node.kind === 'powerup') {
+    const picked = freshPowerUps.slice(0, POWERUP_OFFER_COUNT);
+    return {
+      kind: 'powerup', nodeId: node.id,
+      entries: picked.map((it) => powerUpEntry(s, it, false)),
+      picksLeft: Math.max(0, POWERUP_PICKS_PER_STOP - s.position.picks),
+    };
+  }
+  // Shop: one gem entry (item or pawn skin) if any is left, the rest power-ups for gold.
+  type Gem = { kind: 'item'; it: RunItem } | { kind: 'pawn'; sk: PawnSkin };
+  const gems: Gem[] = [];
+  for (const it of PERMANENT_ITEMS) if (!s.ownedItemIds.includes(it.id) || here.includes(it.id)) gems.push({ kind: 'item', it });
+  for (const sk of PAWN_SKINS) {
+    if (sk.price <= 0) continue;
+    const had = s.pawnSkinId === sk.id || s.history.some((h) => h.type === 'buy' && h.ref === sk.id);
+    if (!had || here.includes(sk.id)) gems.push({ kind: 'pawn', sk });
+  }
+  const gemPick = shuffled(gems, s.seed, salt + ':g').slice(0, SHOP_GEM_ENTRIES);
+  const entries: OfferEntry[] = [];
+  for (const g of gemPick) {
+    if (g.kind === 'item') {
+      const owned = s.ownedItemIds.includes(g.it.id);
+      entries.push({ id: g.it.id, kind: 'item', name: g.it.name, description: g.it.effect, price: g.it.price, currency: 'gems', affordable: !owned && s.gems >= g.it.price, owned });
+    } else {
+      const owned = s.pawnSkinId === g.sk.id || s.history.some((h) => h.type === 'buy' && h.ref === g.sk.id);
+      entries.push({ id: g.sk.id, kind: 'pawn', name: g.sk.name, description: g.sk.description, price: g.sk.price, currency: 'gems', affordable: !owned && s.gems >= g.sk.price, owned });
+    }
+  }
+  const powerEntries = freshPowerUps.slice(0, SHOP_OFFER_COUNT - entries.length).map((it) => powerUpEntry(s, it, true));
+  return { kind: 'shop', nodeId: node.id, entries: [...powerEntries, ...entries], picksLeft: 0 };
+}
+
+/** Header numbers for a stop screen ("Board N of 8", N = the board played next). */
+export function stopHeader(s: RunState): StopHeader {
+  return { gold: s.gold, gems: s.gems, boardIndexNext: Math.min(RUN_BOARD_COUNT, s.boardIndex + 1), boardCount: RUN_BOARD_COUNT };
+}
+
+function atShopEntry(s: RunState, what: string, kind: OfferKind, id: string): OfferEntry {
+  assertPlaying(s, what);
+  if (s.position.phase !== 'stop' || stopOf(s).kind !== 'shop') throw new Error(`${what}: not at a shop`);
+  const e = stopOffers(s).entries.find((x) => x.kind === kind && x.id === id);
+  if (!e) throw new Error(`${what}: ${id} is not in this shop's offer`);
+  if (e.owned) throw new Error(`${what}: ${id} is already owned`);
+  if (s.gems < e.price) throw new Error(`${what}: ${id} costs ${e.price} gems, you have ${s.gems}`);
+  return e;
+}
+
+/** Buys a permanent item with gems. */
+export function buyItem(s: RunState, id: string): RunState {
+  const e = atShopEntry(s, 'buyItem', 'item', id);
+  const n = cloneState(s);
+  n.gems -= e.price;
+  n.ownedItemIds.push(id);
+  n.history.push({ type: 'buy', boardIndex: s.boardIndex, ref: id });
+  return n;
+}
+
+/** Buys a pawn skin with gems and equips it. */
+export function buyPawnSkin(s: RunState, id: string): RunState {
+  const e = atShopEntry(s, 'buyPawnSkin', 'pawn', id);
+  const n = cloneState(s);
+  n.gems -= e.price;
+  n.pawnSkinId = id;
+  n.history.push({ type: 'buy', boardIndex: s.boardIndex, ref: id });
+  return n;
 }

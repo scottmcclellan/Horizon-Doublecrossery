@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createMatch, whoActs, humanOptions, applyHuman, stepAi, matchResult as playResult } from '../scripts/core/matchController.ts';
 import {
-  generateRunMap, firstRunMap, createRun, runNext, chooseStop, matchResult, buyPowerUp, takePowerUp, leaveStop, matchSetup, mulberry32,
+  generateRunMap, firstRunMap, createRun, runNext, chooseStop, matchResult, buyPowerUp, takePowerUp, leaveStop, matchSetup, mulberry32, stopOffers,
   POWER_UPS, GEM_REWARDS, FIRST_RUN_STOPS, BOSS_RESTRICTIONS,
 } from '../scripts/core/runData.ts';
 
@@ -26,11 +26,11 @@ function drive(seed, winAll, json = false) {
     } else if (nx.kind === 'fork') {
       s = chooseStop(s, nx.options[Math.floor(rng() * nx.options.length)].id);
     } else if (nx.kind === 'shop') {
-      const aff = POWER_UPS.filter((p) => p.price <= s.gold && !s.ownedPowerUpIds.includes(p.id));
+      const aff = stopOffers(s).entries.filter((p) => p.kind === 'powerup' && !p.owned && p.price <= s.gold);
       if (aff.length && rng() < 0.7) { const g0 = s.gold; s = buyPowerUp(s, aff[Math.floor(rng() * aff.length)].id); assert.ok(s.gold >= 0 && s.gold < g0); }
       s = leaveStop(s);
     } else if (nx.kind === 'powerup') {
-      if (rng() < 0.8) { const un = POWER_UPS.filter((p) => !s.ownedPowerUpIds.includes(p.id)); s = takePowerUp(s, un[0].id); }
+      if (rng() < 0.8) { s = takePowerUp(s, stopOffers(s).entries[0].id); }
       s = leaveStop(s);
     } else assert.fail('end while playing');
   }
@@ -133,17 +133,22 @@ test('illegal calls throw; frozen inputs never mutated', () => {
   assert.throws(() => matchResult(sh, { won: true }));
   assert.throws(() => matchSetup(sh));
   assert.throws(() => buyPowerUp(sh, 'nope'));
-  const b1 = freeze(buyPowerUp(sh, 'cheap-sieges'));
-  assert.equal(b1.gold, sh.gold - 4);
-  assert.throws(() => buyPowerUp(b1, 'cheap-sieges'));
+  const buy = stopOffers(sh).entries.find((e) => e.kind === 'powerup' && e.price <= sh.gold);
+  assert.ok(buy, 'shop offers an affordable power-up');
+  assert.throws(() => buyPowerUp(sh, POWER_UPS.find((p) => !stopOffers(sh).entries.some((e) => e.id === p.id)).id), /not in this shop's offer/);
+  const b1 = freeze(buyPowerUp(sh, buy.id));
+  assert.equal(b1.gold, sh.gold - buy.price);
+  assert.throws(() => buyPowerUp(b1, buy.id));
   const poor = freeze(chooseStop(freeze(matchResult(freeze(matchResult(createRun(9), { won: true })), { won: true })), shop.id));
   assert.equal(poor.gold, 0);
-  assert.throws(() => buyPowerUp(poor, 'cheap-sieges'));
+  assert.throws(() => buyPowerUp(poor, stopOffers(poor).entries.find((e) => e.kind === 'powerup').id));
   const pp = freeze(chooseStop(s, pu.id));
   assert.throws(() => buyPowerUp(pp, id));
-  const t1 = freeze(takePowerUp(pp, id));
-  assert.throws(() => takePowerUp(t1, POWER_UPS[1].id));
-  assert.throws(() => takePowerUp(t1, id));
+  const offer = stopOffers(pp).entries.map((e) => e.id);
+  const t1 = freeze(takePowerUp(pp, offer[0]));
+  assert.throws(() => takePowerUp(t1, offer[1]));
+  assert.throws(() => takePowerUp(t1, offer[0]));
+  assert.throws(() => takePowerUp(pp, POWER_UPS.find((p) => !offer.includes(p.id)).id), /not in this stop's offer/);
   assert.throws(() => takePowerUp(pp, 'nope'));
   const nl = freeze(leaveStop(t1));
   assert.equal(nl.position.phase, 'match');
@@ -155,9 +160,11 @@ test('gold edge cases', () => {
   let s = matchResult(matchResult(createRun(9), { won: true }), { won: true, goldEarned: 6 });
   const shop = runNext(s).options.find((o) => o.kind === 'shop');
   s = chooseStop(s, shop.id);
-  s = buyPowerUp(s, 'fat-purse');
+  const first = stopOffers(s).entries.find((e) => e.kind === 'powerup');
+  s = { ...s, gold: first.price };
+  s = buyPowerUp(s, first.id);
   assert.equal(s.gold, 0);
-  assert.throws(() => buyPowerUp(s, 'cheap-sieges'));
+  assert.throws(() => buyPowerUp(s, stopOffers(s).entries.find((e) => e.kind === 'powerup' && !e.owned).id));
   const n = matchResult(createRun(1), { won: true, goldEarned: -5, siegeWins: -3 });
   assert.equal(n.gold, 0); assert.equal(n.gems, GEM_REWARDS.matchWin);
   const nan = matchResult(createRun(1), { won: true, goldEarned: NaN });
