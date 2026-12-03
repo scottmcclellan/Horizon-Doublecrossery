@@ -1,0 +1,30 @@
+CSN2
+V6
+E fa108479-de0c-49b5-9de8-a0efd0872398|HornedThrone
+C Tx|3|{}
+E 491709b7-fa98-4df1-a81a-ae67a196329e|HornedThrone_Floor|fa108479-de0c-49b5-9de8-a0efd0872398
+C Tx|3|P(0,0.050200000405311587,0)
+E 6246cada-083a-4997-820c-9a56006015b9|body|491709b7-fa98-4df1-a81a-ae67a196329e
+ET "@s7680691919984290785/s3208050100101945157/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11642175342992053817/s16915718763308572383"]}}}],"attributes":[]}]
+E 79bc7921-7016-46fe-afa1-967792bbfaec|lair|491709b7-fa98-4df1-a81a-ae67a196329e
+ET "@s13566741294103451903/s16991162063337931913/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11642175342992053817/s16915718763308572383"]}}}],"attributes":[]}]
+E 1db6651b-482f-4061-b8a3-6f5e4a966369|wall_near_whole|491709b7-fa98-4df1-a81a-ae67a196329e
+ET "@s15307408524313208813/s13899346955810949797/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11642175342992053817/s16915718763308572383"]}}}],"attributes":[]}]
+E 88ffd549-ffbc-49d9-97a4-06c6fe6218bc|wall_near_crumbled|491709b7-fa98-4df1-a81a-ae67a196329e
+ET "@s7814456584697004419/s9269025805240806325/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11642175342992053817/s16915718763308572383"]}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MeshPlatformComponent","version":12,"data":{"isVisibleSelf":false}}}],"attributes":[]}]
+E ff45f73c-e050-46bb-ab23-35c803ba2a32|wall_far_whole|491709b7-fa98-4df1-a81a-ae67a196329e
+ET "@s5013410981185008299/s16643691202594759816/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11642175342992053817/s16915718763308572383"]}}}],"attributes":[]}]
+E 5c556f8b-e6f8-45fd-aa19-800019d4f146|wall_far_crumbled|491709b7-fa98-4df1-a81a-ae67a196329e
+ET "@s16338428082997732875/s8936494108687529066/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11642175342992053817/s16915718763308572383"]}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MeshPlatformComponent","version":12,"data":{"isVisibleSelf":false}}}],"attributes":[]}]
+E 01754ded-7a07-4c58-9e8e-90ee8d7005d3|wall_end_whole|491709b7-fa98-4df1-a81a-ae67a196329e
+ET "@s1382542584145018571/s5779590548643806984/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11642175342992053817/s16915718763308572383"]}}}],"attributes":[]}]
+E fb367ae5-13c6-4a8a-997b-c21a802fccc2|wall_end_crumbled|491709b7-fa98-4df1-a81a-ae67a196329e
+ET "@s4329708388269302561/s14447622967738704141/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11642175342992053817/s16915718763308572383"]}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MeshPlatformComponent","version":12,"data":{"isVisibleSelf":false}}}],"attributes":[]}]

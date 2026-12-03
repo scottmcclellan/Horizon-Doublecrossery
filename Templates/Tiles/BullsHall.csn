@@ -1,0 +1,27 @@
+CSN2
+V6
+E f6ad7afa-9f4e-47f0-8e2e-bd71f33d540f|BullsHall
+C Tx|3|{}
+E 4eab5a8c-d677-4874-8bd3-f12bcd8ec688|BullsHall_Floor|f6ad7afa-9f4e-47f0-8e2e-bd71f33d540f
+C Tx|3|P(0,0.050200000405311587,0)
+E 65de0eac-0dc6-4116-b51a-eeee230aa56f|body|4eab5a8c-d677-4874-8bd3-f12bcd8ec688
+ET "@s11572202834726324577/s12640943512686437788/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11369816828214478369/s16915718763308572383"]}}}],"attributes":[]}]
+E d7ee7645-e61e-4923-b16c-e0193c9f0d26|wall_near_whole|4eab5a8c-d677-4874-8bd3-f12bcd8ec688
+ET "@s3957296998541675023/s11317407626770768828/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11369816828214478369/s16915718763308572383"]}}}],"attributes":[]}]
+E c732b3b0-51e8-4025-877d-acac9b145087|wall_near_crumbled|4eab5a8c-d677-4874-8bd3-f12bcd8ec688
+ET "@s11671349819285325421/s2286532844105193240/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11369816828214478369/s16915718763308572383"]}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MeshPlatformComponent","version":12,"data":{"isVisibleSelf":false}}}],"attributes":[]}]
+E 8c665c02-ae4f-47e2-a060-7ca67b8ed577|wall_far_whole|4eab5a8c-d677-4874-8bd3-f12bcd8ec688
+ET "@s13412638512154619647/s15663013505717538712/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11369816828214478369/s16915718763308572383"]}}}],"attributes":[]}]
+E 4afea4cb-e79e-450b-a9a0-9545f56f93c8|wall_far_crumbled|4eab5a8c-d677-4874-8bd3-f12bcd8ec688
+ET "@s13334447630839856813/s15813802524553545452/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11369816828214478369/s16915718763308572383"]}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MeshPlatformComponent","version":12,"data":{"isVisibleSelf":false}}}],"attributes":[]}]
+E e51f6377-d02c-4103-8eba-6f3b943d14f6|wall_end_whole|4eab5a8c-d677-4874-8bd3-f12bcd8ec688
+ET "@s9121729519231093777/s15548157815502620065/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11369816828214478369/s16915718763308572383"]}}}],"attributes":[]}]
+E d87b0e77-8704-4d5c-897f-0e352152e575|wall_end_crumbled|4eab5a8c-d677-4874-8bd3-f12bcd8ec688
+ET "@s6412520232966869401/s6190161025040459812/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s11369816828214478369/s16915718763308572383"]}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MeshPlatformComponent","version":12,"data":{"isVisibleSelf":false}}}],"attributes":[]}]

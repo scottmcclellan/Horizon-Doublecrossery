@@ -330,10 +330,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lblue_1_640_png_e45bac18",
       "packagedFileName": "cards_lblue_1_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -540,10 +540,10 @@
       "folderPath": "sprites",
       "packageName": "cards_olive_1_320_png_3fca4360",
       "packagedFileName": "cards_olive_1_320.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "security_checks",
+      "stage": "",
       "version": "0.0.1"
     },
     {
