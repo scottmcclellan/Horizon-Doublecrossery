@@ -33,7 +33,7 @@ import {buildMatchView, cardSpriteKey} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {RUN_BOARD_COUNT, buyItem, buyPawnSkin, buyPowerUp, chooseStop, createRun, goldFromMatch, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runNext, stopHeader, stopOffers, takePowerUp} from './core/runData';
+import {BOSS_RESTRICTIONS, RUN_BOARD_COUNT, buyItem, buyPawnSkin, buyPowerUp, chooseStop, createRun, goldFromMatch, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runNext, stopHeader, stopOffers, takePowerUp} from './core/runData';
 import type {OfferEntry, RunConfig, RunState, StopOffer} from './core/runData';
 import type {Intent, LegalIntent, Seat} from './core/types';
 import {confirmSkipCard} from './core/tutorial/coach-text';
@@ -71,7 +71,7 @@ function boardOneVariant(): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-03-tiles-1';
+const BUILD_STAMP = '2026-12-03-map-1';
 /** Interim: forks are always passed automatically (first option); stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -85,6 +85,19 @@ const STOP_DIM_ON = '#B0101018';
 const STOP_DIM_OFF = '#00000000';
 const STOP_PRIMARY_ON = '#FF8A6A12';
 const STOP_PRIMARY_OFF = '#FF2A2A30';
+/** Off switch for the run map screen (plan p3-t5). false = the match-over Next board goes straight to the stop screen or the next board as before. */
+const MAP_SCREEN_ENABLED = true;
+/** Run map layout (design px): row centers run from MAP_Y_BOTTOM (start) up to MAP_Y_TOP (boss), spread evenly over however many rows the map has. */
+const MAP_Y_BOTTOM = 1790;
+const MAP_Y_TOP = 420;
+const MAP_NODE_H = 96;
+const MAP_STOP_SLOTS = 4;
+const MAP_X_CENTER = 360;
+const MAP_X_A = 150;
+const MAP_X_B = 570;
+const MAP_DONE_BORDER = '#FF4F6B4A';
+const MAP_DONE_BG = '#FF12181A';
+const MAP_DIM_DONE = '#70101018';
 /** Seed of the Dungeon Run (the first-run map ignores it; fixed for now). */
 const RUN_SEED = 1;
 /** true = the lesson plays on every Dungeon Run start (testing; persistence is session-only for now). false = only until it was completed once. */
@@ -164,6 +177,23 @@ const onStopCard2 = new UiEvent('DcHud-onStopCard2');
 const onStopCard3 = new UiEvent('DcHud-onStopCard3');
 const onStopPrimary = new UiEvent('DcHud-onStopPrimary');
 const onStopSecondary = new UiEvent('DcHud-onStopSecondary');
+const onMapPrimary = new UiEvent('DcHud-onMapPrimary');
+const onMapB0 = new UiEvent('DcHud-onMapB0');
+const onMapB1 = new UiEvent('DcHud-onMapB1');
+const onMapB2 = new UiEvent('DcHud-onMapB2');
+const onMapB3 = new UiEvent('DcHud-onMapB3');
+const onMapB4 = new UiEvent('DcHud-onMapB4');
+const onMapB5 = new UiEvent('DcHud-onMapB5');
+const onMapB6 = new UiEvent('DcHud-onMapB6');
+const onMapB7 = new UiEvent('DcHud-onMapB7');
+const onMapS0A = new UiEvent('DcHud-onMapS0A');
+const onMapS0B = new UiEvent('DcHud-onMapS0B');
+const onMapS1A = new UiEvent('DcHud-onMapS1A');
+const onMapS1B = new UiEvent('DcHud-onMapS1B');
+const onMapS2A = new UiEvent('DcHud-onMapS2A');
+const onMapS2B = new UiEvent('DcHud-onMapS2B');
+const onMapS3A = new UiEvent('DcHud-onMapS3A');
+const onMapS3B = new UiEvent('DcHud-onMapS3B');
 
 /** Tutorial progress lasts for the session (in-memory only; nothing is persisted yet). */
 const TUTORIAL_STORAGE = memoryStorage();
@@ -957,6 +987,129 @@ export class DcHudViewModel extends UiViewModel {
   public stopPrimaryBg: string = STOP_PRIMARY_OFF;
   public stopPrimaryDim: string = STOP_DIM_ON;
   public stopSecondaryText: string = '';
+  public mapShow: boolean = false;
+  public mapTitle: string = '';
+  public mapBoard: string = '';
+  public mapGold: string = '';
+  public mapGems: string = '';
+  public mapBossText: string = '';
+  public mapPrimaryText: string = '';
+  public mapPrimaryBg: string = STOP_PRIMARY_OFF;
+  public mapPrimaryDim: string = STOP_DIM_ON;
+  public mapProgress: number = 0.001;
+  public mapProgressX: number = 1;
+  public mapB0Label: string = '';
+  public mapB0Status: string = '';
+  public mapB0Border: string = STOP_CARD_BORDER;
+  public mapB0Bg: string = STOP_CARD_BG;
+  public mapB0Dim: string = STOP_DIM_ON;
+  public mapB0Y: number = 0;
+  public mapB1Label: string = '';
+  public mapB1Status: string = '';
+  public mapB1Border: string = STOP_CARD_BORDER;
+  public mapB1Bg: string = STOP_CARD_BG;
+  public mapB1Dim: string = STOP_DIM_ON;
+  public mapB1Y: number = 0;
+  public mapB2Label: string = '';
+  public mapB2Status: string = '';
+  public mapB2Border: string = STOP_CARD_BORDER;
+  public mapB2Bg: string = STOP_CARD_BG;
+  public mapB2Dim: string = STOP_DIM_ON;
+  public mapB2Y: number = 0;
+  public mapB3Label: string = '';
+  public mapB3Status: string = '';
+  public mapB3Border: string = STOP_CARD_BORDER;
+  public mapB3Bg: string = STOP_CARD_BG;
+  public mapB3Dim: string = STOP_DIM_ON;
+  public mapB3Y: number = 0;
+  public mapB4Label: string = '';
+  public mapB4Status: string = '';
+  public mapB4Border: string = STOP_CARD_BORDER;
+  public mapB4Bg: string = STOP_CARD_BG;
+  public mapB4Dim: string = STOP_DIM_ON;
+  public mapB4Y: number = 0;
+  public mapB5Label: string = '';
+  public mapB5Status: string = '';
+  public mapB5Border: string = STOP_CARD_BORDER;
+  public mapB5Bg: string = STOP_CARD_BG;
+  public mapB5Dim: string = STOP_DIM_ON;
+  public mapB5Y: number = 0;
+  public mapB6Label: string = '';
+  public mapB6Status: string = '';
+  public mapB6Border: string = STOP_CARD_BORDER;
+  public mapB6Bg: string = STOP_CARD_BG;
+  public mapB6Dim: string = STOP_DIM_ON;
+  public mapB6Y: number = 0;
+  public mapB7Label: string = '';
+  public mapB7Status: string = '';
+  public mapB7Border: string = STOP_CARD_BORDER;
+  public mapB7Bg: string = STOP_CARD_BG;
+  public mapB7Dim: string = STOP_DIM_ON;
+  public mapB7Y: number = 0;
+  public mapS0AShow: boolean = false;
+  public mapS0ALabel: string = '';
+  public mapS0AStatus: string = '';
+  public mapS0ABorder: string = STOP_CARD_BORDER;
+  public mapS0ABg: string = STOP_CARD_BG;
+  public mapS0ADim: string = STOP_DIM_ON;
+  public mapS0AX: number = 0;
+  public mapS0AY: number = 0;
+  public mapS0BShow: boolean = false;
+  public mapS0BLabel: string = '';
+  public mapS0BStatus: string = '';
+  public mapS0BBorder: string = STOP_CARD_BORDER;
+  public mapS0BBg: string = STOP_CARD_BG;
+  public mapS0BDim: string = STOP_DIM_ON;
+  public mapS0BX: number = 0;
+  public mapS0BY: number = 0;
+  public mapS1AShow: boolean = false;
+  public mapS1ALabel: string = '';
+  public mapS1AStatus: string = '';
+  public mapS1ABorder: string = STOP_CARD_BORDER;
+  public mapS1ABg: string = STOP_CARD_BG;
+  public mapS1ADim: string = STOP_DIM_ON;
+  public mapS1AX: number = 0;
+  public mapS1AY: number = 0;
+  public mapS1BShow: boolean = false;
+  public mapS1BLabel: string = '';
+  public mapS1BStatus: string = '';
+  public mapS1BBorder: string = STOP_CARD_BORDER;
+  public mapS1BBg: string = STOP_CARD_BG;
+  public mapS1BDim: string = STOP_DIM_ON;
+  public mapS1BX: number = 0;
+  public mapS1BY: number = 0;
+  public mapS2AShow: boolean = false;
+  public mapS2ALabel: string = '';
+  public mapS2AStatus: string = '';
+  public mapS2ABorder: string = STOP_CARD_BORDER;
+  public mapS2ABg: string = STOP_CARD_BG;
+  public mapS2ADim: string = STOP_DIM_ON;
+  public mapS2AX: number = 0;
+  public mapS2AY: number = 0;
+  public mapS2BShow: boolean = false;
+  public mapS2BLabel: string = '';
+  public mapS2BStatus: string = '';
+  public mapS2BBorder: string = STOP_CARD_BORDER;
+  public mapS2BBg: string = STOP_CARD_BG;
+  public mapS2BDim: string = STOP_DIM_ON;
+  public mapS2BX: number = 0;
+  public mapS2BY: number = 0;
+  public mapS3AShow: boolean = false;
+  public mapS3ALabel: string = '';
+  public mapS3AStatus: string = '';
+  public mapS3ABorder: string = STOP_CARD_BORDER;
+  public mapS3ABg: string = STOP_CARD_BG;
+  public mapS3ADim: string = STOP_DIM_ON;
+  public mapS3AX: number = 0;
+  public mapS3AY: number = 0;
+  public mapS3BShow: boolean = false;
+  public mapS3BLabel: string = '';
+  public mapS3BStatus: string = '';
+  public mapS3BBorder: string = STOP_CARD_BORDER;
+  public mapS3BBg: string = STOP_CARD_BG;
+  public mapS3BDim: string = STOP_DIM_ON;
+  public mapS3BX: number = 0;
+  public mapS3BY: number = 0;
   public flatBoardShow: boolean = !SHOW_3D_TILES;
   public hlBoard: boolean = false;
   public hlPopup: boolean = false;
@@ -1029,6 +1182,23 @@ export class DcHudViewModel extends UiViewModel {
     onStopCard3,
     onStopPrimary,
     onStopSecondary,
+    onMapPrimary,
+    onMapB0,
+    onMapB1,
+    onMapB2,
+    onMapB3,
+    onMapB4,
+    onMapB5,
+    onMapB6,
+    onMapB7,
+    onMapS0A,
+    onMapS0B,
+    onMapS1A,
+    onMapS1B,
+    onMapS2A,
+    onMapS2B,
+    onMapS3A,
+    onMapS3B,
   };
 }
 
@@ -2104,6 +2274,196 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
   }
 }
 
+/** One run-map node as the view model shows it. */
+interface MapNodeView {
+  show: boolean;
+  label: string;
+  status: string;
+  border: string;
+  bg: string;
+  dim: string;
+  x: number;
+  y: number;
+}
+
+function setMapNodes(vm: DcHudViewModel, boards: MapNodeView[], stops: MapNodeView[]): void {
+  {
+    const n = boards[0]!;
+    vm.mapB0Label = n.label;
+    vm.mapB0Status = n.status;
+    vm.mapB0Border = n.border;
+    vm.mapB0Bg = n.bg;
+    vm.mapB0Dim = n.dim;
+    vm.mapB0Y = n.y;
+  }
+  {
+    const n = boards[1]!;
+    vm.mapB1Label = n.label;
+    vm.mapB1Status = n.status;
+    vm.mapB1Border = n.border;
+    vm.mapB1Bg = n.bg;
+    vm.mapB1Dim = n.dim;
+    vm.mapB1Y = n.y;
+  }
+  {
+    const n = boards[2]!;
+    vm.mapB2Label = n.label;
+    vm.mapB2Status = n.status;
+    vm.mapB2Border = n.border;
+    vm.mapB2Bg = n.bg;
+    vm.mapB2Dim = n.dim;
+    vm.mapB2Y = n.y;
+  }
+  {
+    const n = boards[3]!;
+    vm.mapB3Label = n.label;
+    vm.mapB3Status = n.status;
+    vm.mapB3Border = n.border;
+    vm.mapB3Bg = n.bg;
+    vm.mapB3Dim = n.dim;
+    vm.mapB3Y = n.y;
+  }
+  {
+    const n = boards[4]!;
+    vm.mapB4Label = n.label;
+    vm.mapB4Status = n.status;
+    vm.mapB4Border = n.border;
+    vm.mapB4Bg = n.bg;
+    vm.mapB4Dim = n.dim;
+    vm.mapB4Y = n.y;
+  }
+  {
+    const n = boards[5]!;
+    vm.mapB5Label = n.label;
+    vm.mapB5Status = n.status;
+    vm.mapB5Border = n.border;
+    vm.mapB5Bg = n.bg;
+    vm.mapB5Dim = n.dim;
+    vm.mapB5Y = n.y;
+  }
+  {
+    const n = boards[6]!;
+    vm.mapB6Label = n.label;
+    vm.mapB6Status = n.status;
+    vm.mapB6Border = n.border;
+    vm.mapB6Bg = n.bg;
+    vm.mapB6Dim = n.dim;
+    vm.mapB6Y = n.y;
+  }
+  {
+    const n = boards[7]!;
+    vm.mapB7Label = n.label;
+    vm.mapB7Status = n.status;
+    vm.mapB7Border = n.border;
+    vm.mapB7Bg = n.bg;
+    vm.mapB7Dim = n.dim;
+    vm.mapB7Y = n.y;
+  }
+  {
+    const n = stops[0]!;
+    vm.mapS0AShow = n.show;
+    vm.mapS0ALabel = n.label;
+    vm.mapS0AStatus = n.status;
+    vm.mapS0ABorder = n.border;
+    vm.mapS0ABg = n.bg;
+    vm.mapS0ADim = n.dim;
+    vm.mapS0AX = n.x;
+    vm.mapS0AY = n.y;
+  }
+  {
+    const n = stops[1]!;
+    vm.mapS0BShow = n.show;
+    vm.mapS0BLabel = n.label;
+    vm.mapS0BStatus = n.status;
+    vm.mapS0BBorder = n.border;
+    vm.mapS0BBg = n.bg;
+    vm.mapS0BDim = n.dim;
+    vm.mapS0BX = n.x;
+    vm.mapS0BY = n.y;
+  }
+  {
+    const n = stops[2]!;
+    vm.mapS1AShow = n.show;
+    vm.mapS1ALabel = n.label;
+    vm.mapS1AStatus = n.status;
+    vm.mapS1ABorder = n.border;
+    vm.mapS1ABg = n.bg;
+    vm.mapS1ADim = n.dim;
+    vm.mapS1AX = n.x;
+    vm.mapS1AY = n.y;
+  }
+  {
+    const n = stops[3]!;
+    vm.mapS1BShow = n.show;
+    vm.mapS1BLabel = n.label;
+    vm.mapS1BStatus = n.status;
+    vm.mapS1BBorder = n.border;
+    vm.mapS1BBg = n.bg;
+    vm.mapS1BDim = n.dim;
+    vm.mapS1BX = n.x;
+    vm.mapS1BY = n.y;
+  }
+  {
+    const n = stops[4]!;
+    vm.mapS2AShow = n.show;
+    vm.mapS2ALabel = n.label;
+    vm.mapS2AStatus = n.status;
+    vm.mapS2ABorder = n.border;
+    vm.mapS2ABg = n.bg;
+    vm.mapS2ADim = n.dim;
+    vm.mapS2AX = n.x;
+    vm.mapS2AY = n.y;
+  }
+  {
+    const n = stops[5]!;
+    vm.mapS2BShow = n.show;
+    vm.mapS2BLabel = n.label;
+    vm.mapS2BStatus = n.status;
+    vm.mapS2BBorder = n.border;
+    vm.mapS2BBg = n.bg;
+    vm.mapS2BDim = n.dim;
+    vm.mapS2BX = n.x;
+    vm.mapS2BY = n.y;
+  }
+  {
+    const n = stops[6]!;
+    vm.mapS3AShow = n.show;
+    vm.mapS3ALabel = n.label;
+    vm.mapS3AStatus = n.status;
+    vm.mapS3ABorder = n.border;
+    vm.mapS3ABg = n.bg;
+    vm.mapS3ADim = n.dim;
+    vm.mapS3AX = n.x;
+    vm.mapS3AY = n.y;
+  }
+  {
+    const n = stops[7]!;
+    vm.mapS3BShow = n.show;
+    vm.mapS3BLabel = n.label;
+    vm.mapS3BStatus = n.status;
+    vm.mapS3BBorder = n.border;
+    vm.mapS3BBg = n.bg;
+    vm.mapS3BDim = n.dim;
+    vm.mapS3BX = n.x;
+    vm.mapS3BY = n.y;
+  }
+}
+
+/** The map's stop positions: the layers (0-based) that have stop options before the boss, in board order. */
+function mapStopLayers(run: RunState): number[] {
+  const out: number[] = [];
+  const layers = run.map.layers;
+  for (let i = 0; i < layers.length - 1; i++) if (layers[i]!.stops.length > 0) out.push(i);
+  return out;
+}
+
+/** Colors and status word of a map node: done (muted), current (bright gold border; picked adds the tinted fill), locked (dimmed). */
+function mapLook(state: 'done' | 'current' | 'locked', picked: boolean, nextWord: string): {status: string; border: string; bg: string; dim: string} {
+  if (state === 'done') return {status: 'Done', border: MAP_DONE_BORDER, bg: MAP_DONE_BG, dim: MAP_DIM_DONE};
+  if (state === 'current') return picked ? {status: 'Picked', border: STOP_CARD_BORDER_PICKED, bg: STOP_CARD_BG_PICKED, dim: STOP_DIM_OFF} : {status: nextWord, border: STOP_CARD_BORDER_PICKED, bg: STOP_CARD_BG, dim: STOP_DIM_OFF};
+  return {status: '', border: STOP_CARD_BORDER, bg: STOP_CARD_BG, dim: STOP_DIM_ON};
+}
+
 function setChooserRows(vm: DcHudViewModel, r: RowView[]): void {
   {
     const x = r[0]!;
@@ -2258,6 +2618,11 @@ export class DcHud extends Component {
   private stopPicked: string | null = null;
   /** Set false after any stop screen error: later stops are auto-passed. */
   private stopScreensOk: boolean = true;
+  /** The run map screen is up (the run sits after a won board or after a stop); mapPick = the fork option node chosen on it. */
+  private mapOn: boolean = false;
+  private mapPick: string | null = null;
+  /** Set false after any map screen error: the map is off for the session. */
+  private mapScreensOk: boolean = true;
   private leaveOpen: boolean = false;
   private elapsed: number = 0;
   private ticker: string = 'Match starting';
@@ -2379,6 +2744,7 @@ export class DcHud extends Component {
     this.stopOn = false;
     this.stopPicked = null;
     this.viewModel.stopShow = false;
+    this.hideMap();
     this.tut = null;
     this.lesson = null;
     this.lessonBeatLogged = '';
@@ -2744,6 +3110,7 @@ export class DcHud extends Component {
     }
     vm.playAgainText = this.runCanAdvance && this.run !== null ? 'Next board' : 'Play again';
     this.applyStop();
+    this.applyMap();
   }
 
   /** Fills the stop screen fields (shop / power-up) from the run state; while it is up the match-end panel, popups, coach and chooser are hidden. */
@@ -2882,6 +3249,7 @@ export class DcHud extends Component {
       this.stopOn = false;
       this.stopPicked = null;
       this.viewModel.stopShow = false;
+      if (this.openMap()) return;
       this.runContinue(true);
     } catch (err) {
       this.stopFail(err);
@@ -2897,6 +3265,212 @@ export class DcHud extends Component {
     this.viewModel.stopShow = false;
     try {
       this.runContinue(false);
+    } catch (err2) {
+      console.log(`[DcRun] ERROR ${err2 instanceof Error ? err2.message : String(err2)}`);
+      this.run = null;
+      this.runCanAdvance = false;
+      this.startMatch(this.players, this.variant);
+    }
+  }
+
+  /** Fills the run map fields from the run state; while the map is up the match-end panel, stop panel, popups, coach and chooser are hidden. */
+  private applyMap(): void {
+    const vm = this.viewModel;
+    const run = this.run;
+    if (!this.mapOn || run === null) {
+      vm.mapShow = false;
+      return;
+    }
+    try {
+      const layers = run.map.layers;
+      const stopLayers = mapStopLayers(run);
+      if (layers.length !== RUN_BOARD_COUNT || stopLayers.length > MAP_STOP_SLOTS) throw new Error('map: unsupported run map shape');
+      const pos = run.position;
+      const nx = runNext(run);
+      if (nx.kind === 'end') throw new Error('map: the run is over');
+      const pick = this.mapPick;
+      const forkOptions = nx.kind === 'fork' ? nx.options : [];
+      if (pick !== null && !forkOptions.some((o) => o.id === pick)) this.mapPick = null;
+      const picked = this.mapPick;
+      const rows = RUN_BOARD_COUNT + stopLayers.length;
+      const pitch = (MAP_Y_BOTTOM - MAP_Y_TOP) / (rows - 1);
+      const rowTop = (r: number): number => Math.round(MAP_Y_BOTTOM - r * pitch - MAP_NODE_H / 2);
+      const boards: MapNodeView[] = [];
+      const stops: MapNodeView[] = [];
+      for (let i = 0; i < MAP_STOP_SLOTS * 2; i++) {
+        stops.push({show: false, label: '', status: '', border: STOP_CARD_BORDER, bg: STOP_CARD_BG, dim: STOP_DIM_ON, x: MAP_X_CENTER, y: 0});
+      }
+      let row = 0;
+      let nextRow = 0;
+      for (let b = 0; b < RUN_BOARD_COUNT; b++) {
+        const state = b + 1 < pos.layer || (b + 1 === pos.layer && pos.phase !== 'match') ? 'done' : b + 1 === pos.layer ? 'current' : 'locked';
+        const look = mapLook(state, false, 'Next');
+        boards.push({show: true, label: b === RUN_BOARD_COUNT - 1 ? 'Boss' : String(b + 1), ...look, x: MAP_X_CENTER, y: rowTop(row)});
+        if (state === 'current') nextRow = row;
+        row++;
+        const slot = stopLayers.indexOf(b);
+        if (slot < 0) continue;
+        const opts = layers[b]!.stops;
+        for (let side = 0; side < 2; side++) {
+          const node = opts[side];
+          if (node === undefined) continue;
+          const here = pos.layer === b + 1;
+          const visited = run.history.some((h) => h.type === 'stop' && h.ref === node.id);
+          let st: 'done' | 'current' | 'locked' = 'locked';
+          let word = 'Next';
+          if (visited && !(here && pos.phase === 'stop')) st = 'done';
+          else if (here && pos.phase === 'stop' && pos.nodeId === node.id) st = 'current';
+          else if (here && pos.phase === 'fork') {
+            st = 'current';
+            word = 'Choose';
+          }
+          const nodeLook = mapLook(st, st === 'current' && picked === node.id, word);
+          stops[slot * 2 + side] = {
+            show: true,
+            label: node.kind === 'shop' ? 'Shop' : 'Power-up',
+            ...nodeLook,
+            x: opts.length === 1 ? MAP_X_CENTER : side === 0 ? MAP_X_A : MAP_X_B,
+            y: rowTop(row),
+          };
+          if (st === 'current') nextRow = row;
+        }
+        row++;
+      }
+      setMapNodes(vm, boards, stops);
+      vm.mapTitle = 'The Descent';
+      vm.mapBoard = `Board ${pos.phase === 'match' ? run.boardIndex : Math.min(RUN_BOARD_COUNT, run.boardIndex + 1)} of ${RUN_BOARD_COUNT}`;
+      vm.mapGold = `Gold ${run.gold}`;
+      vm.mapGems = `Gems ${run.gems}`;
+      vm.mapProgress = Math.max(0.001, Math.min(1, nextRow / (rows - 1)));
+      const rule = BOSS_RESTRICTIONS.find((r) => r.id === run.map.bossRestrictionIds[0]);
+      vm.mapBossText = rule !== undefined ? `Boss rule: ${plain(rule.name)} - ${plain(rule.text)}` : '';
+      let text = '';
+      let canGo = true;
+      if (nx.kind === 'match') text = nx.boardIndex === RUN_BOARD_COUNT ? 'Face the boss' : `Enter board ${nx.boardIndex}`;
+      else if (nx.kind === 'shop') text = 'Visit the shop';
+      else if (nx.kind === 'powerup') text = 'Draw from the well';
+      else if (nx.kind === 'fork') {
+        const chosen = nx.options.find((o) => o.id === picked);
+        canGo = chosen !== undefined;
+        text = chosen === undefined ? 'Choose a path' : chosen.kind === 'shop' ? 'Visit the shop' : 'Draw from the well';
+      }
+      vm.mapPrimaryText = text;
+      vm.mapPrimaryBg = canGo ? STOP_PRIMARY_ON : STOP_PRIMARY_OFF;
+      vm.mapPrimaryDim = canGo ? STOP_DIM_OFF : STOP_DIM_ON;
+      vm.mapShow = true;
+      vm.stopShow = false;
+      vm.showEnd = false;
+      vm.showPopup = false;
+      vm.coachShow = false;
+      vm.cardShow = false;
+      vm.showChooser = false;
+    } catch (e) {
+      console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
+      this.mapOn = false;
+      this.mapPick = null;
+      this.mapScreensOk = false;
+      vm.mapShow = false;
+    }
+  }
+
+  /** Shows the run map for the run's current position. Returns false (map switched off, nothing shown) when it cannot be drawn. */
+  private openMap(): boolean {
+    const run = this.run;
+    if (run === null || !MAP_SCREEN_ENABLED || !this.mapScreensOk) return false;
+    this.mapOn = true;
+    this.mapPick = null;
+    this.stopOn = false;
+    this.stopPicked = null;
+    this.viewModel.stopShow = false;
+    try {
+      const nx = runNext(run);
+      console.log(`[DcRun] map show next=${nx.kind} board=${run.boardIndex}`);
+      this.render();
+    } catch (err) {
+      console.log(`[DcRun] ERROR ${err instanceof Error ? err.message : String(err)}`);
+      this.hideMap();
+      this.mapScreensOk = false;
+    }
+    return this.mapOn;
+  }
+
+  private hideMap(): void {
+    this.mapOn = false;
+    this.mapPick = null;
+    this.viewModel.mapShow = false;
+  }
+
+  /** Taps on the primary button (or the highlighted next node): one step. A fork needs a picked option first. */
+  private tapMapPrimary(): void {
+    const run = this.run;
+    if (!this.mapOn || run === null) return;
+    try {
+      const nx = runNext(run);
+      if (nx.kind === 'fork') {
+        const pick = this.mapPick;
+        const node = pick === null ? undefined : nx.options.find((o) => o.id === pick);
+        if (node === undefined || (node.kind !== 'shop' && node.kind !== 'powerup')) return;
+        this.run = chooseStop(run, node.id);
+        console.log(`[DcRun] map go kind=${node.kind}`);
+        this.hideMap();
+        this.openStop(node.kind);
+      } else if (nx.kind === 'shop' || nx.kind === 'powerup') {
+        console.log(`[DcRun] map go kind=${nx.kind}`);
+        this.hideMap();
+        this.openStop(nx.kind);
+      } else if (nx.kind === 'match') {
+        console.log('[DcRun] map go kind=match');
+        this.hideMap();
+        this.runContinue(true);
+      } else {
+        throw new Error('map: the run is over');
+      }
+    } catch (err) {
+      this.mapFail(err);
+    }
+  }
+
+  /** Taps on a board node: only the next board does anything. */
+  private tapMapBoard(i: number): void {
+    const run = this.run;
+    if (!this.mapOn || run === null) return;
+    try {
+      const nx = runNext(run);
+      if (nx.kind === 'match' && nx.boardIndex === i + 1) this.tapMapPrimary();
+    } catch (err) {
+      this.mapFail(err);
+    }
+  }
+
+  /** Taps on a stop node (slot = stop position 0..3, side 0 = A, 1 = B): picks it at a fork, or goes on at the forced stop. */
+  private tapMapStop(slot: number, side: number): void {
+    const run = this.run;
+    if (!this.mapOn || run === null) return;
+    try {
+      const layer = mapStopLayers(run)[slot];
+      if (layer === undefined || layer + 1 !== run.position.layer) return;
+      const node = run.map.layers[layer]!.stops[side];
+      if (node === undefined) return;
+      const nx = runNext(run);
+      if (nx.kind === 'fork') {
+        this.mapPick = node.id;
+        console.log(`[DcRun] map pick node=${node.id}`);
+        this.render();
+      } else if ((nx.kind === 'shop' || nx.kind === 'powerup') && nx.nodeId === node.id) {
+        this.tapMapPrimary();
+      }
+    } catch (err) {
+      this.mapFail(err);
+    }
+  }
+
+  /** Any map error: hide the map, turn it off for the session, and carry on exactly as without it. */
+  private mapFail(err: unknown): void {
+    console.log(`[DcRun] ERROR ${err instanceof Error ? err.message : String(err)}`);
+    this.hideMap();
+    this.mapScreensOk = false;
+    try {
+      if (this.run !== null && !this.stopOn) this.runContinue(STOP_SCREENS_ENABLED && this.stopScreensOk);
     } catch (err2) {
       console.log(`[DcRun] ERROR ${err2 instanceof Error ? err2.message : String(err2)}`);
       this.run = null;
@@ -3252,7 +3826,7 @@ export class DcHud extends Component {
   /** Every human tap ends here: one legal intent through applyHuman. */
   private humanAct(intent: Intent): void {
     const match = this.match;
-    if (match === null || this.stopOn || !this.deciding()) return;
+    if (match === null || this.stopOn || this.mapOn || !this.deciding()) return;
     if (this.lessonActive() && this.lesson !== null && !this.lesson.allows(intent, match.game)) {
       console.log(`[DcHud] lesson blocked ${intent.type}`);
       return;
@@ -3269,7 +3843,7 @@ export class DcHud extends Component {
   }
 
   private tapAction(i: number): void {
-    if (this.stopOn) return;
+    if (this.stopOn || this.mapOn) return;
     const e = this.slots[i];
     if (e === null || e === undefined) return;
     if (e.kind === 'chooser') {
@@ -3284,7 +3858,7 @@ export class DcHud extends Component {
   }
 
   private tapChoose(i: number): void {
-    if (this.stopOn) return;
+    if (this.stopOn || this.mapOn) return;
     const e = this.rows[this.chooserPage * CHOOSER_ROWS + i];
     if (e === undefined || e.intent === null) return;
     this.humanAct(e.intent);
@@ -3314,7 +3888,7 @@ export class DcHud extends Component {
   }
 
   private tapPopup(): void {
-    if (this.stopOn || this.anim !== null) return;
+    if (this.stopOn || this.mapOn || this.anim !== null) return;
     this.popupAge = 0;
     this.popups.shift();
     this.lessonAfterPopup();
@@ -3322,7 +3896,7 @@ export class DcHud extends Component {
   }
 
   private tapPlayAgain(): void {
-    if (!this.ended || this.stopOn) return;
+    if (!this.ended || this.stopOn || this.mapOn) return;
     if (this.runCanAdvance && this.run !== null) {
       if (this.runAdvance()) return;
     } else if (this.run !== null && this.variant !== null) {
@@ -3365,6 +3939,7 @@ export class DcHud extends Component {
     try {
       if (this.run === null) return false;
       const screens = STOP_SCREENS_ENABLED && this.stopScreensOk;
+      if (screens && this.openMap()) return true;
       if (!screens && !RUN_STOPS_AUTO) return false;
       this.runContinue(screens);
       return true;
@@ -3440,6 +4015,7 @@ export class DcHud extends Component {
     this.match = null;
     this.run = null;
     this.runCanAdvance = false;
+    this.hideMap();
     this.clearMove();
     this.zoomLogged = false;
     this.tut = null;
@@ -3463,12 +4039,12 @@ export class DcHud extends Component {
 
   /** Menu tapped on the match end panel. */
   private tapEndMenu(): void {
-    if (!this.ended || this.stopOn) return;
+    if (!this.ended || this.stopOn || this.mapOn) return;
     this.goToMenu();
   }
 
   private tapMenuOpen(): void {
-    if (this.match === null || this.ended || this.stopOn) return;
+    if (this.match === null || this.ended || this.stopOn || this.mapOn) return;
     this.leaveOpen = true;
     this.viewModel.showLeave = true;
     this.render(); // full board while the Leave overlay is up
@@ -3497,6 +4073,7 @@ export class DcHud extends Component {
     try {
       this.run = null;
       this.runCanAdvance = false;
+      this.hideMap();
       const opponents = Math.min(3, Math.max(1, Math.floor(p.opponents)));
       this.startMatch(opponents + 1);
       this.customUi.isVisible = true;
@@ -3532,6 +4109,7 @@ export class DcHud extends Component {
     try {
       this.run = null;
       this.runCanAdvance = false;
+      this.hideMap();
       this.startTutorial();
       this.customUi.isVisible = true;
     } catch (e) {
@@ -3567,6 +4145,91 @@ export class DcHud extends Component {
   @subscribe(onStopSecondary, {execution: ExecuteOn.Everywhere})
   handleStopSecondary(): void {
     this.guard(() => this.tapStopSecondary());
+  }
+
+  @subscribe(onMapPrimary, {execution: ExecuteOn.Everywhere})
+  handleMapPrimary(): void {
+    this.guard(() => this.tapMapPrimary());
+  }
+
+  @subscribe(onMapB0, {execution: ExecuteOn.Everywhere})
+  handleMapB0(): void {
+    this.guard(() => this.tapMapBoard(0));
+  }
+
+  @subscribe(onMapB1, {execution: ExecuteOn.Everywhere})
+  handleMapB1(): void {
+    this.guard(() => this.tapMapBoard(1));
+  }
+
+  @subscribe(onMapB2, {execution: ExecuteOn.Everywhere})
+  handleMapB2(): void {
+    this.guard(() => this.tapMapBoard(2));
+  }
+
+  @subscribe(onMapB3, {execution: ExecuteOn.Everywhere})
+  handleMapB3(): void {
+    this.guard(() => this.tapMapBoard(3));
+  }
+
+  @subscribe(onMapB4, {execution: ExecuteOn.Everywhere})
+  handleMapB4(): void {
+    this.guard(() => this.tapMapBoard(4));
+  }
+
+  @subscribe(onMapB5, {execution: ExecuteOn.Everywhere})
+  handleMapB5(): void {
+    this.guard(() => this.tapMapBoard(5));
+  }
+
+  @subscribe(onMapB6, {execution: ExecuteOn.Everywhere})
+  handleMapB6(): void {
+    this.guard(() => this.tapMapBoard(6));
+  }
+
+  @subscribe(onMapB7, {execution: ExecuteOn.Everywhere})
+  handleMapB7(): void {
+    this.guard(() => this.tapMapBoard(7));
+  }
+
+  @subscribe(onMapS0A, {execution: ExecuteOn.Everywhere})
+  handleMapS0A(): void {
+    this.guard(() => this.tapMapStop(0, 0));
+  }
+
+  @subscribe(onMapS0B, {execution: ExecuteOn.Everywhere})
+  handleMapS0B(): void {
+    this.guard(() => this.tapMapStop(0, 1));
+  }
+
+  @subscribe(onMapS1A, {execution: ExecuteOn.Everywhere})
+  handleMapS1A(): void {
+    this.guard(() => this.tapMapStop(1, 0));
+  }
+
+  @subscribe(onMapS1B, {execution: ExecuteOn.Everywhere})
+  handleMapS1B(): void {
+    this.guard(() => this.tapMapStop(1, 1));
+  }
+
+  @subscribe(onMapS2A, {execution: ExecuteOn.Everywhere})
+  handleMapS2A(): void {
+    this.guard(() => this.tapMapStop(2, 0));
+  }
+
+  @subscribe(onMapS2B, {execution: ExecuteOn.Everywhere})
+  handleMapS2B(): void {
+    this.guard(() => this.tapMapStop(2, 1));
+  }
+
+  @subscribe(onMapS3A, {execution: ExecuteOn.Everywhere})
+  handleMapS3A(): void {
+    this.guard(() => this.tapMapStop(3, 0));
+  }
+
+  @subscribe(onMapS3B, {execution: ExecuteOn.Everywhere})
+  handleMapS3B(): void {
+    this.guard(() => this.tapMapStop(3, 1));
   }
 
   @subscribe(onPaceToggle, {execution: ExecuteOn.Everywhere})

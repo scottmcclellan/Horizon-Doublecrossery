@@ -1343,6 +1343,272 @@
           <TextBlock Text="{Binding stopSecondaryText}" FontSize="48" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
       </Grid>
+
+      <!-- Run map screen (plan p3-t5): one full-screen opaque panel over the match screen, shown while mapShow. The run is a vertical trail, start at the bottom and the boss at the top. 8 board node slots (mapB0..7, fixed x, bound TranslateTransform Y) and 4 stop positions with an A and a B slot each (mapS0A..S3B, bound TranslateTransform X and Y, hidden when unused); DcHud.ts spreads the rows the map actually has between y 420 and y 1790. Node fill and border are two stacked Borders with bound hex Backgrounds; dimming is a bound-color overlay. -->
+      <Grid Visibility="{Binding mapShow, Converter={StaticResource BoolToVis}}">
+        <Rectangle Fill="#FF0A0A10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <Border Margin="40,150,0,0" Width="1000" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,174,0,0" Width="420" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapBoard}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="560,174,0,0" Width="220" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapGold}" FontSize="40" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="800,174,0,0" Width="210" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapGems}" FontSize="40" Foreground="#5FE3F0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="70,262,0,0" Width="940" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapTitle}" FontSize="56" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Rectangle Margin="538,420,0,0" Width="4" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="#FF3A3320" IsHitTestVisible="False"/>
+        <Grid Margin="538,420,0,0" Width="4" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,1" IsHitTestVisible="False">
+          <Grid.RenderTransform>
+            <ScaleTransform ScaleX="{Binding mapProgressX}" ScaleY="{Binding mapProgress}"/>
+          </Grid.RenderTransform>
+          <Rectangle Fill="#FFFFD23F" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Margin="360,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Grid.RenderTransform>
+            <TranslateTransform Y="{Binding mapB0Y}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapB0}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapB0Border}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapB0Bg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB0Label}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB0Status}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapB0Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="360,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Grid.RenderTransform>
+            <TranslateTransform Y="{Binding mapB1Y}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapB1}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapB1Border}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapB1Bg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB1Label}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB1Status}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapB1Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="360,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Grid.RenderTransform>
+            <TranslateTransform Y="{Binding mapB2Y}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapB2}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapB2Border}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapB2Bg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB2Label}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB2Status}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapB2Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="360,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Grid.RenderTransform>
+            <TranslateTransform Y="{Binding mapB3Y}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapB3}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapB3Border}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapB3Bg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB3Label}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB3Status}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapB3Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="360,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Grid.RenderTransform>
+            <TranslateTransform Y="{Binding mapB4Y}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapB4}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapB4Border}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapB4Bg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB4Label}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB4Status}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapB4Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="360,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Grid.RenderTransform>
+            <TranslateTransform Y="{Binding mapB5Y}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapB5}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapB5Border}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapB5Bg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB5Label}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB5Status}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapB5Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="360,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Grid.RenderTransform>
+            <TranslateTransform Y="{Binding mapB6Y}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapB6}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapB6Border}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapB6Bg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB6Label}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB6Status}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapB6Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="360,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Grid.RenderTransform>
+            <TranslateTransform Y="{Binding mapB7Y}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapB7}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapB7Border}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapB7Bg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB7Label}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapB7Status}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapB7Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="0,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapS0AShow, Converter={StaticResource BoolToVis}}">
+          <Grid.RenderTransform>
+            <TranslateTransform X="{Binding mapS0AX}" Y="{Binding mapS0AY}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapS0A}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapS0ABorder}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapS0ABg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS0ALabel}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS0AStatus}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapS0ADim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="0,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapS0BShow, Converter={StaticResource BoolToVis}}">
+          <Grid.RenderTransform>
+            <TranslateTransform X="{Binding mapS0BX}" Y="{Binding mapS0BY}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapS0B}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapS0BBorder}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapS0BBg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS0BLabel}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS0BStatus}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapS0BDim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="0,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapS1AShow, Converter={StaticResource BoolToVis}}">
+          <Grid.RenderTransform>
+            <TranslateTransform X="{Binding mapS1AX}" Y="{Binding mapS1AY}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapS1A}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapS1ABorder}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapS1ABg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS1ALabel}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS1AStatus}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapS1ADim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="0,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapS1BShow, Converter={StaticResource BoolToVis}}">
+          <Grid.RenderTransform>
+            <TranslateTransform X="{Binding mapS1BX}" Y="{Binding mapS1BY}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapS1B}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapS1BBorder}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapS1BBg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS1BLabel}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS1BStatus}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapS1BDim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="0,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapS2AShow, Converter={StaticResource BoolToVis}}">
+          <Grid.RenderTransform>
+            <TranslateTransform X="{Binding mapS2AX}" Y="{Binding mapS2AY}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapS2A}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapS2ABorder}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapS2ABg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS2ALabel}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS2AStatus}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapS2ADim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="0,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapS2BShow, Converter={StaticResource BoolToVis}}">
+          <Grid.RenderTransform>
+            <TranslateTransform X="{Binding mapS2BX}" Y="{Binding mapS2BY}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapS2B}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapS2BBorder}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapS2BBg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS2BLabel}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS2BStatus}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapS2BDim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="0,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapS3AShow, Converter={StaticResource BoolToVis}}">
+          <Grid.RenderTransform>
+            <TranslateTransform X="{Binding mapS3AX}" Y="{Binding mapS3AY}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapS3A}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapS3ABorder}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapS3ABg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS3ALabel}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS3AStatus}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapS3ADim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <Grid Margin="0,0,0,0" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapS3BShow, Converter={StaticResource BoolToVis}}">
+          <Grid.RenderTransform>
+            <TranslateTransform X="{Binding mapS3BX}" Y="{Binding mapS3BY}"/>
+          </Grid.RenderTransform>
+          <Button Style="{StaticResource DcBtn}" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Width="360" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Command="{Binding events.onMapS3B}">
+          <Grid Width="360" Height="96">
+            <Border Background="{Binding mapS3BBorder}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Border Margin="5" Background="{Binding mapS3BBg}" CornerRadius="12" IsHitTestVisible="False"/>
+            <TextBlock Margin="22,24,0,0" Width="200" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS3BLabel}" FontSize="42" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="222,30,0,0" Width="124" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapS3BStatus}" FontSize="30" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapS3BDim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+          </Button>
+        </Grid>
+        <TextBlock Margin="60,1856,0,0" Width="960" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapBossText}" FontSize="34" Foreground="#E0E0E0" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcBtn}" Margin="40,2010,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onMapPrimary}">
+          <Grid Width="1000" Height="140">
+            <Border Background="{Binding mapPrimaryBg}" CornerRadius="16" IsHitTestVisible="False"/>
+            <TextBlock Text="{Binding mapPrimaryText}" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <Border Background="{Binding mapPrimaryDim}" CornerRadius="16" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+      </Grid>
     </Grid>
   </noesis:LayoutScaler>
 </Component>
