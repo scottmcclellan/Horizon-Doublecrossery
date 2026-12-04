@@ -105,6 +105,9 @@ export interface SideCard {
   k: number;
 }
 
+/** Rival skill level: weaker rivals sometimes make reckless, over-aggressive choices. */
+export type RivalSkill = 'weak' | 'average' | 'sharp';
+
 export interface Persona {
   label: string;
   buyReserveShareOfStart: number;

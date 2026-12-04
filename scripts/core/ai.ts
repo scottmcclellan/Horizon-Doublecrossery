@@ -5,7 +5,7 @@
  * Pure: reads only the public GameState, draws randomness only from the `rng` argument (a stream separate from
  * the match RNG in `GameState.rng`), never mutates its inputs.
  */
-import { GAME_DATA, feeOf, type Persona } from './data';
+import { GAME_DATA, feeOf, type Persona, type RivalSkill } from './data';
 import { adjacentSets } from './deal';
 import { createRng, type Rng } from './rng';
 import { applyIntent, createGame, netWorth, setsOwned, siegeOptions, suddenDeathTargetOf, type CreateGameOptions } from './rules';
@@ -60,6 +60,15 @@ const AI_TUNING = {
   swingExposureWeight: 1,
   /** Swing choice: scores within this many coins count as tied (the bot's RNG then picks among them). */
   swingTieEpsilon: 1e-9,
+  /**
+   * PROVISIONAL tuning: chance per decision that a rival with a legal aggressive option (buy, bribe, siege) takes it
+   * even though the normal logic would not (ignoring cash reserve, price ceiling, win-chance threshold).
+   */
+  blunderChance: { weak: 0.45, average: 0.12, sharp: 0 },
+  /** PROVISIONAL: a reckless bribe bids this share of the way from the minimum up to the maximum the prompt allows. */
+  recklessBribeShare: 1,
+  /** PROVISIONAL: a reckless siege picks the option with the lowest win chance (true) instead of the highest. */
+  recklessSiegeWorst: true,
 } as const;
 
 function personaOf(state: GameState, seat: Seat, persona: string): Persona {
@@ -206,10 +215,17 @@ function siegePick(state: GameState, seat: Seat, persona: string): SiegeOption |
  * One intent the engine accepts for `seat` in `state`: attack-or-roll at await_action, roll at await_roll,
  * the prompt answer at prompt. `rng` is the bot's own stream.
  */
-export function chooseIntent(state: GameState, seat: Seat, persona: string, rng: Rng): Intent {
+export function chooseIntent(state: GameState, seat: Seat, persona: string, rng: Rng, skill: RivalSkill = 'sharp'): Intent {
   if (state.step === 'await_roll') return { type: 'roll' };
   if (state.step === 'await_action') {
     if (!state.attacked) {
+      if (skill !== 'sharp') {
+        // Reckless: overrides the normal pick and starts a long-shot siege.
+        let rash: SiegeOption | null = null;
+        for (const c of siegeOptions(state, seat))
+          if (!rash || (AI_TUNING.recklessSiegeWorst ? c.pWin < rash.pWin : c.pWin > rash.pWin)) rash = c;
+        if (rash && rng.next() < AI_TUNING.blunderChance[skill]) return { type: 'siege', from: rash.from, to: rash.to };
+      }
       const o = siegePick(state, seat, persona);
       if (o) return { type: 'siege', from: o.from, to: o.to };
     }
@@ -219,6 +235,13 @@ export function chooseIntent(state: GameState, seat: Seat, persona: string, rng:
   if (state.step !== 'prompt' || !pr) throw new Error(`no decision to make at step ${state.step}`);
   const per = personaOf(state, seat, persona);
   const p = state.players[seat];
+
+  if (skill !== 'sharp') {
+    // Reckless: buy or bribe regardless of cash reserve or price ceiling, as long as the engine accepts it.
+    if (pr.kind === 'buy' && p.coins > pr.price && rng.next() < AI_TUNING.blunderChance[skill]) return { type: 'buy' };
+    if (pr.kind === 'bribe' && pr.min <= pr.max && rng.next() < AI_TUNING.blunderChance[skill])
+      return { type: 'bribe', amount: Math.min(pr.max, Math.max(pr.min, Math.round(pr.min + (pr.max - pr.min) * AI_TUNING.recklessBribeShare))) };
+  }
 
   switch (pr.kind) {
     case 'buy': {
