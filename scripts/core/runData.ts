@@ -1360,3 +1360,252 @@ export function createRunFromProfile(seed: number, profile: Profile): RunState {
   run.gems = profile.gems;
   return run;
 }
+
+// ============================================================================
+// Branching run map (additive; not wired into the run flow yet)
+// ============================================================================
+/**
+ * Six rows bottom to top holding 1, 2, 2, 3, 2, 1 dungeons, plus one gauntlet dungeon reached by a shortcut. Each of the
+ * three maps has a FIXED layout (data below); the node CONTENTS (icon, rivals, board size, reward tier) are generated from
+ * the run seed. Pure and deterministic: same (mapId, seed) gives a deep-equal map. Every number is a PROPOSAL (owner-decided
+ * shape 2026-12-04; tuning values are provisional).
+ */
+
+/** Rival strength. Declared locally; data.ts gets an identical RivalSkill that will be unified later. */
+export type BranchRivalSkill = 'weak' | 'average' | 'sharp';
+export type BranchBoardSize = 'short' | 'full';
+export type BranchRewardTier = 1 | 2 | 3;
+export type BranchMapId = 'forest' | 'desert' | 'mountain';
+
+export interface BranchRival {
+  /** GAME_DATA.personas key. */
+  persona: string;
+  skill: BranchRivalSkill;
+}
+
+export interface BranchNode {
+  id: string;
+  /** 1..BRANCH_ROW_SIZES.length; the gauntlet sits at BRANCH_GAUNTLET_ROW (drawn beside that row). */
+  row: number;
+  /** Ids of the nodes one may enter next (upward). */
+  links: string[];
+  icon: string;
+  rivals: BranchRival[];
+  boardSize: BranchBoardSize;
+  rewardTier: BranchRewardTier;
+  gauntlet: boolean;
+  boss: boolean;
+}
+
+export interface BranchMap {
+  mapId: BranchMapId;
+  seed: number;
+  startId: string;
+  bossId: string;
+  gauntletId: string;
+  bossIcon: string;
+  nodes: BranchNode[];
+}
+
+/** Dungeons per row, bottom to top (row 1 is the start, the last row the boss). */
+export const BRANCH_ROW_SIZES: readonly number[] = [1, 2, 2, 3, 2, 1];
+/** Row the gauntlet is drawn beside (it is reached from row 2 and rejoins at row 5). */
+export const BRANCH_GAUNTLET_ROW = 3;
+/** Skill points per rival, for difficulty. */
+export const BRANCH_SKILL_POINTS: Readonly<Record<BranchRivalSkill, number>> = { weak: 1, average: 2, sharp: 3 };
+/** Difficulty added by a full board. */
+export const BRANCH_FULL_BOARD_POINTS = 1;
+/** Difficulty at or above which a node pays tier 2 / tier 3 (tier 1 below). Harder never pays less. */
+export const BRANCH_TIER_THRESHOLDS = { tier2: 4, tier3: 7 } as const;
+/** Board length per board size: short = ladder boards 1-2 (12 spaces), full = ladder boards 5-8 (20 spaces). */
+export const BRANCH_BOARD_LEN: Readonly<Record<BranchBoardSize, number>> = { short: 12, full: 20 };
+/** PROVISIONAL: bonus gold per reward tier, on top of goldFromMatch. */
+export const BRANCH_REWARD_BONUS_GOLD: Readonly<Record<BranchRewardTier, number>> = { 1: 3, 2: 6, 3: 10 };
+/** Personas that stand for each skill (existing GAME_DATA.personas keys). */
+export const BRANCH_SKILL_PERSONAS: Readonly<Record<BranchRivalSkill, readonly string[]>> = {
+  weak: ['cautious'],
+  average: ['balanced', 'careful'],
+  sharp: ['bold', 'warlord'],
+};
+/** Node icon keys; at least as many as non-boss nodes (11) so no key repeats within a map. */
+export const BRANCH_ICON_POOL: readonly string[] = ['cave', 'gate', 'tower', 'crypt', 'mine', 'temple', 'labyrinth', 'dolmen', 'vault', 'ziggurat', 'ruin', 'bastion'];
+/** Boss icon per map. */
+export const BRANCH_BOSS_ICONS: Readonly<Record<BranchMapId, string>> = { forest: 'boss_horned_throne', desert: 'boss_serpent_tomb', mountain: 'boss_ice_citadel' };
+
+interface BranchProfile { skills: readonly BranchRivalSkill[]; boardSize: BranchBoardSize }
+/** Trait profiles a row may draw from (difficulty 2-4, 4-5, 5-6, 6-7 by row 2..5). Drawn without repeat, so a row's nodes differ. */
+export const BRANCH_ROW_PROFILES: Readonly<Record<number, readonly BranchProfile[]>> = {
+  2: [
+    { skills: ['weak', 'weak'], boardSize: 'short' },
+    { skills: ['weak'], boardSize: 'full' },
+    { skills: ['average'], boardSize: 'short' },
+    { skills: ['weak', 'average'], boardSize: 'short' },
+    { skills: ['average', 'average'], boardSize: 'short' },
+  ],
+  3: [
+    { skills: ['weak', 'average'], boardSize: 'full' },
+    { skills: ['average', 'average'], boardSize: 'short' },
+    { skills: ['weak', 'average', 'average'], boardSize: 'short' },
+    { skills: ['average', 'sharp'], boardSize: 'short' },
+  ],
+  4: [
+    { skills: ['average', 'average'], boardSize: 'full' },
+    { skills: ['average', 'sharp'], boardSize: 'short' },
+    { skills: ['weak', 'average', 'sharp'], boardSize: 'short' },
+    { skills: ['average', 'average', 'average'], boardSize: 'short' },
+    { skills: ['average', 'sharp'], boardSize: 'full' },
+  ],
+  5: [
+    { skills: ['average', 'sharp'], boardSize: 'full' },
+    { skills: ['sharp', 'sharp'], boardSize: 'short' },
+    { skills: ['average', 'average', 'sharp'], boardSize: 'short' },
+    { skills: ['sharp', 'sharp'], boardSize: 'full' },
+  ],
+};
+/** Fixed nodes. */
+export const BRANCH_START_PROFILE: BranchProfile = { skills: ['weak'], boardSize: 'short' };
+export const BRANCH_BOSS_PROFILE: BranchProfile = { skills: ['sharp', 'sharp'], boardSize: 'full' };
+export const BRANCH_GAUNTLET_PROFILE: BranchProfile = { skills: ['sharp', 'sharp', 'sharp'], boardSize: 'full' };
+/** Persona of the boss's first rival (the existing boss setup is a warlord plus bold backing). */
+export const BRANCH_BOSS_PERSONAS: readonly string[] = ['warlord', 'bold'];
+
+interface BranchLayoutNode { id: string; row: number; links: readonly string[] }
+interface BranchLayout { bossIcon: string; nodes: readonly BranchLayoutNode[] }
+
+/** Fixed layouts. Shortcut: a row-2 node links to 'gauntlet', which links to a row-5 node (start, row 2, gauntlet, row 5, boss = 5 boards). */
+export const BRANCH_LAYOUTS: Readonly<Record<BranchMapId, BranchLayout>> = {
+  forest: {
+    bossIcon: BRANCH_BOSS_ICONS.forest,
+    nodes: [
+      { id: 'n1', row: 1, links: ['n2a', 'n2b'] },
+      { id: 'n2a', row: 2, links: ['n3a', 'n3b', 'gauntlet'] },
+      { id: 'n2b', row: 2, links: ['n3b'] },
+      { id: 'n3a', row: 3, links: ['n4a', 'n4b'] },
+      { id: 'n3b', row: 3, links: ['n4b', 'n4c'] },
+      { id: 'n4a', row: 4, links: ['n5a'] },
+      { id: 'n4b', row: 4, links: ['n5a', 'n5b'] },
+      { id: 'n4c', row: 4, links: ['n5b'] },
+      { id: 'n5a', row: 5, links: ['n6'] },
+      { id: 'n5b', row: 5, links: ['n6'] },
+      { id: 'n6', row: 6, links: [] },
+      { id: 'gauntlet', row: BRANCH_GAUNTLET_ROW, links: ['n5b'] },
+    ],
+  },
+  desert: {
+    bossIcon: BRANCH_BOSS_ICONS.desert,
+    nodes: [
+      { id: 'n1', row: 1, links: ['n2a', 'n2b'] },
+      { id: 'n2a', row: 2, links: ['n3a'] },
+      { id: 'n2b', row: 2, links: ['n3a', 'n3b', 'gauntlet'] },
+      { id: 'n3a', row: 3, links: ['n4a', 'n4b'] },
+      { id: 'n3b', row: 3, links: ['n4b', 'n4c'] },
+      { id: 'n4a', row: 4, links: ['n5a'] },
+      { id: 'n4b', row: 4, links: ['n5a', 'n5b'] },
+      { id: 'n4c', row: 4, links: ['n5b'] },
+      { id: 'n5a', row: 5, links: ['n6'] },
+      { id: 'n5b', row: 5, links: ['n6'] },
+      { id: 'n6', row: 6, links: [] },
+      { id: 'gauntlet', row: BRANCH_GAUNTLET_ROW, links: ['n5a'] },
+    ],
+  },
+  mountain: {
+    bossIcon: BRANCH_BOSS_ICONS.mountain,
+    nodes: [
+      { id: 'n1', row: 1, links: ['n2a', 'n2b'] },
+      { id: 'n2a', row: 2, links: ['n3a', 'n3b'] },
+      { id: 'n2b', row: 2, links: ['n3b', 'gauntlet'] },
+      { id: 'n3a', row: 3, links: ['n4a', 'n4b'] },
+      { id: 'n3b', row: 3, links: ['n4c'] },
+      { id: 'n4a', row: 4, links: ['n5a'] },
+      { id: 'n4b', row: 4, links: ['n5a', 'n5b'] },
+      { id: 'n4c', row: 4, links: ['n5b'] },
+      { id: 'n5a', row: 5, links: ['n6'] },
+      { id: 'n5b', row: 5, links: ['n6'] },
+      { id: 'n6', row: 6, links: [] },
+      { id: 'gauntlet', row: BRANCH_GAUNTLET_ROW, links: ['n5b'] },
+    ],
+  },
+};
+
+/** The map ids, in pool order. */
+export const BRANCH_MAP_IDS: readonly BranchMapId[] = ['forest', 'desert', 'mountain'];
+
+/** Difficulty: skill points of the rivals plus BRANCH_FULL_BOARD_POINTS for a full board. */
+export function branchDifficulty(rivals: readonly BranchRival[], boardSize: BranchBoardSize): number {
+  let d = boardSize === 'full' ? BRANCH_FULL_BOARD_POINTS : 0;
+  for (const r of rivals) d += BRANCH_SKILL_POINTS[r.skill];
+  return d;
+}
+
+/** Reward tier from difficulty, by BRANCH_TIER_THRESHOLDS (monotone: harder never pays less). */
+export function branchRewardTier(difficulty: number): BranchRewardTier {
+  if (difficulty >= BRANCH_TIER_THRESHOLDS.tier3) return 3;
+  if (difficulty >= BRANCH_TIER_THRESHOLDS.tier2) return 2;
+  return 1;
+}
+
+/** PROVISIONAL bonus gold for winning a node, ON TOP of goldFromMatch. */
+export function branchRewardBonus(node: { rewardTier: BranchRewardTier }): number {
+  return BRANCH_REWARD_BONUS_GOLD[node.rewardTier];
+}
+
+/** Board length (spaces) a node is played on. */
+export function branchBoardLen(node: { boardSize: BranchBoardSize }): number {
+  return BRANCH_BOARD_LEN[node.boardSize];
+}
+
+function branchRivals(profile: BranchProfile, seed: number, salt: string, fixedPersonas?: readonly string[]): BranchRival[] {
+  const used: Record<string, number> = {};
+  return profile.skills.map((skill, i) => {
+    if (fixedPersonas && fixedPersonas[i] !== undefined) return { persona: fixedPersonas[i], skill };
+    const pool = shuffled(BRANCH_SKILL_PERSONAS[skill], seed, `${salt}:${skill}`);
+    const n = used[skill] ?? 0;
+    used[skill] = n + 1;
+    return { persona: pool[n % pool.length], skill };
+  });
+}
+
+/** Full map for a map id and run seed: fixed layout, seeded contents. Same inputs give a deep-equal map. */
+export function generateBranchMap(mapId: BranchMapId, seed: number): BranchMap {
+  const layout = BRANCH_LAYOUTS[mapId];
+  if (!layout) throw new Error(`unknown map ${mapId}`);
+  const s = seed >>> 0;
+  const lastRow = BRANCH_ROW_SIZES.length;
+  const icons = shuffled(BRANCH_ICON_POOL, s, `${mapId}:icons`);
+  const profiles: Record<string, BranchProfile> = {};
+  for (let row = 2; row < lastRow; row++) {
+    const ids = layout.nodes.filter((n) => n.row === row && n.id !== 'gauntlet').map((n) => n.id);
+    const picked = shuffled(BRANCH_ROW_PROFILES[row], s, `${mapId}:row${row}`);
+    ids.forEach((id, i) => { profiles[id] = picked[i % picked.length]; });
+  }
+  let iconAt = 0;
+  const nodes: BranchNode[] = layout.nodes.map((ln) => {
+    const gauntlet = ln.id === 'gauntlet';
+    const boss = ln.row === lastRow;
+    const profile = gauntlet ? BRANCH_GAUNTLET_PROFILE : boss ? BRANCH_BOSS_PROFILE : ln.row === 1 ? BRANCH_START_PROFILE : profiles[ln.id];
+    const rivals = branchRivals(profile, s, `${mapId}:${ln.id}`, boss ? BRANCH_BOSS_PERSONAS : undefined);
+    return {
+      id: ln.id,
+      row: ln.row,
+      links: [...ln.links],
+      icon: boss ? layout.bossIcon : icons[iconAt++ % icons.length],
+      rivals,
+      boardSize: profile.boardSize,
+      rewardTier: branchRewardTier(branchDifficulty(rivals, profile.boardSize)),
+      gauntlet,
+      boss,
+    };
+  });
+  const start = nodes.find((n) => n.row === 1);
+  const bossNode = nodes.find((n) => n.boss);
+  if (!start || !bossNode) throw new Error(`map ${mapId} has no start or boss`);
+  return { mapId, seed: s, startId: start.id, bossId: bossNode.id, gauntletId: 'gauntlet', bossIcon: layout.bossIcon, nodes };
+}
+
+/** Node ids the player may enter next. `fromNodeId` null = the run has not started: only the start. Throws on an unknown id. */
+export function branchNextNodes(map: BranchMap, fromNodeId: string | null): string[] {
+  if (fromNodeId === null) return [map.startId];
+  const node = map.nodes.find((n) => n.id === fromNodeId);
+  if (!node) throw new Error(`no node ${fromNodeId} on map ${map.mapId}`);
+  return [...node.links];
+}
