@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { RAW_GAME_DATA } from '../scripts/core/gameData.ts';
 import {
-  BRANCH_MAP_IDS, BRANCH_ICON_POOL, BRANCH_BOSS_ICONS, BRANCH_BOARD_LEN, BRANCH_REWARD_BONUS_GOLD, BRANCH_LAYOUTS,
+  BRANCH_MAP_IDS, BRANCH_ICON_POOL, BRANCH_BOSS_ICONS, BRANCH_BOARD_LEN, BRANCH_BONUS_BASE, BRANCH_BONUS_PER_POINT, BRANCH_LAYOUTS,
   generateBranchMap, branchNextNodes, branchRewardBonus, branchDifficulty, branchRewardTier, branchBoardLen,
 } from '../scripts/core/runData.ts';
 
@@ -123,10 +123,14 @@ test('traits: rivals, personas, board, tier, bonus', () => {
       assert.equal(branchBoardLen(n), BRANCH_BOARD_LEN[n.boardSize]);
       assert.ok([1, 2, 3].includes(n.rewardTier));
       assert.equal(n.rewardTier, branchRewardTier(branchDifficulty(n.rivals, n.boardSize)));
-      assert.equal(branchRewardBonus(n), { 1: 3, 2: 6, 3: 10 }[n.rewardTier]);
+      assert.equal(branchRewardBonus(n), BRANCH_BONUS_BASE + BRANCH_BONUS_PER_POINT * branchDifficulty(n.rivals, n.boardSize));
     }
   });
-  assert.deepEqual(BRANCH_REWARD_BONUS_GOLD, { 1: 3, 2: 6, 3: 10 });
+  assert.equal(BRANCH_BONUS_BASE, 2); assert.equal(BRANCH_BONUS_PER_POINT, 1);
+  const byDiff = new Map();
+  each((id, seed, m) => { for (const n of m.nodes) byDiff.set(branchDifficulty(n.rivals, n.boardSize), branchRewardBonus(n)); });
+  const ds = [...byDiff.keys()].sort((a, b) => a - b);
+  for (let i = 1; i < ds.length; i++) assert.ok(byDiff.get(ds[i]) > byDiff.get(ds[i - 1]), 'bonus strictly increases with difficulty');
   let prev = 0;
   for (let d = 0; d <= 20; d++) { const t = branchRewardTier(d); assert.ok(t >= prev); prev = t; }
 });

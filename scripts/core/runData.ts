@@ -1421,8 +1421,10 @@ export const BRANCH_FULL_BOARD_POINTS = 1;
 export const BRANCH_TIER_THRESHOLDS = { tier2: 4, tier3: 7 } as const;
 /** Board length per board size: short = ladder boards 1-2 (12 spaces), full = ladder boards 5-8 (20 spaces). */
 export const BRANCH_BOARD_LEN: Readonly<Record<BranchBoardSize, number>> = { short: 12, full: 20 };
-/** PROVISIONAL: bonus gold per reward tier, on top of goldFromMatch. */
-export const BRANCH_REWARD_BONUS_GOLD: Readonly<Record<BranchRewardTier, number>> = { 1: 3, 2: 6, 3: 10 };
+/** PROVISIONAL: bonus gold = BASE + PER_POINT * difficulty, on top of goldFromMatch. */
+export const BRANCH_BONUS_BASE = 2;
+/** PROVISIONAL: bonus gold per difficulty point. */
+export const BRANCH_BONUS_PER_POINT = 1;
 /** Personas that stand for each skill (existing GAME_DATA.personas keys). */
 export const BRANCH_SKILL_PERSONAS: Readonly<Record<RivalSkill, readonly string[]>> = {
   weak: ['cautious'],
@@ -1546,9 +1548,9 @@ export function branchRewardTier(difficulty: number): BranchRewardTier {
   return 1;
 }
 
-/** PROVISIONAL bonus gold for winning a node, ON TOP of goldFromMatch. */
-export function branchRewardBonus(node: { rewardTier: BranchRewardTier }): number {
-  return BRANCH_REWARD_BONUS_GOLD[node.rewardTier];
+/** PROVISIONAL bonus gold for winning a node, ON TOP of goldFromMatch: strictly increasing in difficulty. */
+export function branchRewardBonus(node: { rivals: readonly BranchRival[]; boardSize: BranchBoardSize }): number {
+  return BRANCH_BONUS_BASE + BRANCH_BONUS_PER_POINT * branchDifficulty(node.rivals, node.boardSize);
 }
 
 /** Board length (spaces) a node is played on. */
