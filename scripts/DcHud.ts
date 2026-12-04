@@ -74,7 +74,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-04-branch-1';
+const BUILD_STAMP = '2026-12-04-branch-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -104,8 +104,14 @@ const MAP_HIDDEN = '#00000000';
 const MAP_DONE_BORDER = '#FF4F6B4A';
 const MAP_DONE_BG = '#FF12181A';
 const MAP_DIM_DONE = '#70101018';
-/** Seed of the Dungeon Run (fixed for now; it picks the branch map and its contents). */
-const RUN_SEED = 1;
+/** Fresh seed for a new Dungeon Run (picks the branch map and its contents): Date.now() folded into 1..2^31-2. Drawn once per run start; the lesson match keeps its own fixed seed. */
+function newRunSeed(): number {
+  return (Math.floor(Date.now()) % 2147483646) + 1;
+}
+/** Boards on the route being taken: 6 normally, 5 once the gauntlet shortcut was entered. */
+function runBoardTotal(run: RunState): number {
+  return run.visited.includes('gauntlet') ? RUN_BOARD_COUNT - 1 : RUN_BOARD_COUNT;
+}
 /** true = the lesson plays on every Dungeon Run start (testing; persistence is session-only for now). false = only until it was completed once. */
 export const LESSON_EVERY_TIME = true;
 /** Seconds a closing or double-cross line stays up (Normal pace; Fast pace uses the shorter one). */
@@ -3115,7 +3121,7 @@ export class DcHud extends Component {
     if (endShown && result !== null) {
       const winnerName = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : '';
       vm.endTitle = result.winner === null ? 'No winner' : result.humanWon ? 'You win!' : `${winnerName} wins`;
-      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.runCanAdvance && this.run !== null ? ` Board ${Math.min(RUN_BOARD_COUNT, this.run.boardIndex + 1)} of ${RUN_BOARD_COUNT} is next.` : '');
+      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.runCanAdvance && this.run !== null ? ` Board ${Math.min(runBoardTotal(this.run), this.run.boardIndex + 1)} of ${runBoardTotal(this.run)} is next.` : '');
       const lines = view.seats.map((s) => `${s.name}  ${s.isOut ? 'Out' : s.goldText}  ${s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`}`);
       vm.endL0 = lines[0] ?? '';
       vm.endL1 = lines[1] ?? '';
@@ -3141,7 +3147,7 @@ export class DcHud extends Component {
       const shop = offer.kind === 'shop';
       vm.stopTitle = shop ? 'The Goblin Market' : 'The Ember Well';
       vm.stopSub = shop ? 'Spend your gold before the next board.' : 'Pick one. It lasts for this run.';
-      vm.stopBoard = `Board ${hdr.boardIndexNext} of ${hdr.boardCount}`;
+      vm.stopBoard = `Board ${Math.min(runBoardTotal(run), hdr.boardIndexNext)} of ${runBoardTotal(run)}`;
       vm.stopGold = `Gold ${hdr.gold}`;
       vm.stopGems = `Gems ${hdr.gems}`;
       const cards: Array<{show: boolean; name: string; desc: string; price: string; border: string; bg: string; dim: string; picked: boolean}> = [];
@@ -3331,7 +3337,7 @@ export class DcHud extends Component {
       });
       setMapNodes(vm, boards, stops);
       vm.mapTitle = 'The Descent';
-      vm.mapBoard = `Board ${Math.min(RUN_BOARD_COUNT, run.boardIndex + 1)} of ${RUN_BOARD_COUNT}`;
+      vm.mapBoard = `Board ${Math.min(runBoardTotal(run), run.boardIndex + 1)} of ${runBoardTotal(run)}`;
       vm.mapGold = `Gold ${run.gold}`;
       vm.mapGems = `Gems ${run.gems}`;
       vm.mapProgress = Math.max(0.001, Math.min(1, cleared / (rows - 1)));
@@ -3865,8 +3871,8 @@ export class DcHud extends Component {
     } else if (this.run !== null && this.variant !== null) {
       // the run is over (lost or won the boss): Play again starts a fresh run from board one
       try {
-        this.run = createRun(RUN_SEED);
-        console.log(`[DcRun] start seed=${RUN_SEED} map=${this.run.mapId}`);
+        this.run = createRun(newRunSeed());
+        console.log(`[DcRun] start seed=${this.run.seed} map=${this.run.mapId}`);
         this.logRunNode(this.run);
         const board = boardOneVariant(this.run);
         this.startMatch(board.players, board);
@@ -3918,7 +3924,7 @@ export class DcHud extends Component {
   private logRunNode(run: RunState): void {
     const node = runNode(run);
     const skills = node.rivals.map((r) => r.skill.charAt(0)).join('/');
-    console.log(`[DcRun] node=${node.id} map=${run.mapId} rivals=${node.rivals.length} skills=${skills} len=${branchBoardLen(node)} tier=${node.rewardTier}`);
+    console.log(`[DcRun] node=${node.id} map=${run.mapId} seed=${run.seed} rivals=${node.rivals.length} skills=${skills} len=${branchBoardLen(node)} tier=${node.rewardTier}`);
   }
 
   /** Walks the run from its current position to the next board. At a choice the map opens (this returns with the match not started) or, with the map off, the first option is taken; at a stop either the stop screen opens (screens true) or the stop is auto-passed. Throws on error. */
@@ -4062,8 +4068,8 @@ export class DcHud extends Component {
     try {
       this.run = null;
       try {
-        this.run = createRun(RUN_SEED);
-        console.log(`[DcRun] start seed=${RUN_SEED} map=${this.run.mapId}`);
+        this.run = createRun(newRunSeed());
+        console.log(`[DcRun] start seed=${this.run.seed} map=${this.run.mapId}`);
         this.logRunNode(this.run);
       } catch (e) {
         console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
