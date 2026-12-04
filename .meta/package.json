@@ -600,7 +600,11 @@
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/minotaur_rigged_fbx_6c02b91b",
+            "name": "trashbyrdsteam/minotaur_static_fbx_76a5698b",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/minotaur_idle_single_fbx_b3c1e26c",
             "version": "0.0.1"
         }
     ]

@@ -1,0 +1,83 @@
+{
+    "version": 2,
+    "variables": [
+        {
+            "type": "assetId",
+            "name": "Idle_breathe",
+            "source": "remap",
+            "default": {
+                "packageOrRemoteId": "15328898968701872104",
+                "ingestionId": "17890822349447439160",
+                "targetId": "16668123891792122626"
+            }
+        }
+    ],
+    "hierarchy": {
+        "packageOrRemoteId": "15328898968701872104",
+        "ingestionId": "17890822349447439160",
+        "targetId": "16551634235800419153"
+    },
+    "graphs": [
+        {
+            "name": "main",
+            "type": "stateMachine",
+            "outputs": [
+                {
+                    "name": "pose",
+                    "type": "pose"
+                }
+            ],
+            "startingState": "Idle_breathe",
+            "states": [
+                {
+                    "name": "Idle_breathe",
+                    "graph": "Idle_breathe",
+                    "looping": true
+                }
+            ],
+            "transitions": []
+        },
+        {
+            "name": "Idle_breathe",
+            "type": "dataflow",
+            "inputs": [
+                {
+                    "name": "inputStatePhase",
+                    "type": "float"
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "pose",
+                    "type": "pose"
+                }
+            ],
+            "nodes": [
+                {
+                    "name": "sampleAnim",
+                    "type": "sampleAnim",
+                    "members": {
+                        "isDominantAnim": true,
+                        "looping": true,
+                        "clip": {
+                            "type": "assetId",
+                            "packageOrRemoteId": "15328898968701872104",
+                            "ingestionId": "17890822349447439160",
+                            "targetId": "16668123891792122626"
+                        }
+                    }
+                }
+            ],
+            "links": [
+                [
+                    ":inputStatePhase",
+                    "sampleAnim:inputPhase"
+                ],
+                [
+                    "sampleAnim:outputPose",
+                    ":pose"
+                ]
+            ]
+        }
+    ]
+}

@@ -1,0 +1,7 @@
+CSN2
+V6
+E 7d3e1c52-4a8b-4f0e-9b61-2c5a8e9d1f03|Minotaur
+C Tx|3|{}
+E d4b328ab-6329-45c6-8e96-8fd740f71198|minotaur|7d3e1c52-4a8b-4f0e-9b61-2c5a8e9d1f03
+ET "@s15328898968701872104/s17890822349447439160/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s5616355198602354230/s16915718763308572383"]}}},{"dataType":"DA","data":{"class":"horizon::platform_api::AnimatorPlatformComponent","version":15,"data":{"animGraph":"@s16212686674365818645/s6167454031920450025/s6811986404192612796","animations":[{"class":"horizon::animation::Animation","data":{"name":"Idle_breathe","animation":"@s15328898968701872104/s17890822349447439160/s16668123891792122626"}}]}}}],"attributes":[]}]
