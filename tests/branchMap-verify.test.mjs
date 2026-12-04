@@ -172,8 +172,12 @@ test('icons: unique per map, no boss icon on non-boss nodes', () => {
     assert.equal(new Set(icons).size, icons.length, `${id} ${seed}`);
     const bossIcons = new Set(Object.values(BRANCH_BOSS_ICONS));
     for (const n of m.nodes) {
-      if (!n.boss) { assert.ok(!bossIcons.has(n.icon)); assert.ok(BRANCH_ICON_POOL.includes(n.icon)); }
+      if (!n.boss) { assert.ok(!bossIcons.has(n.icon)); assert.ok(n.gauntlet || BRANCH_ICON_POOL.includes(n.icon)); }
+      if (n.gauntlet) assert.equal(n.icon, 'gauntlet');
+      else if (n.id === m.startId) assert.equal(n.icon, 'cave');
+      else if (!n.boss) assert.notEqual(n.icon, 'cave');
     }
+    assert.ok(!BRANCH_ICON_POOL.includes('gauntlet'));
   });
 });
 

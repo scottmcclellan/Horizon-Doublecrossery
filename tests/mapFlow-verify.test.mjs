@@ -1,76 +1,109 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
-  createRun, runNext, chooseNode, matchResult, matchSetup, takePowerUp, leaveStop, stopOffers, runMap, runNode,
-  generateBranchMap, branchNextNodes, branchRewardBonus, BRANCH_MAP_IDS, BRANCH_LAYOUTS, RUN_BOARD_COUNT,
+  createRun, runNext, chooseNode, matchResult, matchSetup, takePowerUp, leaveStop, stopOffers, runMap,
+  branchRewardBonus, BRANCH_MAP_IDS, BRANCH_LAYOUTS, RUN_BOARD_COUNT,
 } from '../scripts/core/runData.ts';
 
-// Mirrors DcHud.ts (applyMap geometry and node states, tapMapPrimary, tapMapStop, openStop/stopLeave, runContinue) for the branch map.
-// DcHud.ts imports the Horizon SDK and cannot load in node.
-const MAP_Y_BOTTOM = 1790, MAP_Y_TOP = 420, MAP_NODE_H = 96, MAP_STOP_SLOTS = 4, MAP_X_CENTER = 360, MAP_X_A = 150, MAP_X_B = 570, MAP_PARK_Y = -400;
-const NODE_W = 360;
+// MIRRORS the painted run map in scripts/DcHud.ts (applyMap, tapMapNode, tapMapPrimary, openMap/hideMap, branchNodeName/Terms); it does NOT execute
+// DcHud, which imports the Horizon SDK and cannot load in node. What is read from the real source: MAP_SLOT_IDS, MAP_POS, MAP_BOSS_SLOT and the
+// node-box constants (parsed from DcHud.ts text below), so a position or slot edit is caught here. The state logic is a copy: keep it in step by hand.
+const SRC = fs.readFileSync(new URL('../scripts/DcHud.ts', import.meta.url), 'utf8');
+const num = (name) => Number(new RegExp(`const ${name} = (-?\\d+);`).exec(SRC)[1]);
+const SLOT_IDS = [...new RegExp('MAP_SLOT_IDS[^=]*= \\[([^\\]]*)\\]').exec(SRC)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+const BOSS_SLOT = num('MAP_BOSS_SLOT');
+const NODE_DX = num('MAP_NODE_DX'), NODE_DY = num('MAP_NODE_DY'), BOSS_DX = num('MAP_BOSS_DX'), BOSS_DY = num('MAP_BOSS_DY');
+const POS = {};
+{
+  const table = SRC.slice(SRC.indexOf('const MAP_POS'));
+  for (const m of BRANCH_MAP_IDS) {
+    const body = table.split(`${m}: {`)[1].split('}')[0];
+    POS[m] = {};
+    for (const [, id, x, y] of body.matchAll(/(\w+): \[(\d+), (\d+)\]/g)) POS[m][id] = [Number(x), Number(y)];
+  }
+}
+const PIP = { weak: '#FFC8803A', average: '#FFD9DEE6', sharp: '#FFFFD23F' };
+const PIP_NONE = '#00000000';
 
 const nodeName = (n) => (n.boss ? 'Boss' : n.gauntlet ? 'Gauntlet' : n.icon.charAt(0).toUpperCase() + n.icon.slice(1));
-const nodeText = (n) => `${nodeName(n)}: ${n.rivals.length} ${n.rivals.length === 1 ? 'rival' : 'rivals'}, ${n.boardSize} board, +${branchRewardBonus(n)}g${n.gauntlet ? ', shortcut' : ''}`;
+const nodeTerms = (n) => {
+  const r = n.rivals.length;
+  const parts = [];
+  for (const skill of ['sharp', 'average', 'weak']) { const c = n.rivals.filter((x) => x.skill === skill).length; if (c > 0) parts.push(`${c} ${skill}`); }
+  return `${r} ${r === 1 ? 'rival' : 'rivals'} (${parts.join(', ')}), ${n.boardSize} board, +${branchRewardBonus(n)}g`;
+};
 
-function applyMap(hud) {
-  const run = hud.run;
+/** Mirror of applyMap's per-slot derivation (no textures: dcTexture only picks the icon key, shown here as iconKey). */
+function mapView(run, pick) {
   const nx = runNext(run);
-  if (nx.kind !== 'choose') throw new Error('no choice pending');
+  if (nx.kind !== 'choose') throw new Error('map: no choice is pending');
   const options = nx.options;
-  if (options.length < 1 || options.length > 3) throw new Error('choices');
+  if (options.length < 1) throw new Error('map: no choices');
   const map = runMap(run);
-  if (options.length === 1 && hud.mapPick === null) hud.mapPick = options[0].id;
-  if (hud.mapPick !== null && !options.some((o) => o.id === hud.mapPick)) hud.mapPick = null;
-  const picked = hud.mapPick;
-  const cleared = run.visited.length;
-  const bossAhead = !options.some((o) => o.boss);
-  const choiceRows = options.length === 3 ? 2 : 1;
-  const rows = cleared + choiceRows + (bossAhead ? 1 : 0);
-  const pitch = (MAP_Y_BOTTOM - MAP_Y_TOP) / (rows - 1);
-  const rowTop = (r) => Math.round(MAP_Y_BOTTOM - r * pitch - MAP_NODE_H / 2);
-  const parked = { show: false, label: '', y: MAP_PARK_Y, x: MAP_X_CENTER };
-  const boards = Array.from({ length: RUN_BOARD_COUNT + 2 }, () => ({ ...parked }));
-  const stops = Array.from({ length: MAP_STOP_SLOTS * 2 }, () => ({ ...parked }));
-  for (let i = 0; i < cleared; i++) boards[i] = { show: true, label: nodeName(map.nodes.find((n) => n.id === run.visited[i])), st: 'done', x: MAP_X_CENTER, y: rowTop(i) };
-  if (bossAhead) boards[cleared] = { show: true, label: 'Boss', st: 'locked', x: MAP_X_CENTER, y: rowTop(cleared + choiceRows) };
-  const xs = options.length === 1 ? [MAP_X_CENTER] : [MAP_X_A, MAP_X_B, MAP_X_CENTER];
-  options.forEach((node, i) => { stops[i] = { show: true, label: nodeName(node), st: 'current', picked: picked === node.id, x: xs[i], y: rowTop(cleared + (i === 2 ? 1 : 0)) }; });
-  const shown = options.filter((o) => picked === null || o.id === picked);
-  const text = shown.map(nodeText);
-  const chosen = options.find((o) => o.id === picked);
-  return { boards, stops, rows, cleared, options, text, canGo: chosen !== undefined, primary: chosen === undefined ? 'Choose a path' : chosen.boss ? 'Face the boss' : `Enter ${nodeName(chosen)}`, board: `Board ${Math.min(RUN_BOARD_COUNT, run.boardIndex + 1)} of ${RUN_BOARD_COUNT}` };
+  const pos = POS[run.mapId];
+  if (pos === undefined) throw new Error('map: no positions');
+  if (pick !== null && !options.some((o) => o.id === pick)) pick = null;
+  const reach = new Set(options.map((o) => o.id));
+  const ahead = new Set();
+  const stack = options.map((o) => o.id);
+  while (stack.length > 0) {
+    const cur = stack.pop(); // INTENDED walk. DcHud.ts as written pops inside the find callback (see the todo test below).
+    const n = map.nodes.find((m) => m.id === cur);
+    if (n === undefined) continue;
+    for (const l of n.links) if (!ahead.has(l)) { ahead.add(l); stack.push(l); }
+  }
+  const slots = SLOT_IDS.map((id, slot) => {
+    const node = map.nodes.find((n) => n.id === id);
+    const at = pos[id];
+    if (node === undefined || at === undefined) throw new Error(`map: node ${id} has no place`);
+    const boss = slot === BOSS_SLOT;
+    const done = run.visited.includes(id);
+    const open = !done && reach.has(id);
+    const lock = !done && !open && ahead.has(id);
+    const pip = (k) => (node.rivals[k] === undefined ? PIP_NONE : PIP[node.rivals[k].skill] ?? PIP_NONE);
+    return {
+      id, node, x: at[0] - (boss ? BOSS_DX : NODE_DX), y: at[1] - (boss ? BOSS_DY : NODE_DY),
+      iconKey: `runmap_icon_${node.icon}${open ? '' : '_dim'}`,
+      tap: open, sel: open && pick === id, dim: !open, done, lock,
+      pips: [pip(0), pip(1), pip(2)], full: node.boardSize === 'full', c2: node.rewardTier >= 2, c3: node.rewardTier >= 3,
+    };
+  });
+  const chosen = options.find((o) => o.id === pick);
+  const info = chosen === undefined ? 'Choose a dungeon to enter' : `${nodeName(chosen)}: ${nodeTerms(chosen)}`;
+  return { slots, options, pick, chosen, info, board: `Board ${Math.min(run.visited.includes('gauntlet') ? RUN_BOARD_COUNT - 1 : RUN_BOARD_COUNT, run.boardIndex + 1)} of ${run.visited.includes('gauntlet') ? RUN_BOARD_COUNT - 1 : RUN_BOARD_COUNT}`, primaryOn: chosen !== undefined };
 }
 
 class Hud {
-  constructor(run) { this.run = run; this.mapOn = false; this.mapPick = null; this.stopOn = false; this.stopKind = null; this.boards = 0; this.opened = 0; }
-  startMatch() { this.mapOn = false; this.mapPick = null; this.stopOn = false; matchSetup(this.run, 0); this.boards++; }
+  constructor(run) { this.run = run; this.mapOn = false; this.mapPick = null; this.stopOn = false; this.stopKind = null; this.boards = 0; this.view = null; }
+  startMatch() { this.hideMap(); this.stopOn = false; matchSetup(this.run, 0); this.boards++; }
   winBoard() { this.run = matchResult(this.run, { won: true, siegeWins: 0, goldEarned: 5 }); if (this.run.status === 'playing') this.advance(); }
-  // runContinue(true): a stop opens its screen, a choice opens the map
   advance() {
     const nx = runNext(this.run);
     if (nx.kind === 'shop' || nx.kind === 'powerup') { stopOffers(this.run); this.stopOn = true; this.stopKind = nx.kind; }
     else if (nx.kind === 'choose') this.openMap();
     else throw new Error('advance: ' + nx.kind);
   }
-  openMap() { this.mapOn = true; this.mapPick = null; this.stopOn = false; this.opened++; applyMap(this); }
-  hideMap() { this.mapOn = false; this.mapPick = null; }
-  primary() {
-    if (!this.mapOn) return 'ignored';
-    const nx = runNext(this.run);
-    if (nx.kind !== 'choose') throw new Error('no choice pending');
-    const node = this.mapPick === null ? undefined : nx.options.find((o) => o.id === this.mapPick);
-    if (node === undefined) return 'inert';
-    this.run = chooseNode(this.run, node.id); this.hideMap(); this.startMatch(); return 'board';
-  }
-  board() { /* trail nodes do nothing */ }
-  stop(slot, side) {
+  openMap() { this.mapOn = true; this.mapPick = null; this.stopOn = false; this.render(); }
+  hideMap() { this.mapOn = false; this.mapPick = null; this.view = null; }
+  render() { this.view = mapView(this.run, this.mapPick); this.mapPick = this.view.pick; }
+  tapNode(slot) {
     if (!this.mapOn) return;
     const nx = runNext(this.run);
     if (nx.kind !== 'choose') return;
-    const node = nx.options[slot * 2 + side];
+    const id = SLOT_IDS[slot];
+    const node = id === undefined ? undefined : nx.options.find((o) => o.id === id);
     if (node === undefined) return;
-    this.mapPick = node.id; applyMap(this);
+    this.mapPick = node.id;
+    this.render();
+  }
+  primary() {
+    if (!this.mapOn) return 'ignored';
+    const nx = runNext(this.run);
+    if (nx.kind !== 'choose') throw new Error('map: no choice is pending');
+    const node = this.mapPick === null ? undefined : nx.options.find((o) => o.id === this.mapPick);
+    if (node === undefined) return 'inert';
+    this.run = chooseNode(this.run, node.id); this.hideMap(); this.startMatch(); return 'board';
   }
   stopLeaveOrTake(take) {
     if (!this.stopOn) return;
@@ -81,131 +114,241 @@ class Hud {
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-function layoutChecks(view, tag) {
-  const all = [];
-  view.boards.forEach((n, i) => { if (n.show) all.push({ id: 'B' + i, l: 360, t: n.y, r: 720, b: n.y + 96 }); else assert.ok(n.y < 0, `${tag} parked board ${i} is off screen`); });
-  view.stops.forEach((n, i) => { if (n.show) all.push({ id: 'S' + i, l: n.x, t: n.y, r: n.x + NODE_W, b: n.y + 96 }); else assert.ok(n.y < 0, `${tag} parked stop ${i} is off screen`); });
-  for (const a of all) {
-    assert.ok(a.l >= 40 && a.r <= 1040, `${tag} ${a.id} x ${a.l}..${a.r}`);
-    assert.ok(a.b - a.t >= 90 && a.r - a.l >= 90, `${tag} ${a.id} target`);
+/** Checks every invariant of one rendered map. */
+function checkView(hud, tag) {
+  const v = hud.view;
+  const run = hud.run;
+  const map = runMap(run);
+  const optIds = new Set(v.options.map((o) => o.id));
+  assert.equal(v.slots.length, 12, tag);
+  for (const s of v.slots) {
+    const states = [s.done, s.tap, s.lock].filter(Boolean).length;
+    assert.ok(states <= 1, `${tag} ${s.id}: cleared, reachable and locked overlap`);
+    assert.equal(s.done, run.visited.includes(s.id), `${tag} ${s.id} done`);
+    assert.equal(s.tap, !run.visited.includes(s.id) && optIds.has(s.id), `${tag} ${s.id} reachable = branchNextNodes(last visited)`);
+    assert.equal(s.dim, !s.tap, `${tag} ${s.id} dim`);
+    assert.equal(s.sel, s.tap && v.pick === s.id, `${tag} ${s.id} selected only if reachable and picked`);
+    assert.ok(!s.lock || !s.tap, `${tag} ${s.id}`);
+    assert.equal(s.iconKey.endsWith('_dim'), !s.tap, `${tag} ${s.id} icon key`);
+    // traits
+    const n = s.node;
+    assert.deepEqual(s.pips.map((p) => p !== PIP_NONE), [0, 1, 2].map((k) => k < n.rivals.length), `${tag} ${s.id} pip count`);
+    n.rivals.forEach((r, k) => assert.equal(s.pips[k], PIP[r.skill], `${tag} ${s.id} pip color`));
+    assert.equal(s.full, n.boardSize === 'full');
+    assert.equal(s.c2, n.rewardTier >= 2);
+    assert.equal(s.c3, n.rewardTier >= 3);
   }
-  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const p = all[i], q = all[j];
-    assert.ok(!(p.l < q.r && q.l < p.r && p.t < q.b && q.t < p.b), `${tag} overlap ${p.id} ${q.id}`);
+  assert.equal(v.slots.filter((s) => s.sel).length, v.chosen === undefined ? 0 : 1, `${tag} one selection at most`);
+  // locked = reachable later from a choice, not a choice itself and not cleared
+  const ahead = new Set();
+  const st = [...optIds];
+  while (st.length) { const cur = st.pop(); const n = map.nodes.find((m) => m.id === cur); for (const l of n.links) if (!ahead.has(l)) { ahead.add(l); st.push(l); } }
+  for (const s of v.slots) assert.equal(s.lock, ahead.has(s.id) && !optIds.has(s.id) && !run.visited.includes(s.id), `${tag} ${s.id} lock`);
+  // the pawn stands on the last cleared node, which always has a position
+  assert.ok(POS[run.mapId][run.visited[run.visited.length - 1]] !== undefined, `${tag} pawn position`);
+  // info line
+  if (v.chosen === undefined) assert.equal(v.info, 'Choose a dungeon to enter');
+  else {
+    assert.match(v.info, /^[A-Z][a-z]+: \d rivals? \((\d (sharp|average|weak)(, )?)+\), (short|full) board, \+\d+g$/);
+    assert.ok(v.info.endsWith(`, ${v.chosen.boardSize} board, +${branchRewardBonus(v.chosen)}g`));
+    assert.ok(v.info.includes(`${v.chosen.rivals.length} ${v.chosen.rivals.length === 1 ? 'rival' : 'rivals'}`));
+    for (const skill of ['sharp', 'average', 'weak']) { const c = v.chosen.rivals.filter((r) => r.skill === skill).length; assert.equal(v.info.includes(`${c} ${skill}`), c > 0); }
   }
-  const minTop = Math.min(...all.map((a) => a.t)), maxBot = Math.max(...all.map((a) => a.b));
-  assert.ok(minTop >= 340, `${tag} top ${minTop} vs title bottom 338`);
-  assert.ok(maxBot <= 1856, `${tag} bottom ${maxBot} vs boss line 1856`);
-  return { minTop, maxBot };
+  assert.equal(v.primaryOn, v.chosen !== undefined);
 }
 
-function drive(seed, rnd, winAll) {
-  const hud = new Hud(createRun(seed));
-  hud.startMatch();
-  const picks = new Set();
-  let maxChoices = 0;
-  let guard = 0;
-  while (hud.run.status === 'playing' && guard++ < 400) {
-    if (hud.stopOn) {
-      assert.ok(!hud.mapOn, 'stop and map together');
-      hud.board(rnd() * 8 | 0); hud.stop(rnd() * 4 | 0, rnd() * 2 | 0); assert.equal(hud.primary(), 'ignored');
-      hud.stopLeaveOrTake(rnd() < 0.5);
-      continue;
+test('MAP_POS and MAP_SLOT_IDS cover every layout node: distinct slots, no overlap, clear of the header and the info/button area, inside 1080 x 2340', () => {
+  assert.equal(SLOT_IDS.length, 12);
+  assert.equal(new Set(SLOT_IDS).size, 12);
+  assert.equal(SLOT_IDS[BOSS_SLOT], 'n6');
+  const header = { l: 40, t: 120, r: 1040, b: 320 }, footer = { l: 40, t: 2016, r: 1040, b: 2290 };
+  const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  for (const m of BRANCH_MAP_IDS) {
+    const ids = BRANCH_LAYOUTS[m].nodes.map((n) => n.id).sort();
+    assert.deepEqual(Object.keys(POS[m]).sort(), ids, `${m} ids`);
+    assert.deepEqual([...SLOT_IDS].sort(), ids, `${m} slots`);
+    const boxes = SLOT_IDS.map((id) => {
+      const boss = id === 'n6';
+      const [x, y] = POS[m][id];
+      const l = x - (boss ? BOSS_DX : NODE_DX), t = y - (boss ? BOSS_DY : NODE_DY);
+      return { id, l, t, r: l + (boss ? 300 : 264), b: t + (boss ? 310 : 200) };
+    });
+    for (const a of boxes) {
+      assert.ok(a.l >= 0 && a.r <= 1080 && a.t >= 0 && a.b <= 2340, `${m} ${a.id} on screen`);
+      assert.ok(!hit(a, header) && !hit(a, footer), `${m} ${a.id} clear of header and footer`);
     }
-    if (hud.mapOn) {
-      const view = applyMap(hud);
-      maxChoices = Math.max(maxChoices, view.options.length);
-      layoutChecks(view, `seed${seed}`);
-      assert.equal(view.board, `Board ${hud.run.boardIndex + 1} of 6`);
-      for (let k = 0; k < 6 && hud.mapOn; k++) {
-        const r = rnd();
-        const before = hud.run;
-        if (r < 0.25) hud.board(rnd() * 8 | 0);
-        else if (r < 0.7) hud.stop(rnd() * 4 | 0, rnd() * 2 | 0);
-        else { const pk = hud.mapPick; const nx = runNext(hud.run); const out = hud.primary(); if (nx.options.length > 1 && pk === null) assert.equal(out, 'inert'); }
-        if (!hud.mapOn) break;
-        assert.equal(before, hud.run, 'a map tap that left the map on changed the run');
-        const v = applyMap(hud);
-        assert.equal(v.canGo, hud.mapPick !== null);
-        if (hud.mapPick !== null) picks.add(hud.mapPick);
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.ok(!hit(boxes[i], boxes[j]), `${m} ${boxes[i].id} overlaps ${boxes[j].id}`);
+  }
+});
+
+test('every map, many seeds, every reachable position: states are exclusive and derived from visited and the links; taps and the button follow the rules', () => {
+  let maps = new Set(), forks = 0, gauntletSeen = false, bossSeen = false;
+  for (const mapId of BRANCH_MAP_IDS) for (let seed = 1; seed <= 30; seed++) {
+    const rnd = rng(seed * 131 + 7);
+    const hud = new Hud(createRun(seed, { mapId }));
+    maps.add(hud.run.mapId);
+    hud.startMatch();
+    let guard = 0;
+    while (hud.run.status === 'playing' && guard++ < 50) {
+      if (hud.stopOn) {
+        assert.ok(!hud.mapOn, 'stop and map together');
+        assert.equal(hud.primary(), 'ignored');
+        hud.tapNode(rnd() * 12 | 0); assert.equal(hud.mapOn, false);
+        hud.stopLeaveOrTake(rnd() < 0.5);
+        continue;
       }
       if (hud.mapOn) {
-        const nx = runNext(hud.run);
-        // always a usable control: any choice can be tapped, then the primary button goes
-        hud.stop(0, 0);
-        const slot = (rnd() * nx.options.length) | 0;
-        hud.stop(slot >> 1, slot & 1);
-        assert.notEqual(hud.primary(), 'inert');
+        const tag = `${mapId}#${seed} board ${hud.run.boardIndex}`;
+        checkView(hud, tag);
+        assert.equal(hud.mapPick, null, `${tag} selection starts empty on a new map`);
+        assert.equal(hud.primary(), 'inert', `${tag} Enter dungeon with no selection does nothing`);
+        const before = hud.run;
+        const opts = hud.view.options.map((o) => o.id);
+        if (opts.length > 1) forks++;
+        // every non-reachable slot is not tappable
+        SLOT_IDS.forEach((id, slot) => { if (!opts.includes(id)) { hud.tapNode(slot); assert.equal(hud.mapPick, null, `${tag} ${id} must not be tappable`); } });
+        assert.equal(hud.run, before);
+        // tap each choice in turn: exactly that one is selected
+        opts.forEach((id) => { hud.tapNode(SLOT_IDS.indexOf(id)); checkView(hud, tag + ' tap ' + id); assert.equal(hud.view.slots.find((s) => s.sel).id, id); assert.equal(hud.run, before, 'selecting changes nothing'); });
+        const goId = opts[rnd() * opts.length | 0];
+        hud.tapNode(SLOT_IDS.indexOf(goId));
+        if (goId === 'gauntlet') gauntletSeen = true;
+        if (goId === 'n6') bossSeen = true;
+        assert.equal(hud.primary(), 'board');
+        assert.equal(hud.mapPick, null, 'selection resets once the run advances');
+        assert.ok(hud.run.visited.includes(goId));
+        continue;
       }
-      continue;
+      hud.winBoard();
     }
-    const won = winAll || rnd() < 0.8;
-    if (!won) { hud.run = matchResult(hud.run, { won: false }); break; }
-    hud.winBoard();
+    assert.equal(hud.run.status, 'won', `${mapId}#${seed}`);
+    assert.ok(hud.boards === 5 || hud.boards === 6);
   }
-  return { hud, picks, maxChoices };
+  assert.equal(maps.size, 3);
+  assert.ok(forks > 0 && gauntletSeen && bossSeen);
+});
+
+/** Wins the current board and passes any stops, leaving the hud on the next map. */
+function nextMap(hud) {
+  hud.winBoard();
+  for (let g = 0; g < 6 && hud.stopOn; g++) hud.stopLeaveOrTake(false);
+  assert.ok(hud.mapOn && hud.view !== null);
 }
 
-test('100 seeds: random legal and illegal taps never throw; all-win runs end won on 5 or 6 boards', () => {
-  const picked = new Set();
-  let maxChoices = 0, five = 0, six = 0;
-  for (let seed = 1; seed <= 100; seed++) {
-    const { hud, picks, maxChoices: mc } = drive(seed, rng(seed * 31 + 7), true);
-    assert.equal(hud.run.status, 'won', `seed ${seed}`);
-    assert.ok(hud.boards === 5 || hud.boards === 6, `seed ${seed} boards ${hud.boards}`);
-    if (hud.boards === 5) five++; else six++;
-    maxChoices = Math.max(maxChoices, mc);
-    picks.forEach((id) => picked.add(id));
-  }
-  assert.equal(maxChoices, 3);
-  assert.ok(five > 0 && six > 0, `routes: ${five} short, ${six} normal`);
-});
-
-test('mixed win/loss never throws', () => {
-  for (let seed = 1; seed <= 100; seed++) {
-    const { hud } = drive(seed, rng(seed + 5), false);
-    assert.ok(hud.run.status === 'won' || hud.run.status === 'lost');
-  }
-});
-
-test('no node on any layout has more than 3 choices; a 3-choice map still fits (rows, margins, no overlap)', () => {
-  let max = 0;
-  for (const id of BRANCH_MAP_IDS) for (const n of BRANCH_LAYOUTS[id].nodes) max = Math.max(max, n.links.length);
-  assert.equal(max, 3);
-  for (const id of BRANCH_MAP_IDS) {
-    const map = generateBranchMap(id, 1);
-    for (const n of map.nodes) {
-      if (n.links.length === 0) continue;
-      // a run standing on node n after clearing a path that reaches it
-      const path = [];
-      const find = (cur, acc) => { if (cur === n.id) return acc.concat(cur); for (const l of branchNextNodes(map, cur)) { const r = find(l, acc.concat(cur)); if (r) return r; } return null; };
-      const p = find(map.startId, []);
-      const seed = [...Array(60).keys()].find((sd) => runMap(createRun(sd)).mapId === id) ?? 0;
-      const hud = new Hud({ ...createRun(seed, { mapId: id }), visited: p, boardIndex: p.length, position: { phase: 'choose', nodeId: '', picks: 0 } });
-      const run = hud.run;
-      void path;
-      if (runMap(run).nodes.find((x) => x.id === n.id) === undefined) continue;
-      hud.openMap();
-      const v = applyMap(hud);
-      assert.equal(v.options.length, n.links.length);
-      layoutChecks(v, `${id}:${n.id}`);
-    }
-  }
-});
-
-test('map is never shown before board one of a fresh run; after a loss or the boss runNext is end', () => {
-  const hud = new Hud(createRun(1));
-  assert.equal(hud.mapOn, false);
+test('a pick never survives into a different set of choices; a new run starts with no selection', () => {
+  const hud = new Hud(createRun(3));
   hud.startMatch();
-  assert.equal(hud.mapOn, false);
-  const lost = matchResult(hud.run, { won: false });
+  nextMap(hud);
+  const first = hud.view.options[0].id;
+  hud.tapNode(SLOT_IDS.indexOf(first));
+  assert.equal(hud.mapPick, first);
+  // the run moves on without the map's own reset (as a loaded or re-entered run could): the render drops a pick that is no longer a choice
+  hud.run = chooseNode(hud.run, first);
+  hud.winBoard();
+  for (let g = 0; g < 6 && hud.stopOn; g++) hud.stopLeaveOrTake(false);
+  hud.render();
+  assert.ok(hud.mapPick === null || hud.view.options.some((o) => o.id === hud.mapPick));
+  assert.equal(hud.mapPick, null);
+  const fresh = new Hud(createRun(4));
+  assert.equal(fresh.mapOn, false);
+  assert.equal(fresh.mapPick, null);
+  fresh.startMatch();
+  assert.equal(fresh.mapOn, false);
+  const lost = matchResult(fresh.run, { won: false });
   assert.equal(runNext(lost).kind, 'end');
 });
 
-test('choice text is plain American English with rivals, board size and gold bonus', () => {
-  const run = matchResult(createRun(1), { won: true });
-  const hud = new Hud(run);
+test('boss and gauntlet: the gauntlet is offered only from its row-2 node with the long terms; the boss slot uses the boss box and its pick shows the boss rule line source', () => {
+  let gauntletRuns = 0, bossMaps = 0;
+  for (const mapId of BRANCH_MAP_IDS) for (let seed = 1; seed <= 12; seed++) {
+    const fork = BRANCH_LAYOUTS[mapId].nodes.find((n) => n.links.includes('gauntlet')).id;
+    const hud = new Hud(createRun(seed, { mapId }));
+    hud.startMatch();
+    for (let g = 0; g < 8 && hud.run.status === 'playing'; g++) {
+      nextMap(hud);
+      const ids = hud.view.options.map((o) => o.id);
+      assert.equal(ids.includes('gauntlet'), hud.run.visited[hud.run.visited.length - 1] === fork, `${mapId}#${seed}`);
+      if (ids.includes('gauntlet')) {
+        gauntletRuns++;
+        const gv = hud.view.slots[11];
+        assert.equal(gv.id, 'gauntlet');
+        assert.deepEqual(gv.pips, [PIP.sharp, PIP.sharp, PIP.sharp]);
+        assert.ok(gv.full && gv.c2 && gv.c3);
+        hud.tapNode(11);
+        assert.match(hud.view.info, /^Gauntlet: 3 rivals \(3 sharp\), full board, \+\d+g$/);
+        assert.equal(hud.view.slots[11].x, POS[mapId].gauntlet[0] - NODE_DX);
+        assert.equal(hud.primary(), 'board');
+        nextMap(hud);
+        assert.ok(hud.view.board.endsWith('of 5'), 'the shortcut route reads five boards');
+        break;
+      }
+      if (ids.includes('n6')) {
+        bossMaps++;
+        const bv = hud.view.slots[BOSS_SLOT];
+        assert.equal(bv.x, POS[mapId].n6[0] - BOSS_DX);
+        assert.equal(bv.y, POS[mapId].n6[1] - BOSS_DY);
+        assert.ok(bv.full);
+        assert.deepEqual(bv.pips, [PIP.sharp, PIP.sharp, PIP_NONE]);
+        hud.tapNode(BOSS_SLOT);
+        assert.match(hud.view.info, /^Boss: 2 rivals \(2 sharp\), full board, \+\d+g$/);
+        assert.equal(hud.primary(), 'board');
+        break;
+      }
+      hud.tapNode(SLOT_IDS.indexOf(ids[0]));
+      assert.equal(hud.primary(), 'board');
+    }
+  }
+  assert.ok(gauntletRuns > 0 && bossMaps > 0);
+});
+
+// DcHud.ts applyMap pops the locked-ahead stack once per iteration (it once popped inside a find callback and dropped nodes).
+test('applyMap locked-ahead walk pops once per iteration, and its sets match an independent per-choice reachability oracle at every run position', () => {
+  const body = SRC.slice(SRC.indexOf('const ahead = new Set<string>();'), SRC.indexOf('const views: MapNodeView[]'));
+  assert.equal((body.match(/stack\.pop\(\)/g) ?? []).length, 1);
+  assert.ok(/const cur = stack\.pop\(\);/.test(body));
+  assert.ok(!/\.find\([^)]*stack\.pop\(\)/.test(SRC));
+  let positions = 0, wrong = 0, lockedTotal = 0, passedTotal = 0;
+  for (const mapId of BRANCH_MAP_IDS) for (let seed = 1; seed <= 40; seed++) {
+    const rnd = rng(seed * 977 + 3);
+    const hud = new Hud(createRun(seed, { mapId }));
+    hud.startMatch();
+    let guard = 0;
+    while (hud.run.status === 'playing' && guard++ < 50) {
+      if (hud.stopOn) { hud.stopLeaveOrTake(rnd() < 0.5); continue; }
+      if (!hud.mapOn) { hud.winBoard(); continue; }
+      const run = hud.run, map = runMap(run);
+      const opts = runNext(run).options.map((o) => o.id);
+      const links = (id) => map.nodes.find((n) => n.id === id).links;
+      // oracle: per choice, breadth-first reachability through links (excludes the start itself unless a cycle returns to it)
+      const expectLocked = new Set();
+      for (const c of opts) {
+        const seen = new Set(), q = [...links(c)];
+        while (q.length) { const x = q.shift(); if (seen.has(x)) continue; seen.add(x); q.push(...links(x)); }
+        for (const x of seen) if (!opts.includes(x) && !run.visited.includes(x)) expectLocked.add(x);
+      }
+      positions++;
+      const got = new Set(hud.view.slots.filter((s) => s.lock).map((s) => s.id));
+      const passed = hud.view.slots.filter((s) => !s.lock && !s.tap && !s.done).map((s) => s.id);
+      if (got.size !== expectLocked.size || [...got].some((x) => !expectLocked.has(x))) wrong++;
+      for (const id of passed) if (expectLocked.has(id)) wrong++;
+      lockedTotal += got.size; passedTotal += passed.length;
+      hud.tapNode(SLOT_IDS.indexOf(opts[(rnd() * opts.length) | 0]));
+      hud.primary();
+    }
+  }
+  console.log(`locked-ahead oracle: positions=${positions} wrong=${wrong} locked=${lockedTotal} passed=${passedTotal}`);
+  assert.ok(positions >= 3 * 30 * 4);
+  assert.equal(wrong, 0);
+});
+
+test('a missing texture changes nothing in the view derivation; copy strings are the ones DcHud.ts carries', () => {
+  // dcTexture returns null for keys not in DcAssets.ts: the icon key is the only texture-dependent field here, state logic never reads it.
+  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-04-mapart-2'"));
+  assert.ok(SRC.includes("vm.mapInfo = 'Choose a dungeon to enter'"));
+  assert.ok(SRC.includes("vm.mapPrimaryText = 'Enter dungeon'"));
+  const hud = new Hud(matchResult(createRun(1), { won: true }));
   hud.openMap();
-  const v = applyMap(hud);
-  for (const line of v.text) assert.match(line, /^[A-Z][a-z]+: \d rivals?, (short|full) board, \+\d+g(, shortcut)?$/);
+  assert.equal(hud.view.info, 'Choose a dungeon to enter');
+  assert.equal(hud.view.primaryOn, false);
+  assert.equal(hud.view.board, 'Board 2 of 6');
 });

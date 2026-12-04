@@ -1433,6 +1433,9 @@ export const BRANCH_SKILL_PERSONAS: Readonly<Record<RivalSkill, readonly string[
 };
 /** Node icon keys; at least as many as non-boss nodes (11) so no key repeats within a map. */
 export const BRANCH_ICON_POOL: readonly string[] = ['cave', 'gate', 'tower', 'crypt', 'mine', 'temple', 'labyrinth', 'dolmen', 'vault', 'ziggurat', 'ruin', 'bastion'];
+/** Fixed icon keys: the start node is always the cave, the gauntlet node always the gauntlet (not in the random pool). */
+export const BRANCH_START_ICON = 'cave';
+export const BRANCH_GAUNTLET_ICON = 'gauntlet';
 /** Boss icon per map. */
 export const BRANCH_BOSS_ICONS: Readonly<Record<BranchMapId, string>> = { forest: 'boss_horned_throne', desert: 'boss_serpent_tomb', mountain: 'boss_ice_citadel' };
 
@@ -1575,7 +1578,7 @@ export function generateBranchMap(mapId: BranchMapId, seed: number): BranchMap {
   if (!layout) throw new Error(`unknown map ${mapId}`);
   const s = seed >>> 0;
   const lastRow = BRANCH_ROW_SIZES.length;
-  const icons = shuffled(BRANCH_ICON_POOL, s, `${mapId}:icons`);
+  const icons = shuffled(BRANCH_ICON_POOL.filter((k) => k !== BRANCH_START_ICON), s, `${mapId}:icons`);
   const profiles: Record<string, BranchProfile> = {};
   for (let row = 2; row < lastRow; row++) {
     const ids = layout.nodes.filter((n) => n.row === row && n.id !== 'gauntlet').map((n) => n.id);
@@ -1592,7 +1595,7 @@ export function generateBranchMap(mapId: BranchMapId, seed: number): BranchMap {
       id: ln.id,
       row: ln.row,
       links: [...ln.links],
-      icon: boss ? layout.bossIcon : icons[iconAt++ % icons.length],
+      icon: boss ? layout.bossIcon : gauntlet ? BRANCH_GAUNTLET_ICON : ln.row === 1 ? BRANCH_START_ICON : icons[iconAt++ % icons.length],
       rivals,
       boardSize: profile.boardSize,
       rewardTier: branchRewardTier(branchDifficulty(rivals, profile.boardSize)),

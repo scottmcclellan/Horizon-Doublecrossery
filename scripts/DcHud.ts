@@ -74,7 +74,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-04-branch-2';
+const BUILD_STAMP = '2026-12-04-mapart-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -90,20 +90,69 @@ const STOP_PRIMARY_ON = '#FF8A6A12';
 const STOP_PRIMARY_OFF = '#FF2A2A30';
 /** Off switch for the run map screen (plan p3-t5). false = the match-over Next board goes straight to the stop screen or the next board as before. */
 const MAP_SCREEN_ENABLED = true;
-/** Run map layout (design px): row centers run from MAP_Y_BOTTOM (start) up to MAP_Y_TOP (boss), spread evenly over however many rows the map has. */
-const MAP_Y_BOTTOM = 1790;
-const MAP_Y_TOP = 420;
-const MAP_NODE_H = 96;
-const MAP_STOP_SLOTS = 4;
-const MAP_X_CENTER = 360;
-const MAP_X_A = 150;
-const MAP_X_B = 570;
-/** Unused trail nodes (the board slots have no Show binding) are parked above the screen with transparent colors. */
-const MAP_PARK_Y = -400;
-const MAP_HIDDEN = '#00000000';
-const MAP_DONE_BORDER = '#FF4F6B4A';
-const MAP_DONE_BG = '#FF12181A';
-const MAP_DIM_DONE = '#70101018';
+/**
+ * Painted run map (design px, DcHudRoot 1080 x 2340). Every node of a map's fixed layout (BRANCH_LAYOUTS in core/runData.ts) has one slot, in
+ * MAP_SLOT_IDS order; MAP_POS gives each slot's icon CENTER per map. design-docs/carry/tools/runmap-trails.py parses this table (keep one
+ * `id: [x, y],` entry per line) and draws the trail overlay sprites and the screen previews from the same numbers.
+ * A normal node box is 264 x 200 (icon 170 square at the top, plaque + coins below, centre x = 132, icon centre y = 85); the boss box is 300 x 310
+ * (icon 280, centre x = 150, centre y = 140).
+ */
+const MAP_SLOT_IDS: readonly string[] = ['n1', 'n2a', 'n2b', 'n3a', 'n3b', 'n4a', 'n4b', 'n4c', 'n5a', 'n5b', 'n6', 'gauntlet'];
+const MAP_BOSS_SLOT = 10;
+const MAP_PARK_Y = -600;
+const MAP_PIP_NONE = '#00000000';
+/** Rival pip colors by skill: bronze, silver, gold. */
+const MAP_PIP_COLOR: Readonly<Record<string, string>> = {weak: '#FFC8803A', average: '#FFD9DEE6', sharp: '#FFFFD23F'};
+const MAP_NODE_DX = 132;
+const MAP_NODE_DY = 85;
+const MAP_BOSS_DX = 150;
+const MAP_BOSS_DY = 140;
+const MAP_PAWN_DX = -125;
+const MAP_PAWN_DY = -5;
+const MAP_POS: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
+  forest: {
+    n1: [540, 1880],
+    n2a: [780, 1620],
+    n2b: [300, 1620],
+    n3a: [285, 1360],
+    n3b: [555, 1360],
+    n4a: [140, 1100],
+    n4b: [415, 1100],
+    n4c: [690, 1100],
+    n5a: [300, 840],
+    n5b: [780, 840],
+    n6: [540, 480],
+    gauntlet: [915, 1300],
+  },
+  desert: {
+    n1: [540, 1880],
+    n2a: [780, 1620],
+    n2b: [300, 1620],
+    n3a: [525, 1360],
+    n3b: [795, 1360],
+    n4a: [400, 1100],
+    n4b: [670, 1100],
+    n4c: [940, 1100],
+    n5a: [300, 840],
+    n5b: [780, 840],
+    n6: [540, 480],
+    gauntlet: [150, 1300],
+  },
+  mountain: {
+    n1: [540, 1880],
+    n2a: [290, 1620],
+    n2b: [790, 1620],
+    n3a: [300, 1360],
+    n3b: [570, 1360],
+    n4a: [140, 1100],
+    n4b: [415, 1100],
+    n4c: [690, 1100],
+    n5a: [330, 840],
+    n5b: [790, 840],
+    n6: [540, 480],
+    gauntlet: [915, 1300],
+  },
+};
 /** Fresh seed for a new Dungeon Run (picks the branch map and its contents): Date.now() folded into 1..2^31-2. Drawn once per run start; the lesson match keeps its own fixed seed. */
 function newRunSeed(): number {
   return (Math.floor(Date.now()) % 2147483646) + 1;
@@ -190,22 +239,18 @@ const onStopCard3 = new UiEvent('DcHud-onStopCard3');
 const onStopPrimary = new UiEvent('DcHud-onStopPrimary');
 const onStopSecondary = new UiEvent('DcHud-onStopSecondary');
 const onMapPrimary = new UiEvent('DcHud-onMapPrimary');
-const onMapB0 = new UiEvent('DcHud-onMapB0');
-const onMapB1 = new UiEvent('DcHud-onMapB1');
-const onMapB2 = new UiEvent('DcHud-onMapB2');
-const onMapB3 = new UiEvent('DcHud-onMapB3');
-const onMapB4 = new UiEvent('DcHud-onMapB4');
-const onMapB5 = new UiEvent('DcHud-onMapB5');
-const onMapB6 = new UiEvent('DcHud-onMapB6');
-const onMapB7 = new UiEvent('DcHud-onMapB7');
-const onMapS0A = new UiEvent('DcHud-onMapS0A');
-const onMapS0B = new UiEvent('DcHud-onMapS0B');
-const onMapS1A = new UiEvent('DcHud-onMapS1A');
-const onMapS1B = new UiEvent('DcHud-onMapS1B');
-const onMapS2A = new UiEvent('DcHud-onMapS2A');
-const onMapS2B = new UiEvent('DcHud-onMapS2B');
-const onMapS3A = new UiEvent('DcHud-onMapS3A');
-const onMapS3B = new UiEvent('DcHud-onMapS3B');
+const onMapN0 = new UiEvent('DcHud-onMapN0');
+const onMapN1 = new UiEvent('DcHud-onMapN1');
+const onMapN2 = new UiEvent('DcHud-onMapN2');
+const onMapN3 = new UiEvent('DcHud-onMapN3');
+const onMapN4 = new UiEvent('DcHud-onMapN4');
+const onMapN5 = new UiEvent('DcHud-onMapN5');
+const onMapN6 = new UiEvent('DcHud-onMapN6');
+const onMapN7 = new UiEvent('DcHud-onMapN7');
+const onMapN8 = new UiEvent('DcHud-onMapN8');
+const onMapN9 = new UiEvent('DcHud-onMapN9');
+const onMapN10 = new UiEvent('DcHud-onMapN10');
+const onMapN11 = new UiEvent('DcHud-onMapN11');
 
 /** Tutorial progress lasts for the session (in-memory only; nothing is persisted yet). */
 const TUTORIAL_STORAGE = memoryStorage();
@@ -1000,128 +1045,185 @@ export class DcHudViewModel extends UiViewModel {
   public stopPrimaryDim: string = STOP_DIM_ON;
   public stopSecondaryText: string = '';
   public mapShow: boolean = false;
-  public mapTitle: string = '';
+  public mapBg: Maybe<TextureAsset> = null;
+  public mapTrails: Maybe<TextureAsset> = null;
   public mapBoard: string = '';
   public mapGold: string = '';
   public mapGems: string = '';
-  public mapBossText: string = '';
+  public mapInfo: string = '';
   public mapPrimaryText: string = '';
   public mapPrimaryBg: string = STOP_PRIMARY_OFF;
   public mapPrimaryDim: string = STOP_DIM_ON;
-  public mapProgress: number = 0.001;
-  public mapProgressX: number = 1;
-  public mapB0Label: string = '';
-  public mapB0Status: string = '';
-  public mapB0Border: string = STOP_CARD_BORDER;
-  public mapB0Bg: string = STOP_CARD_BG;
-  public mapB0Dim: string = STOP_DIM_ON;
-  public mapB0Y: number = 0;
-  public mapB1Label: string = '';
-  public mapB1Status: string = '';
-  public mapB1Border: string = STOP_CARD_BORDER;
-  public mapB1Bg: string = STOP_CARD_BG;
-  public mapB1Dim: string = STOP_DIM_ON;
-  public mapB1Y: number = 0;
-  public mapB2Label: string = '';
-  public mapB2Status: string = '';
-  public mapB2Border: string = STOP_CARD_BORDER;
-  public mapB2Bg: string = STOP_CARD_BG;
-  public mapB2Dim: string = STOP_DIM_ON;
-  public mapB2Y: number = 0;
-  public mapB3Label: string = '';
-  public mapB3Status: string = '';
-  public mapB3Border: string = STOP_CARD_BORDER;
-  public mapB3Bg: string = STOP_CARD_BG;
-  public mapB3Dim: string = STOP_DIM_ON;
-  public mapB3Y: number = 0;
-  public mapB4Label: string = '';
-  public mapB4Status: string = '';
-  public mapB4Border: string = STOP_CARD_BORDER;
-  public mapB4Bg: string = STOP_CARD_BG;
-  public mapB4Dim: string = STOP_DIM_ON;
-  public mapB4Y: number = 0;
-  public mapB5Label: string = '';
-  public mapB5Status: string = '';
-  public mapB5Border: string = STOP_CARD_BORDER;
-  public mapB5Bg: string = STOP_CARD_BG;
-  public mapB5Dim: string = STOP_DIM_ON;
-  public mapB5Y: number = 0;
-  public mapB6Label: string = '';
-  public mapB6Status: string = '';
-  public mapB6Border: string = STOP_CARD_BORDER;
-  public mapB6Bg: string = STOP_CARD_BG;
-  public mapB6Dim: string = STOP_DIM_ON;
-  public mapB6Y: number = 0;
-  public mapB7Label: string = '';
-  public mapB7Status: string = '';
-  public mapB7Border: string = STOP_CARD_BORDER;
-  public mapB7Bg: string = STOP_CARD_BG;
-  public mapB7Dim: string = STOP_DIM_ON;
-  public mapB7Y: number = 0;
-  public mapS0AShow: boolean = false;
-  public mapS0ALabel: string = '';
-  public mapS0AStatus: string = '';
-  public mapS0ABorder: string = STOP_CARD_BORDER;
-  public mapS0ABg: string = STOP_CARD_BG;
-  public mapS0ADim: string = STOP_DIM_ON;
-  public mapS0AX: number = 0;
-  public mapS0AY: number = 0;
-  public mapS0BShow: boolean = false;
-  public mapS0BLabel: string = '';
-  public mapS0BStatus: string = '';
-  public mapS0BBorder: string = STOP_CARD_BORDER;
-  public mapS0BBg: string = STOP_CARD_BG;
-  public mapS0BDim: string = STOP_DIM_ON;
-  public mapS0BX: number = 0;
-  public mapS0BY: number = 0;
-  public mapS1AShow: boolean = false;
-  public mapS1ALabel: string = '';
-  public mapS1AStatus: string = '';
-  public mapS1ABorder: string = STOP_CARD_BORDER;
-  public mapS1ABg: string = STOP_CARD_BG;
-  public mapS1ADim: string = STOP_DIM_ON;
-  public mapS1AX: number = 0;
-  public mapS1AY: number = 0;
-  public mapS1BShow: boolean = false;
-  public mapS1BLabel: string = '';
-  public mapS1BStatus: string = '';
-  public mapS1BBorder: string = STOP_CARD_BORDER;
-  public mapS1BBg: string = STOP_CARD_BG;
-  public mapS1BDim: string = STOP_DIM_ON;
-  public mapS1BX: number = 0;
-  public mapS1BY: number = 0;
-  public mapS2AShow: boolean = false;
-  public mapS2ALabel: string = '';
-  public mapS2AStatus: string = '';
-  public mapS2ABorder: string = STOP_CARD_BORDER;
-  public mapS2ABg: string = STOP_CARD_BG;
-  public mapS2ADim: string = STOP_DIM_ON;
-  public mapS2AX: number = 0;
-  public mapS2AY: number = 0;
-  public mapS2BShow: boolean = false;
-  public mapS2BLabel: string = '';
-  public mapS2BStatus: string = '';
-  public mapS2BBorder: string = STOP_CARD_BORDER;
-  public mapS2BBg: string = STOP_CARD_BG;
-  public mapS2BDim: string = STOP_DIM_ON;
-  public mapS2BX: number = 0;
-  public mapS2BY: number = 0;
-  public mapS3AShow: boolean = false;
-  public mapS3ALabel: string = '';
-  public mapS3AStatus: string = '';
-  public mapS3ABorder: string = STOP_CARD_BORDER;
-  public mapS3ABg: string = STOP_CARD_BG;
-  public mapS3ADim: string = STOP_DIM_ON;
-  public mapS3AX: number = 0;
-  public mapS3AY: number = 0;
-  public mapS3BShow: boolean = false;
-  public mapS3BLabel: string = '';
-  public mapS3BStatus: string = '';
-  public mapS3BBorder: string = STOP_CARD_BORDER;
-  public mapS3BBg: string = STOP_CARD_BG;
-  public mapS3BDim: string = STOP_DIM_ON;
-  public mapS3BX: number = 0;
-  public mapS3BY: number = 0;
+  public mapPawnX: number = 0;
+  public mapPawnY: number = 0;
+  public mapN0X: number = 0;
+  public mapN0Y: number = MAP_PARK_Y;
+  public mapN0Icon: Maybe<TextureAsset> = null;
+  public mapN0Tap: boolean = false;
+  public mapN0Sel: boolean = false;
+  public mapN0Dim: boolean = false;
+  public mapN0Done: boolean = false;
+  public mapN0Lock: boolean = false;
+  public mapN0Pip0: string = MAP_PIP_NONE;
+  public mapN0Pip1: string = MAP_PIP_NONE;
+  public mapN0Pip2: string = MAP_PIP_NONE;
+  public mapN0Full: boolean = false;
+  public mapN0C2: boolean = false;
+  public mapN0C3: boolean = false;
+  public mapN1X: number = 0;
+  public mapN1Y: number = MAP_PARK_Y;
+  public mapN1Icon: Maybe<TextureAsset> = null;
+  public mapN1Tap: boolean = false;
+  public mapN1Sel: boolean = false;
+  public mapN1Dim: boolean = false;
+  public mapN1Done: boolean = false;
+  public mapN1Lock: boolean = false;
+  public mapN1Pip0: string = MAP_PIP_NONE;
+  public mapN1Pip1: string = MAP_PIP_NONE;
+  public mapN1Pip2: string = MAP_PIP_NONE;
+  public mapN1Full: boolean = false;
+  public mapN1C2: boolean = false;
+  public mapN1C3: boolean = false;
+  public mapN2X: number = 0;
+  public mapN2Y: number = MAP_PARK_Y;
+  public mapN2Icon: Maybe<TextureAsset> = null;
+  public mapN2Tap: boolean = false;
+  public mapN2Sel: boolean = false;
+  public mapN2Dim: boolean = false;
+  public mapN2Done: boolean = false;
+  public mapN2Lock: boolean = false;
+  public mapN2Pip0: string = MAP_PIP_NONE;
+  public mapN2Pip1: string = MAP_PIP_NONE;
+  public mapN2Pip2: string = MAP_PIP_NONE;
+  public mapN2Full: boolean = false;
+  public mapN2C2: boolean = false;
+  public mapN2C3: boolean = false;
+  public mapN3X: number = 0;
+  public mapN3Y: number = MAP_PARK_Y;
+  public mapN3Icon: Maybe<TextureAsset> = null;
+  public mapN3Tap: boolean = false;
+  public mapN3Sel: boolean = false;
+  public mapN3Dim: boolean = false;
+  public mapN3Done: boolean = false;
+  public mapN3Lock: boolean = false;
+  public mapN3Pip0: string = MAP_PIP_NONE;
+  public mapN3Pip1: string = MAP_PIP_NONE;
+  public mapN3Pip2: string = MAP_PIP_NONE;
+  public mapN3Full: boolean = false;
+  public mapN3C2: boolean = false;
+  public mapN3C3: boolean = false;
+  public mapN4X: number = 0;
+  public mapN4Y: number = MAP_PARK_Y;
+  public mapN4Icon: Maybe<TextureAsset> = null;
+  public mapN4Tap: boolean = false;
+  public mapN4Sel: boolean = false;
+  public mapN4Dim: boolean = false;
+  public mapN4Done: boolean = false;
+  public mapN4Lock: boolean = false;
+  public mapN4Pip0: string = MAP_PIP_NONE;
+  public mapN4Pip1: string = MAP_PIP_NONE;
+  public mapN4Pip2: string = MAP_PIP_NONE;
+  public mapN4Full: boolean = false;
+  public mapN4C2: boolean = false;
+  public mapN4C3: boolean = false;
+  public mapN5X: number = 0;
+  public mapN5Y: number = MAP_PARK_Y;
+  public mapN5Icon: Maybe<TextureAsset> = null;
+  public mapN5Tap: boolean = false;
+  public mapN5Sel: boolean = false;
+  public mapN5Dim: boolean = false;
+  public mapN5Done: boolean = false;
+  public mapN5Lock: boolean = false;
+  public mapN5Pip0: string = MAP_PIP_NONE;
+  public mapN5Pip1: string = MAP_PIP_NONE;
+  public mapN5Pip2: string = MAP_PIP_NONE;
+  public mapN5Full: boolean = false;
+  public mapN5C2: boolean = false;
+  public mapN5C3: boolean = false;
+  public mapN6X: number = 0;
+  public mapN6Y: number = MAP_PARK_Y;
+  public mapN6Icon: Maybe<TextureAsset> = null;
+  public mapN6Tap: boolean = false;
+  public mapN6Sel: boolean = false;
+  public mapN6Dim: boolean = false;
+  public mapN6Done: boolean = false;
+  public mapN6Lock: boolean = false;
+  public mapN6Pip0: string = MAP_PIP_NONE;
+  public mapN6Pip1: string = MAP_PIP_NONE;
+  public mapN6Pip2: string = MAP_PIP_NONE;
+  public mapN6Full: boolean = false;
+  public mapN6C2: boolean = false;
+  public mapN6C3: boolean = false;
+  public mapN7X: number = 0;
+  public mapN7Y: number = MAP_PARK_Y;
+  public mapN7Icon: Maybe<TextureAsset> = null;
+  public mapN7Tap: boolean = false;
+  public mapN7Sel: boolean = false;
+  public mapN7Dim: boolean = false;
+  public mapN7Done: boolean = false;
+  public mapN7Lock: boolean = false;
+  public mapN7Pip0: string = MAP_PIP_NONE;
+  public mapN7Pip1: string = MAP_PIP_NONE;
+  public mapN7Pip2: string = MAP_PIP_NONE;
+  public mapN7Full: boolean = false;
+  public mapN7C2: boolean = false;
+  public mapN7C3: boolean = false;
+  public mapN8X: number = 0;
+  public mapN8Y: number = MAP_PARK_Y;
+  public mapN8Icon: Maybe<TextureAsset> = null;
+  public mapN8Tap: boolean = false;
+  public mapN8Sel: boolean = false;
+  public mapN8Dim: boolean = false;
+  public mapN8Done: boolean = false;
+  public mapN8Lock: boolean = false;
+  public mapN8Pip0: string = MAP_PIP_NONE;
+  public mapN8Pip1: string = MAP_PIP_NONE;
+  public mapN8Pip2: string = MAP_PIP_NONE;
+  public mapN8Full: boolean = false;
+  public mapN8C2: boolean = false;
+  public mapN8C3: boolean = false;
+  public mapN9X: number = 0;
+  public mapN9Y: number = MAP_PARK_Y;
+  public mapN9Icon: Maybe<TextureAsset> = null;
+  public mapN9Tap: boolean = false;
+  public mapN9Sel: boolean = false;
+  public mapN9Dim: boolean = false;
+  public mapN9Done: boolean = false;
+  public mapN9Lock: boolean = false;
+  public mapN9Pip0: string = MAP_PIP_NONE;
+  public mapN9Pip1: string = MAP_PIP_NONE;
+  public mapN9Pip2: string = MAP_PIP_NONE;
+  public mapN9Full: boolean = false;
+  public mapN9C2: boolean = false;
+  public mapN9C3: boolean = false;
+  public mapN10X: number = 0;
+  public mapN10Y: number = MAP_PARK_Y;
+  public mapN10Icon: Maybe<TextureAsset> = null;
+  public mapN10Tap: boolean = false;
+  public mapN10Sel: boolean = false;
+  public mapN10Dim: boolean = false;
+  public mapN10Done: boolean = false;
+  public mapN10Lock: boolean = false;
+  public mapN10Pip0: string = MAP_PIP_NONE;
+  public mapN10Pip1: string = MAP_PIP_NONE;
+  public mapN10Pip2: string = MAP_PIP_NONE;
+  public mapN10Full: boolean = false;
+  public mapN10C2: boolean = false;
+  public mapN10C3: boolean = false;
+  public mapN11X: number = 0;
+  public mapN11Y: number = MAP_PARK_Y;
+  public mapN11Icon: Maybe<TextureAsset> = null;
+  public mapN11Tap: boolean = false;
+  public mapN11Sel: boolean = false;
+  public mapN11Dim: boolean = false;
+  public mapN11Done: boolean = false;
+  public mapN11Lock: boolean = false;
+  public mapN11Pip0: string = MAP_PIP_NONE;
+  public mapN11Pip1: string = MAP_PIP_NONE;
+  public mapN11Pip2: string = MAP_PIP_NONE;
+  public mapN11Full: boolean = false;
+  public mapN11C2: boolean = false;
+  public mapN11C3: boolean = false;
   public flatBoardShow: boolean = !SHOW_3D_TILES;
   public hlBoard: boolean = false;
   public hlPopup: boolean = false;
@@ -1195,22 +1297,18 @@ export class DcHudViewModel extends UiViewModel {
     onStopPrimary,
     onStopSecondary,
     onMapPrimary,
-    onMapB0,
-    onMapB1,
-    onMapB2,
-    onMapB3,
-    onMapB4,
-    onMapB5,
-    onMapB6,
-    onMapB7,
-    onMapS0A,
-    onMapS0B,
-    onMapS1A,
-    onMapS1B,
-    onMapS2A,
-    onMapS2B,
-    onMapS3A,
-    onMapS3B,
+    onMapN0,
+    onMapN1,
+    onMapN2,
+    onMapN3,
+    onMapN4,
+    onMapN5,
+    onMapN6,
+    onMapN7,
+    onMapN8,
+    onMapN9,
+    onMapN10,
+    onMapN11,
   };
 }
 
@@ -2286,178 +2384,226 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
   }
 }
 
-/** One run-map node as the view model shows it. */
+/** One run-map node as the view model shows it (x, y = top-left of the node box, design px). */
 interface MapNodeView {
-  show: boolean;
-  label: string;
-  status: string;
-  border: string;
-  bg: string;
-  dim: string;
   x: number;
   y: number;
+  icon: Maybe<TextureAsset>;
+  tap: boolean;
+  sel: boolean;
+  dim: boolean;
+  done: boolean;
+  lock: boolean;
+  pips: [string, string, string];
+  full: boolean;
+  c2: boolean;
+  c3: boolean;
 }
 
-function setMapNodes(vm: DcHudViewModel, boards: MapNodeView[], stops: MapNodeView[]): void {
+function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
   {
-    const n = boards[0]!;
-    vm.mapB0Label = n.label;
-    vm.mapB0Status = n.status;
-    vm.mapB0Border = n.border;
-    vm.mapB0Bg = n.bg;
-    vm.mapB0Dim = n.dim;
-    vm.mapB0Y = n.y;
+    const n = nodes[0]!;
+    vm.mapN0X = n.x;
+    vm.mapN0Y = n.y;
+    vm.mapN0Icon = n.icon;
+    vm.mapN0Tap = n.tap;
+    vm.mapN0Sel = n.sel;
+    vm.mapN0Dim = n.dim;
+    vm.mapN0Done = n.done;
+    vm.mapN0Lock = n.lock;
+    vm.mapN0Pip0 = n.pips[0];
+    vm.mapN0Pip1 = n.pips[1];
+    vm.mapN0Pip2 = n.pips[2];
+    vm.mapN0Full = n.full;
+    vm.mapN0C2 = n.c2;
+    vm.mapN0C3 = n.c3;
   }
   {
-    const n = boards[1]!;
-    vm.mapB1Label = n.label;
-    vm.mapB1Status = n.status;
-    vm.mapB1Border = n.border;
-    vm.mapB1Bg = n.bg;
-    vm.mapB1Dim = n.dim;
-    vm.mapB1Y = n.y;
+    const n = nodes[1]!;
+    vm.mapN1X = n.x;
+    vm.mapN1Y = n.y;
+    vm.mapN1Icon = n.icon;
+    vm.mapN1Tap = n.tap;
+    vm.mapN1Sel = n.sel;
+    vm.mapN1Dim = n.dim;
+    vm.mapN1Done = n.done;
+    vm.mapN1Lock = n.lock;
+    vm.mapN1Pip0 = n.pips[0];
+    vm.mapN1Pip1 = n.pips[1];
+    vm.mapN1Pip2 = n.pips[2];
+    vm.mapN1Full = n.full;
+    vm.mapN1C2 = n.c2;
+    vm.mapN1C3 = n.c3;
   }
   {
-    const n = boards[2]!;
-    vm.mapB2Label = n.label;
-    vm.mapB2Status = n.status;
-    vm.mapB2Border = n.border;
-    vm.mapB2Bg = n.bg;
-    vm.mapB2Dim = n.dim;
-    vm.mapB2Y = n.y;
+    const n = nodes[2]!;
+    vm.mapN2X = n.x;
+    vm.mapN2Y = n.y;
+    vm.mapN2Icon = n.icon;
+    vm.mapN2Tap = n.tap;
+    vm.mapN2Sel = n.sel;
+    vm.mapN2Dim = n.dim;
+    vm.mapN2Done = n.done;
+    vm.mapN2Lock = n.lock;
+    vm.mapN2Pip0 = n.pips[0];
+    vm.mapN2Pip1 = n.pips[1];
+    vm.mapN2Pip2 = n.pips[2];
+    vm.mapN2Full = n.full;
+    vm.mapN2C2 = n.c2;
+    vm.mapN2C3 = n.c3;
   }
   {
-    const n = boards[3]!;
-    vm.mapB3Label = n.label;
-    vm.mapB3Status = n.status;
-    vm.mapB3Border = n.border;
-    vm.mapB3Bg = n.bg;
-    vm.mapB3Dim = n.dim;
-    vm.mapB3Y = n.y;
+    const n = nodes[3]!;
+    vm.mapN3X = n.x;
+    vm.mapN3Y = n.y;
+    vm.mapN3Icon = n.icon;
+    vm.mapN3Tap = n.tap;
+    vm.mapN3Sel = n.sel;
+    vm.mapN3Dim = n.dim;
+    vm.mapN3Done = n.done;
+    vm.mapN3Lock = n.lock;
+    vm.mapN3Pip0 = n.pips[0];
+    vm.mapN3Pip1 = n.pips[1];
+    vm.mapN3Pip2 = n.pips[2];
+    vm.mapN3Full = n.full;
+    vm.mapN3C2 = n.c2;
+    vm.mapN3C3 = n.c3;
   }
   {
-    const n = boards[4]!;
-    vm.mapB4Label = n.label;
-    vm.mapB4Status = n.status;
-    vm.mapB4Border = n.border;
-    vm.mapB4Bg = n.bg;
-    vm.mapB4Dim = n.dim;
-    vm.mapB4Y = n.y;
+    const n = nodes[4]!;
+    vm.mapN4X = n.x;
+    vm.mapN4Y = n.y;
+    vm.mapN4Icon = n.icon;
+    vm.mapN4Tap = n.tap;
+    vm.mapN4Sel = n.sel;
+    vm.mapN4Dim = n.dim;
+    vm.mapN4Done = n.done;
+    vm.mapN4Lock = n.lock;
+    vm.mapN4Pip0 = n.pips[0];
+    vm.mapN4Pip1 = n.pips[1];
+    vm.mapN4Pip2 = n.pips[2];
+    vm.mapN4Full = n.full;
+    vm.mapN4C2 = n.c2;
+    vm.mapN4C3 = n.c3;
   }
   {
-    const n = boards[5]!;
-    vm.mapB5Label = n.label;
-    vm.mapB5Status = n.status;
-    vm.mapB5Border = n.border;
-    vm.mapB5Bg = n.bg;
-    vm.mapB5Dim = n.dim;
-    vm.mapB5Y = n.y;
+    const n = nodes[5]!;
+    vm.mapN5X = n.x;
+    vm.mapN5Y = n.y;
+    vm.mapN5Icon = n.icon;
+    vm.mapN5Tap = n.tap;
+    vm.mapN5Sel = n.sel;
+    vm.mapN5Dim = n.dim;
+    vm.mapN5Done = n.done;
+    vm.mapN5Lock = n.lock;
+    vm.mapN5Pip0 = n.pips[0];
+    vm.mapN5Pip1 = n.pips[1];
+    vm.mapN5Pip2 = n.pips[2];
+    vm.mapN5Full = n.full;
+    vm.mapN5C2 = n.c2;
+    vm.mapN5C3 = n.c3;
   }
   {
-    const n = boards[6]!;
-    vm.mapB6Label = n.label;
-    vm.mapB6Status = n.status;
-    vm.mapB6Border = n.border;
-    vm.mapB6Bg = n.bg;
-    vm.mapB6Dim = n.dim;
-    vm.mapB6Y = n.y;
+    const n = nodes[6]!;
+    vm.mapN6X = n.x;
+    vm.mapN6Y = n.y;
+    vm.mapN6Icon = n.icon;
+    vm.mapN6Tap = n.tap;
+    vm.mapN6Sel = n.sel;
+    vm.mapN6Dim = n.dim;
+    vm.mapN6Done = n.done;
+    vm.mapN6Lock = n.lock;
+    vm.mapN6Pip0 = n.pips[0];
+    vm.mapN6Pip1 = n.pips[1];
+    vm.mapN6Pip2 = n.pips[2];
+    vm.mapN6Full = n.full;
+    vm.mapN6C2 = n.c2;
+    vm.mapN6C3 = n.c3;
   }
   {
-    const n = boards[7]!;
-    vm.mapB7Label = n.label;
-    vm.mapB7Status = n.status;
-    vm.mapB7Border = n.border;
-    vm.mapB7Bg = n.bg;
-    vm.mapB7Dim = n.dim;
-    vm.mapB7Y = n.y;
+    const n = nodes[7]!;
+    vm.mapN7X = n.x;
+    vm.mapN7Y = n.y;
+    vm.mapN7Icon = n.icon;
+    vm.mapN7Tap = n.tap;
+    vm.mapN7Sel = n.sel;
+    vm.mapN7Dim = n.dim;
+    vm.mapN7Done = n.done;
+    vm.mapN7Lock = n.lock;
+    vm.mapN7Pip0 = n.pips[0];
+    vm.mapN7Pip1 = n.pips[1];
+    vm.mapN7Pip2 = n.pips[2];
+    vm.mapN7Full = n.full;
+    vm.mapN7C2 = n.c2;
+    vm.mapN7C3 = n.c3;
   }
   {
-    const n = stops[0]!;
-    vm.mapS0AShow = n.show;
-    vm.mapS0ALabel = n.label;
-    vm.mapS0AStatus = n.status;
-    vm.mapS0ABorder = n.border;
-    vm.mapS0ABg = n.bg;
-    vm.mapS0ADim = n.dim;
-    vm.mapS0AX = n.x;
-    vm.mapS0AY = n.y;
+    const n = nodes[8]!;
+    vm.mapN8X = n.x;
+    vm.mapN8Y = n.y;
+    vm.mapN8Icon = n.icon;
+    vm.mapN8Tap = n.tap;
+    vm.mapN8Sel = n.sel;
+    vm.mapN8Dim = n.dim;
+    vm.mapN8Done = n.done;
+    vm.mapN8Lock = n.lock;
+    vm.mapN8Pip0 = n.pips[0];
+    vm.mapN8Pip1 = n.pips[1];
+    vm.mapN8Pip2 = n.pips[2];
+    vm.mapN8Full = n.full;
+    vm.mapN8C2 = n.c2;
+    vm.mapN8C3 = n.c3;
   }
   {
-    const n = stops[1]!;
-    vm.mapS0BShow = n.show;
-    vm.mapS0BLabel = n.label;
-    vm.mapS0BStatus = n.status;
-    vm.mapS0BBorder = n.border;
-    vm.mapS0BBg = n.bg;
-    vm.mapS0BDim = n.dim;
-    vm.mapS0BX = n.x;
-    vm.mapS0BY = n.y;
+    const n = nodes[9]!;
+    vm.mapN9X = n.x;
+    vm.mapN9Y = n.y;
+    vm.mapN9Icon = n.icon;
+    vm.mapN9Tap = n.tap;
+    vm.mapN9Sel = n.sel;
+    vm.mapN9Dim = n.dim;
+    vm.mapN9Done = n.done;
+    vm.mapN9Lock = n.lock;
+    vm.mapN9Pip0 = n.pips[0];
+    vm.mapN9Pip1 = n.pips[1];
+    vm.mapN9Pip2 = n.pips[2];
+    vm.mapN9Full = n.full;
+    vm.mapN9C2 = n.c2;
+    vm.mapN9C3 = n.c3;
   }
   {
-    const n = stops[2]!;
-    vm.mapS1AShow = n.show;
-    vm.mapS1ALabel = n.label;
-    vm.mapS1AStatus = n.status;
-    vm.mapS1ABorder = n.border;
-    vm.mapS1ABg = n.bg;
-    vm.mapS1ADim = n.dim;
-    vm.mapS1AX = n.x;
-    vm.mapS1AY = n.y;
+    const n = nodes[10]!;
+    vm.mapN10X = n.x;
+    vm.mapN10Y = n.y;
+    vm.mapN10Icon = n.icon;
+    vm.mapN10Tap = n.tap;
+    vm.mapN10Sel = n.sel;
+    vm.mapN10Dim = n.dim;
+    vm.mapN10Done = n.done;
+    vm.mapN10Lock = n.lock;
+    vm.mapN10Pip0 = n.pips[0];
+    vm.mapN10Pip1 = n.pips[1];
+    vm.mapN10Pip2 = n.pips[2];
+    vm.mapN10Full = n.full;
+    vm.mapN10C2 = n.c2;
+    vm.mapN10C3 = n.c3;
   }
   {
-    const n = stops[3]!;
-    vm.mapS1BShow = n.show;
-    vm.mapS1BLabel = n.label;
-    vm.mapS1BStatus = n.status;
-    vm.mapS1BBorder = n.border;
-    vm.mapS1BBg = n.bg;
-    vm.mapS1BDim = n.dim;
-    vm.mapS1BX = n.x;
-    vm.mapS1BY = n.y;
-  }
-  {
-    const n = stops[4]!;
-    vm.mapS2AShow = n.show;
-    vm.mapS2ALabel = n.label;
-    vm.mapS2AStatus = n.status;
-    vm.mapS2ABorder = n.border;
-    vm.mapS2ABg = n.bg;
-    vm.mapS2ADim = n.dim;
-    vm.mapS2AX = n.x;
-    vm.mapS2AY = n.y;
-  }
-  {
-    const n = stops[5]!;
-    vm.mapS2BShow = n.show;
-    vm.mapS2BLabel = n.label;
-    vm.mapS2BStatus = n.status;
-    vm.mapS2BBorder = n.border;
-    vm.mapS2BBg = n.bg;
-    vm.mapS2BDim = n.dim;
-    vm.mapS2BX = n.x;
-    vm.mapS2BY = n.y;
-  }
-  {
-    const n = stops[6]!;
-    vm.mapS3AShow = n.show;
-    vm.mapS3ALabel = n.label;
-    vm.mapS3AStatus = n.status;
-    vm.mapS3ABorder = n.border;
-    vm.mapS3ABg = n.bg;
-    vm.mapS3ADim = n.dim;
-    vm.mapS3AX = n.x;
-    vm.mapS3AY = n.y;
-  }
-  {
-    const n = stops[7]!;
-    vm.mapS3BShow = n.show;
-    vm.mapS3BLabel = n.label;
-    vm.mapS3BStatus = n.status;
-    vm.mapS3BBorder = n.border;
-    vm.mapS3BBg = n.bg;
-    vm.mapS3BDim = n.dim;
-    vm.mapS3BX = n.x;
-    vm.mapS3BY = n.y;
+    const n = nodes[11]!;
+    vm.mapN11X = n.x;
+    vm.mapN11Y = n.y;
+    vm.mapN11Icon = n.icon;
+    vm.mapN11Tap = n.tap;
+    vm.mapN11Sel = n.sel;
+    vm.mapN11Dim = n.dim;
+    vm.mapN11Done = n.done;
+    vm.mapN11Lock = n.lock;
+    vm.mapN11Pip0 = n.pips[0];
+    vm.mapN11Pip1 = n.pips[1];
+    vm.mapN11Pip2 = n.pips[2];
+    vm.mapN11Full = n.full;
+    vm.mapN11C2 = n.c2;
+    vm.mapN11C3 = n.c3;
   }
 }
 
@@ -2468,17 +2614,15 @@ function branchNodeName(n: BranchNode): string {
   return n.icon.charAt(0).toUpperCase() + n.icon.slice(1);
 }
 
-/** One plain line for a choice: "Cave: 2 rivals, short board, +6g". */
-function branchNodeText(n: BranchNode): string {
+/** The exact terms of a node: "2 rivals (1 sharp, 1 average), full board, +7g". */
+function branchNodeTerms(n: BranchNode): string {
   const r = n.rivals.length;
-  return `${branchNodeName(n)}: ${r} ${r === 1 ? 'rival' : 'rivals'}, ${n.boardSize} board, +${branchRewardBonus(n)}g${n.gauntlet ? ', shortcut' : ''}`;
-}
-
-/** Colors and status word of a map node: done (muted), current (bright gold border; picked adds the tinted fill), locked (dimmed). */
-function mapLook(state: 'done' | 'current' | 'locked', picked: boolean, nextWord: string): {status: string; border: string; bg: string; dim: string} {
-  if (state === 'done') return {status: 'Done', border: MAP_DONE_BORDER, bg: MAP_DONE_BG, dim: MAP_DIM_DONE};
-  if (state === 'current') return picked ? {status: 'Picked', border: STOP_CARD_BORDER_PICKED, bg: STOP_CARD_BG_PICKED, dim: STOP_DIM_OFF} : {status: nextWord, border: STOP_CARD_BORDER_PICKED, bg: STOP_CARD_BG, dim: STOP_DIM_OFF};
-  return {status: '', border: STOP_CARD_BORDER, bg: STOP_CARD_BG, dim: STOP_DIM_ON};
+  const parts: string[] = [];
+  for (const skill of ['sharp', 'average', 'weak']) {
+    const c = n.rivals.filter((x) => x.skill === skill).length;
+    if (c > 0) parts.push(`${c} ${skill}`);
+  }
+  return `${r} ${r === 1 ? 'rival' : 'rivals'} (${parts.join(', ')}), ${n.boardSize} board, +${branchRewardBonus(n)}g`;
 }
 
 function setChooserRows(vm: DcHudViewModel, r: RowView[]): void {
@@ -3294,10 +3438,10 @@ export class DcHud extends Component {
   }
 
   /**
-   * Fills the run map fields from the run state; while the map is up the match-end panel, stop panel, popups, coach and chooser are hidden.
-   * Branch map layout, reusing the old elements: the board node slots (mapB0..7) show the cleared path bottom to top plus the Boss at the
-   * top; the next choices (at most 3 on any node of the three layouts) use stop slots S0A, S0B and S1A: x 150/570 on one row for two, the third
-   * centered on the row above it, 360 for a single choice. The node label holds a short name; the one line per node ("2 rivals, short board, +6g") goes in mapBossText.
+   * Fills the painted run map from the run state; while the map is up the match-end panel, stop panel, popups, coach and chooser are hidden.
+   * Slot i (MAP_SLOT_IDS[i]) shows the map's node with that id at MAP_POS[mapId][id]. Node states: cleared = on the visited path (dimmed icon, check),
+   * reachable = one of the choices now (bright icon, ring, tappable; the picked one also gets the selection ring), locked ahead = can still be
+   * reached from a choice (dimmed icon, padlock), passed by = everything else (dimmed icon, no mark). The pawn stands on the last cleared node.
    */
   private applyMap(): void {
     const vm = this.viewModel;
@@ -3310,44 +3454,74 @@ export class DcHud extends Component {
       const nx = runNext(run);
       if (nx.kind !== 'choose') throw new Error('map: no choice is pending');
       const options = nx.options;
-      if (options.length < 1 || options.length > 3) throw new Error('map: unsupported number of choices');
+      if (options.length < 1) throw new Error('map: no choices');
       const map = runMap(run);
-      if (options.length === 1 && this.mapPick === null) this.mapPick = options[0]!.id;
+      const pos = MAP_POS[run.mapId];
+      if (pos === undefined) throw new Error(`map: no positions for ${run.mapId}`);
       if (this.mapPick !== null && !options.some((o) => o.id === this.mapPick)) this.mapPick = null;
       const picked = this.mapPick;
-      const cleared = run.visited.length;
-      const bossAhead = !options.some((o) => o.boss);
-      const choiceRows = options.length === 3 ? 2 : 1;
-      const rows = cleared + choiceRows + (bossAhead ? 1 : 0);
-      const pitch = (MAP_Y_BOTTOM - MAP_Y_TOP) / (rows - 1);
-      const rowTop = (r: number): number => Math.round(MAP_Y_BOTTOM - r * pitch - MAP_NODE_H / 2);
-      const parked: MapNodeView = {show: false, label: '', status: '', border: MAP_HIDDEN, bg: MAP_HIDDEN, dim: MAP_HIDDEN, x: MAP_X_CENTER, y: MAP_PARK_Y};
-      const boards: MapNodeView[] = [];
-      for (let i = 0; i < RUN_BOARD_COUNT + 2; i++) boards.push({...parked});
-      const stops: MapNodeView[] = [];
-      for (let i = 0; i < MAP_STOP_SLOTS * 2; i++) stops.push({...parked});
-      for (let i = 0; i < cleared; i++) {
-        const node = map.nodes.find((n) => n.id === run.visited[i]);
-        boards[i] = {show: true, label: node !== undefined ? branchNodeName(node) : '', ...mapLook('done', false, ''), x: MAP_X_CENTER, y: rowTop(i)};
+      const reach = new Set(options.map((o) => o.id));
+      const ahead = new Set<string>();
+      const stack = options.map((o) => o.id);
+      while (stack.length > 0) {
+        const cur = stack.pop();
+        if (cur === undefined) continue;
+        const n = map.nodes.find((m) => m.id === cur);
+        if (n === undefined) continue;
+        for (const l of n.links) {
+          if (!ahead.has(l)) {
+            ahead.add(l);
+            stack.push(l);
+          }
+        }
       }
-      if (bossAhead) boards[cleared] = {show: true, label: 'Boss', ...mapLook('locked', false, ''), x: MAP_X_CENTER, y: rowTop(cleared + choiceRows)};
-      const xs = options.length === 1 ? [MAP_X_CENTER] : [MAP_X_A, MAP_X_B, MAP_X_CENTER];
-      options.forEach((node, i) => {
-        stops[i] = {show: true, label: branchNodeName(node), ...mapLook('current', picked === node.id, 'Choose'), x: xs[i]!, y: rowTop(cleared + (i === 2 ? 1 : 0))};
+      const views: MapNodeView[] = [];
+      MAP_SLOT_IDS.forEach((id, slot) => {
+        const node = map.nodes.find((n) => n.id === id);
+        const at = pos[id];
+        if (node === undefined || at === undefined) throw new Error(`map: node ${id} has no place`);
+        const boss = slot === MAP_BOSS_SLOT;
+        const done = run.visited.includes(id);
+        const open = !done && reach.has(id);
+        const lock = !done && !open && ahead.has(id);
+        const pip = (k: number): string => {
+          const r = node.rivals[k];
+          return r === undefined ? MAP_PIP_NONE : MAP_PIP_COLOR[r.skill] ?? MAP_PIP_NONE;
+        };
+        views.push({
+          x: at[0] - (boss ? MAP_BOSS_DX : MAP_NODE_DX),
+          y: at[1] - (boss ? MAP_BOSS_DY : MAP_NODE_DY),
+          icon: dcTexture(`runmap_icon_${node.icon}${open ? '' : '_dim'}`),
+          tap: open,
+          sel: open && picked === id,
+          dim: !open,
+          done,
+          lock,
+          pips: [pip(0), pip(1), pip(2)],
+          full: node.boardSize === 'full',
+          c2: node.rewardTier >= 2,
+          c3: node.rewardTier >= 3,
+        });
       });
-      setMapNodes(vm, boards, stops);
-      vm.mapTitle = 'The Descent';
+      setMapNodes(vm, views);
+      const here = pos[run.visited[run.visited.length - 1] ?? ''];
+      if (here === undefined) throw new Error('map: the cleared node has no place');
+      vm.mapPawnX = here[0] + MAP_PAWN_DX;
+      vm.mapPawnY = here[1] + MAP_PAWN_DY;
+      vm.mapBg = dcTexture(`runmap_bg_${run.mapId}`);
+      vm.mapTrails = dcTexture(`runmap_trails_${run.mapId}`);
       vm.mapBoard = `Board ${Math.min(runBoardTotal(run), run.boardIndex + 1)} of ${runBoardTotal(run)}`;
       vm.mapGold = `Gold ${run.gold}`;
       vm.mapGems = `Gems ${run.gems}`;
-      vm.mapProgress = Math.max(0.001, Math.min(1, cleared / (rows - 1)));
-      const shown = options.filter((o) => picked === null || o.id === picked);
-      const lines = shown.map(branchNodeText);
-      const rule = bossAhead ? undefined : BOSS_RESTRICTIONS.find((r) => r.id === bossRestrictionIdsFor(run.seed)[0]);
-      if (rule !== undefined) lines.push(`Boss rule: ${plain(rule.name)} - ${plain(rule.text)}`);
-      vm.mapBossText = lines.join('\n');
       const chosen = options.find((o) => o.id === picked);
-      vm.mapPrimaryText = chosen === undefined ? 'Choose a path' : chosen.boss ? 'Face the boss' : `Enter ${branchNodeName(chosen)}`;
+      if (chosen === undefined) {
+        vm.mapInfo = 'Choose a dungeon to enter';
+      } else {
+        vm.mapInfo = `${branchNodeName(chosen)}: ${branchNodeTerms(chosen)}`;
+        const rule = chosen.boss ? BOSS_RESTRICTIONS.find((r) => r.id === bossRestrictionIdsFor(run.seed)[0]) : undefined;
+        if (rule !== undefined) vm.mapInfo += `\nBoss rule: ${plain(rule.name)} - ${plain(rule.text)}`;
+      }
+      vm.mapPrimaryText = 'Enter dungeon';
       vm.mapPrimaryBg = chosen !== undefined ? STOP_PRIMARY_ON : STOP_PRIMARY_OFF;
       vm.mapPrimaryDim = chosen !== undefined ? STOP_DIM_OFF : STOP_DIM_ON;
       vm.mapShow = true;
@@ -3412,21 +3586,18 @@ export class DcHud extends Component {
     }
   }
 
-  /** Taps on a trail node: nothing to do (the trail only shows the path so far). */
-  private tapMapBoard(_i: number): void {
-  }
-
-  /** Taps on a choice node (slot = stop slot 0..3, side 0 = A, 1 = B; choice number = slot * 2 + side): picks it. */
-  private tapMapStop(slot: number, side: number): void {
+  /** Taps on a node slot (slot = index in MAP_SLOT_IDS): a reachable node becomes the pick; any other node does nothing (its button is hidden anyway). */
+  private tapMapNode(slot: number): void {
     const run = this.run;
     if (!this.mapOn || run === null) return;
     try {
       const nx = runNext(run);
       if (nx.kind !== 'choose') return;
-      const node = nx.options[slot * 2 + side];
+      const id = MAP_SLOT_IDS[slot];
+      const node = id === undefined ? undefined : nx.options.find((o) => o.id === id);
       if (node === undefined) return;
       this.mapPick = node.id;
-      console.log(`[DcRun] map pick node=${node.id}`);
+      console.log(`[DcRun] select node=${node.id}`);
       this.render();
     } catch (err) {
       this.mapFail(err);
@@ -4132,84 +4303,64 @@ export class DcHud extends Component {
     this.guard(() => this.tapMapPrimary());
   }
 
-  @subscribe(onMapB0, {execution: ExecuteOn.Everywhere})
-  handleMapB0(): void {
-    this.guard(() => this.tapMapBoard(0));
+  @subscribe(onMapN0, {execution: ExecuteOn.Everywhere})
+  handleMapN0(): void {
+    this.guard(() => this.tapMapNode(0));
   }
 
-  @subscribe(onMapB1, {execution: ExecuteOn.Everywhere})
-  handleMapB1(): void {
-    this.guard(() => this.tapMapBoard(1));
+  @subscribe(onMapN1, {execution: ExecuteOn.Everywhere})
+  handleMapN1(): void {
+    this.guard(() => this.tapMapNode(1));
   }
 
-  @subscribe(onMapB2, {execution: ExecuteOn.Everywhere})
-  handleMapB2(): void {
-    this.guard(() => this.tapMapBoard(2));
+  @subscribe(onMapN2, {execution: ExecuteOn.Everywhere})
+  handleMapN2(): void {
+    this.guard(() => this.tapMapNode(2));
   }
 
-  @subscribe(onMapB3, {execution: ExecuteOn.Everywhere})
-  handleMapB3(): void {
-    this.guard(() => this.tapMapBoard(3));
+  @subscribe(onMapN3, {execution: ExecuteOn.Everywhere})
+  handleMapN3(): void {
+    this.guard(() => this.tapMapNode(3));
   }
 
-  @subscribe(onMapB4, {execution: ExecuteOn.Everywhere})
-  handleMapB4(): void {
-    this.guard(() => this.tapMapBoard(4));
+  @subscribe(onMapN4, {execution: ExecuteOn.Everywhere})
+  handleMapN4(): void {
+    this.guard(() => this.tapMapNode(4));
   }
 
-  @subscribe(onMapB5, {execution: ExecuteOn.Everywhere})
-  handleMapB5(): void {
-    this.guard(() => this.tapMapBoard(5));
+  @subscribe(onMapN5, {execution: ExecuteOn.Everywhere})
+  handleMapN5(): void {
+    this.guard(() => this.tapMapNode(5));
   }
 
-  @subscribe(onMapB6, {execution: ExecuteOn.Everywhere})
-  handleMapB6(): void {
-    this.guard(() => this.tapMapBoard(6));
+  @subscribe(onMapN6, {execution: ExecuteOn.Everywhere})
+  handleMapN6(): void {
+    this.guard(() => this.tapMapNode(6));
   }
 
-  @subscribe(onMapB7, {execution: ExecuteOn.Everywhere})
-  handleMapB7(): void {
-    this.guard(() => this.tapMapBoard(7));
+  @subscribe(onMapN7, {execution: ExecuteOn.Everywhere})
+  handleMapN7(): void {
+    this.guard(() => this.tapMapNode(7));
   }
 
-  @subscribe(onMapS0A, {execution: ExecuteOn.Everywhere})
-  handleMapS0A(): void {
-    this.guard(() => this.tapMapStop(0, 0));
+  @subscribe(onMapN8, {execution: ExecuteOn.Everywhere})
+  handleMapN8(): void {
+    this.guard(() => this.tapMapNode(8));
   }
 
-  @subscribe(onMapS0B, {execution: ExecuteOn.Everywhere})
-  handleMapS0B(): void {
-    this.guard(() => this.tapMapStop(0, 1));
+  @subscribe(onMapN9, {execution: ExecuteOn.Everywhere})
+  handleMapN9(): void {
+    this.guard(() => this.tapMapNode(9));
   }
 
-  @subscribe(onMapS1A, {execution: ExecuteOn.Everywhere})
-  handleMapS1A(): void {
-    this.guard(() => this.tapMapStop(1, 0));
+  @subscribe(onMapN10, {execution: ExecuteOn.Everywhere})
+  handleMapN10(): void {
+    this.guard(() => this.tapMapNode(10));
   }
 
-  @subscribe(onMapS1B, {execution: ExecuteOn.Everywhere})
-  handleMapS1B(): void {
-    this.guard(() => this.tapMapStop(1, 1));
-  }
-
-  @subscribe(onMapS2A, {execution: ExecuteOn.Everywhere})
-  handleMapS2A(): void {
-    this.guard(() => this.tapMapStop(2, 0));
-  }
-
-  @subscribe(onMapS2B, {execution: ExecuteOn.Everywhere})
-  handleMapS2B(): void {
-    this.guard(() => this.tapMapStop(2, 1));
-  }
-
-  @subscribe(onMapS3A, {execution: ExecuteOn.Everywhere})
-  handleMapS3A(): void {
-    this.guard(() => this.tapMapStop(3, 0));
-  }
-
-  @subscribe(onMapS3B, {execution: ExecuteOn.Everywhere})
-  handleMapS3B(): void {
-    this.guard(() => this.tapMapStop(3, 1));
+  @subscribe(onMapN11, {execution: ExecuteOn.Everywhere})
+  handleMapN11(): void {
+    this.guard(() => this.tapMapNode(11));
   }
 
   @subscribe(onPaceToggle, {execution: ExecuteOn.Everywhere})
