@@ -23,8 +23,6 @@ import {
   subscribe,
   uiViewModel,
 } from 'meta/worlds';
-import type {Maybe, TextureAsset} from 'meta/worlds';
-import {dcTexture} from './DcAssets';
 
 @serializable()
 export class DcStartScrimmagePayload {
@@ -115,37 +113,43 @@ export function paceLabel(): string {
 }
 
 const onScrimmage = new UiEvent('DcMenu-onScrimmage');
-const onPace = new UiEvent('DcMenu-onPace');
-const onOfferPlay = new UiEvent('DcMenu-onOfferPlay');
-const onOfferSkip = new UiEvent('DcMenu-onOfferSkip');
 const onDungeonRun = new UiEvent('DcMenu-onDungeonRun');
-const onTutorial = new UiEvent('DcMenu-onTutorial');
+const onOptions = new UiEvent('DcMenu-onOptions');
+const onBack = new UiEvent('DcMenu-onBack');
+const onStart = new UiEvent('DcMenu-onStart');
+const onOptionsBack = new UiEvent('DcMenu-onOptionsBack');
 const onHowToPlay = new UiEvent('DcMenu-onHowToPlay');
-const onOpp1 = new UiEvent('DcMenu-onOpp1');
-const onOpp2 = new UiEvent('DcMenu-onOpp2');
-const onOpp3 = new UiEvent('DcMenu-onOpp3');
+const onPlayers2 = new UiEvent('DcMenu-onPlayers2');
+const onPlayers3 = new UiEvent('DcMenu-onPlayers3');
+const onPlayers4 = new UiEvent('DcMenu-onPlayers4');
+const onModeNormal = new UiEvent('DcMenu-onModeNormal');
+const onModeFast = new UiEvent('DcMenu-onModeFast');
 
 @uiViewModel()
 export class DcMenuViewModel extends UiViewModel {
-  public logoImage: Maybe<TextureAsset> = null;
+  public showMain: boolean = true;
+  public showScrimmage: boolean = false;
+  public showOptions: boolean = false;
   public showHow: boolean = false;
-  public opp1Sel: boolean = true;
-  public opp2Sel: boolean = false;
-  public opp3Sel: boolean = false;
-  public paceText: string = 'Pace: Normal';
-  public showOffer: boolean = false;
+  public players2Sel: boolean = true;
+  public players3Sel: boolean = false;
+  public players4Sel: boolean = false;
+  public modeNormalSel: boolean = true;
+  public modeFastSel: boolean = false;
   /** Tap commands: XAML Buttons bind Command="{Binding events.onX}" (same pattern as DcHud). */
   override readonly events = {
     onScrimmage,
-    onPace,
-    onOfferPlay,
-    onOfferSkip,
     onDungeonRun,
-    onTutorial,
+    onOptions,
+    onBack,
+    onStart,
+    onOptionsBack,
     onHowToPlay,
-    onOpp1,
-    onOpp2,
-    onOpp3,
+    onPlayers2,
+    onPlayers3,
+    onPlayers4,
+    onModeNormal,
+    onModeFast,
   };
 }
 
@@ -153,7 +157,9 @@ export class DcMenuViewModel extends UiViewModel {
 export class DcMenu extends Component {
   private viewModel: DcMenuViewModel = new DcMenuViewModel();
   private customUi: CustomUiComponent | null = null;
-  private opponents: number = 1;
+  /** Total seats including the human (2 to 4); AI rivals = players - 1. */
+  private players: number = 2;
+  private mode: DcPace = 'normal';
 
   @subscribe(OnEntityStartEvent, {execution: ExecuteOn.Everywhere})
   onStart(): void {
@@ -162,12 +168,7 @@ export class DcMenu extends Component {
       this.customUi = this.entity.getComponent(CustomUiComponent);
       if (!this.customUi) throw new Error('DcMenu entity has no CustomUiComponent');
       this.viewModel = new DcMenuViewModel();
-      this.viewModel.logoImage = dcTexture('arch');
       this.customUi.dataContext = this.viewModel;
-      this.viewModel.paceText = paceLabel();
-      onPaceChanged(() => {
-        this.viewModel.paceText = paceLabel();
-      });
       this.showMenu();
     } catch (e) {
       this.logError(e);
@@ -186,18 +187,31 @@ export class DcMenu extends Component {
     }
   }
 
+  private showScreen(main: boolean, scrimmage: boolean, options: boolean): void {
+    this.viewModel.showMain = main;
+    this.viewModel.showScrimmage = scrimmage;
+    this.viewModel.showOptions = options;
+    this.viewModel.showHow = false;
+  }
+
   private showMenu(): void {
     if (this.customUi === null) return;
-    this.viewModel.showOffer = false;
+    this.showScreen(true, false, false);
     this.customUi.isVisible = true;
     console.log('[DcMenu] shown');
   }
 
-  private setOpponents(n: number): void {
-    this.opponents = n;
-    this.viewModel.opp1Sel = n === 1;
-    this.viewModel.opp2Sel = n === 2;
-    this.viewModel.opp3Sel = n === 3;
+  private setPlayers(n: number): void {
+    this.players = n;
+    this.viewModel.players2Sel = n === 2;
+    this.viewModel.players3Sel = n === 3;
+    this.viewModel.players4Sel = n === 4;
+  }
+
+  private setMode(m: DcPace): void {
+    this.mode = m;
+    this.viewModel.modeNormalSel = m === 'normal';
+    this.viewModel.modeFastSel = m === 'fast';
   }
 
   @subscribe(DcShowMenuEvent, {execution: ExecuteOn.Everywhere})
@@ -205,70 +219,51 @@ export class DcMenu extends Component {
     this.guard(() => this.showMenu());
   }
 
+  /** Scrimmage button: opens the setup screen (does not start a match). */
   @subscribe(onScrimmage, {execution: ExecuteOn.Everywhere})
   handleScrimmage(): void {
     this.guard(() => {
-      if (this.customUi === null || this.viewModel.showOffer) return;
-      if (TUTORIAL_OFFER_ENABLED && !tutorialHandled) {
-        // first Scrimmage of the session: offer the tutorial before starting
-        this.viewModel.showOffer = true;
-        return;
-      }
-      this.startScrimmage();
+      if (this.customUi === null) return;
+      this.setMode(getPace());
+      this.showScreen(false, true, false);
+      console.log('[DcMenu] scrimmage screen open');
     });
   }
 
-  private startScrimmage(): void {
-    if (this.customUi === null) return;
-    this.customUi.isVisible = false;
-    this.viewModel.showHow = false;
-    this.viewModel.showOffer = false;
-    EventService.sendLocally(DcStartScrimmageEvent, {opponents: this.opponents});
-  }
-
-  @subscribe(onOfferPlay, {execution: ExecuteOn.Everywhere})
-  handleOfferPlay(): void {
+  /** Start on the scrimmage screen: Players = total seats (rivals = players - 1), Mode drives the existing pace setting. */
+  @subscribe(onStart, {execution: ExecuteOn.Everywhere})
+  handleStart(): void {
     this.guard(() => {
-      if (!this.viewModel.showOffer) return;
-      this.viewModel.showOffer = false;
-      this.startTutorial();
+      if (this.customUi === null || !this.viewModel.showScrimmage) return;
+      console.log(`[DcMenu] scrimmage start players=${this.players} mode=${this.mode}`);
+      setPace(this.mode);
+      this.customUi.isVisible = false;
+      this.showScreen(true, false, false);
+      EventService.sendLocally(DcStartScrimmageEvent, {opponents: this.players - 1});
     });
   }
 
-  @subscribe(onOfferSkip, {execution: ExecuteOn.Everywhere})
-  handleOfferSkip(): void {
-    this.guard(() => {
-      if (!this.viewModel.showOffer) return;
-      tutorialHandled = true;
-      this.startScrimmage();
-    });
+  @subscribe(onBack, {execution: ExecuteOn.Everywhere})
+  handleBack(): void {
+    this.guard(() => this.showScreen(true, false, false));
   }
 
-  @subscribe(onPace, {execution: ExecuteOn.Everywhere})
-  handlePace(): void {
-    this.guard(() => setPace(paceSetting === 'fast' ? 'normal' : 'fast'));
+  @subscribe(onOptions, {execution: ExecuteOn.Everywhere})
+  handleOptions(): void {
+    this.guard(() => this.showScreen(false, false, true));
   }
 
-  private startTutorial(): void {
-    if (this.customUi === null) return;
-    this.customUi.isVisible = false;
-    this.viewModel.showHow = false;
-    EventService.sendLocally(DcStartTutorialEvent, {});
+  @subscribe(onOptionsBack, {execution: ExecuteOn.Everywhere})
+  handleOptionsBack(): void {
+    this.guard(() => this.showScreen(true, false, false));
   }
 
-  @subscribe(onTutorial, {execution: ExecuteOn.Everywhere})
-  handleTutorial(): void {
-    this.guard(() => {
-      if (this.viewModel.showOffer) return;
-      this.startTutorial();
-    });
-  }
-
-  /** Dungeon Run: no tutorial offer, straight onto board one (DcHud plays the lesson the first time). */
+  /** Play: the roguelike Dungeon Run, no tutorial offer, straight onto board one (DcHud plays the lesson the first time). */
   @subscribe(onDungeonRun, {execution: ExecuteOn.Everywhere})
   handleDungeonRun(): void {
     this.guard(() => {
-      if (this.customUi === null || this.viewModel.showOffer) return;
+      if (this.customUi === null) return;
+      setPace('normal'); // the run is always played at normal pace, even after a Fast scrimmage
       this.customUi.isVisible = false;
       this.viewModel.showHow = false;
       EventService.sendLocally(DcStartDungeonRunEvent, {});
@@ -282,18 +277,28 @@ export class DcMenu extends Component {
     });
   }
 
-  @subscribe(onOpp1, {execution: ExecuteOn.Everywhere})
-  handleOpp1(): void {
-    this.guard(() => this.setOpponents(1));
+  @subscribe(onPlayers2, {execution: ExecuteOn.Everywhere})
+  handlePlayers2(): void {
+    this.guard(() => this.setPlayers(2));
   }
 
-  @subscribe(onOpp2, {execution: ExecuteOn.Everywhere})
-  handleOpp2(): void {
-    this.guard(() => this.setOpponents(2));
+  @subscribe(onPlayers3, {execution: ExecuteOn.Everywhere})
+  handlePlayers3(): void {
+    this.guard(() => this.setPlayers(3));
   }
 
-  @subscribe(onOpp3, {execution: ExecuteOn.Everywhere})
-  handleOpp3(): void {
-    this.guard(() => this.setOpponents(3));
+  @subscribe(onPlayers4, {execution: ExecuteOn.Everywhere})
+  handlePlayers4(): void {
+    this.guard(() => this.setPlayers(4));
+  }
+
+  @subscribe(onModeNormal, {execution: ExecuteOn.Everywhere})
+  handleModeNormal(): void {
+    this.guard(() => this.setMode('normal'));
+  }
+
+  @subscribe(onModeFast, {execution: ExecuteOn.Everywhere})
+  handleModeFast(): void {
+    this.guard(() => this.setMode('fast'));
   }
 }
