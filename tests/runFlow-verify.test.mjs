@@ -4,7 +4,7 @@ import { createMatch, whoActs, applyHuman, stepAi, humanOptions, matchResult, dr
 import { buildMatchView } from '../scripts/core/matchView.ts';
 import { planHops, viewWithPawnAt, MoveAnimator, moveTiming } from '../scripts/core/moveSteps.ts';
 import {
-  createRun, runNext, chooseStop, matchResult as runMatchResult, matchSetup, takePowerUp, leaveStop, stopOffers,
+  createRun, runNext, chooseNode, matchResult as runMatchResult, matchSetup, takePowerUp, leaveStop, stopOffers,
   POWER_UPS, RUN_BOARD_COUNT, createLessonMatch, runConfig,
 } from '../scripts/core/runData.ts';
 
@@ -83,12 +83,12 @@ function playBoard(m, L, seats, rnd) {
 function rngOf(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // Mirrors DcHud.runAdvance's stop loop.
-function advance(s0, log) {
+function advance(s0, log, last = false) {
   let s = s0;
   for (let guard = 0; guard < 8; guard++) {
     const n = runNext(s);
     if (n.kind === 'match') break;
-    if (n.kind === 'fork') s = chooseStop(s, n.options[0].id);
+    if (n.kind === 'choose') s = chooseNode(s, n.options[last ? n.options.length - 1 : 0].id);
     else if (n.kind === 'powerup') { log.push('powerup'); const offer = stopOffers(s).entries.find((x) => !s.ownedPowerUpIds.includes(x.id)); if (offer) s = takePowerUp(s, offer.id); s = leaveStop(s); }
     else if (n.kind === 'shop') { log.push('shop'); s = leaveStop(s); }
     else throw new Error('end before next board');
@@ -96,22 +96,23 @@ function advance(s0, log) {
   return s;
 }
 
-test('whole run replay: 24 seeds x (first-run map, seeded map), random human play, forced wins to reach the boss', () => {
+test('whole run replay: 24 seeds x (first-listed route, last-listed route incl. the shortcut), random human play, forced wins to reach the boss', () => {
   let bossReached = 0, lossRuns = 0, boardsPlayed = 0;
-  for (const firstRun of [true, false]) for (let seed = 1; seed <= 24; seed++) {
-    const rnd = rngOf(seed * 7919 + (firstRun ? 1 : 2));
-    let s = createRun(seed, { firstRun });
+  for (const pickLast of [false, true]) for (let seed = 1; seed <= 24; seed++) {
+    const rnd = rngOf(seed * 7919 + (pickLast ? 1 : 2));
+    let s = createRun(seed);
     for (let board = 1; board <= RUN_BOARD_COUNT; board++) {
       assert.equal(s.boardIndex, board);
       assert.equal(s.status, 'playing');
       let m, L, seats;
       if (board === 1) {
         m = createLessonMatch();
-        const setup = runConfig(1, [], []);
+        const setup = matchSetup(s, 0);
+        assert.deepEqual(setup.config, runConfig(1, [], []).config, 'start node keeps the board-one config');
         L = setup.config.boardLen; seats = setup.players;
       } else {
         const setup = matchSetup(s, 0);
-        assert.ok([12, 16, 20].includes(setup.config.boardLen), 'boardLen set');
+        assert.ok([12, 20].includes(setup.config.boardLen), 'boardLen set');
         assert.ok(setup.players >= 2 && setup.players <= 4);
         L = setup.config.boardLen; seats = setup.players;
         m = createMatch({ seed: 5000 + seed * 10 + board, players: setup.players, personas: [...setup.personas], config: setup.config });
@@ -132,20 +133,20 @@ test('whole run replay: 24 seeds x (first-run map, seeded map), random human pla
       const won = (seed % 4 === 0) ? r.humanWon : true;
       s = runMatchResult(s, { won, siegeWins: 0 });
       if (!won) { lossRuns++; assert.equal(s.status, 'lost'); assert.equal(runNext(s).kind, 'end'); break; }
-      if (board === RUN_BOARD_COUNT) { assert.equal(s.status, 'won'); bossReached++; assert.equal(runNext(s).kind, 'end'); break; }
+      if (s.status === 'won') { assert.ok(board === RUN_BOARD_COUNT || board === RUN_BOARD_COUNT - 1); bossReached++; assert.equal(runNext(s).kind, 'end'); break; }
       assert.equal(s.status, 'playing');
-      s = advance(s, []);
+      s = advance(s, [], pickLast);
     }
   }
   console.log(`boards played ${boardsPlayed}, bosses reached ${bossReached}, loss runs ${lossRuns}`);
   assert.ok(bossReached >= 30);
 });
 
-test('auto-picks across the first-run map reach board 8 with accepted ids', () => {
-  let s = createRun(1, { firstRun: true });
+test('auto-picks across the map reach the boss board with accepted ids', () => {
+  let s = createRun(1);
   const log = [];
   for (let b = 1; b < RUN_BOARD_COUNT; b++) { s = runMatchResult(s, { won: true }); s = advance(s, log); }
-  assert.equal(s.boardIndex, 8);
+  assert.equal(s.boardIndex, RUN_BOARD_COUNT);
   const setup = matchSetup(s, 0);
   assert.ok(setup.config.boardLen === 20 && setup.players === 3);
   const m = createMatch({ seed: 9, players: setup.players, personas: [...setup.personas], config: setup.config });
@@ -153,9 +154,9 @@ test('auto-picks across the first-run map reach board 8 with accepted ids', () =
   console.log('stops passed', log.join(','), 'owned', s.ownedPowerUpIds.join(','));
 });
 
-test('seatMods: fat-purse +4 start coins on the human seat only, boards 2..8', () => {
-  for (let b = 2; b <= 8; b++) {
-    let s = createRun(3, { firstRun: true });
+test('seatMods: fat-purse +4 start coins on the human seat only, boards 2..6', () => {
+  for (let b = 2; b <= RUN_BOARD_COUNT; b++) {
+    let s = createRun(3);
     for (let k = 1; k < b; k++) { s = runMatchResult(s, { won: true }); s = advance(s, []); }
     s = { ...s, ownedPowerUpIds: ['fat-purse', 'cheap-ogres'] };
     const setup = matchSetup(s, 0);
@@ -167,10 +168,10 @@ test('seatMods: fat-purse +4 start coins on the human seat only, boards 2..8', (
 });
 
 test('loss ends the run and a fresh run restarts at board one', () => {
-  let s = createRun(1, { firstRun: true });
+  let s = createRun(1);
   s = runMatchResult(s, { won: false });
   assert.deepEqual(runNext(s), { kind: 'end', won: false });
   assert.throws(() => matchSetup(s, 0));
-  s = createRun(1, { firstRun: true });
+  s = createRun(1);
   assert.equal(s.boardIndex, 1);
 });

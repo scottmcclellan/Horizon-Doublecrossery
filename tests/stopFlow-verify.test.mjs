@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch, matchResult as engineResult } from '../scripts/core/matchController.ts';
 import {
-  createRun, runNext, chooseStop, matchResult, matchSetup, takePowerUp, leaveStop, buyPowerUp, buyItem, buyPawnSkin,
-  stopOffers, stopHeader, goldFromMatch, RUN_BOARD_COUNT,
+  createRun, runNext, chooseNode, matchResult, matchSetup, takePowerUp, leaveStop, buyPowerUp, buyItem, buyPawnSkin,
+  stopOffers, stopHeader, goldFromMatch, goldForWin, runNode, branchRewardBonus, RUN_BOARD_COUNT,
 } from '../scripts/core/runData.ts';
 
 // Re-derived from the uncommitted DcHud.ts diff (stopEntrySelectable, applyStop, tapStopCard, tapStopPrimary, tapStopSecondary,
@@ -18,7 +18,7 @@ class Hud {
     for (let g = 0; g < 8; g++) {
       const n = runNext(s);
       if (n.kind === 'match') break;
-      if (n.kind === 'fork') s = chooseStop(s, n.options[0].id);
+      if (n.kind === 'choose') s = chooseNode(s, n.options[0].id);
       else if (n.kind === 'powerup' || n.kind === 'shop') {
         if (screens) { this.run = s; this.stopOn = true; this.picked = null; this.shown++; stopOffers(s); return; }
         if (n.kind === 'powerup') { const o = stopOffers(s); const f = o.entries.find((e) => !e.owned); if (f && o.picksLeft > 0) s = takePowerUp(s, f.id); }
@@ -53,15 +53,15 @@ class Hud {
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-function playRun(seed, firstRun, winAll) {
+function playRun(seed, _unused, winAll) {
   const r = rng(seed * 7919 + 13);
-  const hud = new Hud(createRun(seed, { firstRun }));
+  const hud = new Hud(createRun(seed));
   hud.startMatch();
   let stopsSeen = 0;
   for (let board = 0; board < 20 && hud.run.status === 'playing'; board++) {
     const won = winAll || r() < 0.85;
     const coins = Math.floor(r() * 40) - (r() < 0.1 ? 5 : 0);
-    hud.run = matchResult(hud.run, { won, siegeWins: 0, goldEarned: goldFromMatch(coins, won) });
+    hud.run = matchResult(hud.run, { won, siegeWins: 0, goldEarned: goldForWin(hud.run, coins, won) });
     assert.ok(hud.run.gold >= 0 && hud.run.gems >= 0);
     if (hud.run.status !== 'playing') break;
     hud.runContinue(true); // tapPlayAgain on 'Next board'
@@ -111,9 +111,9 @@ test('losing runs end lost, never open a stop', () => {
 
 test('every stop screen has at least one usable control (secondary always leaves) and offers are consistent', () => {
   for (let seed = 1; seed <= 100; seed++) {
-    const hud = new Hud(createRun(seed, { firstRun: seed % 2 === 0 }));
+    const hud = new Hud(createRun(seed));
     hud.startMatch();
-    for (let b = 0; b < 8 && hud.run.status === 'playing'; b++) {
+    for (let b = 0; b < RUN_BOARD_COUNT && hud.run.status === 'playing'; b++) {
       hud.run = matchResult(hud.run, { won: true, goldEarned: 50 });
       if (hud.run.status !== 'playing') break;
       hud.runContinue(true);
@@ -134,15 +134,15 @@ test('every stop screen has at least one usable control (secondary always leaves
 });
 
 test('a stop is never reachable after the boss; a pick with nothing selected is a no-op; stale taps after leave do nothing', () => {
-  let s = createRun(3, { firstRun: true });
-  for (let b = 1; b < RUN_BOARD_COUNT; b++) { s = matchResult(s, { won: true, goldEarned: 5 }); for (let g = 0; g < 4 && runNext(s).kind !== 'match'; g++) { const n = runNext(s); s = n.kind === 'fork' ? chooseStop(s, n.options[0].id) : leaveStop(s); } }
+  let s = createRun(3);
+  for (let b = 1; b < RUN_BOARD_COUNT; b++) { s = matchResult(s, { won: true, goldEarned: 5 }); for (let g = 0; g < 4 && runNext(s).kind !== 'match'; g++) { const n = runNext(s); s = n.kind === 'choose' ? chooseNode(s, n.options[0].id) : leaveStop(s); } }
   assert.equal(runNext(s).kind, 'match');
   s = matchResult(s, { won: true, goldEarned: 5 });
   assert.equal(s.status, 'won');
   assert.equal(runNext(s).kind, 'end');
-  const hud = new Hud(createRun(5, { firstRun: true }));
+  const hud = new Hud(createRun(5));
   hud.startMatch();
-  for (let b = 0; b < 7 && !hud.stopOn; b++) { hud.run = matchResult(hud.run, { won: true, goldEarned: 9 }); hud.runContinue(true); }
+  for (let b = 0; b < RUN_BOARD_COUNT - 1 && !hud.stopOn; b++) { hud.run = matchResult(hud.run, { won: true, goldEarned: 9 }); hud.runContinue(true); }
   assert.ok(hud.stopOn);
   const snap = JSON.stringify(hud.run);
   hud.primary();
@@ -152,7 +152,7 @@ test('a stop is never reachable after the boss; a pick with nothing selected is 
 });
 
 test('human seat coins: game.players is indexed by humanSeat and holds numeric coins', () => {
-  const s = createRun(1, { firstRun: true });
+  const s = createRun(1);
   const setup = matchSetup(s, 0);
   const m = createMatch({ seed: 42, players: setup.players, personas: [...setup.personas], config: setup.config });
   const p = m.game.players[m.humanSeat];

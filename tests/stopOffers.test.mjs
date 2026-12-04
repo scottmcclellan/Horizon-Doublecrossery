@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createRun, runNext, chooseStop, matchResult, buyPowerUp, takePowerUp, leaveStop, buyItem, buyPawnSkin,
+  createRun, runNext, chooseNode, matchResult, buyPowerUp, takePowerUp, leaveStop, buyItem, buyPawnSkin,
   stopOffers, stopHeader, goldFromMatch, POWERUP_OFFER_COUNT, SHOP_OFFER_COUNT, POWER_UPS, PERMANENT_ITEMS, PAWN_SKINS, RUN_BOARD_COUNT,
 } from '../scripts/core/runData.ts';
 
@@ -11,7 +11,7 @@ function toStop(seed, kind, opts = {}) {
   for (let g = 0; g < 40 && s.status === 'playing'; g++) {
     const nx = runNext(s);
     if (nx.kind === 'match') s = matchResult(s, { won: true });
-    else if (nx.kind === 'fork') s = chooseStop(s, (nx.options.find((o) => o.kind === kind) ?? nx.options[0]).id);
+    else if (nx.kind === 'choose') s = chooseNode(s, nx.options[0].id);
     else if (nx.kind === kind) return s;
     else s = leaveStop(s);
   }
@@ -147,7 +147,7 @@ test('stopOffers throws outside a stop; stopHeader reports gold, gems and the ne
   const s = createRun(3);
   assert.throws(() => stopOffers(s), /not at a stop/);
   const won = matchResult(s, { won: true, goldEarned: 5 });
-  if (runNext(won).kind === 'fork') assert.throws(() => stopOffers(won), /not at a stop/);
+  if (runNext(won).kind === 'choose') assert.throws(() => stopOffers(won), /not at a stop/);
   const at = find('shop');
   const h = stopHeader(at);
   assert.deepEqual(h, { gold: at.gold, gems: at.gems, boardIndexNext: at.boardIndex + 1, boardCount: RUN_BOARD_COUNT });
@@ -169,7 +169,7 @@ test('200 seeds: a won run with random legal picks at every stop ends won', () =
     for (let g = 0; g < 60 && s.status === 'playing'; g++) {
       const nx = runNext(s);
       if (nx.kind === 'match') s = matchResult(s, { won: true, goldEarned: Math.floor(rnd() * 15) });
-      else if (nx.kind === 'fork') s = chooseStop(s, nx.options[Math.floor(rnd() * nx.options.length)].id);
+      else if (nx.kind === 'choose') s = chooseNode(s, nx.options[Math.floor(rnd() * nx.options.length)].id);
       else {
         const o = stopOffers(s);
         const legal = o.entries.filter((e) => e.affordable && !e.owned);

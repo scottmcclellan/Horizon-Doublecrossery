@@ -33,8 +33,9 @@ import {buildMatchView, cardSpriteKey} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, RUN_BOARD_COUNT, buyItem, buyPawnSkin, buyPowerUp, chooseStop, createRun, goldFromMatch, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runNext, stopHeader, stopOffers, takePowerUp} from './core/runData';
-import type {OfferEntry, RunConfig, RunState, StopOffer} from './core/runData';
+import {BOSS_RESTRICTIONS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchRewardBonus, buyItem, buyPawnSkin, buyPowerUp, chooseNode, createRun, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runMap, runNext, runNode, stopHeader, stopOffers, takePowerUp} from './core/runData';
+import type {BranchNode, OfferEntry, RunConfig, RunState, StopOffer} from './core/runData';
+import type {RivalSkill} from './core/data';
 import type {Intent, LegalIntent, Seat} from './core/types';
 import {confirmSkipCard} from './core/tutorial/coach-text';
 import type {TutorialCard} from './core/tutorial/coach-text';
@@ -60,19 +61,21 @@ interface MatchVariant {
   players: number;
   config: RunConfig;
   personas: ReadonlyArray<string | undefined>;
+  /** Rival skill per pre-shuffle seat like personas (the person's entry is undefined); empty = all sharp. */
+  skills: ReadonlyArray<RivalSkill | undefined>;
   /** Board one: the first run on a device plays the scripted lesson (see LESSON_ENABLED). */
   lessonBoard: boolean;
 }
-/** Dungeon Run, board one: the config and rival come from the run ladder (runData.ts, the one source of truth). */
-function boardOneVariant(): MatchVariant {
-  const setup = runConfig(1, [], []);
-  return {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, lessonBoard: true};
+/** Dungeon Run, board one (the run's start node): the config and rival come from runData.ts, the one source of truth. */
+function boardOneVariant(run: RunState | null): MatchVariant {
+  const setup = run !== null ? matchSetup(run, 0) : runConfig(1, [], []);
+  return {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, skills: setup.skills ?? [], lessonBoard: true};
 }
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-03-map-1';
-/** Interim: forks are always passed automatically (first option); stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
+const BUILD_STAMP = '2026-12-04-branch-1';
+/** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
 const STOP_SCREENS_ENABLED = true;
@@ -95,10 +98,13 @@ const MAP_STOP_SLOTS = 4;
 const MAP_X_CENTER = 360;
 const MAP_X_A = 150;
 const MAP_X_B = 570;
+/** Unused trail nodes (the board slots have no Show binding) are parked above the screen with transparent colors. */
+const MAP_PARK_Y = -400;
+const MAP_HIDDEN = '#00000000';
 const MAP_DONE_BORDER = '#FF4F6B4A';
 const MAP_DONE_BG = '#FF12181A';
 const MAP_DIM_DONE = '#70101018';
-/** Seed of the Dungeon Run (the first-run map ignores it; fixed for now). */
+/** Seed of the Dungeon Run (fixed for now; it picks the branch map and its contents). */
 const RUN_SEED = 1;
 /** true = the lesson plays on every Dungeon Run start (testing; persistence is session-only for now). false = only until it was completed once. */
 export const LESSON_EVERY_TIME = true;
@@ -2449,12 +2455,17 @@ function setMapNodes(vm: DcHudViewModel, boards: MapNodeView[], stops: MapNodeVi
   }
 }
 
-/** The map's stop positions: the layers (0-based) that have stop options before the boss, in board order. */
-function mapStopLayers(run: RunState): number[] {
-  const out: number[] = [];
-  const layers = run.map.layers;
-  for (let i = 0; i < layers.length - 1; i++) if (layers[i]!.stops.length > 0) out.push(i);
-  return out;
+/** Short map name of a branch node (fits the node label). */
+function branchNodeName(n: BranchNode): string {
+  if (n.boss) return 'Boss';
+  if (n.gauntlet) return 'Gauntlet';
+  return n.icon.charAt(0).toUpperCase() + n.icon.slice(1);
+}
+
+/** One plain line for a choice: "Cave: 2 rivals, short board, +6g". */
+function branchNodeText(n: BranchNode): string {
+  const r = n.rivals.length;
+  return `${branchNodeName(n)}: ${r} ${r === 1 ? 'rival' : 'rivals'}, ${n.boardSize} board, +${branchRewardBonus(n)}g${n.gauntlet ? ', shortcut' : ''}`;
 }
 
 /** Colors and status word of a map node: done (muted), current (bright gold border; picked adds the tinted fill), locked (dimmed). */
@@ -2757,10 +2768,13 @@ export class DcHud extends Component {
     this.viewModel.showLeave = false;
     if (variant !== null && variant.lessonBoard && LESSON_ENABLED && (LESSON_EVERY_TIME || !isLessonDone())) {
       this.match = createLessonMatch();
+      const lessonSkills: Record<string, RivalSkill> = {};
+      variant.skills.forEach((k, i) => { if (i > 0 && k !== undefined) lessonSkills[`ai${i}`] = k; });
+      if (Object.keys(lessonSkills).length > 0) this.match.skills = lessonSkills;
       this.lesson = new Lesson(this.match.humanSeat);
       this.seed = LESSON_SEED;
     } else if (variant !== null) {
-      this.match = createMatch({seed: this.seed, players, personas: [...variant.personas], config: variant.config});
+      this.match = createMatch({seed: this.seed, players, personas: [...variant.personas], skills: [...variant.skills], config: variant.config});
     } else {
       this.match = diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players});
     }
@@ -3101,7 +3115,7 @@ export class DcHud extends Component {
     if (endShown && result !== null) {
       const winnerName = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : '';
       vm.endTitle = result.winner === null ? 'No winner' : result.humanWon ? 'You win!' : `${winnerName} wins`;
-      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.runCanAdvance && this.run !== null ? ` Board ${this.run.boardIndex} of ${RUN_BOARD_COUNT} is next.` : '');
+      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.runCanAdvance && this.run !== null ? ` Board ${Math.min(RUN_BOARD_COUNT, this.run.boardIndex + 1)} of ${RUN_BOARD_COUNT} is next.` : '');
       const lines = view.seats.map((s) => `${s.name}  ${s.isOut ? 'Out' : s.goldText}  ${s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`}`);
       vm.endL0 = lines[0] ?? '';
       vm.endL1 = lines[1] ?? '';
@@ -3273,7 +3287,12 @@ export class DcHud extends Component {
     }
   }
 
-  /** Fills the run map fields from the run state; while the map is up the match-end panel, stop panel, popups, coach and chooser are hidden. */
+  /**
+   * Fills the run map fields from the run state; while the map is up the match-end panel, stop panel, popups, coach and chooser are hidden.
+   * Branch map layout, reusing the old elements: the board node slots (mapB0..7) show the cleared path bottom to top plus the Boss at the
+   * top; the next choices (at most 3 on any node of the three layouts) use stop slots S0A, S0B and S1A: x 150/570 on one row for two, the third
+   * centered on the row above it, 360 for a single choice. The node label holds a short name; the one line per node ("2 rivals, short board, +6g") goes in mapBossText.
+   */
   private applyMap(): void {
     const vm = this.viewModel;
     const run = this.run;
@@ -3282,81 +3301,49 @@ export class DcHud extends Component {
       return;
     }
     try {
-      const layers = run.map.layers;
-      const stopLayers = mapStopLayers(run);
-      if (layers.length !== RUN_BOARD_COUNT || stopLayers.length > MAP_STOP_SLOTS) throw new Error('map: unsupported run map shape');
-      const pos = run.position;
       const nx = runNext(run);
-      if (nx.kind === 'end') throw new Error('map: the run is over');
-      const pick = this.mapPick;
-      const forkOptions = nx.kind === 'fork' ? nx.options : [];
-      if (pick !== null && !forkOptions.some((o) => o.id === pick)) this.mapPick = null;
+      if (nx.kind !== 'choose') throw new Error('map: no choice is pending');
+      const options = nx.options;
+      if (options.length < 1 || options.length > 3) throw new Error('map: unsupported number of choices');
+      const map = runMap(run);
+      if (options.length === 1 && this.mapPick === null) this.mapPick = options[0]!.id;
+      if (this.mapPick !== null && !options.some((o) => o.id === this.mapPick)) this.mapPick = null;
       const picked = this.mapPick;
-      const rows = RUN_BOARD_COUNT + stopLayers.length;
+      const cleared = run.visited.length;
+      const bossAhead = !options.some((o) => o.boss);
+      const choiceRows = options.length === 3 ? 2 : 1;
+      const rows = cleared + choiceRows + (bossAhead ? 1 : 0);
       const pitch = (MAP_Y_BOTTOM - MAP_Y_TOP) / (rows - 1);
       const rowTop = (r: number): number => Math.round(MAP_Y_BOTTOM - r * pitch - MAP_NODE_H / 2);
+      const parked: MapNodeView = {show: false, label: '', status: '', border: MAP_HIDDEN, bg: MAP_HIDDEN, dim: MAP_HIDDEN, x: MAP_X_CENTER, y: MAP_PARK_Y};
       const boards: MapNodeView[] = [];
+      for (let i = 0; i < RUN_BOARD_COUNT + 2; i++) boards.push({...parked});
       const stops: MapNodeView[] = [];
-      for (let i = 0; i < MAP_STOP_SLOTS * 2; i++) {
-        stops.push({show: false, label: '', status: '', border: STOP_CARD_BORDER, bg: STOP_CARD_BG, dim: STOP_DIM_ON, x: MAP_X_CENTER, y: 0});
+      for (let i = 0; i < MAP_STOP_SLOTS * 2; i++) stops.push({...parked});
+      for (let i = 0; i < cleared; i++) {
+        const node = map.nodes.find((n) => n.id === run.visited[i]);
+        boards[i] = {show: true, label: node !== undefined ? branchNodeName(node) : '', ...mapLook('done', false, ''), x: MAP_X_CENTER, y: rowTop(i)};
       }
-      let row = 0;
-      let nextRow = 0;
-      for (let b = 0; b < RUN_BOARD_COUNT; b++) {
-        const state = b + 1 < pos.layer || (b + 1 === pos.layer && pos.phase !== 'match') ? 'done' : b + 1 === pos.layer ? 'current' : 'locked';
-        const look = mapLook(state, false, 'Next');
-        boards.push({show: true, label: b === RUN_BOARD_COUNT - 1 ? 'Boss' : String(b + 1), ...look, x: MAP_X_CENTER, y: rowTop(row)});
-        if (state === 'current') nextRow = row;
-        row++;
-        const slot = stopLayers.indexOf(b);
-        if (slot < 0) continue;
-        const opts = layers[b]!.stops;
-        for (let side = 0; side < 2; side++) {
-          const node = opts[side];
-          if (node === undefined) continue;
-          const here = pos.layer === b + 1;
-          const visited = run.history.some((h) => h.type === 'stop' && h.ref === node.id);
-          let st: 'done' | 'current' | 'locked' = 'locked';
-          let word = 'Next';
-          if (visited && !(here && pos.phase === 'stop')) st = 'done';
-          else if (here && pos.phase === 'stop' && pos.nodeId === node.id) st = 'current';
-          else if (here && pos.phase === 'fork') {
-            st = 'current';
-            word = 'Choose';
-          }
-          const nodeLook = mapLook(st, st === 'current' && picked === node.id, word);
-          stops[slot * 2 + side] = {
-            show: true,
-            label: node.kind === 'shop' ? 'Shop' : 'Power-up',
-            ...nodeLook,
-            x: opts.length === 1 ? MAP_X_CENTER : side === 0 ? MAP_X_A : MAP_X_B,
-            y: rowTop(row),
-          };
-          if (st === 'current') nextRow = row;
-        }
-        row++;
-      }
+      if (bossAhead) boards[cleared] = {show: true, label: 'Boss', ...mapLook('locked', false, ''), x: MAP_X_CENTER, y: rowTop(cleared + choiceRows)};
+      const xs = options.length === 1 ? [MAP_X_CENTER] : [MAP_X_A, MAP_X_B, MAP_X_CENTER];
+      options.forEach((node, i) => {
+        stops[i] = {show: true, label: branchNodeName(node), ...mapLook('current', picked === node.id, 'Choose'), x: xs[i]!, y: rowTop(cleared + (i === 2 ? 1 : 0))};
+      });
       setMapNodes(vm, boards, stops);
       vm.mapTitle = 'The Descent';
-      vm.mapBoard = `Board ${pos.phase === 'match' ? run.boardIndex : Math.min(RUN_BOARD_COUNT, run.boardIndex + 1)} of ${RUN_BOARD_COUNT}`;
+      vm.mapBoard = `Board ${Math.min(RUN_BOARD_COUNT, run.boardIndex + 1)} of ${RUN_BOARD_COUNT}`;
       vm.mapGold = `Gold ${run.gold}`;
       vm.mapGems = `Gems ${run.gems}`;
-      vm.mapProgress = Math.max(0.001, Math.min(1, nextRow / (rows - 1)));
-      const rule = BOSS_RESTRICTIONS.find((r) => r.id === run.map.bossRestrictionIds[0]);
-      vm.mapBossText = rule !== undefined ? `Boss rule: ${plain(rule.name)} - ${plain(rule.text)}` : '';
-      let text = '';
-      let canGo = true;
-      if (nx.kind === 'match') text = nx.boardIndex === RUN_BOARD_COUNT ? 'Face the boss' : `Enter board ${nx.boardIndex}`;
-      else if (nx.kind === 'shop') text = 'Visit the shop';
-      else if (nx.kind === 'powerup') text = 'Draw from the well';
-      else if (nx.kind === 'fork') {
-        const chosen = nx.options.find((o) => o.id === picked);
-        canGo = chosen !== undefined;
-        text = chosen === undefined ? 'Choose a path' : chosen.kind === 'shop' ? 'Visit the shop' : 'Draw from the well';
-      }
-      vm.mapPrimaryText = text;
-      vm.mapPrimaryBg = canGo ? STOP_PRIMARY_ON : STOP_PRIMARY_OFF;
-      vm.mapPrimaryDim = canGo ? STOP_DIM_OFF : STOP_DIM_ON;
+      vm.mapProgress = Math.max(0.001, Math.min(1, cleared / (rows - 1)));
+      const shown = options.filter((o) => picked === null || o.id === picked);
+      const lines = shown.map(branchNodeText);
+      const rule = bossAhead ? undefined : BOSS_RESTRICTIONS.find((r) => r.id === bossRestrictionIdsFor(run.seed)[0]);
+      if (rule !== undefined) lines.push(`Boss rule: ${plain(rule.name)} - ${plain(rule.text)}`);
+      vm.mapBossText = lines.join('\n');
+      const chosen = options.find((o) => o.id === picked);
+      vm.mapPrimaryText = chosen === undefined ? 'Choose a path' : chosen.boss ? 'Face the boss' : `Enter ${branchNodeName(chosen)}`;
+      vm.mapPrimaryBg = chosen !== undefined ? STOP_PRIMARY_ON : STOP_PRIMARY_OFF;
+      vm.mapPrimaryDim = chosen !== undefined ? STOP_DIM_OFF : STOP_DIM_ON;
       vm.mapShow = true;
       vm.stopShow = false;
       vm.showEnd = false;
@@ -3384,7 +3371,7 @@ export class DcHud extends Component {
     this.viewModel.stopShow = false;
     try {
       const nx = runNext(run);
-      console.log(`[DcRun] map show next=${nx.kind} board=${run.boardIndex}`);
+      console.log(`[DcRun] map show next=${nx.kind} board=${run.boardIndex} choices=${nx.kind === 'choose' ? nx.options.map((o) => o.id).join(',') : ''}`);
       this.render();
     } catch (err) {
       console.log(`[DcRun] ERROR ${err instanceof Error ? err.message : String(err)}`);
@@ -3400,65 +3387,41 @@ export class DcHud extends Component {
     this.viewModel.mapShow = false;
   }
 
-  /** Taps on the primary button (or the highlighted next node): one step. A fork needs a picked option first. */
+  /** Taps on the primary button: enters the picked node (a choice needs a pick first). */
   private tapMapPrimary(): void {
     const run = this.run;
     if (!this.mapOn || run === null) return;
     try {
       const nx = runNext(run);
-      if (nx.kind === 'fork') {
-        const pick = this.mapPick;
-        const node = pick === null ? undefined : nx.options.find((o) => o.id === pick);
-        if (node === undefined || (node.kind !== 'shop' && node.kind !== 'powerup')) return;
-        this.run = chooseStop(run, node.id);
-        console.log(`[DcRun] map go kind=${node.kind}`);
-        this.hideMap();
-        this.openStop(node.kind);
-      } else if (nx.kind === 'shop' || nx.kind === 'powerup') {
-        console.log(`[DcRun] map go kind=${nx.kind}`);
-        this.hideMap();
-        this.openStop(nx.kind);
-      } else if (nx.kind === 'match') {
-        console.log('[DcRun] map go kind=match');
-        this.hideMap();
-        this.runContinue(true);
-      } else {
-        throw new Error('map: the run is over');
-      }
+      if (nx.kind !== 'choose') throw new Error('map: no choice is pending');
+      const pick = this.mapPick;
+      const node = pick === null ? undefined : nx.options.find((o) => o.id === pick);
+      if (node === undefined) return;
+      this.run = chooseNode(run, node.id);
+      console.log(`[DcRun] map go node=${node.id}`);
+      this.hideMap();
+      this.runContinue(true);
     } catch (err) {
       this.mapFail(err);
     }
   }
 
-  /** Taps on a board node: only the next board does anything. */
-  private tapMapBoard(i: number): void {
-    const run = this.run;
-    if (!this.mapOn || run === null) return;
-    try {
-      const nx = runNext(run);
-      if (nx.kind === 'match' && nx.boardIndex === i + 1) this.tapMapPrimary();
-    } catch (err) {
-      this.mapFail(err);
-    }
+  /** Taps on a trail node: nothing to do (the trail only shows the path so far). */
+  private tapMapBoard(_i: number): void {
   }
 
-  /** Taps on a stop node (slot = stop position 0..3, side 0 = A, 1 = B): picks it at a fork, or goes on at the forced stop. */
+  /** Taps on a choice node (slot = stop slot 0..3, side 0 = A, 1 = B; choice number = slot * 2 + side): picks it. */
   private tapMapStop(slot: number, side: number): void {
     const run = this.run;
     if (!this.mapOn || run === null) return;
     try {
-      const layer = mapStopLayers(run)[slot];
-      if (layer === undefined || layer + 1 !== run.position.layer) return;
-      const node = run.map.layers[layer]!.stops[side];
-      if (node === undefined) return;
       const nx = runNext(run);
-      if (nx.kind === 'fork') {
-        this.mapPick = node.id;
-        console.log(`[DcRun] map pick node=${node.id}`);
-        this.render();
-      } else if ((nx.kind === 'shop' || nx.kind === 'powerup') && nx.nodeId === node.id) {
-        this.tapMapPrimary();
-      }
+      if (nx.kind !== 'choose') return;
+      const node = nx.options[slot * 2 + side];
+      if (node === undefined) return;
+      this.mapPick = node.id;
+      console.log(`[DcRun] map pick node=${node.id}`);
+      this.render();
     } catch (err) {
       this.mapFail(err);
     }
@@ -3902,9 +3865,10 @@ export class DcHud extends Component {
     } else if (this.run !== null && this.variant !== null) {
       // the run is over (lost or won the boss): Play again starts a fresh run from board one
       try {
-        this.run = createRun(RUN_SEED, {firstRun: true});
-        console.log(`[DcRun] start seed=${RUN_SEED}`);
-        const board = boardOneVariant();
+        this.run = createRun(RUN_SEED);
+        console.log(`[DcRun] start seed=${RUN_SEED} map=${this.run.mapId}`);
+        this.logRunNode(this.run);
+        const board = boardOneVariant(this.run);
         this.startMatch(board.players, board);
         return;
       } catch (e) {
@@ -3924,7 +3888,7 @@ export class DcHud extends Component {
       const board = run.boardIndex;
       const match = this.match;
       const humanCoins = match !== null ? (match.game.players[match.humanSeat]?.coins ?? 0) : 0;
-      this.run = runMatchResult(run, {won: humanWon, siegeWins: 0, goldEarned: goldFromMatch(humanCoins, humanWon)});
+      this.run = runMatchResult(run, {won: humanWon, siegeWins: 0, goldEarned: goldForWin(run, humanCoins, humanWon)});
       console.log(`[DcRun] result board=${board} won=${humanWon} gems=${this.run.gems} status=${this.run.status}`);
       this.runCanAdvance = humanWon && this.run.status === 'playing';
     } catch (e) {
@@ -3934,12 +3898,11 @@ export class DcHud extends Component {
     }
   }
 
-  /** Moves the run on from the end panel: stop screens (STOP_SCREENS_ENABLED) or the auto-pass (RUN_STOPS_AUTO), then the next board. Returns false (run dropped) on error so the caller falls back. */
+  /** Moves the run on from the end panel: stop screens (STOP_SCREENS_ENABLED) or the auto-pass (RUN_STOPS_AUTO), then the map choice, then the next board. Returns false (run dropped) on error so the caller falls back. */
   private runAdvance(): boolean {
     try {
       if (this.run === null) return false;
       const screens = STOP_SCREENS_ENABLED && this.stopScreensOk;
-      if (screens && this.openMap()) return true;
       if (!screens && !RUN_STOPS_AUTO) return false;
       this.runContinue(screens);
       return true;
@@ -3951,17 +3914,26 @@ export class DcHud extends Component {
     }
   }
 
-  /** Walks the run from its current position to the next board. Forks take the first option; at a stop either the stop screen opens (screens true, this returns with the match not started) or the stop is auto-passed. Throws on error. */
+  /** One log line for the node the run just entered. */
+  private logRunNode(run: RunState): void {
+    const node = runNode(run);
+    const skills = node.rivals.map((r) => r.skill.charAt(0)).join('/');
+    console.log(`[DcRun] node=${node.id} map=${run.mapId} rivals=${node.rivals.length} skills=${skills} len=${branchBoardLen(node)} tier=${node.rewardTier}`);
+  }
+
+  /** Walks the run from its current position to the next board. At a choice the map opens (this returns with the match not started) or, with the map off, the first option is taken; at a stop either the stop screen opens (screens true) or the stop is auto-passed. Throws on error. */
   private runContinue(screens: boolean): void {
     let s = this.run;
     if (s === null) throw new Error('runContinue: no run');
     for (let guard = 0; guard < 8; guard++) {
       const n = runNext(s);
       if (n.kind === 'match') break;
-      if (n.kind === 'fork') {
-        const pick = n.options[0].id;
-        console.log(`[DcRun] stop auto kind=fork picked=${pick}`);
-        s = chooseStop(s, pick);
+      if (n.kind === 'choose') {
+        this.run = s;
+        if (this.openMap()) return;
+        const pick = n.options[0]!.id;
+        console.log(`[DcRun] map auto picked=${pick}`);
+        s = chooseNode(s, pick);
       } else if (n.kind === 'powerup' || n.kind === 'shop') {
         if (screens) {
           this.run = s;
@@ -3982,8 +3954,9 @@ export class DcHud extends Component {
       }
     }
     const setup = matchSetup(s, 0); // human is input seat 0; createGame re-keys seatMods to the shuffled engine seat
-    const variant: MatchVariant = {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, lessonBoard: false};
+    const variant: MatchVariant = {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, skills: setup.skills ?? [], lessonBoard: false};
     this.run = s;
+    this.logRunNode(s);
     console.log(`[DcRun] board=${s.boardIndex} of ${RUN_BOARD_COUNT} spaces=${setup.config.boardLen ?? 'default'} players=${setup.players} powerups=${s.ownedPowerUpIds.join(',') || 'none'}`);
     this.startMatch(setup.players, variant);
   }
@@ -4089,12 +4062,13 @@ export class DcHud extends Component {
     try {
       this.run = null;
       try {
-        this.run = createRun(RUN_SEED, {firstRun: true});
-        console.log(`[DcRun] start seed=${RUN_SEED}`);
+        this.run = createRun(RUN_SEED);
+        console.log(`[DcRun] start seed=${RUN_SEED} map=${this.run.mapId}`);
+        this.logRunNode(this.run);
       } catch (e) {
         console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
       }
-      const board = boardOneVariant();
+      const board = boardOneVariant(this.run);
       this.startMatch(board.players, board);
       this.customUi.isVisible = true;
     } catch (e) {

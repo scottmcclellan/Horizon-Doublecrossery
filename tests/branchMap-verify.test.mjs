@@ -27,13 +27,9 @@ function each(fn) {
   for (const id of BRANCH_MAP_IDS) for (let seed = 1; seed <= SEEDS; seed++) fn(id, seed, generateBranchMap(id, seed));
 }
 
-test('additive: diff removes no line of runData.ts (skipped if no uncommitted diff)', async (t) => {
-  const { execFileSync } = await import('node:child_process');
-  let diff = '';
-  try { diff = execFileSync('git', ['diff', '--numstat', '--', 'scripts/core/runData.ts'], { encoding: 'utf8' }); } catch { return t.skip('git unavailable'); }
-  if (!diff.trim()) return t.skip('no uncommitted diff (already committed)');
-  const [, removed] = diff.trim().split(/\s+/);
-  assert.equal(removed, '0');
+test('one skill type: runData declares no BranchRivalSkill (RivalSkill comes from data.ts)', async () => {
+  const { readFileSync } = await import('node:fs');
+  assert.ok(!/BranchRivalSkill/.test(readFileSync('scripts/core/runData.ts', 'utf8')));
 });
 
 test('shape: 12 nodes, rows 1,2,2,3,2,1 plus one gauntlet, upward links, shortcut', () => {

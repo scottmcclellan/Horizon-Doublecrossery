@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch, whoActs, humanOptions, applyHuman, stepAi, drainEvents, matchResult as playResult } from '../scripts/core/matchController.ts';
 import {
-  createRun, runNext, chooseStop, matchResult, buyPowerUp, takePowerUp, buyItem, buyPawnSkin, leaveStop, matchSetup, stopOffers, mulberry32,
+  createRun, runNext, chooseNode, matchResult, buyPowerUp, takePowerUp, buyItem, buyPawnSkin, leaveStop, matchSetup, stopOffers, mulberry32,
   createLessonMatch, encodeSave, decodeSave, defaultSave, defaultProfile, snapshotMatch, restoreMatch, saveFromRun, profileAfterRun, createRunFromProfile,
-  SAVE_MAX_CHARS, PERMANENT_ITEMS, PAWN_SKINS, POWER_UPS, firstRunMap, generateRunMap, RUN_BOARD_COUNT,
+  SAVE_MAX_CHARS, PERMANENT_ITEMS, PAWN_SKINS, POWER_UPS, matchSkills, RUN_BOARD_COUNT, mapIdForSeed, runMap, runNode, stopAfterBoard, SAVE_VERSION,
 } from '../scripts/core/runData.ts';
 
 const stats = { maxLen: 0, maxLenWhat: '' };
@@ -27,18 +27,18 @@ function tryBuy(s, rnd) {
   } catch { /* ignore */ }
   return s;
 }
-function stopKind(s) { return s.map.layers[s.position.layer - 1].stops.find((n) => n.id === s.position.nodeId).kind; }
+function stopKind(s) { return stopAfterBoard(s.seed, s.boardIndex).kind; }
 
 /** Walks a run for `steps` transitions, randomly. */
-function randomRun(seed, steps, firstRun, richGems) {
+function randomRun(seed, steps, _unused, richGems) {
   const rnd = mulberry32(seed * 977 + 13);
-  let s = createRun(seed, { firstRun });
+  let s = createRun(seed);
   s.gems = richGems ? 200 : Math.floor(rnd() * 5);
   s.gold = richGems ? 500 : 0;
   for (let i = 0; i < steps && s.status === 'playing'; i++) {
     const n = runNext(s);
     if (n.kind === 'match') s = matchResult(s, { won: rnd() > 0.06, siegeWins: Math.floor(rnd() * 3), goldEarned: Math.floor(rnd() * 20) + (rnd() < 0.3 ? 0.5 : 0) });
-    else if (n.kind === 'fork') s = chooseStop(s, pick(rnd, n.options).id);
+    else if (n.kind === 'choose') s = chooseNode(s, pick(rnd, n.options).id);
     else if (n.kind === 'shop' || n.kind === 'powerup') { s = tryBuy(s, rnd); s = leaveStop(s); }
     else break;
     if (rnd() < 0.3 && s.status === 'playing' && s.position.phase === 'stop') s = tryBuy(s, rnd);
@@ -50,7 +50,7 @@ function randomRun(seed, steps, firstRun, richGems) {
 const isInt = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 function validSave(d, ctx) {
   const where = (m) => `${ctx}: ${m}`;
-  assert.equal(d.v, 1);
+  assert.equal(d.v, 2);
   const p = d.profile;
   assert.ok(isInt(p.gems, 0, 1e9), where('gems'));
   assert.ok(isInt(p.runsStarted, 0, 1e9) && isInt(p.runsWon, 0, 1e9));
@@ -64,13 +64,13 @@ function validSave(d, ctx) {
   assert.ok(isInt(r.seed, 0, 4294967295));
   assert.ok(Number.isFinite(r.gold) && r.gold >= 0 && isInt(r.gems, 0, 1e9));
   assert.ok(['playing', 'won', 'lost'].includes(r.status));
-  assert.ok(['match', 'fork', 'stop', 'done'].includes(r.position.phase));
-  assert.equal(r.position.layer, r.boardIndex);
+  assert.ok(['match', 'choose', 'stop', 'done'].includes(r.position.phase));
+  assert.equal(r.visited.length, r.boardIndex);
+  assert.equal(r.mapId, mapIdForSeed(r.seed));
   assert.ok(isInt(r.position.picks, 0, 9));
-  const layer = r.map.layers[r.boardIndex - 1];
-  assert.ok(layer);
-  if (r.position.phase === 'match') assert.equal(r.position.nodeId, layer.match.id);
-  if (r.position.phase === 'stop') assert.ok(layer.stops.some((n) => n.id === r.position.nodeId));
+  assert.ok(runNode(r));
+  if (r.position.phase === 'match') assert.equal(r.position.nodeId, runNode(r).id);
+  if (r.position.phase === 'stop') assert.equal(r.position.nodeId, stopAfterBoard(r.seed, r.boardIndex).id);
   if (r.position.phase === 'done') assert.notEqual(r.status, 'playing');
   if (r.status !== 'playing') assert.equal(r.position.phase, 'done');
   for (const id of r.ownedPowerUpIds) assert.ok(POWER_UPS.some((i) => i.id === id));
@@ -93,7 +93,7 @@ function driveRun(run) {
     const n = runNext(s);
     if (n.kind === 'end') return s;
     if (n.kind === 'match') { matchSetup(s); s = matchResult(s, { won: guard % 7 !== 6, siegeWins: 0 }); }
-    else if (n.kind === 'fork') { assert.ok(n.options.length > 0); s = chooseStop(s, n.options[guard % n.options.length].id); }
+    else if (n.kind === 'choose') { assert.ok(n.options.length > 0); s = chooseNode(s, n.options[guard % n.options.length].id); }
     else { stopOffers(s); s = leaveStop(s); }
   }
   throw new Error('run did not end in 80 transitions');
@@ -115,14 +115,14 @@ function act(m) {
 }
 function runToBoard(b, seed) {
   const rnd = mulberry32(seed);
-  let s = createRun(seed, { firstRun: false });
+  let s = createRun(seed);
   s.gold = 100;
   while (s.boardIndex < b) {
     s = matchResult(s, { won: true, goldEarned: 3 });
     for (let g = 0; g < 8; g++) {
       const n = runNext(s);
       if (n.kind === 'match') break;
-      if (n.kind === 'fork') s = chooseStop(s, pick(rnd, n.options).id);
+      if (n.kind === 'choose') s = chooseNode(s, pick(rnd, n.options.filter((o) => !o.gauntlet)).id);
       else if (n.kind === 'powerup') { const o = stopOffers(s).entries.find((e) => !s.ownedPowerUpIds.includes(e.id)); if (o) s = takePowerUp(s, o.id); s = leaveStop(s); }
       else s = leaveStop(s);
     }
@@ -130,9 +130,9 @@ function runToBoard(b, seed) {
   return s;
 }
 function newMatch(run, seed) {
-  if (run.boardIndex === 1) return createLessonMatch();
+  if (run.boardIndex === 1) { const lm = createLessonMatch(); lm.skills = matchSkills(run); return lm; }
   const setup = matchSetup(run, 0);
-  return createMatch({ seed, players: setup.players, personas: [...setup.personas], config: setup.config });
+  return createMatch({ seed, players: setup.players, personas: [...setup.personas], skills: setup.skills, config: setup.config });
 }
 function playOut(m, cap = 20000) {
   let g = 0;
@@ -190,7 +190,7 @@ test('1. decodeSave fuzz: never throws, ok results are valid and playable', () =
       inputs.push(base.slice(0, i));
     }
   }
-  for (const base of bases) inputs.push(base + base.slice(0, 5), base.replace('"v":1', '"v":0'), base.replace('"v":1', '"v":2'));
+  for (const base of bases) inputs.push(base + base.slice(0, 5), base.replace('"v":2', '"v":0'), base.replace('"v":2', '"v":1'));
   const matchBase = bases.find((b) => /"m":\[/.test(b));
   // targeted mutations inside the match part: change numbers
   if (matchBase) for (let i = 0; i < 400; i++) {
@@ -270,9 +270,9 @@ test('2. round trip: 300 states, decode(encode(x)) deep-equals x, re-encode byte
 });
 
 // ================= 3. mid-match resume =================
-test('3. mid-match resume equals the uninterrupted match (40 matches, boards 1-8)', () => {
+test('3. mid-match resume equals the uninterrupted match (30 matches, every board of a normal route)', () => {
   let count = 0, humanPending = 0, lessonPartial = 0;
-  for (let b = 1; b <= 8; b++) for (let v = 0; v < 5; v++) {
+  for (let b = 1; b <= RUN_BOARD_COUNT; b++) for (let v = 0; v < 5; v++) {
     const seed = 100 * b + v;
     const run = runToBoard(b, seed + 7);
     assert.equal(run.boardIndex, b);
@@ -302,7 +302,7 @@ test('3. mid-match resume equals the uninterrupted match (40 matches, boards 1-8
     assert.ok(!/"d":1/.test(text), `match dropped for size, board ${b} v${v}`);
     const dec = decodeSave(text);
     assert.ok(dec.ok && dec.data.match, `match survived decode board ${b} v${v}: ${JSON.stringify(dec.notes ?? dec.reason)}`);
-    const m2 = restoreMatch(dec.data.match);
+    const m2 = restoreMatch(dec.data.match, matchSkills(dec.data.run));
     assert.deepStrictEqual(m2.game, probe.game, 'game state equal after restore');
     const tailLog = playOut(m2);
     assert.deepEqual(tailLog, refLog.slice(k), `board ${b} v${v} k=${k} events differ`);
@@ -312,7 +312,7 @@ test('3. mid-match resume equals the uninterrupted match (40 matches, boards 1-8
     count++;
   }
   console.log(`resume: ${count} matches OK, ${humanPending} snapshots with human decision pending, ${lessonPartial} lesson snapshots with partly consumed scripted dice`);
-  assert.equal(count, 40);
+  assert.equal(count, RUN_BOARD_COUNT * 5);
 });
 
 test('3b. snapshot with pending events throws "drain events first"; after draining it succeeds and resume matches', () => {
@@ -342,7 +342,7 @@ test('3c. a save with its last hex character changed is rejected with reason che
 // ================= 4. size =================
 test('4. size limit and over-limit path', () => {
   // largest encodings seen so far across a broad sweep: all boards, long matches at their fullest
-  for (let b = 1; b <= 8; b++) for (let v = 0; v < 6; v++) {
+  for (let b = 1; b <= RUN_BOARD_COUNT; b++) for (let v = 0; v < 6; v++) {
     const run = runToBoard(b, 77 + b * 5 + v);
     run.ownedPowerUpIds = run.ownedPowerUpIds.length ? run.ownedPowerUpIds : [];
     const m = newMatch(run, 8000 + b * 10 + v);
@@ -382,7 +382,7 @@ test('4. size limit and over-limit path', () => {
   // even the match-less save too big: documented clear throw
   const fat = { ...defaultProfile(), ownedItemIds: [] };
   fat.ownedItemIds = new Array(2000).fill('some-long-id-here-xxxxxxxxxxxxxxxx');
-  assert.throws(() => encodeSave({ v: 1, profile: fat, run: null, match: null }), /limit/);
+  assert.throws(() => encodeSave({ v: 2, profile: fat, run: null, match: null }), /limit/);
   // over-limit text rejected on decode
   assert.equal(decodeSave('x'.repeat(SAVE_MAX_CHARS + 1)).ok, false);
   // run with huge history: length in range?
@@ -394,11 +394,11 @@ test('4. size limit and over-limit path', () => {
 // ================= 5. version / pollution =================
 test('5. version handling and prototype pollution', () => {
   const good = encodeSave(saveFromRun(defaultProfile(), createRun(5), null));
-  for (const v of [0, 2, -1, 1.5, '1', null, 99]) {
-    const r = decodeSave(good.replace('"v":1', `"v":${JSON.stringify(v)}`));
+  for (const v of [0, 1, -1, 1.5, '2', null, 99]) {
+    const r = decodeSave(good.replace('"v":2', `"v":${JSON.stringify(v)}`));
     assert.equal(r.ok, false, `v=${v}`);
   }
-  assert.equal(decodeSave(good.replace('"v":1,', '')).ok, false);
+  assert.equal(decodeSave(good.replace('"v":2,', '')).ok, false);
   const before = Object.getOwnPropertyNames(Object.prototype).sort().join();
   const evil = [
     '{"__proto__":{"isAdmin":true},"v":1,"p":[0,[],[],"basic",0,0,0]}',
@@ -423,13 +423,12 @@ test('5. version handling and prototype pollution', () => {
 
 // ================= 6. profile / run =================
 test('6. profileAfterRun and createRunFromProfile', () => {
-  // first run uses first-run map only when runsStarted is 0
+  // every run is on the branch map its seed picks
   const p0 = defaultProfile();
   const r0 = createRunFromProfile(11, p0);
-  assert.deepStrictEqual(r0.map, firstRunMap());
+  assert.equal(r0.mapId, mapIdForSeed(11));
   const r1 = createRunFromProfile(11, { ...p0, runsStarted: 1 });
-  assert.deepStrictEqual(r1.map, generateRunMap(11));
-  assert.notDeepEqual(r1.map, firstRunMap());
+  assert.deepStrictEqual(runMap(r1), runMap(r0));
 
   // won run with purchases carries gems/items/skins
   let s = createRunFromProfile(21, { ...p0, gems: 50, ownedItemIds: [PERMANENT_ITEMS[0].id] });
@@ -440,7 +439,7 @@ test('6. profileAfterRun and createRunFromProfile', () => {
   for (let g = 0; g < 200 && s.status === 'playing'; g++) {
     const n = runNext(s);
     if (n.kind === 'match') s = matchResult(s, { won: true, siegeWins: 1 });
-    else if (n.kind === 'fork') s = chooseStop(s, n.options.find((o) => o.kind === 'shop')?.id ?? n.options[0].id);
+    else if (n.kind === 'choose') s = chooseNode(s, n.options[0].id);
     else {
       if (n.kind === 'shop') for (const e of stopOffers(s).entries) {
         try { if (e.kind === 'item') { s = buyItem(s, e.id); bought.push(e.id); } else if (e.kind === 'pawn') { s = buyPawnSkin(s, e.id); bought.push(e.id); } } catch { /* */ }
@@ -461,7 +460,7 @@ test('6. profileAfterRun and createRunFromProfile', () => {
   assert.equal(next.gems, prof1.gems);
   assert.deepEqual(next.ownedItemIds, prof1.ownedItemIds);
   assert.equal(next.pawnSkinId, prof1.pawnSkinId);
-  assert.deepStrictEqual(next.map, generateRunMap(22));
+  assert.equal(next.mapId, mapIdForSeed(22));
   // double call: report behavior
   const twice = profileAfterRun(prof1, s);
   console.log(`profileAfterRun twice on same finished run: runsStarted ${twice.runsStarted}, runsWon ${twice.runsWon} (once: ${prof1.runsStarted}/${prof1.runsWon})`);

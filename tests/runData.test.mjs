@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../scripts/core/rules.ts';
 import { DEFAULTS, GAME_DATA } from '../scripts/core/data.ts';
-import { LADDER, ladderConfig, POWER_UPS, PERMANENT_ITEMS, PAWN_SKINS, BOSS_RESTRICTIONS, FIRST_RUN_STOPS, GEM_REWARDS } from '../scripts/core/runData.ts';
+import { LADDER, ladderConfig, POWER_UPS, PERMANENT_ITEMS, PAWN_SKINS, BOSS_RESTRICTIONS, STOP_AFTER_BOARDS, stopAfterBoard, RUN_BOARD_COUNT, GEM_REWARDS } from '../scripts/core/runData.ts';
 
 const OPTIONAL_FIELDS = ['castles', 'swingAcross', 'suddenDeath', 'sideCards', 'bailout', 'bailoutCoins', 'bailoutSeat'];
 const SIDE = ['lucky', 'tough', 'thief', 'tribute', 'swing', 'move'];
@@ -70,13 +70,17 @@ test('pawn skin ids are unique and the default is free', () => {
   assert.ok(PAWN_SKINS.length >= 5 && PAWN_SKINS.length <= 7);
 });
 
-test('first-run stops: 8 matches ending in the boss, links resolve, gems named', () => {
-  const ids = new Set(FIRST_RUN_STOPS.map((n) => n.id));
-  for (const n of FIRST_RUN_STOPS) for (const x of n.next) assert.ok(ids.has(x));
-  const m = FIRST_RUN_STOPS.filter((n) => n.type === 'match' || n.type === 'boss');
-  assert.deepEqual(m.map((n) => n.boardIndex), [1, 2, 3, 4, 5, 6, 7, 8]);
-  assert.equal(FIRST_RUN_STOPS.at(-1).type, 'boss');
-  const other = FIRST_RUN_STOPS.length - m.length;
-  assert.ok(other >= 3 && other <= 4);
+test('stop cadence (provisional): stops after boards 2 and 4 only, kinds differ and come from the seed, gems named', () => {
+  assert.deepEqual([...STOP_AFTER_BOARDS], [2, 4]);
+  assert.equal(RUN_BOARD_COUNT, 6);
+  const kinds = new Set();
+  for (let seed = 0; seed < 50; seed++) {
+    for (let b = 1; b <= RUN_BOARD_COUNT; b++) assert.equal(stopAfterBoard(seed, b) === null, !STOP_AFTER_BOARDS.includes(b));
+    const [x, y] = STOP_AFTER_BOARDS.map((b) => stopAfterBoard(seed, b));
+    assert.notEqual(x.kind, y.kind);
+    kinds.add(x.kind);
+    assert.deepEqual(stopAfterBoard(seed, 2), x);
+  }
+  assert.equal(kinds.size, 2);
   assert.ok(GEM_REWARDS.matchWin > 0 && GEM_REWARDS.boss > GEM_REWARDS.matchWin);
 });

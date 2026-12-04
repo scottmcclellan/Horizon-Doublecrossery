@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch, whoActs, humanOptions, applyHuman, stepAi, drainEvents, matchResult as playResult } from '../scripts/core/matchController.ts';
 import {
-  createRun, runNext, chooseStop, matchResult, buyPowerUp, takePowerUp, buyItem, buyPawnSkin, leaveStop, matchSetup, stopOffers, mulberry32,
+  createRun, runNext, chooseNode, matchResult, buyPowerUp, takePowerUp, buyItem, buyPawnSkin, leaveStop, matchSetup, stopOffers, mulberry32,
   createLessonMatch, encodeSave, decodeSave, defaultSave, defaultProfile, snapshotMatch, restoreMatch, saveFromRun, profileAfterRun, createRunFromProfile,
-  SAVE_MAX_CHARS, PERMANENT_ITEMS, PAWN_SKINS, POWER_UPS, firstRunMap,
+  SAVE_MAX_CHARS, SAVE_VERSION, PERMANENT_ITEMS, PAWN_SKINS, POWER_UPS, RUN_BOARD_COUNT, mapIdForSeed,
 } from '../scripts/core/runData.ts';
 
 const rt = (x) => JSON.parse(JSON.stringify(x));
@@ -44,7 +44,7 @@ function randomRuns(count) {
       out.push(s);
       const nx = runNext(s);
       if (nx.kind === 'match') s = matchResult(s, { won: rng() < 0.85, siegeWins: Math.floor(rng() * 3), goldEarned: Math.floor(rng() * 25) });
-      else if (nx.kind === 'fork') s = chooseStop(s, nx.options[Math.floor(rng() * nx.options.length)].id);
+      else if (nx.kind === 'choose') s = chooseNode(s, nx.options[Math.floor(rng() * nx.options.length)].id);
       else {
         const offers = stopOffers(s).entries;
         for (const e of offers) {
@@ -78,23 +78,23 @@ test('200 varied run states round trip deep-equal and fit; sizes reported', () =
     kinds.add(`${run.boardIndex}:${run.position.phase}:${run.status}`);
   }
   const bs = new Set(runs.map((r) => r.boardIndex));
-  for (let b = 1; b <= 8; b++) assert.ok(bs.has(b), `board ${b} covered`);
+  for (let b = 1; b <= RUN_BOARD_COUNT; b++) assert.ok(bs.has(b), `board ${b} covered`);
   assert.ok(runs.some((r) => r.status === 'won'));
   assert.ok(runs.some((r) => r.status === 'lost'));
   assert.ok(runs.some((r) => r.position.phase === 'stop'));
-  assert.ok(runs.some((r) => r.position.phase === 'fork'));
+  assert.ok(runs.some((r) => r.position.phase === 'choose'));
   assert.ok(runs.some((r) => r.history.some((h) => h.type === 'buy' || h.type === 'take')));
   sizes.sort((a, b) => a - b);
   console.log(`run-only save sizes: min ${sizes[0]} median ${sizes[100]} max ${sizes[199]}`);
 });
 
-test('a first-run map run round trips and a won run round trips', () => {
+test('a run on its seed-chosen branch map round trips and a won run round trips', () => {
   let s = createRunFromProfile(11, defaultProfile());
-  assert.deepEqual(s.map, firstRunMap());
+  assert.equal(s.mapId, mapIdForSeed(11));
   for (let i = 0; i < 30 && s.status === 'playing'; i++) {
     const nx = runNext(s);
     if (nx.kind === 'match') s = matchResult(s, { won: true, siegeWins: 1, goldEarned: 5 });
-    else if (nx.kind === 'fork') s = chooseStop(s, nx.options[0].id);
+    else if (nx.kind === 'choose') s = chooseNode(s, nx.options[0].id);
     else s = leaveStop(s);
   }
   assert.equal(s.status, 'won');
@@ -113,7 +113,7 @@ test('a decoded run keeps working to the end', () => {
       s = back.data.run;
       const nx = runNext(s);
       if (nx.kind === 'match') { assert.ok(matchSetup(s).players >= 2); s = matchResult(s, { won: true, siegeWins: 1, goldEarned: 6 }); }
-      else if (nx.kind === 'fork') s = chooseStop(s, nx.options[Math.floor(rng() * 2)].id);
+      else if (nx.kind === 'choose') s = chooseNode(s, nx.options[Math.floor(rng() * nx.options.length)].id);
       else if (nx.kind === 'powerup') { s = takePowerUp(s, stopOffers(s).entries[0].id); s = leaveStop(s); }
       else { const aff = stopOffers(s).entries.filter((e) => e.kind === 'powerup' && e.affordable); if (aff.length) s = buyPowerUp(s, aff[0].id); s = leaveStop(s); }
     }
@@ -130,7 +130,7 @@ test('empty and whitespace text decode to the default save', () => {
 test('bad text never throws: rejected', () => {
   const good = encodeSave(saveFromRun(defaultProfile(), createRun(3), null));
   const cases = [
-    'not json', '{', good.slice(0, good.length - 5), good.slice(0, 10), 'null', '[]', '12', '"x"', '{}', '{"v":2,"p":[0,[],[],"basic",0,0,0]}',
+    'not json', '{', good.slice(0, good.length - 5), good.slice(0, 10), 'null', '[]', '12', '"x"', '{}', '{"v":3,"p":[0,[],[],"basic",0,0,0]}',
     '{"v":1}', '{"v":1,"p":"x"}', '{"v":1,"p":[0,[],[]]}', '{"v":1,"p":{"gems":1}}', '{"v":1,"p":[-1,[],[],"basic",0,0,0]}',
     '{"v":1,"p":[1.5,[],[],"basic",0,0,0]}', '{"v":1,"p":[1e999,[],[],"basic",0,0,0]}', '{"v":1,"p":["3",[],[],"basic",0,0,0]}',
     '{"v":1,"p":[0,"x",[],"basic",0,0,0]}', '{"v":1,"p":[0,[1],[],"basic",0,0,0]}', '{"v":1,"p":[0,[],[],"basic",2,0,0]}',
@@ -202,9 +202,8 @@ test('unknown ids: profile ids dropped, run with unknown ids dropped, profile ke
 test('helpers: profileAfterRun, createRunFromProfile', () => {
   const p0 = defaultProfile();
   const first = createRunFromProfile(1, p0);
-  assert.deepEqual(first.map, firstRunMap());
+  assert.equal(first.mapId, mapIdForSeed(1));
   let s = createRunFromProfile(2, { ...p0, runsStarted: 1, gems: 30, ownedItemIds: [PERMANENT_ITEMS[0].id], pawnSkinId: 'basic' });
-  assert.notDeepEqual(s.map, firstRunMap());
   assert.equal(s.gems, 30);
   assert.deepEqual(s.ownedItemIds, [PERMANENT_ITEMS[0].id]);
   // drive to a shop where a pawn skin / item is sold (any seed) and buy what is offered for gems
@@ -214,7 +213,7 @@ test('helpers: profileAfterRun, createRunFromProfile', () => {
     for (let i = 0; i < 40 && r.status === 'playing'; i++) {
       const nx = runNext(r);
       if (nx.kind === 'match') r = matchResult(r, { won: true, goldEarned: 3 });
-      else if (nx.kind === 'fork') r = chooseStop(r, nx.options[0].id);
+      else if (nx.kind === 'choose') r = chooseNode(r, nx.options[0].id);
       else if (nx.kind === 'shop') {
         const e = stopOffers(r).entries.find((x) => x.kind === 'pawn' && !x.owned);
         if (e && !bought) { r = buyPawnSkin(r, e.id); bought = true; }
@@ -242,12 +241,12 @@ test('match snapshot: restore + continue is identical for 30 matches incl. the l
     let m;
     if (i % 5 === 0) m = createLessonMatch();
     else {
-      const run = createRun(seed, { firstRun: i % 2 === 0 });
+      const run = createRun(seed);
       let r = run;
-      const toBoard = 1 + (i % 8);
+      const toBoard = 1 + (i % RUN_BOARD_COUNT);
       while (r.boardIndex < toBoard) {
         const nx = runNext(r);
-        r = nx.kind === 'match' ? matchResult(r, { won: true }) : nx.kind === 'fork' ? chooseStop(r, nx.options[0].id) : leaveStop(r);
+        r = nx.kind === 'match' ? matchResult(r, { won: true }) : nx.kind === 'choose' ? chooseNode(r, nx.options[0].id) : leaveStop(r);
       }
       const s = matchSetup(r);
       m = createMatch({ seed, players: s.players, personas: s.personas, config: s.config });
@@ -311,7 +310,7 @@ function runWithSeats(n) {
       if (nx.kind === 'match') {
         if (matchSetup(r).players === n) return r;
         r = matchResult(r, { won: true, goldEarned: 4 });
-      } else if (nx.kind === 'fork') r = chooseStop(r, nx.options[0].id);
+      } else if (nx.kind === 'choose') r = chooseNode(r, nx.options[0].id);
       else r = leaveStop(r);
     }
   }
@@ -355,4 +354,32 @@ test('save with a match snapshot round trips; wrong-seat or wrong-phase match is
   const huge = saveFromRun(defaultProfile(), run, null);
   huge.profile.ownedItemIds = Array.from({ length: 64 }, () => 'x'.repeat(200));
   assert.throws(() => encodeSave(huge), /over the 9000 limit/);
+});
+
+test('the save version is 2; an old version-1 save is rejected like any version mismatch (no throw, no crash)', () => {
+  assert.equal(SAVE_VERSION, 2);
+  const o = encodeSaveObj(createRun(5));
+  assert.equal(o.v, 2);
+  const old = { ...o, v: 1 };
+  let r;
+  assert.doesNotThrow(() => { r = decodeSave(seal(old)); });
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /unsupported save version 1/);
+  assert.equal(decodeSave(seal({ v: 1, p: [0, [], [], 'basic', 0, 0, 0] })).ok, false);
+});
+
+test('a saved run stores only seed, mapId, visited path and the pending choice', () => {
+  let s = matchResult(createRun(5), { won: true });
+  assert.equal(s.position.phase, 'choose');
+  const o = encodeSaveObj(s);
+  assert.equal(o.r[1], s.mapId);
+  assert.deepEqual(o.r[2], s.visited);
+  assert.equal(o.r[3], 'c');
+  const back = decodeSave(seal(o));
+  assert.equal(back.ok, true);
+  assert.deepEqual(back.data.run, s);
+  // a path that does not fit the map drops the run, keeps the profile
+  const bad = rt(o); bad.r[2] = ['n1', 'n6'];
+  const r = decodeSave(seal(bad));
+  assert.equal(r.ok, true); assert.equal(r.data.run, null); assert.ok(r.notes.length);
 });

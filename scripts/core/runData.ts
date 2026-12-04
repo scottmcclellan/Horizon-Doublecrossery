@@ -5,7 +5,7 @@ import type { Match, MatchEvent } from './matchController';
 import { applyIntent, legalIntents } from './rules';
 import type { GameEvent, GameState, Intent, Seat } from './types';
 import { DEFAULTS } from './data';
-import type { Defaults, SeatMods } from './data';
+import type { Defaults, RivalSkill, SeatMods } from './data';
 
 /** Config fields a ladder board or boss restriction may set (all exist in Defaults). */
 export type RunConfig = Partial<Defaults>;
@@ -86,6 +86,8 @@ export interface LadderSetup {
   /** Per-seat personas for createMatch; index 0 is the person (undefined). */
   personas: Array<string | undefined>;
   config: RunConfig;
+  /** Rival skill per seat like personas (index 0, the person, is undefined); absent = every rival sharp. */
+  skills?: Array<RivalSkill | undefined>;
 }
 
 /** Ready for createMatch / createGame. `boardIndex` is 1-based (1..8). Optional boss restriction ids apply on top (board 8). */
@@ -246,34 +248,6 @@ export const GEM_REWARDS = {
   /** One generic amount for any achievement. */
   achievement: 2,
 } as const;
-
-// ---------- Stops ----------
-
-export type StopType = 'match' | 'shop' | 'powerup' | 'boss';
-
-/** Map node: what branching generation (a later task) will produce. For shop/powerup, boardIndex is the board just completed. */
-export interface StopNode {
-  id: string;
-  type: StopType;
-  boardIndex: number;
-  next: string[];
-}
-
-/** The fixed sequence of the first run: 8 matches (the last is the boss) with 4 non-match stops. */
-export const FIRST_RUN_STOPS: readonly StopNode[] = [
-  { id: 'n1', type: 'match', boardIndex: 1, next: ['n2'] },
-  { id: 'n2', type: 'match', boardIndex: 2, next: ['n3'] },
-  { id: 'n3', type: 'powerup', boardIndex: 2, next: ['n4'] },
-  { id: 'n4', type: 'match', boardIndex: 3, next: ['n5'] },
-  { id: 'n5', type: 'match', boardIndex: 4, next: ['n6'] },
-  { id: 'n6', type: 'shop', boardIndex: 4, next: ['n7'] },
-  { id: 'n7', type: 'match', boardIndex: 5, next: ['n8'] },
-  { id: 'n8', type: 'powerup', boardIndex: 5, next: ['n9'] },
-  { id: 'n9', type: 'match', boardIndex: 6, next: ['n10'] },
-  { id: 'n10', type: 'shop', boardIndex: 6, next: ['n11'] },
-  { id: 'n11', type: 'match', boardIndex: 7, next: ['n12'] },
-  { id: 'n12', type: 'boss', boardIndex: 8, next: [] },
-];
 
 // ---------- Boss restrictions (shown on the map in advance) ----------
 
@@ -471,19 +445,18 @@ export function stepLessonRival(match: Match, lesson: Lesson): MatchEvent[] | nu
 }
 
 // ============================================================================
-// Run map and run state (plan p3-t2)
+// Run state on the branching map (replaces the linear 8-board run map)
 // ============================================================================
 /**
- * Pure map generation and run state machine. Every shape number is a named constant (proposals, owner has not confirmed).
- * A run plays the 8 ladder boards in order; stops sit at the board positions of FIRST_RUN_STOPS (after boards 2, 4, 5, 6).
- * A seeded map offers two different stops at each position (the first-run kind and the other kind, in seeded order); the
- * first-run map offers only the listed stop (no choice). The boss node carries one restriction, visible from the start.
+ * Pure run state machine. A run is played on ONE branch map (generateBranchMap, below): it starts on the start node; after
+ * a won board the player picks one of branchNextNodes of the node just cleared; winning the boss node wins the run, losing
+ * any board ends it. The run stores only what is needed to rebuild: seed, mapId, the visited node ids in order and the
+ * pending choice (phase 'choose'); the map is regenerated from (mapId, seed). Shop and power-up stops are automatic
+ * encounters between boards (STOP_AFTER_BOARDS), their kind decided by the seed. Every number is a named constant (proposals).
  */
 
-/** Boards in a run (the last is the boss). */
-export const RUN_BOARD_COUNT = 8;
-/** Options offered at a stop position on a seeded map. */
-export const FORK_OPTION_COUNT = 2;
+/** Boards on a normal route (start, four more rows, boss); the shortcut route through the gauntlet plays one fewer. */
+export const RUN_BOARD_COUNT = 6;
 /** Boss restrictions applied to the boss board. */
 export const BOSS_RESTRICTION_COUNT = 1;
 /** Gold at the start of a run. */
@@ -492,29 +465,30 @@ export const RUN_START_GOLD = 0;
 export const GOLD_CARRIES_BETWEEN_BOARDS = true;
 /** Free power-up picks at one power-up stop. */
 export const POWERUP_PICKS_PER_STOP = 1;
+/**
+ * PROVISIONAL stop cadence: one automatic stop after clearing board 2 and one after clearing board 4 (counting boards
+ * played, so the shortcut route gets the same two stops). Never after the boss. The first stop's kind comes from the seed;
+ * the second is the other kind.
+ */
+export const STOP_AFTER_BOARDS: readonly number[] = [2, 4];
+/**
+ * PROVISIONAL rule set per board number played (1-based): index into LADDER whose rules (side cards, sieges, castles, ...)
+ * a non-boss, non-gauntlet node plays under. Rivals, skill and board length come from the node itself. Board 1 is ladder board 1 exactly.
+ */
+export const RULES_BOARD_BY_BOARD: readonly number[] = [1, 2, 3, 5, 6];
+/** PROVISIONAL: ladder board whose rules the gauntlet and the boss node play under. */
+export const GAUNTLET_RULES_BOARD = 6;
+export const BOSS_RULES_BOARD = 8;
+/** PROVISIONAL: round cap floor for any node after the first, by board size (the ladder caps were tuned to its own board lengths). */
+export const NODE_MIN_ROUNDS: Readonly<Record<BranchBoardSize, number>> = { short: 10, full: 18 };
 
-export type RunStopKind = 'shop' | 'powerup' | 'none';
-export type RunNodeKind = 'match' | 'boss' | 'shop' | 'powerup';
+export type RunNodeKind = 'shop' | 'powerup';
 
+/** An automatic stop between boards. boardIndex is the board just completed. */
 export interface RunMapNode {
   id: string;
   kind: RunNodeKind;
-  /** The board played (match/boss) or the board just completed (shop/powerup). */
   boardIndex: number;
-}
-
-export interface RunMapLayer {
-  /** The match (or boss) of this layer. */
-  match: RunMapNode;
-  /** Stop options after the match: 0 (none), 1 (forced) or FORK_OPTION_COUNT (a fork). */
-  stops: RunMapNode[];
-}
-
-export interface RunMap {
-  seed: number;
-  layers: RunMapLayer[];
-  /** Restriction ids on the boss board, visible from the start. */
-  bossRestrictionIds: string[];
 }
 
 /** Small deterministic PRNG (mulberry32); returns floats in [0, 1). */
@@ -529,53 +503,46 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-function stopNode(kind: 'shop' | 'powerup', boardIndex: number, suffix: string): RunMapNode {
-  return { id: `s${boardIndex}${suffix}`, kind, boardIndex };
+/** The map id a run seed plays on (until a map-pick screen exists). */
+export function mapIdForSeed(seed: number): BranchMapId {
+  return BRANCH_MAP_IDS[(seed >>> 0) % BRANCH_MAP_IDS.length];
 }
 
-function buildMap(seed: number, fork: boolean): RunMap {
-  const rng = mulberry32(seed);
-  const layers: RunMapLayer[] = [];
-  for (let b = 1; b <= RUN_BOARD_COUNT; b++) {
-    const boss = b === RUN_BOARD_COUNT;
-    const layer: RunMapLayer = { match: { id: `m${b}`, kind: boss ? 'boss' : 'match', boardIndex: b }, stops: [] };
-    const first = FIRST_RUN_STOPS.find((n) => (n.type === 'shop' || n.type === 'powerup') && n.boardIndex === b);
-    if (first && !boss) {
-      const a: 'shop' | 'powerup' = first.type === 'shop' ? 'shop' : 'powerup';
-      if (!fork) layer.stops = [stopNode(a, b, 'a')];
-      else {
-        const other: 'shop' | 'powerup' = a === 'shop' ? 'powerup' : 'shop';
-        const swap = rng() < 0.5;
-        layer.stops = swap ? [stopNode(other, b, 'a'), stopNode(a, b, 'b')] : [stopNode(a, b, 'a'), stopNode(other, b, 'b')];
-      }
-    }
-    layers.push(layer);
-  }
-  const bossIds: string[] = [];
-  const pool = BOSS_RESTRICTIONS.map((r) => r.id);
-  for (let i = 0; i < BOSS_RESTRICTION_COUNT && pool.length; i++) bossIds.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
-  return { seed: seed >>> 0, layers, bossRestrictionIds: bossIds };
+let mapMemo: { key: string; map: BranchMap } | null = null;
+/** The branch map of a run (regenerated from mapId and seed; memoized for the last one asked). */
+export function runMap(s: { mapId: BranchMapId; seed: number }): BranchMap {
+  const key = `${s.mapId}:${s.seed >>> 0}`;
+  if (mapMemo === null || mapMemo.key !== key) mapMemo = { key, map: generateBranchMap(s.mapId, s.seed) };
+  return mapMemo.map;
 }
 
-/** Seeded map: the same seed always gives a deep-equal map. */
-export function generateRunMap(seed: number): RunMap {
-  return buildMap(seed, true);
+/** The node the run is on (the one being played, or the last one cleared). */
+export function runNode(s: RunState): BranchNode {
+  const id = s.visited[s.visited.length - 1];
+  const node = runMap(s).nodes.find((n) => n.id === id);
+  if (!node) throw new Error(`no node ${String(id)} on map ${s.mapId}`);
+  return node;
 }
 
-/** The fixed first-run map: FIRST_RUN_STOPS exactly, no choices; the boss restriction is the first listed. */
-export function firstRunMap(): RunMap {
-  const m = buildMap(0, false);
-  m.bossRestrictionIds = BOSS_RESTRICTIONS.slice(0, BOSS_RESTRICTION_COUNT).map((r) => r.id);
-  return m;
+/** The stop that follows a board (null when none is scheduled). Kind alternates from a seed-chosen first kind. */
+export function stopAfterBoard(seed: number, boardIndex: number): RunMapNode | null {
+  const at = STOP_AFTER_BOARDS.indexOf(boardIndex);
+  if (at < 0) return null;
+  const firstShop = (hashString(`stops:${seed >>> 0}`) & 1) === 1;
+  const shop = (at % 2 === 0) === firstShop;
+  return { id: `s${boardIndex}`, kind: shop ? 'shop' : 'powerup', boardIndex };
 }
 
-export type RunPhase = 'match' | 'fork' | 'stop' | 'done';
+/** Boss restriction ids of a run, from the seed (visible from the start). */
+export function bossRestrictionIdsFor(seed: number): string[] {
+  return shuffled(BOSS_RESTRICTIONS.map((r) => r.id), seed, 'boss').slice(0, BOSS_RESTRICTION_COUNT);
+}
+
+export type RunPhase = 'match' | 'choose' | 'stop' | 'done';
 
 export interface RunPosition {
-  /** 1..8: the layer (board) the position belongs to. */
-  layer: number;
   phase: RunPhase;
-  /** Node id: the match node (phase match), the chosen stop (phase stop), else ''. */
+  /** Node id: the branch node (phase match), the stop (phase stop), else ''. */
   nodeId: string;
   /** Power-up picks used at the current stop. */
   picks: number;
@@ -594,8 +561,11 @@ export interface RunHistoryEntry {
 
 export interface RunState {
   seed: number;
-  map: RunMap;
+  mapId: BranchMapId;
+  /** Branch node ids entered, in order; the last is the node being played or just cleared. boardIndex === visited.length. */
+  visited: string[];
   position: RunPosition;
+  /** Boards entered so far (1-based number of the board being played, or of the one just cleared). */
   boardIndex: number;
   gold: number;
   gems: number;
@@ -618,19 +588,21 @@ export interface CreateRunOptions {
   ownedPawnSkinIds?: readonly string[];
   /** Default 0. */
   runNo?: number;
-  /** Use the fixed first-run map instead of the seeded one. */
-  firstRun?: boolean;
+  /** Default mapIdForSeed(seed). */
+  mapId?: BranchMapId;
 }
 
 export function createRun(seed: number, opts: CreateRunOptions = {}): RunState {
-  const map = opts.firstRun ? firstRunMap() : generateRunMap(seed);
+  const mapId = opts.mapId ?? mapIdForSeed(seed);
+  const map = generateBranchMap(mapId, seed);
   const pawnSkinId = opts.pawnSkinId ?? 'basic';
   const skins = ['basic'];
   for (const id of [...(opts.ownedPawnSkinIds ?? []), pawnSkinId]) if (!skins.includes(id)) skins.push(id);
   return {
     seed: seed >>> 0,
-    map,
-    position: { layer: 1, phase: 'match', nodeId: map.layers[0].match.id, picks: 0 },
+    mapId,
+    visited: [map.startId],
+    position: { phase: 'match', nodeId: map.startId, picks: 0 },
     boardIndex: 1,
     gold: RUN_START_GOLD,
     gems: 0,
@@ -646,8 +618,8 @@ export function createRun(seed: number, opts: CreateRunOptions = {}): RunState {
 }
 
 export type RunNext =
-  | { kind: 'match'; boardIndex: number }
-  | { kind: 'fork'; options: RunMapNode[] }
+  | { kind: 'match'; boardIndex: number; nodeId: string }
+  | { kind: 'choose'; options: BranchNode[] }
   | { kind: 'shop' | 'powerup'; nodeId: string }
   | { kind: 'end'; won: boolean };
 
@@ -656,45 +628,39 @@ function assertPlaying(s: RunState, what: string): void {
 }
 
 function stopOf(s: RunState): RunMapNode {
-  const node = s.map.layers[s.position.layer - 1].stops.find((n) => n.id === s.position.nodeId);
-  if (!node) throw new Error(`no stop ${s.position.nodeId}`);
+  const node = stopAfterBoard(s.seed, s.boardIndex);
+  if (!node || node.id !== s.position.nodeId) throw new Error(`no stop ${s.position.nodeId}`);
   return node;
 }
 
 function cloneState(s: RunState): RunState {
-  return { ...s, position: { ...s.position }, ownedPowerUpIds: [...s.ownedPowerUpIds], ownedItemIds: [...s.ownedItemIds], ownedPawnSkinIds: [...s.ownedPawnSkinIds], history: [...s.history] };
+  return { ...s, visited: [...s.visited], position: { ...s.position }, ownedPowerUpIds: [...s.ownedPowerUpIds], ownedItemIds: [...s.ownedItemIds], ownedPawnSkinIds: [...s.ownedPawnSkinIds], history: [...s.history] };
 }
 
 export function runNext(s: RunState): RunNext {
   if (s.status !== 'playing') return { kind: 'end', won: s.status === 'won' };
   const p = s.position;
-  if (p.phase === 'match') return { kind: 'match', boardIndex: s.boardIndex };
-  if (p.phase === 'fork') return { kind: 'fork', options: s.map.layers[p.layer - 1].stops.map((n) => ({ ...n })) };
+  if (p.phase === 'match') return { kind: 'match', boardIndex: s.boardIndex, nodeId: p.nodeId };
+  if (p.phase === 'choose') {
+    const map = runMap(s);
+    return { kind: 'choose', options: branchNextNodes(map, runNode(s).id).map((id) => ({ ...map.nodes.find((n) => n.id === id)! })) };
+  }
   if (p.phase === 'stop') {
     const n = stopOf(s);
-    return { kind: n.kind === 'shop' ? 'shop' : 'powerup', nodeId: n.id };
+    return { kind: n.kind, nodeId: n.id };
   }
   return { kind: 'end', won: false };
 }
 
-function enterStop(n: RunState, node: RunMapNode): void {
-  n.position = { layer: n.position.layer, phase: 'stop', nodeId: node.id, picks: 0 };
-  n.history.push({ type: 'stop', boardIndex: n.boardIndex, ref: node.id });
-}
-
-function advanceLayer(n: RunState): void {
-  const layer = n.position.layer + 1;
-  n.boardIndex = layer;
-  n.position = { layer, phase: 'match', nodeId: n.map.layers[layer - 1].match.id, picks: 0 };
-}
-
-export function chooseStop(s: RunState, nodeId: string): RunState {
-  assertPlaying(s, 'chooseStop');
-  if (s.position.phase !== 'fork') throw new Error(`chooseStop: not at a fork (phase ${s.position.phase})`);
-  const node = s.map.layers[s.position.layer - 1].stops.find((x) => x.id === nodeId);
-  if (!node) throw new Error(`chooseStop: ${nodeId} is not an option here`);
+/** Picks the next node after a won board (phase 'choose'); the pick must be one of the cleared node's links. */
+export function chooseNode(s: RunState, nodeId: string): RunState {
+  assertPlaying(s, 'chooseNode');
+  if (s.position.phase !== 'choose') throw new Error(`chooseNode: not at a choice (phase ${s.position.phase})`);
+  if (!branchNextNodes(runMap(s), runNode(s).id).includes(nodeId)) throw new Error(`chooseNode: ${nodeId} is not an option here`);
   const n = cloneState(s);
-  enterStop(n, node);
+  n.visited.push(nodeId);
+  n.boardIndex = n.visited.length;
+  n.position = { phase: 'match', nodeId, picks: 0 };
   return n;
 }
 
@@ -708,7 +674,7 @@ export function matchResult(s: RunState, r: { won: boolean; siegeWins?: number; 
     n.position = { ...n.position, phase: 'done', nodeId: '' };
     return n;
   }
-  const boss = s.boardIndex === RUN_BOARD_COUNT;
+  const boss = runNode(s).boss;
   const siegeWins = Number.isFinite(r.siegeWins) ? Math.floor(Math.max(0, r.siegeWins as number)) : 0;
   const goldEarned = Number.isFinite(r.goldEarned) ? Math.max(0, r.goldEarned as number) : 0;
   n.gems += GEM_REWARDS.matchWin + siegeWins * GEM_REWARDS.siegeWin + (boss ? GEM_REWARDS.boss : 0);
@@ -718,11 +684,19 @@ export function matchResult(s: RunState, r: { won: boolean; siegeWins?: number; 
     n.position = { ...n.position, phase: 'done', nodeId: '' };
     return n;
   }
-  const stops = s.map.layers[s.position.layer - 1].stops;
-  if (stops.length === 0) advanceLayer(n);
-  else if (stops.length === 1) enterStop(n, stops[0]);
-  else n.position = { layer: n.position.layer, phase: 'fork', nodeId: '', picks: 0 };
+  const stop = stopAfterBoard(s.seed, s.boardIndex);
+  if (stop) {
+    n.position = { phase: 'stop', nodeId: stop.id, picks: 0 };
+    n.history.push({ type: 'stop', boardIndex: n.boardIndex, ref: stop.id });
+  } else {
+    n.position = { phase: 'choose', nodeId: '', picks: 0 };
+  }
   return n;
+}
+
+/** Gold for a won board on the run's current node: goldFromMatch plus the node's reward bonus (0 for a loss). */
+export function goldForWin(s: RunState, humanCoinsAtEnd: number, won: boolean): number {
+  return won ? goldFromMatch(humanCoinsAtEnd, true) + branchRewardBonus(runNode(s)) : 0;
 }
 
 export function buyPowerUp(s: RunState, id: string): RunState {
@@ -759,16 +733,37 @@ export function leaveStop(s: RunState): RunState {
   if (s.position.phase !== 'stop') throw new Error(`leaveStop: not at a stop (phase ${s.position.phase})`);
   const n = cloneState(s);
   n.history.push({ type: 'leave', boardIndex: s.boardIndex, ref: s.position.nodeId });
-  advanceLayer(n);
+  n.position = { phase: 'choose', nodeId: '', picks: 0 };
   return n;
 }
 
-/** The config for the match now awaiting play: owned power-ups and items, plus the map's restriction on the boss. */
+/**
+ * The setup for the match now awaiting play, from its node: one seat for the person plus one per rival (persona and skill
+ * from the node), board length from the node's size, owned power-ups and items, the boss restriction on the boss node. The
+ * rules come from RULES_BOARD_BY_BOARD; the start node is ladder board 1 exactly.
+ */
 export function matchSetup(s: RunState, humanSeat = 0): LadderSetup {
   assertPlaying(s, 'matchSetup');
   if (s.position.phase !== 'match') throw new Error(`matchSetup: no match is next (phase ${s.position.phase})`);
-  const restrictions = s.boardIndex === RUN_BOARD_COUNT ? s.map.bossRestrictionIds : [];
-  return runConfig(s.boardIndex, s.ownedPowerUpIds, s.ownedItemIds, humanSeat, restrictions);
+  const node = runNode(s);
+  const restrictions = node.boss ? bossRestrictionIdsFor(s.seed) : [];
+  const ruleBoard = RULES_BOARD_BY_BOARD[Math.min(s.boardIndex, RULES_BOARD_BY_BOARD.length) - 1];
+  const base = runConfig(node.boss ? BOSS_RULES_BOARD : node.gauntlet ? GAUNTLET_RULES_BOARD : ruleBoard, s.ownedPowerUpIds, s.ownedItemIds, humanSeat, restrictions);
+  const config: RunConfig = { ...base.config, boardLen: branchBoardLen(node) };
+  if (s.boardIndex > 1) config.maxRounds = Math.max(config.maxRounds ?? 0, NODE_MIN_ROUNDS[node.boardSize]);
+  return {
+    players: 1 + node.rivals.length,
+    personas: [undefined, ...node.rivals.map((r) => r.persona)],
+    skills: [undefined, ...node.rivals.map((r) => r.skill)],
+    config,
+  };
+}
+
+/** Rival skill per player id of the match matchSetup builds (createMatch ids rivals ai1, ai2, ... by pre-shuffle index). */
+export function matchSkills(s: RunState): Record<string, RivalSkill> {
+  const out: Record<string, RivalSkill> = {};
+  runNode(s).rivals.forEach((r, i) => { out[`ai${i + 1}`] = r.skill; });
+  return out;
 }
 
 // ---------- Stop offers (plan p3-t3) ----------
@@ -942,8 +937,8 @@ export function buyPawnSkin(s: RunState, id: string): RunState {
 /**
  * Pure, versioned, compact save text for the one storage slot (at most SAVE_MAX_CHARS characters).
  *
- * Layout of the text (JSON, short keys, arrays): {"v":1,"p":[profile],"r":[run],"m":[match],"d":1}
- *  - the run map and the stop offers are DERIVED from the run seed (map flag first-run/seeded), never stored;
+ * Layout of the text (JSON, short keys, arrays): {"v":2,"p":[profile],"r":[run],"m":[match],"d":1}
+ *  - the branch map and the stop offers are DERIVED from (mapId, seed), never stored; the run stores mapId, the visited node ids and the pending choice (phase c);
  *  - history is one short token per entry ("m3w" match 3 won, "b4:id" buy, "s2:s2a" stop, "t4:id" take, "l2:s2a" leave);
  *  - a mid-match snapshot holds the engine state as it is (the engine state is plain JSON and the rng states are inside
  *    it: game.rng for dice/deal, botRng per seat); the controller's `pending` event queue is NOT stored, so the screen
@@ -968,7 +963,7 @@ export function buyPawnSkin(s: RunState, id: string): RunState {
  *    resume (shape wrong, legalIntents throws): the match alone is dropped (resume at the start of the board).
  */
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 /** The storage slot holds at most this many characters. */
 export const SAVE_MAX_CHARS = 9000;
 
@@ -999,7 +994,7 @@ export interface MatchSnapshot {
 }
 
 export interface SaveData {
-  v: 1;
+  v: 2;
   profile: Profile;
   /** The run in progress (between boards or mid-match), or null. */
   run: RunState | null;
@@ -1016,7 +1011,7 @@ export function defaultProfile(): Profile {
 }
 
 export function defaultSave(): SaveData {
-  return { v: 1, profile: defaultProfile(), run: null, match: null };
+  return { v: 2, profile: defaultProfile(), run: null, match: null };
 }
 
 /** Plain-JSON snapshot of a match (pending events are not part of it, so it throws while any are queued). */
@@ -1027,7 +1022,7 @@ export function snapshotMatch(match: Match): MatchSnapshot {
 }
 
 /** Rebuilds a Match that continues exactly like the snapshotted one (scripted lesson dice included). */
-export function restoreMatch(snap: MatchSnapshot): Match {
+export function restoreMatch(snap: MatchSnapshot, skills?: Record<string, RivalSkill>): Match {
   return loadMatch({
     formatVersion: 1,
     snapshot: { formatVersion: 1, state: JSON.parse(JSON.stringify(snap.g)) as GameState },
@@ -1035,10 +1030,11 @@ export function restoreMatch(snap: MatchSnapshot): Match {
     botRng: snap.b.slice(),
     step: snap.s,
     pending: [],
+    ...(skills !== undefined ? { skills: { ...skills } } : {}),
   });
 }
 
-const PHASE_CODE: Record<RunPhase, string> = { match: 'm', fork: 'f', stop: 's', done: 'd' };
+const PHASE_CODE: Record<RunPhase, string> = { match: 'm', choose: 'c', stop: 's', done: 'd' };
 const STATUS_CODE: Record<RunStatus, string> = { playing: 'p', won: 'w', lost: 'l' };
 const HIST_CODE: Record<RunHistoryEntry['type'], string> = { match: 'm', stop: 's', buy: 'b', take: 't', leave: 'l' };
 
@@ -1053,12 +1049,9 @@ function encodeHistory(h: RunHistoryEntry): string {
 }
 
 function encodeRun(r: RunState): unknown[] {
-  let fm: number;
-  if (sameJson(r.map, generateRunMap(r.seed))) fm = 0;
-  else if (sameJson(r.map, firstRunMap())) fm = 1;
-  else throw new Error('encodeSave: the run map is neither the seeded nor the first-run map, so it cannot be regenerated');
+  if (r.boardIndex !== r.visited.length) throw new Error('encodeSave: the run path does not fit its board index');
   return [
-    r.seed, fm, r.boardIndex, PHASE_CODE[r.position.phase], r.position.phase === 'stop' ? r.position.nodeId : '', r.position.picks,
+    r.seed, r.mapId, r.visited, PHASE_CODE[r.position.phase], r.position.phase === 'stop' ? r.position.nodeId : '', r.position.picks,
     r.gold, r.gems, r.ownedPowerUpIds, r.ownedItemIds, r.pawnSkinId, r.bailoutUsed ? 1 : 0, STATUS_CODE[r.status], r.history.map(encodeHistory), r.ownedPawnSkinIds, r.runNo,
   ];
 }
@@ -1166,7 +1159,7 @@ function decodeProfile(x: unknown): Profile {
 }
 
 const HIST_TYPE: Record<string, RunHistoryEntry['type']> = { m: 'match', s: 'stop', b: 'buy', t: 'take', l: 'leave' };
-const PHASE_BY_CODE: Record<string, RunPhase> = { m: 'match', f: 'fork', s: 'stop', d: 'done' };
+const PHASE_BY_CODE: Record<string, RunPhase> = { m: 'match', c: 'choose', s: 'stop', d: 'done' };
 const STATUS_BY_CODE: Record<string, RunStatus> = { p: 'playing', w: 'won', l: 'lost' };
 
 /** Thrown inside decodeRun for a run that cannot be kept but should not sink the profile. */
@@ -1179,8 +1172,8 @@ function drop(reason: string): never {
 function decodeRun(x: unknown): RunState {
   const a = arrOf(x, 16, 'run');
   const seed = numIn(a[0], 0, 4294967295, 'run.seed');
-  const firstMap = flag(a[1], 'run.map');
-  const boardIndex = numIn(a[2], 1, RUN_BOARD_COUNT, 'run.boardIndex');
+  const mapId = strOf(a[1], 'run.mapId');
+  const visited = strList(a[2], 'run.visited');
   const phase = PHASE_BY_CODE[strOf(a[3], 'run.phase')];
   const nodeStr = strOf(a[4], 'run.nodeId');
   const picks = numIn(a[5], 0, POWERUP_PICKS_PER_STOP, 'run.picks');
@@ -1198,10 +1191,19 @@ function decodeRun(x: unknown): RunState {
   const skins = strList(a[14], 'run.pawnSkins');
   const runNo = numIn(a[15], 0, COUNT_MAX, 'run.runNo');
 
-  const map = firstMap ? firstRunMap() : generateRunMap(seed);
-  const layer = map.layers[boardIndex - 1];
+  if (!(BRANCH_MAP_IDS as readonly string[]).includes(mapId)) drop(`unknown map ${mapId}`);
+  const map = generateBranchMap(mapId as BranchMapId, seed);
+  const boardIndex = visited.length;
+  if (boardIndex < 1 || boardIndex > RUN_BOARD_COUNT) bad(`run.visited: ${boardIndex} boards is not in 1..${RUN_BOARD_COUNT}`);
+  let at: BranchNode | undefined = map.nodes.find((n) => n.id === visited[0]);
+  if (!at || at.id !== map.startId) drop('the path does not start at the start node');
+  for (let i = 1; i < visited.length; i++) {
+    if (!at.links.includes(visited[i])) drop(`the path does not fit the map at ${visited[i]}`);
+    at = map.nodes.find((n) => n.id === visited[i])!;
+  }
+  const last: BranchNode = at;
   const known = new Set<string>([...POWER_UPS.map((i) => i.id), ...PERMANENT_ITEMS.map((i) => i.id), ...PAWN_SKINS.map((i) => i.id)]);
-  const nodeIds = new Set<string>(map.layers.flatMap((l) => [l.match.id, ...l.stops.map((n) => n.id)]));
+  const nodeIds = new Set<string>(STOP_AFTER_BOARDS.map((b) => `s${b}`));
 
   for (const id of powerUps) if (!POWER_UPS.some((i) => i.id === id)) drop(`unknown power-up ${id}`);
   for (const id of items) if (!PERMANENT_ITEMS.some((i) => i.id === id)) drop(`unknown item ${id}`);
@@ -1231,16 +1233,17 @@ function decodeRun(x: unknown): RunState {
   let nodeId = '';
   if (phase === 'match') {
     if (status !== 'playing') drop('a finished run cannot be in a match');
-    nodeId = layer.match.id;
-  } else if (phase === 'fork') {
-    if (status !== 'playing' || layer.stops.length < FORK_OPTION_COUNT) drop('no fork here');
+    nodeId = last.id;
+  } else if (phase === 'choose') {
+    if (status !== 'playing' || last.links.length === 0) drop('no choice here');
   } else if (phase === 'stop') {
-    if (status !== 'playing' || !layer.stops.some((n) => n.id === nodeStr)) drop(`no stop ${nodeStr} on board ${boardIndex}`);
+    if (status !== 'playing' || last.boss || stopAfterBoard(seed, boardIndex)?.id !== nodeStr) drop(`no stop ${nodeStr} on board ${boardIndex}`);
     nodeId = nodeStr;
   } else if (status === 'playing') drop('a run in progress cannot be done');
+  else if (status === 'won' && !last.boss) drop('a won run must end on the boss');
 
   return {
-    seed, map, position: { layer: boardIndex, phase, nodeId, picks }, boardIndex, gold, gems,
+    seed, mapId: mapId as BranchMapId, visited, position: { phase, nodeId, picks }, boardIndex, gold, gems,
     ownedPowerUpIds: powerUps, ownedItemIds: items, pawnSkinId: pawn, ownedPawnSkinIds: skins, runNo, bailoutUsed, status, history,
   };
 }
@@ -1268,14 +1271,15 @@ function decodeMatch(x: unknown, run: RunState): MatchSnapshot {
   const seats = g.players.length;
   if (run.status !== 'playing' || run.position.phase !== 'match') bad('match: the run is not waiting on a match');
   if (seats !== matchSetup(run).players) bad('match: seat count does not fit the board');
+  const skills = matchSkills(run);
   const h = numIn(a[0], 0, seats - 1, 'match.h');
   if (!Array.isArray(a[1]) || a[1].length !== seats) bad('match.b: one rng state per seat');
   const b = a[1].map((n, i) => numIn(n, 0, 4294967295, `match.b[${i}]`));
   const snap: MatchSnapshot = { h, b, s: numIn(a[2], 0, COUNT_MAX, 'match.s'), g: g as unknown as GameState };
-  const m = restoreMatch(snap);
+  const m = restoreMatch(snap, skills);
   const acting = whoActs(m);
   if (acting) legalIntents(m.game, acting.seat);
-  smokePlay(restoreMatch(snap));
+  smokePlay(restoreMatch(snap, skills));
   return snap;
 }
 
@@ -1316,7 +1320,7 @@ export function decodeSave(text: string): DecodeResult {
       }
     }
     if (raw.d === 1 && run) notes.push('match was too large to save; resume at the start of the board');
-    return { ok: true, data: { v: 1, profile, run, match }, notes };
+    return { ok: true, data: { v: 2, profile, run, match }, notes };
   } catch (e) {
     return { ok: false, reason: e instanceof Error ? e.message : 'unreadable save' };
   }
@@ -1330,7 +1334,7 @@ function copyProfile(p: Profile): Profile {
 
 /** Save data for the run now in play (run null = between runs). The run holds the live gems; the profile is updated by profileAfterRun. */
 export function saveFromRun(profile: Profile, run: RunState | null, match: MatchSnapshot | null): SaveData {
-  return { v: 1, profile: copyProfile(profile), run: run ? cloneState(run) : null, match: run ? match : null };
+  return { v: 2, profile: copyProfile(profile), run: run ? cloneState(run) : null, match: run ? match : null };
 }
 
 /**
@@ -1354,15 +1358,15 @@ export function profileAfterRun(profile: Profile, run: RunState): Profile {
   return p;
 }
 
-/** A new run for this profile: the first run (runsStarted 0) uses the first-run map; owned items and the equipped skin flow in; the run starts with the profile's gems. */
+/** A new run for this profile: owned items and the equipped skin flow in; the run starts with the profile's gems. */
 export function createRunFromProfile(seed: number, profile: Profile): RunState {
-  const run = createRun(seed, { ownedItemIds: profile.ownedItemIds, pawnSkinId: profile.pawnSkinId, ownedPawnSkinIds: profile.ownedPawnSkinIds, runNo: profile.runsStarted, firstRun: profile.runsStarted === 0 });
+  const run = createRun(seed, { ownedItemIds: profile.ownedItemIds, pawnSkinId: profile.pawnSkinId, ownedPawnSkinIds: profile.ownedPawnSkinIds, runNo: profile.runsStarted });
   run.gems = profile.gems;
   return run;
 }
 
 // ============================================================================
-// Branching run map (additive; not wired into the run flow yet)
+// Branching run map (the Dungeon Run is played on it; run state is above)
 // ============================================================================
 /**
  * Six rows bottom to top holding 1, 2, 2, 3, 2, 1 dungeons, plus one gauntlet dungeon reached by a shortcut. Each of the
@@ -1371,8 +1375,6 @@ export function createRunFromProfile(seed: number, profile: Profile): RunState {
  * shape 2026-12-04; tuning values are provisional).
  */
 
-/** Rival strength. Declared locally; data.ts gets an identical RivalSkill that will be unified later. */
-export type BranchRivalSkill = 'weak' | 'average' | 'sharp';
 export type BranchBoardSize = 'short' | 'full';
 export type BranchRewardTier = 1 | 2 | 3;
 export type BranchMapId = 'forest' | 'desert' | 'mountain';
@@ -1380,7 +1382,7 @@ export type BranchMapId = 'forest' | 'desert' | 'mountain';
 export interface BranchRival {
   /** GAME_DATA.personas key. */
   persona: string;
-  skill: BranchRivalSkill;
+  skill: RivalSkill;
 }
 
 export interface BranchNode {
@@ -1412,7 +1414,7 @@ export const BRANCH_ROW_SIZES: readonly number[] = [1, 2, 2, 3, 2, 1];
 /** Row the gauntlet is drawn beside (it is reached from row 2 and rejoins at row 5). */
 export const BRANCH_GAUNTLET_ROW = 3;
 /** Skill points per rival, for difficulty. */
-export const BRANCH_SKILL_POINTS: Readonly<Record<BranchRivalSkill, number>> = { weak: 1, average: 2, sharp: 3 };
+export const BRANCH_SKILL_POINTS: Readonly<Record<RivalSkill, number>> = { weak: 1, average: 2, sharp: 3 };
 /** Difficulty added by a full board. */
 export const BRANCH_FULL_BOARD_POINTS = 1;
 /** Difficulty at or above which a node pays tier 2 / tier 3 (tier 1 below). Harder never pays less. */
@@ -1422,7 +1424,7 @@ export const BRANCH_BOARD_LEN: Readonly<Record<BranchBoardSize, number>> = { sho
 /** PROVISIONAL: bonus gold per reward tier, on top of goldFromMatch. */
 export const BRANCH_REWARD_BONUS_GOLD: Readonly<Record<BranchRewardTier, number>> = { 1: 3, 2: 6, 3: 10 };
 /** Personas that stand for each skill (existing GAME_DATA.personas keys). */
-export const BRANCH_SKILL_PERSONAS: Readonly<Record<BranchRivalSkill, readonly string[]>> = {
+export const BRANCH_SKILL_PERSONAS: Readonly<Record<RivalSkill, readonly string[]>> = {
   weak: ['cautious'],
   average: ['balanced', 'careful'],
   sharp: ['bold', 'warlord'],
@@ -1432,7 +1434,7 @@ export const BRANCH_ICON_POOL: readonly string[] = ['cave', 'gate', 'tower', 'cr
 /** Boss icon per map. */
 export const BRANCH_BOSS_ICONS: Readonly<Record<BranchMapId, string>> = { forest: 'boss_horned_throne', desert: 'boss_serpent_tomb', mountain: 'boss_ice_citadel' };
 
-interface BranchProfile { skills: readonly BranchRivalSkill[]; boardSize: BranchBoardSize }
+interface BranchProfile { skills: readonly RivalSkill[]; boardSize: BranchBoardSize }
 /** Trait profiles a row may draw from (difficulty 2-4, 4-5, 5-6, 6-7 by row 2..5). Drawn without repeat, so a row's nodes differ. */
 export const BRANCH_ROW_PROFILES: Readonly<Record<number, readonly BranchProfile[]>> = {
   2: [

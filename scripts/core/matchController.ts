@@ -19,7 +19,7 @@ import { createRng } from './rng';
 import { applyIntent, createGame, legalIntents, restore, snapshot } from './rules';
 import type { CreateGameOptions } from './rules';
 import type { EndReason, EventType, GameEvent, GameState, Intent, LegalIntent, Seat, Snapshot } from './types';
-import type { EditionId } from './data';
+import type { EditionId, RivalSkill } from './data';
 
 export interface MatchOptions {
   seed: number;
@@ -29,6 +29,8 @@ export interface MatchOptions {
   humanIndex?: number;
   /** Persona per pre-shuffle index; undefined entries use the ai-seats defaults (the human's entry is optional). */
   personas?: Array<string | undefined>;
+  /** Rival skill per pre-shuffle index (like personas); undefined = sharp. Passed to chooseIntent for that seat. */
+  skills?: Array<RivalSkill | undefined>;
   humanName?: string;
   /** Edition for AI names (default 'dungeon'). */
   theme?: EditionId;
@@ -56,6 +58,8 @@ export interface Match {
   step: number;
   /** Events produced and not yet drained by the screen (drainEvents). */
   pending: MatchEvent[];
+  /** Rival skill by player id (createMatch ids AI seats ai<pre-shuffle index>); absent or missing id = sharp. */
+  skills?: Record<string, RivalSkill>;
 }
 
 export interface MatchResult {
@@ -106,7 +110,10 @@ export function createMatch(opts: MatchOptions): Match {
   });
   const botSeed = opts.botSeed ?? opts.seed;
   const humanSeat = game.players.find((p) => p.id === 'human')!.seat;
+  const skills: Record<string, RivalSkill> = {};
+  if (opts.skills) for (let i = 0; i < n; i++) { const k = opts.skills[i]; if (i !== hi && k !== undefined) skills[`ai${i}`] = k; }
   return {
+    ...(Object.keys(skills).length > 0 ? { skills } : {}),
     game,
     humanSeat,
     botRng: game.players.map((p) => createBotRng(botSeed, p.seat).getState()),
@@ -148,7 +155,7 @@ export function stepAi(match: Match): MatchEvent[] {
   const persona = g.players[a.seat].persona ?? 'balanced';
   const rng = createRng(0);
   rng.setState(match.botRng[a.seat]);
-  const intent = chooseIntent(g, a.seat, persona, rng);
+  const intent = chooseIntent(g, a.seat, persona, rng, match.skills?.[g.players[a.seat].id]);
   match.botRng[a.seat] = rng.getState();
   const r = applyIntent(g, a.seat, intent);
   if (!r.ok) throw new Error(`AI intent rejected: seat=${a.seat} intent=${JSON.stringify(intent)} reason=${r.reason}`);
@@ -177,6 +184,7 @@ export interface SavedMatch {
   botRng: number[];
   step: number;
   pending: MatchEvent[];
+  skills?: Record<string, RivalSkill>;
 }
 
 export function saveMatch(match: Match): SavedMatch {
@@ -187,6 +195,7 @@ export function saveMatch(match: Match): SavedMatch {
     botRng: match.botRng.slice(),
     step: match.step,
     pending: JSON.parse(JSON.stringify(match.pending)) as MatchEvent[],
+    ...(match.skills ? { skills: { ...match.skills } } : {}),
   };
 }
 
@@ -200,6 +209,7 @@ export function loadMatch(data: SavedMatch): Match {
     botRng: data.botRng.slice(),
     step: data.step,
     pending: JSON.parse(JSON.stringify(data.pending)) as MatchEvent[],
+    ...(data.skills ? { skills: { ...data.skills } } : {}),
   };
 }
 
