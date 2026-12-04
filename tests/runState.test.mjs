@@ -4,7 +4,7 @@ import { createGame } from '../scripts/core/rules.ts';
 import {
   createRun, runNext, chooseNode, matchResult, buyPowerUp, takePowerUp, leaveStop, matchSetup, stopOffers, runNode, runMap, mapIdForSeed, goldForWin, matchSkills,
   generateBranchMap, branchNextNodes, branchRewardBonus, goldFromMatch, runConfig, bossRestrictionIdsFor,
-  BOSS_RESTRICTIONS, GEM_REWARDS, POWER_UPS, RUN_BOARD_COUNT, BRANCH_MAP_IDS,
+  BOSS_RESTRICTIONS, GEM_REWARDS, stopAfterBoard, POWER_UPS, RUN_BOARD_COUNT, BRANCH_MAP_IDS,
 } from '../scripts/core/runData.ts';
 
 function deepFreeze(o) {
@@ -102,21 +102,55 @@ test('gold for a win = goldFromMatch + the node reward bonus; none for a loss', 
   }
 });
 
-test('shop buying: unaffordable, owned, unknown and wrong phase are rejected', () => {
-  let s = createRun(1);
+// Wins through the new chooseNode API (first option) until the stop after `board` (2 or 4) is reached.
+function toStopAfter(s, board) {
+  for (let i = 0; i < 20 && !(s.position.phase === 'stop' && s.boardIndex === board); i++) {
+    const nx = runNext(s);
+    if (nx.kind === 'match') s = matchResult(s, { won: true, goldEarned: 0 });
+    else if (nx.kind === 'choose') s = chooseNode(s, nx.options[0].id);
+    else s = leaveStop(s);
+  }
+  return s;
+}
+const seedWithKind = (board, kind) => { for (let seed = 0; seed < 200; seed++) if (stopAfterBoard(seed, board).kind === kind) return seed; throw new Error('no seed'); };
+
+test('shop buying: unaffordable, owned, unknown, no picks left and wrong phase are rejected', () => {
+  // wrong phase, before any stop
+  let s = createRun(seedWithKind(2, 'shop'));
   assert.throws(() => buyPowerUp(s, 'fat-purse'), /not at a shop/);
+  assert.throws(() => takePowerUp(s, 'fat-purse'), /not at a power-up stop/);
+
+  // shop after board 2: win board 1 with 7 gold, board 2 with 0
   s = matchResult(s, { won: true, goldEarned: 7 });
-  s = toMatch(s);
-  s = matchResult(s, { won: true, goldEarned: 0 });
-  const first = runNext(s);
-  assert.ok(first.kind === 'shop' || first.kind === 'powerup');
-  assert.equal(first.nodeId, 's2');
-  // go on to the other kind of stop, after board 4
-  while (runNext(s).kind !== (first.kind === 'shop' ? 'powerup' : 'shop')) s = runNext(s).kind === 'match' ? matchResult(s, { won: true }) : runNext(s).kind === 'choose' ? chooseNode(s, runNext(s).options[0].id) : leaveStop(s);
-  if (runNext(s).kind === 'powerup') s = takePowerUp(s, stopOffers(s).entries[0].id);
-  assert.ok(s.gold >= 0);
-  assert.throws(() => buyPowerUp(s, 'nope'), /not at a shop|unknown/);
+  s = toStopAfter(s, 2);
+  assert.equal(runNext(s).kind, 'shop');
+  assert.equal(runNext(s).nodeId, 's2');
+  assert.equal(s.gold, 7);
+  assert.throws(() => takePowerUp(s, 'fat-purse'), /not at a power-up stop/);
   assert.throws(() => chooseNode(s, 'n2a'), /not at a choice/);
+  const dear = stopOffers(s).entries.find((p) => p.kind === 'powerup' && !p.owned);
+  assert.throws(() => buyPowerUp({ ...s, gold: dear.price - 1 }, dear.id), /costs/);
+  assert.throws(() => buyPowerUp(s, 'nope'), /unknown power-up nope/);
+  const cheap = stopOffers(s).entries.find((p) => p.kind === 'powerup' && p.price <= s.gold);
+  const rich = { ...s, gold: 100 };
+  const pick = cheap ?? stopOffers(rich).entries.find((p) => p.kind === 'powerup' && !p.owned);
+  const base = cheap ? s : rich;
+  const bought = buyPowerUp(base, pick.id);
+  assert.equal(bought.gold, base.gold - POWER_UPS.find((p) => p.id === pick.id).price);
+  assert.throws(() => buyPowerUp(bought, pick.id), /already owned/);
+
+  // power-up stop after board 2 (different seed): one pick only
+  let p = toStopAfter(createRun(seedWithKind(2, 'powerup')), 2);
+  assert.equal(runNext(p).kind, 'powerup');
+  assert.throws(() => buyPowerUp(p, 'fat-purse'), /not at a shop/);
+  const offer = stopOffers(p).entries.map((e) => e.id);
+  p = takePowerUp(p, offer[0]);
+  assert.throws(() => takePowerUp(p, offer[1]), /no picks/);
+
+  // the second stop (after board 4) is the other kind
+  const seed = seedWithKind(2, 'shop');
+  const four = toStopAfter(createRun(seed), 4);
+  assert.equal(runNext(four).kind, 'powerup');
 });
 
 test('transitions do not mutate their input', () => {

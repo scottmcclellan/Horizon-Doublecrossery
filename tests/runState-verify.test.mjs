@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createMatch, whoActs, humanOptions, applyHuman, stepAi, matchResult as playResult } from '../scripts/core/matchController.ts';
 import {
   createRun, runNext, chooseNode, matchResult, buyPowerUp, takePowerUp, leaveStop, matchSetup, mulberry32, stopOffers, runNode, runMap, matchSkills,
-  POWER_UPS, GEM_REWARDS, BOSS_RESTRICTIONS, STOP_AFTER_BOARDS, stopAfterBoard,
+  POWER_UPS, GEM_REWARDS, BOSS_RESTRICTIONS, STOP_AFTER_BOARDS, stopAfterBoard, bossRestrictionIdsFor,
 } from '../scripts/core/runData.ts';
 
 const freeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };
@@ -91,52 +91,56 @@ test('terminal states: every transition throws after loss and after win', () => 
 });
 
 test('illegal calls throw; frozen inputs never mutated', () => {
+  // A rejected call must throw and leave its input state exactly as it was (snapshot before, compare after).
+  const keep = (st, fn, re) => { const before = JSON.stringify(st); assert.throws(fn, re); assert.equal(JSON.stringify(st), before, 'rejected call changed the state'); };
   const s0 = freeze(createRun(9));
   const id = POWER_UPS[0].id;
-  assert.throws(() => chooseNode(s0, 'n2a'));
-  assert.throws(() => leaveStop(s0));
-  assert.throws(() => buyPowerUp(s0, id));
-  assert.throws(() => takePowerUp(s0, id));
+  keep(s0, () => chooseNode(s0, 'n2a'));
+  keep(s0, () => leaveStop(s0));
+  keep(s0, () => buyPowerUp(s0, id));
+  keep(s0, () => takePowerUp(s0, id));
   let s = freeze(matchResult(s0, { won: true }));
   assert.equal(s.position.phase, 'choose');
-  assert.throws(() => matchResult(s, { won: true }));
-  assert.throws(() => matchSetup(s));
-  assert.throws(() => leaveStop(s));
-  assert.throws(() => chooseNode(s, 'zzz'));
-  assert.throws(() => chooseNode(s, 'n1'));
-  assert.throws(() => chooseNode(s, 'n6'));
+  keep(s, () => matchResult(s, { won: true }));
+  keep(s, () => matchSetup(s));
+  keep(s, () => leaveStop(s));
+  keep(s, () => chooseNode(s, 'zzz'));
+  keep(s, () => chooseNode(s, 'n1'));
+  keep(s, () => chooseNode(s, 'n6'));
   s = freeze(chooseNode(s, runNext(s).options[0].id));
   assert.equal(s.position.phase, 'match');
   s = freeze(matchResult(s, { won: true, goldEarned: 100, siegeWins: 2 }));
   assert.equal(s.position.phase, 'stop');
   assert.equal(s.gold, 100);
-  assert.throws(() => matchResult(s, { won: true }));
-  assert.throws(() => matchSetup(s));
-  assert.throws(() => chooseNode(s, 'n3a'));
+  keep(s, () => matchResult(s, { won: true }));
+  keep(s, () => matchSetup(s));
+  keep(s, () => chooseNode(s, 'n3a'));
   const kind = runNext(s).kind;
   const wrong = kind === 'shop' ? takePowerUp : buyPowerUp;
-  assert.throws(() => wrong(s, id));
-  assert.throws(() => buyPowerUp(s, 'nope'));
+  keep(s, () => wrong(s, id));
+  keep(s, () => buyPowerUp(s, 'nope'));
   const offer = stopOffers(s).entries.map((e) => e.id);
-  assert.throws(() => (kind === 'shop' ? buyPowerUp : takePowerUp)(s, POWER_UPS.find((p) => !offer.includes(p.id)).id), /not in this (shop's|stop's) offer/);
+  keep(s, () => (kind === 'shop' ? buyPowerUp : takePowerUp)(s, POWER_UPS.find((p) => !offer.includes(p.id)).id), /not in this (shop's|stop's) offer/);
   if (kind === 'powerup') {
     const t1 = freeze(takePowerUp(s, offer[0]));
-    assert.throws(() => takePowerUp(t1, offer[1]));
-    assert.throws(() => takePowerUp(t1, offer[0]));
+    keep(t1, () => takePowerUp(t1, offer[1]));
+    keep(t1, () => takePowerUp(t1, offer[0]));
     s = t1;
   } else {
     const buy = stopOffers(s).entries.find((e) => e.kind === 'powerup' && e.price <= s.gold);
     assert.ok(buy, 'shop offers an affordable power-up at 100 gold');
     const b1 = freeze(buyPowerUp(s, buy.id));
     assert.equal(b1.gold, s.gold - buy.price);
-    assert.throws(() => buyPowerUp(b1, buy.id));
+    keep(b1, () => buyPowerUp(b1, buy.id));
     s = b1;
   }
+  if (kind === 'powerup') keep(s, () => takePowerUp(s, 'nope'), /unknown power-up/);
+  else keep(s, () => buyPowerUp(s, 'nope'), /unknown power-up/);
   const nl = freeze(leaveStop(s));
   assert.equal(nl.position.phase, 'choose');
-  assert.throws(() => leaveStop(nl));
-  assert.throws(() => takePowerUp(nl, id));
-  assert.throws(() => buyPowerUp(nl, id));
+  keep(nl, () => leaveStop(nl));
+  keep(nl, () => takePowerUp(nl, id));
+  keep(nl, () => buyPowerUp(nl, id));
 });
 
 test('gold edge cases', () => {
@@ -168,8 +172,9 @@ test('matchSetup for every node of a run with power-ups; matches play to the end
       while (runNext(s).kind !== 'match') { const nx = runNext(s); s = nx.kind === 'choose' ? chooseNode(s, nx.options[(b + seed) % nx.options.length].id) : leaveStop(s); }
       const set = matchSetup(s);
       if (runNode(s).boss) {
-        const plain = matchSetup({ ...s, seed: s.seed }, 0);
-        assert.deepEqual(set, plain);
+        const before = JSON.stringify(s);
+        assert.deepEqual(set, matchSetup(JSON.parse(before)), 'matchSetup is deterministic on an equal state');
+        assert.equal(JSON.stringify(s), before, 'matchSetup does not change the run');
       }
       const m = createMatch({ seed: seed * 10 + b, players: set.players, personas: set.personas, skills: set.skills, config: set.config });
       assert.deepEqual(m.skills ?? {}, matchSkills(s));
@@ -197,4 +202,47 @@ test('JSON round trip mid-run; source purity', () => {
   assert.deepEqual(rt(s), s);
   const src = readFileSync(new URL('../scripts/core/runData.ts', import.meta.url), 'utf8');
   assert.ok(!/Math\.random|\bDate\b|meta\/worlds/.test(src));
+});
+
+// Reaches the first stop (after board 2) by winning boards 1 and 2 with no gold, through chooseNode.
+function toFirstStop(seed) {
+  let s = matchResult(createRun(seed), { won: true });
+  s = chooseNode(s, runNext(s).options[0].id);
+  return matchResult(s, { won: true });
+}
+const seedFor = (kind) => { for (let seed = 0; seed < 200; seed++) if (stopAfterBoard(seed, 2).kind === kind) return seed; throw new Error('no seed'); };
+
+test('poor gold: an offered power-up is unaffordable at 0 gold; unknown ids are rejected at both stop kinds', () => {
+  const poor = toFirstStop(seedFor('shop'));
+  assert.equal(runNext(poor).kind, 'shop');
+  assert.equal(poor.gold, 0);
+  const before = JSON.stringify(poor);
+  assert.throws(() => buyPowerUp(poor, stopOffers(poor).entries.find((e) => e.kind === 'powerup').id), /costs/);
+  assert.throws(() => buyPowerUp(poor, 'nope'), /unknown power-up/);
+  assert.equal(JSON.stringify(poor), before);
+
+  const pu = toFirstStop(seedFor('powerup'));
+  assert.equal(runNext(pu).kind, 'powerup');
+  const pbefore = JSON.stringify(pu);
+  assert.throws(() => takePowerUp(pu, 'nope'), /unknown power-up/);
+  assert.equal(JSON.stringify(pu), pbefore);
+});
+
+test('boss restrictions over 300 seeds are valid ids, and the boss node plays with them', () => {
+  const valid = new Set(BOSS_RESTRICTIONS.map((r) => r.id));
+  for (let seed = 0; seed < 300; seed++) {
+    const ids = bossRestrictionIdsFor(seed);
+    assert.ok(ids.length >= 1, `seed ${seed}`);
+    assert.equal(new Set(ids).size, ids.length);
+    for (const id of ids) assert.ok(valid.has(id), `seed ${seed}: ${id}`);
+    assert.deepEqual(ids, bossRestrictionIdsFor(seed));
+  }
+  for (let seed = 0; seed < 30; seed++) {
+    let s = createRun(seed);
+    while (!runNode(s).boss || s.position.phase !== 'match') {
+      const nx = runNext(s);
+      s = nx.kind === 'match' ? matchResult(s, { won: true }) : nx.kind === 'choose' ? chooseNode(s, nx.options[0].id) : leaveStop(s);
+    }
+    assert.doesNotThrow(() => matchSetup(s), `seed ${seed}`);
+  }
 });
