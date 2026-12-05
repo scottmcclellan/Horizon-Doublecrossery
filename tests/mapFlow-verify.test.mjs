@@ -161,7 +161,7 @@ test('MAP_POS and MAP_SLOT_IDS cover every layout node: distinct slots, no overl
   assert.equal(SLOT_IDS.length, 12);
   assert.equal(new Set(SLOT_IDS).size, 12);
   assert.equal(SLOT_IDS[BOSS_SLOT], 'n6');
-  const header = { l: 40, t: 120, r: 1040, b: 320 }, footer = { l: 40, t: 2016, r: 1040, b: 2290 };
+  const header = { l: 0, t: 0, r: 1080, b: 220 }, footer = { l: 60, t: 2052, r: 1020, b: 2320 };
   const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
   for (const m of BRANCH_MAP_IDS) {
     const ids = BRANCH_LAYOUTS[m].nodes.map((n) => n.id).sort();
@@ -171,13 +171,19 @@ test('MAP_POS and MAP_SLOT_IDS cover every layout node: distinct slots, no overl
       const boss = id === 'n6';
       const [x, y] = POS[m][id];
       const l = x - (boss ? BOSS_DX : NODE_DX), t = y - (boss ? BOSS_DY : NODE_DY);
-      return { id, l, t, r: l + (boss ? 300 : 264), b: t + (boss ? 310 : 200) };
+      // visible icon core (the 240 / boss 380 square less 10 transparent edge px each side) plus the plaque (236 wide, overlapping the icon base) that is centred under it
+      const w = boss ? 380 : 240, ox = boss ? 30 : 25;
+      return { id, l: l + ox + 10, t: t + 10, r: l + ox + w - 10, b: t + w - 10, plaque: { l: x - 118, t: t + (boss ? 345 : 202), r: x + 118, b: t + (boss ? 345 : 202) + 56 } };
     });
     for (const a of boxes) {
       assert.ok(a.l >= 0 && a.r <= 1080 && a.t >= 0 && a.b <= 2340, `${m} ${a.id} on screen`);
+      assert.ok(a.plaque.l >= 0 && a.plaque.r <= 1080 && a.plaque.b <= footer.t, `${m} ${a.id} plaque on screen and above the info panel`);
       assert.ok(!hit(a, header) && !hit(a, footer), `${m} ${a.id} clear of header and footer`);
     }
-    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.ok(!hit(boxes[i], boxes[j]), `${m} ${boxes[i].id} overlaps ${boxes[j].id}`);
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      assert.ok(!hit(boxes[i], boxes[j]), `${m} ${boxes[i].id} overlaps ${boxes[j].id}`);
+      assert.ok(!hit(boxes[i].plaque, boxes[j].plaque), `${m} ${boxes[i].id} plaque overlaps ${boxes[j].id} plaque`);
+    }
   }
 });
 
@@ -343,7 +349,7 @@ test('applyMap locked-ahead walk pops once per iteration, and its sets match an 
 
 test('a missing texture changes nothing in the view derivation; copy strings are the ones DcHud.ts carries', () => {
   // dcTexture returns null for keys not in DcAssets.ts: the icon key is the only texture-dependent field here, state logic never reads it.
-  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-04-mapart-2'"));
+  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-05-mapui-1'"));
   assert.ok(SRC.includes("vm.mapInfo = 'Choose a dungeon to enter'"));
   assert.ok(SRC.includes("vm.mapPrimaryText = 'Enter dungeon'"));
   const hud = new Hud(matchResult(createRun(1), { won: true }));

@@ -74,7 +74,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-04-mapart-2';
+const BUILD_STAMP = '2026-12-05-mapui-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -94,8 +94,8 @@ const MAP_SCREEN_ENABLED = true;
  * Painted run map (design px, DcHudRoot 1080 x 2340). Every node of a map's fixed layout (BRANCH_LAYOUTS in core/runData.ts) has one slot, in
  * MAP_SLOT_IDS order; MAP_POS gives each slot's icon CENTER per map. design-docs/carry/tools/runmap-trails.py parses this table (keep one
  * `id: [x, y],` entry per line) and draws the trail overlay sprites and the screen previews from the same numbers.
- * A normal node box is 264 x 200 (icon 170 square at the top, plaque + coins below, centre x = 132, icon centre y = 85); the boss box is 300 x 310
- * (icon 280, centre x = 150, centre y = 140).
+ * A normal node box is 290 x 280 (icon 240 square at the top, plaque 236 x 56 overlapping its base, coins right of the plaque, centre x = 145, icon centre y = 120); the boss box is 440 x 410
+ * (icon 380, centre x = 220, centre y = 190). The marker box is 100 x 125 (top-left = centre of the cleared node + MAP_PAWN_D*).
  */
 const MAP_SLOT_IDS: readonly string[] = ['n1', 'n2a', 'n2b', 'n3a', 'n3b', 'n4a', 'n4b', 'n4c', 'n5a', 'n5b', 'n6', 'gauntlet'];
 const MAP_BOSS_SLOT = 10;
@@ -103,12 +103,12 @@ const MAP_PARK_Y = -600;
 const MAP_PIP_NONE = '#00000000';
 /** Rival pip colors by skill: bronze, silver, gold. */
 const MAP_PIP_COLOR: Readonly<Record<string, string>> = {weak: '#FFC8803A', average: '#FFD9DEE6', sharp: '#FFFFD23F'};
-const MAP_NODE_DX = 132;
-const MAP_NODE_DY = 85;
-const MAP_BOSS_DX = 150;
-const MAP_BOSS_DY = 140;
-const MAP_PAWN_DX = -125;
-const MAP_PAWN_DY = -5;
+const MAP_NODE_DX = 145;
+const MAP_NODE_DY = 120;
+const MAP_BOSS_DX = 220;
+const MAP_BOSS_DY = 190;
+const MAP_PAWN_DX = -185;
+const MAP_PAWN_DY = -25;
 const MAP_POS: Readonly<Record<string, Readonly<Record<string, readonly [number, number]>>>> = {
   forest: {
     n1: [540, 1880],
@@ -1054,6 +1054,17 @@ export class DcHudViewModel extends UiViewModel {
   public mapPrimaryText: string = '';
   public mapPrimaryBg: string = STOP_PRIMARY_OFF;
   public mapPrimaryDim: string = STOP_DIM_ON;
+  public mapUiPlaque: Maybe<TextureAsset> = null;
+  public mapUiBlock: Maybe<TextureAsset> = null;
+  public mapUiCoin: Maybe<TextureAsset> = null;
+  public mapUiBadgeLock: Maybe<TextureAsset> = null;
+  public mapUiBadgeCheck: Maybe<TextureAsset> = null;
+  public mapUiBadgeBlocked: Maybe<TextureAsset> = null;
+  public mapUiMarker: Maybe<TextureAsset> = null;
+  public mapUiHeader: Maybe<TextureAsset> = null;
+  public mapUiGoldstack: Maybe<TextureAsset> = null;
+  public mapUiButton: Maybe<TextureAsset> = null;
+  public mapUiPanel: Maybe<TextureAsset> = null;
   public mapPawnX: number = 0;
   public mapPawnY: number = 0;
   public mapN0X: number = 0;
@@ -1070,6 +1081,10 @@ export class DcHudViewModel extends UiViewModel {
   public mapN0Full: boolean = false;
   public mapN0C2: boolean = false;
   public mapN0C3: boolean = false;
+  public mapN0Blocked: boolean = false;
+  public mapN0P0: Maybe<TextureAsset> = null;
+  public mapN0P1: Maybe<TextureAsset> = null;
+  public mapN0P2: Maybe<TextureAsset> = null;
   public mapN1X: number = 0;
   public mapN1Y: number = MAP_PARK_Y;
   public mapN1Icon: Maybe<TextureAsset> = null;
@@ -1084,6 +1099,10 @@ export class DcHudViewModel extends UiViewModel {
   public mapN1Full: boolean = false;
   public mapN1C2: boolean = false;
   public mapN1C3: boolean = false;
+  public mapN1Blocked: boolean = false;
+  public mapN1P0: Maybe<TextureAsset> = null;
+  public mapN1P1: Maybe<TextureAsset> = null;
+  public mapN1P2: Maybe<TextureAsset> = null;
   public mapN2X: number = 0;
   public mapN2Y: number = MAP_PARK_Y;
   public mapN2Icon: Maybe<TextureAsset> = null;
@@ -1098,6 +1117,10 @@ export class DcHudViewModel extends UiViewModel {
   public mapN2Full: boolean = false;
   public mapN2C2: boolean = false;
   public mapN2C3: boolean = false;
+  public mapN2Blocked: boolean = false;
+  public mapN2P0: Maybe<TextureAsset> = null;
+  public mapN2P1: Maybe<TextureAsset> = null;
+  public mapN2P2: Maybe<TextureAsset> = null;
   public mapN3X: number = 0;
   public mapN3Y: number = MAP_PARK_Y;
   public mapN3Icon: Maybe<TextureAsset> = null;
@@ -1112,6 +1135,10 @@ export class DcHudViewModel extends UiViewModel {
   public mapN3Full: boolean = false;
   public mapN3C2: boolean = false;
   public mapN3C3: boolean = false;
+  public mapN3Blocked: boolean = false;
+  public mapN3P0: Maybe<TextureAsset> = null;
+  public mapN3P1: Maybe<TextureAsset> = null;
+  public mapN3P2: Maybe<TextureAsset> = null;
   public mapN4X: number = 0;
   public mapN4Y: number = MAP_PARK_Y;
   public mapN4Icon: Maybe<TextureAsset> = null;
@@ -1126,6 +1153,10 @@ export class DcHudViewModel extends UiViewModel {
   public mapN4Full: boolean = false;
   public mapN4C2: boolean = false;
   public mapN4C3: boolean = false;
+  public mapN4Blocked: boolean = false;
+  public mapN4P0: Maybe<TextureAsset> = null;
+  public mapN4P1: Maybe<TextureAsset> = null;
+  public mapN4P2: Maybe<TextureAsset> = null;
   public mapN5X: number = 0;
   public mapN5Y: number = MAP_PARK_Y;
   public mapN5Icon: Maybe<TextureAsset> = null;
@@ -1140,6 +1171,10 @@ export class DcHudViewModel extends UiViewModel {
   public mapN5Full: boolean = false;
   public mapN5C2: boolean = false;
   public mapN5C3: boolean = false;
+  public mapN5Blocked: boolean = false;
+  public mapN5P0: Maybe<TextureAsset> = null;
+  public mapN5P1: Maybe<TextureAsset> = null;
+  public mapN5P2: Maybe<TextureAsset> = null;
   public mapN6X: number = 0;
   public mapN6Y: number = MAP_PARK_Y;
   public mapN6Icon: Maybe<TextureAsset> = null;
@@ -1154,6 +1189,10 @@ export class DcHudViewModel extends UiViewModel {
   public mapN6Full: boolean = false;
   public mapN6C2: boolean = false;
   public mapN6C3: boolean = false;
+  public mapN6Blocked: boolean = false;
+  public mapN6P0: Maybe<TextureAsset> = null;
+  public mapN6P1: Maybe<TextureAsset> = null;
+  public mapN6P2: Maybe<TextureAsset> = null;
   public mapN7X: number = 0;
   public mapN7Y: number = MAP_PARK_Y;
   public mapN7Icon: Maybe<TextureAsset> = null;
@@ -1168,6 +1207,10 @@ export class DcHudViewModel extends UiViewModel {
   public mapN7Full: boolean = false;
   public mapN7C2: boolean = false;
   public mapN7C3: boolean = false;
+  public mapN7Blocked: boolean = false;
+  public mapN7P0: Maybe<TextureAsset> = null;
+  public mapN7P1: Maybe<TextureAsset> = null;
+  public mapN7P2: Maybe<TextureAsset> = null;
   public mapN8X: number = 0;
   public mapN8Y: number = MAP_PARK_Y;
   public mapN8Icon: Maybe<TextureAsset> = null;
@@ -1182,6 +1225,10 @@ export class DcHudViewModel extends UiViewModel {
   public mapN8Full: boolean = false;
   public mapN8C2: boolean = false;
   public mapN8C3: boolean = false;
+  public mapN8Blocked: boolean = false;
+  public mapN8P0: Maybe<TextureAsset> = null;
+  public mapN8P1: Maybe<TextureAsset> = null;
+  public mapN8P2: Maybe<TextureAsset> = null;
   public mapN9X: number = 0;
   public mapN9Y: number = MAP_PARK_Y;
   public mapN9Icon: Maybe<TextureAsset> = null;
@@ -1196,6 +1243,10 @@ export class DcHudViewModel extends UiViewModel {
   public mapN9Full: boolean = false;
   public mapN9C2: boolean = false;
   public mapN9C3: boolean = false;
+  public mapN9Blocked: boolean = false;
+  public mapN9P0: Maybe<TextureAsset> = null;
+  public mapN9P1: Maybe<TextureAsset> = null;
+  public mapN9P2: Maybe<TextureAsset> = null;
   public mapN10X: number = 0;
   public mapN10Y: number = MAP_PARK_Y;
   public mapN10Icon: Maybe<TextureAsset> = null;
@@ -1210,6 +1261,10 @@ export class DcHudViewModel extends UiViewModel {
   public mapN10Full: boolean = false;
   public mapN10C2: boolean = false;
   public mapN10C3: boolean = false;
+  public mapN10Blocked: boolean = false;
+  public mapN10P0: Maybe<TextureAsset> = null;
+  public mapN10P1: Maybe<TextureAsset> = null;
+  public mapN10P2: Maybe<TextureAsset> = null;
   public mapN11X: number = 0;
   public mapN11Y: number = MAP_PARK_Y;
   public mapN11Icon: Maybe<TextureAsset> = null;
@@ -1224,6 +1279,10 @@ export class DcHudViewModel extends UiViewModel {
   public mapN11Full: boolean = false;
   public mapN11C2: boolean = false;
   public mapN11C3: boolean = false;
+  public mapN11Blocked: boolean = false;
+  public mapN11P0: Maybe<TextureAsset> = null;
+  public mapN11P1: Maybe<TextureAsset> = null;
+  public mapN11P2: Maybe<TextureAsset> = null;
   public flatBoardShow: boolean = !SHOW_3D_TILES;
   public hlBoard: boolean = false;
   public hlPopup: boolean = false;
@@ -2398,6 +2457,8 @@ interface MapNodeView {
   full: boolean;
   c2: boolean;
   c3: boolean;
+  blocked: boolean;
+  pawns: [Maybe<TextureAsset>, Maybe<TextureAsset>, Maybe<TextureAsset>];
 }
 
 function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
@@ -2417,6 +2478,10 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN0Full = n.full;
     vm.mapN0C2 = n.c2;
     vm.mapN0C3 = n.c3;
+    vm.mapN0Blocked = n.blocked;
+    vm.mapN0P0 = n.pawns[0];
+    vm.mapN0P1 = n.pawns[1];
+    vm.mapN0P2 = n.pawns[2];
   }
   {
     const n = nodes[1]!;
@@ -2434,6 +2499,10 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN1Full = n.full;
     vm.mapN1C2 = n.c2;
     vm.mapN1C3 = n.c3;
+    vm.mapN1Blocked = n.blocked;
+    vm.mapN1P0 = n.pawns[0];
+    vm.mapN1P1 = n.pawns[1];
+    vm.mapN1P2 = n.pawns[2];
   }
   {
     const n = nodes[2]!;
@@ -2451,6 +2520,10 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN2Full = n.full;
     vm.mapN2C2 = n.c2;
     vm.mapN2C3 = n.c3;
+    vm.mapN2Blocked = n.blocked;
+    vm.mapN2P0 = n.pawns[0];
+    vm.mapN2P1 = n.pawns[1];
+    vm.mapN2P2 = n.pawns[2];
   }
   {
     const n = nodes[3]!;
@@ -2468,6 +2541,10 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN3Full = n.full;
     vm.mapN3C2 = n.c2;
     vm.mapN3C3 = n.c3;
+    vm.mapN3Blocked = n.blocked;
+    vm.mapN3P0 = n.pawns[0];
+    vm.mapN3P1 = n.pawns[1];
+    vm.mapN3P2 = n.pawns[2];
   }
   {
     const n = nodes[4]!;
@@ -2485,6 +2562,10 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN4Full = n.full;
     vm.mapN4C2 = n.c2;
     vm.mapN4C3 = n.c3;
+    vm.mapN4Blocked = n.blocked;
+    vm.mapN4P0 = n.pawns[0];
+    vm.mapN4P1 = n.pawns[1];
+    vm.mapN4P2 = n.pawns[2];
   }
   {
     const n = nodes[5]!;
@@ -2502,6 +2583,10 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN5Full = n.full;
     vm.mapN5C2 = n.c2;
     vm.mapN5C3 = n.c3;
+    vm.mapN5Blocked = n.blocked;
+    vm.mapN5P0 = n.pawns[0];
+    vm.mapN5P1 = n.pawns[1];
+    vm.mapN5P2 = n.pawns[2];
   }
   {
     const n = nodes[6]!;
@@ -2519,6 +2604,10 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN6Full = n.full;
     vm.mapN6C2 = n.c2;
     vm.mapN6C3 = n.c3;
+    vm.mapN6Blocked = n.blocked;
+    vm.mapN6P0 = n.pawns[0];
+    vm.mapN6P1 = n.pawns[1];
+    vm.mapN6P2 = n.pawns[2];
   }
   {
     const n = nodes[7]!;
@@ -2536,6 +2625,10 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN7Full = n.full;
     vm.mapN7C2 = n.c2;
     vm.mapN7C3 = n.c3;
+    vm.mapN7Blocked = n.blocked;
+    vm.mapN7P0 = n.pawns[0];
+    vm.mapN7P1 = n.pawns[1];
+    vm.mapN7P2 = n.pawns[2];
   }
   {
     const n = nodes[8]!;
@@ -2553,6 +2646,10 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN8Full = n.full;
     vm.mapN8C2 = n.c2;
     vm.mapN8C3 = n.c3;
+    vm.mapN8Blocked = n.blocked;
+    vm.mapN8P0 = n.pawns[0];
+    vm.mapN8P1 = n.pawns[1];
+    vm.mapN8P2 = n.pawns[2];
   }
   {
     const n = nodes[9]!;
@@ -2570,6 +2667,10 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN9Full = n.full;
     vm.mapN9C2 = n.c2;
     vm.mapN9C3 = n.c3;
+    vm.mapN9Blocked = n.blocked;
+    vm.mapN9P0 = n.pawns[0];
+    vm.mapN9P1 = n.pawns[1];
+    vm.mapN9P2 = n.pawns[2];
   }
   {
     const n = nodes[10]!;
@@ -2587,6 +2688,10 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN10Full = n.full;
     vm.mapN10C2 = n.c2;
     vm.mapN10C3 = n.c3;
+    vm.mapN10Blocked = n.blocked;
+    vm.mapN10P0 = n.pawns[0];
+    vm.mapN10P1 = n.pawns[1];
+    vm.mapN10P2 = n.pawns[2];
   }
   {
     const n = nodes[11]!;
@@ -2604,6 +2709,10 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN11Full = n.full;
     vm.mapN11C2 = n.c2;
     vm.mapN11C3 = n.c3;
+    vm.mapN11Blocked = n.blocked;
+    vm.mapN11P0 = n.pawns[0];
+    vm.mapN11P1 = n.pawns[1];
+    vm.mapN11P2 = n.pawns[2];
   }
 }
 
@@ -3484,6 +3593,11 @@ export class DcHud extends Component {
         const done = run.visited.includes(id);
         const open = !done && reach.has(id);
         const lock = !done && !open && ahead.has(id);
+        const blocked = !done && !open && !lock;
+        const pawn = (k: number): Maybe<TextureAsset> => {
+          const r = node.rivals[k];
+          return r === undefined ? null : dcTexture(`runmap_ui_pawn_${r.skill}`);
+        };
         const pip = (k: number): string => {
           const r = node.rivals[k];
           return r === undefined ? MAP_PIP_NONE : MAP_PIP_COLOR[r.skill] ?? MAP_PIP_NONE;
@@ -3501,17 +3615,29 @@ export class DcHud extends Component {
           full: node.boardSize === 'full',
           c2: node.rewardTier >= 2,
           c3: node.rewardTier >= 3,
+          blocked,
+          pawns: [pawn(0), pawn(1), pawn(2)],
         });
       });
       setMapNodes(vm, views);
       const here = pos[run.visited[run.visited.length - 1] ?? ''];
       if (here === undefined) throw new Error('map: the cleared node has no place');
-      vm.mapPawnX = here[0] + MAP_PAWN_DX;
+      vm.mapPawnX = Math.max(8, here[0] + MAP_PAWN_DX);
       vm.mapPawnY = here[1] + MAP_PAWN_DY;
       vm.mapBg = dcTexture(`runmap_bg_${run.mapId}`);
       vm.mapTrails = dcTexture(`runmap_trails_${run.mapId}`);
+      vm.mapUiPlaque = dcTexture('runmap_ui_plaque');
+      vm.mapUiBlock = dcTexture('runmap_ui_block_on');
+      vm.mapUiCoin = dcTexture('runmap_ui_coin');
+      vm.mapUiBadgeLock = dcTexture('runmap_ui_badge_lock');
+      vm.mapUiBadgeCheck = dcTexture('runmap_ui_badge_check');
+      vm.mapUiBadgeBlocked = dcTexture('runmap_ui_badge_blocked');
+      vm.mapUiMarker = dcTexture('runmap_ui_marker');
+      vm.mapUiHeader = dcTexture('runmap_ui_header');
+      vm.mapUiGoldstack = dcTexture('runmap_ui_goldstack');
+      vm.mapUiPanel = dcTexture('runmap_ui_panel');
       vm.mapBoard = `Board ${Math.min(runBoardTotal(run), run.boardIndex + 1)} of ${runBoardTotal(run)}`;
-      vm.mapGold = `Gold ${run.gold}`;
+      vm.mapGold = `${run.gold}`;
       vm.mapGems = `Gems ${run.gems}`;
       const chosen = options.find((o) => o.id === picked);
       if (chosen === undefined) {
@@ -3522,6 +3648,7 @@ export class DcHud extends Component {
         if (rule !== undefined) vm.mapInfo += `\nBoss rule: ${plain(rule.name)} - ${plain(rule.text)}`;
       }
       vm.mapPrimaryText = 'Enter dungeon';
+      vm.mapUiButton = dcTexture(chosen !== undefined ? 'runmap_ui_button' : 'runmap_ui_button_off');
       vm.mapPrimaryBg = chosen !== undefined ? STOP_PRIMARY_ON : STOP_PRIMARY_OFF;
       vm.mapPrimaryDim = chosen !== undefined ? STOP_DIM_OFF : STOP_DIM_ON;
       vm.mapShow = true;
@@ -3773,7 +3900,7 @@ export class DcHud extends Component {
     return this.lesson !== null && !this.lesson.isDone;
   }
 
-  /** The legal options the lesson leaves: exactly the one control of the beat (a bid is the minimum only). */
+  /** The legal options the lesson leaves: exactly the one control of the beat (a bid is the minimum only; the siege beat offers the attack). */
   private lessonLegal(legal: LegalIntent[], match: Match): LegalIntent[] {
     const lesson = this.lesson;
     if (lesson === null) return legal;
@@ -3781,7 +3908,9 @@ export class DcHud extends Component {
     for (const l of legal) {
       if (l.type === 'bribe') {
         if (lesson.allows({type: 'bribe', amount: l.min}, match.game)) out.push({type: 'bribe', min: l.min, max: l.min});
-      } else if (l.type === 'siege' || l.type === 'thief') {
+      } else if (l.type === 'siege') {
+        if (lesson.allows({type: 'siege', from: l.from, to: l.to}, match.game)) out.push(l);
+      } else if (l.type === 'thief') {
         // never part of board one's script
       } else if (lesson.allows(l, match.game)) {
         out.push(l);
@@ -3810,7 +3939,7 @@ export class DcHud extends Component {
     const lesson = this.lesson;
     if (lesson === null) return;
     const vm = this.viewModel;
-    const v = lesson.view(this.popups.length > 0);
+    const v = lesson.view(this.popups.length > 0, this.match !== null ? this.match.game : undefined);
     let text = '';
     let hlPopup = false;
     let hlAction = false;
