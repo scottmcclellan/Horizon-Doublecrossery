@@ -349,7 +349,7 @@ test('applyMap locked-ahead walk pops once per iteration, and its sets match an 
 
 test('a missing texture changes nothing in the view derivation; copy strings are the ones DcHud.ts carries', () => {
   // dcTexture returns null for keys not in DcAssets.ts: the icon key is the only texture-dependent field here, state logic never reads it.
-  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-05-mapui-1'"));
+  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-05-lesson3p-2'"));
   assert.ok(SRC.includes("vm.mapInfo = 'Choose a dungeon to enter'"));
   assert.ok(SRC.includes("vm.mapPrimaryText = 'Enter dungeon'"));
   const hud = new Hud(matchResult(createRun(1), { won: true }));

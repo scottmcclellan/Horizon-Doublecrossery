@@ -311,13 +311,13 @@ export type LessonBeatId = 'roll' | 'bid' | 'roll2' | 'skip' | 'settled' | 'ogre
 export type LessonHighlight = 'action' | 'popup' | 'none';
 
 export const LESSON_TEXT: Readonly<Record<LessonBeatId, string>> = {
-  roll: 'Tap to roll',
-  bid: 'Bid on this chamber',
+  roll: 'Tap Roll',
+  bid: 'Tap a coin amount to bid',
   roll2: 'Roll again',
   skip: 'Pass on this one',
   settled: "It's yours now",
   ogre: 'Add an ogre to guard it',
-  siege: 'Attack with your ogre',
+  siege: 'Tap Siege to attack with your ogre',
   taken: 'You took their set',
   toll: 'They pay you',
   done: '',

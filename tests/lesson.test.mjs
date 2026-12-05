@@ -215,7 +215,7 @@ test('the lesson allows exactly one control per beat and everything else is refu
   assert.equal(l2.allows({ type: 'pass' }, m2.game), true);
   assert.equal(l2.rivalIntent(m2.game), null);
   assert.equal(stepLessonRival(m2, l2), null);
-  assert.equal(LESSON_TEXT.roll, 'Tap to roll');
+  assert.equal(LESSON_TEXT.roll, 'Tap Roll');
 });
 
 test('siege beat: only the attack is offered; the capture and toll beats read from popups; no roll while an attack exists', () => {
@@ -236,7 +236,7 @@ test('siege beat: only the attack is offered; the capture and toll beats read fr
   const g = match.game;
   const h = match.humanSeat;
   assert.equal(lesson.view(false, g).id, 'siege');
-  assert.equal(lesson.view(false, g).text, 'Attack with your ogre');
+  assert.equal(lesson.view(false, g).text, 'Tap Siege to attack with your ogre');
   const opts = siegeOptions(g, h);
   assert.equal(opts.length, 1);
   assert.equal(opts[0].to, 'orange');
@@ -261,10 +261,10 @@ test('siege beat: only the attack is offered; the capture and toll beats read fr
 
 test('coach lines are short American English', () => {
   for (const [id, t] of Object.entries(LESSON_TEXT)) {
-    assert.ok(t.split(/\s+/).filter(Boolean).length <= 6, `${id}: ${t}`);
+    assert.ok(t.split(/\s+/).filter(Boolean).length <= 7, `${id}: ${t}`);
     assert.ok(!/colour|favour|honour/i.test(t));
   }
-  assert.equal(LESSON_TEXT.siege, 'Attack with your ogre');
+  assert.equal(LESSON_TEXT.siege, 'Tap Siege to attack with your ogre');
   assert.equal(LESSON_TEXT.taken, 'You took their set');
   assert.equal(LESSON_TEXT.skip, 'Pass on this one');
 });

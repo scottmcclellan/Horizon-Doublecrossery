@@ -1063,6 +1063,7 @@
           <Grid Width="{Binding a0W}" Height="{Binding a0H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a0Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Text="{Binding a0Text}" FontSize="44" Foreground="#FFFFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="8,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <Border Background="{Binding a0Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcBtn}" Width="{Binding a1W}" Height="{Binding a1H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -1070,6 +1071,7 @@
           <Grid Width="{Binding a1W}" Height="{Binding a1H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a1Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Text="{Binding a1Text}" FontSize="44" Foreground="#FFFFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="8,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <Border Background="{Binding a1Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcBtn}" Width="{Binding a2W}" Height="{Binding a2H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -1077,6 +1079,7 @@
           <Grid Width="{Binding a2W}" Height="{Binding a2H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a2Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Text="{Binding a2Text}" FontSize="44" Foreground="#FFFFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="8,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <Border Background="{Binding a2Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcBtn}" Width="{Binding a3W}" Height="{Binding a3H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -1084,6 +1087,7 @@
           <Grid Width="{Binding a3W}" Height="{Binding a3H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a3Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Text="{Binding a3Text}" FontSize="44" Foreground="#FFFFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="8,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <Border Background="{Binding a3Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcBtn}" Width="{Binding a4W}" Height="{Binding a4H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -1091,6 +1095,7 @@
           <Grid Width="{Binding a4W}" Height="{Binding a4H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a4Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Text="{Binding a4Text}" FontSize="44" Foreground="#FFFFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="8,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <Border Background="{Binding a4Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
       </StackPanel>
@@ -1102,6 +1107,7 @@
           <Grid Width="{Binding a5W}" Height="{Binding a5H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a5Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Text="{Binding a5Text}" FontSize="44" Foreground="#FFFFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="8,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <Border Background="{Binding a5Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
         <Button Style="{StaticResource DcBtn}" Width="{Binding a6W}" Height="{Binding a6H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -1109,6 +1115,7 @@
           <Grid Width="{Binding a6W}" Height="{Binding a6H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a6Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Text="{Binding a6Text}" FontSize="44" Foreground="#FFFFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" Margin="8,0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <Border Background="{Binding a6Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
       </StackPanel>

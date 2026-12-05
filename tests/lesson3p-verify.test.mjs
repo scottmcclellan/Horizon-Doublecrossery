@@ -349,8 +349,9 @@ test('7. player text', () => {
   }
 });
 
-// Known defect candidate (see report): LESSON_TEXT names controls the HUD does not label that way. The HUD buttons read
-// 'Roll', 'Pass', a money chip for a bribe, 'Add ogre (Ng)' and 'Siege...' (DcHud.ts ~2240-2262); none is labelled 'Tap to roll', 'Bid' or 'Attack'.
-test.skip('7b. coach text names only controls that exist by that name (DEFECT: "Tap to roll", "Bid on this chamber", "Attack with your ogre")', () => {
-  assert.ok(false);
+// The HUD buttons read 'Roll', 'Pass', a money chip for a bribe, 'Add ogre (Ng)' and 'Siege...' (DcHud.ts ~2240-2262); the coach names them that way.
+test('7b. coach text names only controls that exist by that name', () => {
+  assert.ok(/Roll/.test(LESSON_TEXT.roll) && !/Tap to roll/.test(LESSON_TEXT.roll));
+  assert.ok(/coin amount/.test(LESSON_TEXT.bid) && !/chamber/.test(LESSON_TEXT.bid));
+  assert.ok(/Tap Siege/.test(LESSON_TEXT.siege) && !/^Attack/.test(LESSON_TEXT.siege));
 });

@@ -74,7 +74,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-05-mapui-1';
+const BUILD_STAMP = '2026-12-05-lesson3p-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -1301,12 +1301,19 @@ export class DcHudViewModel extends UiViewModel {
   public p3HlGold: boolean = false;
   public p3HlSets: boolean = false;
   public a0Hl: boolean = false;
+  public a0Dim: string = STOP_DIM_OFF;
   public a1Hl: boolean = false;
+  public a1Dim: string = STOP_DIM_OFF;
   public a2Hl: boolean = false;
+  public a2Dim: string = STOP_DIM_OFF;
   public a3Hl: boolean = false;
+  public a3Dim: string = STOP_DIM_OFF;
   public a4Hl: boolean = false;
+  public a4Dim: string = STOP_DIM_OFF;
   public a5Hl: boolean = false;
+  public a5Dim: string = STOP_DIM_OFF;
   public a6Hl: boolean = false;
+  public a6Dim: string = STOP_DIM_OFF;
   public c0Hl: boolean = false;
   public c1Hl: boolean = false;
   public c2Hl: boolean = false;
@@ -2244,6 +2251,8 @@ interface Entry {
   sub: string;
   kind: 'intent' | 'chooser' | 'bribe';
   intent: Intent | null;
+  /** False = shown but dimmed and not tappable (board one's lesson; undefined = enabled). */
+  enabled?: boolean;
 }
 
 interface Choices {
@@ -2263,6 +2272,7 @@ interface Popup {
 
 interface SlotView {
   show: boolean;
+  dim: string;
   text: string;
   w: number;
   h: number;
@@ -2395,6 +2405,7 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
   {
     const x = s[0]!;
     vm.a0Show = x.show;
+    vm.a0Dim = x.dim;
     vm.a0Text = x.text;
     vm.a0W = x.w;
     vm.a0H = x.h;
@@ -2402,6 +2413,7 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
   {
     const x = s[1]!;
     vm.a1Show = x.show;
+    vm.a1Dim = x.dim;
     vm.a1Text = x.text;
     vm.a1W = x.w;
     vm.a1H = x.h;
@@ -2409,6 +2421,7 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
   {
     const x = s[2]!;
     vm.a2Show = x.show;
+    vm.a2Dim = x.dim;
     vm.a2Text = x.text;
     vm.a2W = x.w;
     vm.a2H = x.h;
@@ -2416,6 +2429,7 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
   {
     const x = s[3]!;
     vm.a3Show = x.show;
+    vm.a3Dim = x.dim;
     vm.a3Text = x.text;
     vm.a3W = x.w;
     vm.a3H = x.h;
@@ -2423,6 +2437,7 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
   {
     const x = s[4]!;
     vm.a4Show = x.show;
+    vm.a4Dim = x.dim;
     vm.a4Text = x.text;
     vm.a4W = x.w;
     vm.a4H = x.h;
@@ -2430,6 +2445,7 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
   {
     const x = s[5]!;
     vm.a5Show = x.show;
+    vm.a5Dim = x.dim;
     vm.a5Text = x.text;
     vm.a5W = x.w;
     vm.a5H = x.h;
@@ -2437,6 +2453,7 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
   {
     const x = s[6]!;
     vm.a6Show = x.show;
+    vm.a6Dim = x.dim;
     vm.a6Text = x.text;
     vm.a6W = x.w;
     vm.a6H = x.h;
@@ -3179,6 +3196,7 @@ export class DcHud extends Component {
     this.slots = slots;
     return slots.map((s, i) => ({
       show: s !== null,
+      dim: s !== null && s.enabled === false ? STOP_DIM_ON : STOP_DIM_OFF,
       text: s === null ? '' : s.kind === 'bribe' ? `Bribe ${money(this.bribeAmount)}` : s.label,
       w: dims[i]!.w,
       h: dims[i]!.h,
@@ -3315,12 +3333,7 @@ export class DcHud extends Component {
 
     const deciding = this.deciding();
     const legalAll = !deciding ? [] : this.tut !== null ? this.tut.humanOptions() : humanOptions(match);
-    let legal = this.lessonActive() ? this.lessonLegal(legalAll, match) : legalAll;
-    if (deciding && legal.length === 0 && legalAll.length > 0 && this.lesson !== null && !this.lesson.isDone) {
-      this.releaseLesson(`no legal control at beat=${this.lesson.view(this.popups.length > 0).id}`);
-      legal = legalAll;
-    }
-    const choices = deciding ? buildChoices(match, view, legal) : EMPTY_CHOICES;
+    const choices = deciding ? buildChoices(match, view, legalAll) : EMPTY_CHOICES;
     this.rows = choices.rows;
     if (!deciding || this.rows.length === 0) this.chooserOpen = false;
     const chooserShown = deciding && this.chooserOpen;
@@ -3337,6 +3350,20 @@ export class DcHud extends Component {
       this.bribeAmount = Math.min(this.bribeMax, Math.max(this.bribeMin, this.bribeAmount));
       vm.bribeText = `Bribe ${money(this.bribeAmount)}`;
       vm.bribeRange = `Allowed ${money(this.bribeMin)} to ${money(this.bribeMax)}`;
+    }
+    if (deciding && this.lessonActive() && this.lesson !== null) {
+      // the lesson shows every control a normal match would, but only the beat's own are enabled
+      const lesson = this.lesson;
+      const allowed = (i: Intent | null): boolean => i !== null && lesson.allows(i, match.game);
+      let on = 0;
+      for (const e of choices.entries) {
+        e.enabled = e.kind === 'bribe' ? allowed({type: 'bribe', amount: this.bribeAmount}) : e.kind === 'chooser' ? choices.rows.some((r) => allowed(r.intent)) : allowed(e.intent);
+        if (e.enabled) on++;
+      }
+      if (on === 0 && legalAll.length > 0) {
+        this.releaseLesson(`no legal control at beat=${lesson.view(this.popups.length > 0).id}`);
+        for (const e of choices.entries) e.enabled = undefined;
+      }
     }
     vm.showStepper = actionShown && choices.bribe !== null;
     setActionSlots(vm, this.layoutSlots(choices, actionShown));
@@ -3900,25 +3927,6 @@ export class DcHud extends Component {
     return this.lesson !== null && !this.lesson.isDone;
   }
 
-  /** The legal options the lesson leaves: exactly the one control of the beat (a bid is the minimum only; the siege beat offers the attack). */
-  private lessonLegal(legal: LegalIntent[], match: Match): LegalIntent[] {
-    const lesson = this.lesson;
-    if (lesson === null) return legal;
-    const out: LegalIntent[] = [];
-    for (const l of legal) {
-      if (l.type === 'bribe') {
-        if (lesson.allows({type: 'bribe', amount: l.min}, match.game)) out.push({type: 'bribe', min: l.min, max: l.min});
-      } else if (l.type === 'siege') {
-        if (lesson.allows({type: 'siege', from: l.from, to: l.to}, match.game)) out.push(l);
-      } else if (l.type === 'thief') {
-        // never part of board one's script
-      } else if (lesson.allows(l, match.game)) {
-        out.push(l);
-      }
-    }
-    return out;
-  }
-
   /** Failsafe: ends the lesson (counted as done, no further prompts) so the match continues with every control. */
   private releaseLesson(reason: string): void {
     console.log(`[DcHud] lesson released: ${reason}`);
@@ -3963,7 +3971,7 @@ export class DcHud extends Component {
     vm.coachY = COACH_Y_TOP;
     vm.coachText = text;
     vm.hlPopup = hlPopup;
-    setActionHighlights(vm, this.slots.map((e) => hlAction && e !== null));
+    setActionHighlights(vm, this.slots.map((e) => hlAction && e !== null && e.enabled !== false));
   }
 
   /** Feeds a step's events to the lesson and picks up the first double cross. */
@@ -4114,7 +4122,7 @@ export class DcHud extends Component {
   private tapAction(i: number): void {
     if (this.stopOn || this.mapOn) return;
     const e = this.slots[i];
-    if (e === null || e === undefined) return;
+    if (e === null || e === undefined || e.enabled === false) return;
     if (e.kind === 'chooser') {
       this.chooserOpen = true;
       this.chooserPage = 0;

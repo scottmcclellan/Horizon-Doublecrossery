@@ -166,3 +166,68 @@ test('Pace/anim cannot change game state: lesson reads no pace (static check)', 
   assert.ok(!/from 'meta\/worlds'/.test(src));
   assert.ok(!/setTimeout|setInterval|Date\.|Math\.random/.test(src.replace(/\/\*[\s\S]*?\*\//g, '')));
 });
+
+// ---- DcHud lesson controls: every control a normal match shows stays shown; the lesson only dims (enabled=false) ----
+// Mirrors DcHud.buildChoices (labels/chips) + the render() enabled pass (lesson.allows per entry).
+function controlsOf(legal) {
+  const out = [];
+  let sieges = 0;
+  for (const l of legal) {
+    if (l.type === 'roll') out.push({ label: 'Roll', intent: { type: 'roll' } });
+    else if (l.type === 'siege') sieges++;
+    else if (l.type === 'bribe') for (let a = l.min; a <= l.max; a++) out.push({ label: `chip${a}`, intent: { type: 'bribe', amount: a } });
+    else if (l.type === 'buy') out.push({ label: 'Buy', intent: { type: 'buy' } });
+    else if (l.type === 'pass') out.push({ label: 'Pass', intent: { type: 'pass' } });
+    else if (l.type === 'reinforce') out.push({ label: l.castle ? 'Add castle' : 'Add ogre', intent: l.castle ? { type: 'reinforce', castle: true } : { type: 'reinforce' } });
+    else out.push({ label: l.type, intent: l });
+  }
+  const sg = legal.filter((l) => l.type === 'siege').map((l) => ({ type: 'siege', from: l.from, to: l.to }));
+  if (sieges > 0) out.push({ label: 'Siege...', rows: sg });
+  return out;
+}
+function enabledOf(lesson, c, game) {
+  return c.rows ? c.rows.some((i) => lesson.allows(i, game)) : lesson.allows(c.intent, game);
+}
+
+test('lesson controls: per beat the shown set equals the non-lesson set and only the beat control is enabled', () => {
+  const match = createLessonMatch();
+  match.skills = { ai1: 'weak', ai2: 'weak' };
+  const lesson = new Lesson(match.humanSeat);
+  const popups = [];
+  const seen = new Map();
+  const feed = (events) => {
+    lesson.observe(events.map((m) => m.event));
+    for (const m of events) { const p = popupFor(match, m); if (p) popups.push(p); }
+  };
+  let steps = 0;
+  while (matchResult(match) === null && !lesson.isDone && steps++ < 4000) {
+    if (popups.length > 0) { popups.shift(); lesson.advanceOnPopup(popups.length > 0); continue; }
+    if (!whoActs(match).human) { feed(stepLessonRival(match, lesson) ?? stepAi(match)); continue; }
+    const all = humanOptions(match);
+    const controls = controlsOf(all);
+    const beat = lesson.view(false, match.game).id;
+    const flags = controls.map((c) => enabledOf(lesson, c, match.game));
+    // shown set is the non-lesson set by construction (same builder, nothing filtered); the lesson adds no entries and drops none
+    assert.deepEqual(controls.map((c) => c.label), controlsOf(humanOptions(match)).map((c) => c.label));
+    assert.ok(flags.some(Boolean), `beat ${beat}: something is enabled`);
+    const on = controls.filter((_, i) => flags[i]).map((c) => c.label);
+    const off = controls.filter((_, i) => !flags[i]).map((c) => c.label);
+    if (!seen.has(beat)) seen.set(beat, { shown: controls.map((c) => c.label), on, off });
+    // the enabled one(s) is exactly what the old filter kept
+    assert.deepEqual(on.length, lessonLegal(lesson, all, match).length, `beat ${beat}: enabled count equals old filtered count`);
+    const pick = controls.find((_, i) => flags[i]);
+    const intent = pick.rows ? pick.rows.find((i) => lesson.allows(i, match.game)) : pick.intent;
+    const r = applyHuman(match, intent);
+    assert.ok(r.ok, r.reason);
+    feed(r.events);
+  }
+  console.log('lesson controls per beat: ' + [...seen].map(([b, v]) => `${b}: shown [${v.shown}] enabled [${v.on}]`).join(' | '));
+  for (const b of ['roll', 'bid', 'skip', 'roll2', 'ogre', 'siege']) assert.ok(seen.has(b), `beat ${b} visited`);
+  assert.deepEqual(seen.get('roll').on, ['Roll']);
+  assert.equal(seen.get('bid').on.length, 1);
+  assert.ok(seen.get('bid').shown.length >= 2 && seen.get('bid').shown.some((l) => l === 'Pass'), 'bid shows every amount chip plus Pass');
+  assert.deepEqual(seen.get('skip').on, ['Pass']);
+  assert.ok(seen.get('skip').off.some((l) => l.startsWith('chip')), 'skip beat keeps the amount chips, dimmed');
+  assert.deepEqual(seen.get('ogre').on, ['Add ogre']);
+  assert.deepEqual(seen.get('siege').on, ['Siege...']);
+});
