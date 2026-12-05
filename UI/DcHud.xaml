@@ -1227,6 +1227,15 @@
         </Button>
       </Grid>
 
+      <!-- Lesson prompt: one compact line, same top position as the tall coach panel -->
+      <Grid Margin="24,0,0,0" Width="1032" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding lessonShow, Converter={StaticResource BoolToVis}}">
+        <Grid.RenderTransform>
+          <TranslateTransform Y="{Binding coachY}"/>
+        </Grid.RenderTransform>
+        <Border Background="#F7101018" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="20" IsHitTestVisible="False"/>
+        <TextBlock Margin="24,0,0,0" Width="984" Height="40" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding lessonText}" FontSize="32" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+      </Grid>
+
       <!-- Tutorial card overlay (chapter, pace, finish, confirm skip, welcome back): title, body, up to 3 buttons -->
       <Grid Visibility="{Binding cardShow, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#D0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
@@ -1371,14 +1380,10 @@
         </Button>
       </Grid>
 
-      <!-- Painted run map screen: one full-screen opaque panel over the match screen, shown while mapShow. Layers, bottom to top: opaque dark rectangle, the map background (Image bound to mapBg, Stretch UniformToFill), the trail overlay (Image bound to mapTrails, drawn by design-docs/carry/tools/runmap-trails.py from the same positions as DcHud.ts MAP_POS), 12 node visuals (slots mapN0..mapN11 in MAP_SLOT_IDS order; the boss is slot 10), the pawn marker, 12 tap buttons, header, info line and the Enter dungeon button. Each node visual is a non-hit-testable Grid moved by a bound TranslateTransform (node box top-left): glow, ring and selection ring and the plaque pieces are static Borders switched by bound bool Visibility, the icon is an Image with a bound Source (normal or dimmed texture), rival pawns are Images with bound Sources inside a plaque variant picked by the rival count (mapNxR1..R3), coins are a stack at the icon's lower left (tier bools C2, C3). Side frames: the mirrored copies and dark frames outside the 1080 root use negative margins (Right alignment for the right one: a positive left margin of 1080 would leave the child a zero-width slot and clip it). The info panel shows the legend (mapLegendShow) or the selected dungeon (mapSelShow). Only a reachable node has a tap button (its wrapper Grid is Collapsed otherwise), so nothing else is tappable. -->
+      <!-- Painted run map screen: one full-screen opaque panel over the match screen, shown while mapShow. Layers, bottom to top: opaque dark rectangle, the map background (Image bound to mapBg, Stretch UniformToFill), the trail overlay (Image bound to mapTrails, drawn by design-docs/carry/tools/runmap-trails.py from the same positions as DcHud.ts MAP_POS), 12 node visuals (slots mapN0..mapN11 in MAP_SLOT_IDS order; the boss is slot 10), the pawn marker, 12 tap buttons, header, info line and the Enter dungeon button. Each node visual is a non-hit-testable Grid moved by a bound TranslateTransform (node box top-left): glow, ring and selection ring and the plaque pieces are static Borders switched by bound bool Visibility, the icon is an Image with a bound Source (normal or dimmed texture), rival pawns are Images with bound Sources inside a plaque variant picked by the rival count (mapNxR1..R3), coins are a stack at the icon's lower left (tier bools C2, C3). The background Image is 1316 wide (the 9:16 art scaled to the 2340 root height) at Margin -118, so the art continues un-mirrored into the strips beside the 1080 root on a wider screen. The info panel shows the legend (mapLegendShow) or the selected dungeon (mapSelShow). Only a reachable node has a tap button (its wrapper Grid is Collapsed otherwise), so nothing else is tappable. -->
       <Grid Visibility="{Binding mapShow, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#FF1B2812" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-        <Grid Margin="-1080,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False"><Grid.RenderTransform><ScaleTransform ScaleX="-1" ScaleY="1"/></Grid.RenderTransform><Image Width="1080" Height="2340" Source="{Binding mapBg}" Stretch="UniformToFill" IsHitTestVisible="False"/></Grid>
-        <Grid Margin="0,0,-1080,0" Width="1080" Height="2340" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False"><Grid.RenderTransform><ScaleTransform ScaleX="-1" ScaleY="1"/></Grid.RenderTransform><Image Width="1080" Height="2340" Source="{Binding mapBg}" Stretch="UniformToFill" IsHitTestVisible="False"/></Grid>
-        <Border Margin="-1080,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#B0060A06" IsHitTestVisible="False"/>
-        <Border Margin="0,0,-1080,0" Width="1080" Height="2340" HorizontalAlignment="Right" VerticalAlignment="Top" Background="#B0060A06" IsHitTestVisible="False"/>
-        <Image Margin="0,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Source="{Binding mapBg}" Stretch="UniformToFill"/>
+        <Image Margin="-118,0,0,0" Width="1316" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Source="{Binding mapBg}" Stretch="UniformToFill"/>
         <Image Margin="0,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Source="{Binding mapTrails}" Stretch="Fill"/>
         <Grid Margin="0,0,0,0" Width="290" Height="280" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
           <Grid.RenderTransform>

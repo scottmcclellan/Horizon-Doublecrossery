@@ -289,10 +289,11 @@ test('boss and gauntlet: the gauntlet is offered only from its row-2 node with t
         const bv = hud.view.slots[BOSS_SLOT];
         assert.equal(bv.x, POS[mapId].n6[0] - BOSS_DX);
         assert.equal(bv.y, POS[mapId].n6[1] - BOSS_DY);
-        assert.ok(bv.r2);
+        assert.ok(bv.r3 && !bv.r1 && !bv.r2, 'the boss uses the 3-rival plaque');
+        assert.deepEqual(bv.node.rivals.map((x) => x.skill), ['sharp', 'sharp', 'average'], 'three pawns in skill order');
         hud.tapNode(BOSS_SLOT);
         assert.equal(hud.view.info.name, 'Boss');
-        assert.deepEqual(hud.view.info.groups, [{ skill: 'sharp', text: '2 sharp' }]);
+        assert.deepEqual(hud.view.info.groups, [{ skill: 'average', text: '1 average' }, { skill: 'sharp', text: '2 sharp' }]);
         assert.equal(hud.primary(), 'board');
         break;
       }
@@ -345,7 +346,7 @@ test('applyMap locked-ahead walk pops once per iteration, and its sets match an 
 
 test('a missing texture changes nothing in the view derivation; copy strings are the ones DcHud.ts and the XAML carry', () => {
   // dcTexture returns null for keys not in DcAssets.ts: the icon key is the only texture-dependent field here, state logic never reads it.
-  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-05-mapui-2'"));
+  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-05-mapui-3'"));
   assert.ok(SRC.includes("vm.mapPrimaryText = 'Enter dungeon'"));
   // no board-length wording or block row anywhere on the map
   assert.ok(!/runmap_ui_block_on|mapUiBlock|short board|full board|long board|boardSize/.test(SRC.slice(SRC.indexOf('private applyMap'), SRC.indexOf('private openMap'))));
@@ -432,10 +433,16 @@ test('info panel, legend and Enter dungeon button stay inside the 1080 x 2340 ro
   const order = [...hdr.matchAll(/Binding (mapUiGoldstack|mapGold|mapGems)/g)].map((m) => m[1]);
   assert.deepEqual(order, ['mapUiGoldstack', 'mapGold', 'mapGems']);
   assert.ok(/<StackPanel Orientation="Horizontal" Margin="0,\d+,\d+,0" HorizontalAlignment="Right"/.test(hdr));
-  // edges: left mirror and right mirror both use a negative margin on their own side (a positive left margin of 1080 clips to a zero-width slot)
-  assert.ok(/<Grid Margin="-1080,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left"[^>]*ScaleTransform|<Grid Margin="-1080,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left"/.test(XAML));
-  assert.ok(/<Grid Margin="0,0,-1080,0" Width="1080" Height="2340" HorizontalAlignment="Right"/.test(XAML));
-  assert.ok(!/<Grid Margin="1080,0,0,0"/.test(XAML));
-  assert.ok(/<Border Margin="-1080,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left"[^>]*Background="#B0060A06"/.test(XAML));
-  assert.ok(/<Border Margin="0,0,-1080,0" Width="1080" Height="2340" HorizontalAlignment="Right"[^>]*Background="#B0060A06"/.test(XAML));
+  // edges: no mirrored copies and no dark side frames; one un-mirrored background Image 1316 wide (9:16 art at the 2340 root height) at margin -118 so the art itself fills the side strips
+  assert.ok(!/ScaleX="-1"/.test(XAML));
+  assert.ok(!/#B0060A06/.test(XAML));
+  assert.ok(!/Margin="-1080,0,0,0"|Margin="0,0,-1080,0"|Margin="1080,0,0,0"/.test(XAML));
+  assert.ok(/<Image Margin="-118,0,0,0" Width="1316" Height="2340"[^>]*Source="\{Binding mapBg\}" Stretch="UniformToFill"/.test(XAML));
+  assert.equal(Math.round(2340 * 720 / 1280), 1316);
+  // lesson prompt: compact single line (68 high), longest prompt fits at font 32; tall coach panel kept for the tutorial
+  const lessonBox = /<Grid Margin="24,0,0,0" Width="1032" Height="(\d+)"[^>]*Binding lessonShow/.exec(XAML);
+  assert.ok(lessonBox && Number(lessonBox[1]) >= 64 && Number(lessonBox[1]) <= 72);
+  assert.ok(/Text="\{Binding lessonText\}" FontSize="32"/.test(XAML));
+  assert.ok('Tap Siege to attack with your ogre'.length * 32 * 0.6 < 984);
+  assert.ok(/Height="330"[^>]*Binding coachShow/.test(XAML));
 });

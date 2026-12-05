@@ -57,6 +57,22 @@ test('a choice must be one of the cleared node links; the pick extends the path'
   }
 });
 
+test('boss match: 4 players (3 rivals sharp, sharp, average) with the boss restriction, 3 maps x 20 seeds', () => {
+  for (const mapId of BRANCH_MAP_IDS) for (let seed = 0; seed < 20; seed++) {
+    let s = createRun(seed, { mapId });
+    for (let i = 0; i < 12 && s.status === 'playing'; i++) { s = toMatch(s); if (runNode(s).boss) break; s = matchResult(s, { won: true }); }
+    assert.ok(runNode(s).boss, `${mapId} ${seed} reached the boss`);
+    const setup = matchSetup(s);
+    assert.equal(setup.players, 4);
+    assert.deepEqual(setup.skills, [undefined, 'sharp', 'sharp', 'average']);
+    assert.equal(setup.personas.length, 4);
+    assert.deepEqual(Object.values(matchSkills(s)), ['sharp', 'sharp', 'average']);
+    assert.deepEqual(setup.config, runConfig(8, [], [], 0, bossRestrictionIdsFor(s.seed)).config, 'boss restriction still applies');
+    const ps = Array.from({ length: 4 }, (_, k) => ({ id: 'p' + k, name: 'P' + k, isAi: k > 0, ...(setup.personas[k] ? { persona: setup.personas[k] } : {}) }));
+    assert.equal(createGame({ seed: 11, players: ps, config: setup.config }).players.length, 4);
+  }
+});
+
 test('all-win runs: 6 boards on a normal route, 5 through the gauntlet; the boss wins the run with its gems', () => {
   let normal = 0, shortcut = 0;
   for (let seed = 0; seed < 60; seed++) {

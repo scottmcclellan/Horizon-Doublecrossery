@@ -148,9 +148,9 @@ test('auto-picks across the map reach the boss board with accepted ids', () => {
   for (let b = 1; b < RUN_BOARD_COUNT; b++) { s = runMatchResult(s, { won: true }); s = advance(s, log); }
   assert.equal(s.boardIndex, RUN_BOARD_COUNT);
   const setup = matchSetup(s, 0);
-  assert.ok(setup.config.boardLen === 20 && setup.players === 3);
+  assert.ok(setup.config.boardLen === 20 && setup.players === 4);
   const m = createMatch({ seed: 9, players: setup.players, personas: [...setup.personas], config: setup.config });
-  hudViewChecks(m, 20, 3);
+  hudViewChecks(m, 20, 4);
   console.log('stops passed', log.join(','), 'owned', s.ownedPowerUpIds.join(','));
 });
 

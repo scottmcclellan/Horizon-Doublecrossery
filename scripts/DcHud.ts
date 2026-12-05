@@ -74,7 +74,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-05-mapui-2';
+const BUILD_STAMP = '2026-12-05-mapui-3';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -982,6 +982,8 @@ export class DcHudViewModel extends UiViewModel {
   public coachShow: boolean = false;
   public coachY: number = 1590;
   public coachText: string = '';
+  public lessonShow: boolean = false;
+  public lessonText: string = '';
   public hintText: string = '';
   public hintShow: boolean = false;
   public nextShow: boolean = false;
@@ -3444,6 +3446,7 @@ export class DcHud extends Component {
       vm.showEnd = false;
       vm.showPopup = false;
       vm.coachShow = false;
+      vm.lessonShow = false;
       vm.cardShow = false;
       vm.showChooser = false;
     } catch (e) {
@@ -3673,6 +3676,7 @@ export class DcHud extends Component {
       vm.showEnd = false;
       vm.showPopup = false;
       vm.coachShow = false;
+      vm.lessonShow = false;
       vm.cardShow = false;
       vm.showChooser = false;
     } catch (e) {
@@ -3855,6 +3859,7 @@ export class DcHud extends Component {
     this.boardHighlighted = false;
     if (tut === null) {
       vm.coachShow = false;
+      vm.lessonShow = false;
       vm.hintShow = false;
       vm.nextShow = false;
       vm.skipShow = false;
@@ -3882,6 +3887,7 @@ export class DcHud extends Component {
     for (const h of hl) if (h.startsWith('action:')) inAction = true;
     const hint = tv.hintText !== null && tv.hintText !== '' ? tv.hintText : tv.notice !== null ? tv.notice : '';
 
+    vm.lessonShow = false;
     vm.coachShow = card === null && tv.coachText !== '' && this.anim === null; // hidden while a move animates; shows again on arrival
     // Never cover what the step points at: while the person acts (buttons at the bottom) the coach goes to the top, under the
     // seat strip; a 'board' step or the chooser keeps the board in full view with the coach at the bottom.
@@ -3957,9 +3963,11 @@ export class DcHud extends Component {
       console.log(`[DcHud] lesson beat=${v.id}`);
     }
     if (text === '' && this.lessonLineLeft > 0 && this.anim === null) text = this.lessonLine;
-    vm.coachShow = text !== '';
+    // single-line lesson box (its own bindings); the tall coach panel stays for the guided tutorial
+    vm.coachShow = false;
     vm.coachY = COACH_Y_TOP;
-    vm.coachText = text;
+    vm.lessonShow = text !== '';
+    vm.lessonText = text;
     vm.hlPopup = hlPopup;
     setActionHighlights(vm, this.slots.map((e) => hlAction && e !== null && e.enabled !== false));
   }
@@ -4301,6 +4309,7 @@ export class DcHud extends Component {
     this.lessonLineLeft = 0;
     this.overlayCard = null;
     this.viewModel.coachShow = false;
+    this.viewModel.lessonShow = false;
     this.viewModel.skipShow = false;
     this.viewModel.cardShow = false;
     this.popups = [];

@@ -1489,7 +1489,7 @@ export const BRANCH_BOSS_ICONS: Readonly<Record<BranchMapId, string>> = { forest
 
 interface BranchProfile { skills: readonly RivalSkill[]; boardSize: BranchBoardSize }
 const P = (skills: RivalSkill[]): BranchProfile => ({ skills, boardSize: 'full' });
-/** Trait profiles a row may draw from. Difficulty = skill points, distinct within a row so sibling dungeons always pay differently; none exceeds the boss (6). */
+/** Trait profiles a row may draw from. Difficulty = skill points, distinct within a row so sibling dungeons always pay differently; none exceeds the boss (8). */
 export const BRANCH_ROW_PROFILES: Readonly<Record<number, readonly BranchProfile[]>> = {
   2: [P(['weak']), P(['weak', 'weak']), P(['weak', 'average'])],
   3: [P(['weak', 'average']), P(['average', 'average']), P(['weak', 'average', 'average'])],
@@ -1498,9 +1498,9 @@ export const BRANCH_ROW_PROFILES: Readonly<Record<number, readonly BranchProfile
 };
 /** Fixed nodes. */
 export const BRANCH_START_PROFILE: BranchProfile = P(['weak', 'weak']);
-export const BRANCH_BOSS_PROFILE: BranchProfile = P(['sharp', 'sharp']);
+export const BRANCH_BOSS_PROFILE: BranchProfile = P(['sharp', 'sharp', 'average']);
 export const BRANCH_GAUNTLET_PROFILE: BranchProfile = P(['sharp', 'sharp', 'sharp']);
-/** Persona of the boss's first rival (the existing boss setup is a warlord plus bold backing). */
+/** Personas of the boss's first two rivals (a warlord plus bold backing); the third (average) rival's persona is seeded from the skill pool. Boss: 3 rivals, 4 players. */
 export const BRANCH_BOSS_PERSONAS: readonly string[] = ['warlord', 'bold'];
 
 interface BranchLayoutNode { id: string; row: number; links: readonly string[] }

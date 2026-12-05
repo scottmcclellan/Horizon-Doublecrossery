@@ -103,13 +103,27 @@ test('fixed nodes: start, boss, gauntlet', () => {
     const s = map.get(m.startId), b = map.get(m.bossId), g = map.get('gauntlet');
     assert.deepEqual(s.rivals.map((r) => r.skill), ['weak', 'weak']);
     assert.equal(s.boardSize, 'full'); assert.equal(s.rewardTier, 1);
-    assert.ok(b.rivals.length >= 1 && b.rivals.every((r) => r.skill === 'sharp'));
+    assert.deepEqual(b.rivals.map((r) => r.skill), ['sharp', 'sharp', 'average'], 'boss: 3 rivals (4 players)');
     assert.equal(b.boardSize, 'full'); assert.equal(b.rewardTier, 3);
     assert.equal(b.icon, BRANCH_BOSS_ICONS[id]);
     assert.ok(g.rivals.every((r) => r.skill === 'sharp'));
     assert.equal(g.rewardTier, 3);
   });
   assert.deepEqual(BRANCH_BOSS_ICONS, { forest: 'boss_horned_throne', desert: 'boss_serpent_tomb', mountain: 'boss_ice_citadel' });
+});
+
+test('boss is 3 rivals (8 points, bonus 10) and strictly harder than every node but the gauntlet', () => {
+  each((id, seed, m) => {
+    const b = byId(m).get(m.bossId);
+    assert.equal(b.rivals.length, 3);
+    assert.equal(branchDifficulty(b.rivals), 8);
+    assert.equal(branchRewardBonus(b), 10);
+    for (const n of m.nodes) {
+      if (n === b) continue;
+      if (n.gauntlet) { assert.equal(branchDifficulty(n.rivals), 9); assert.equal(branchRewardBonus(n), 11); assert.ok(branchDifficulty(n.rivals) > branchDifficulty(b.rivals)); }
+      else { assert.ok(branchDifficulty(b.rivals) > branchDifficulty(n.rivals), `${id} ${seed} ${n.id}`); assert.ok(branchRewardBonus(b) > branchRewardBonus(n)); }
+    }
+  });
 });
 
 test('traits: rivals, personas, board, tier, bonus', () => {
