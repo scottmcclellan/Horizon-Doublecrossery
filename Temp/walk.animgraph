@@ -1,0 +1,83 @@
+{
+    "version": 2,
+    "variables": [
+        {
+            "type": "assetId",
+            "name": "Walk",
+            "source": "remap",
+            "default": {
+                "packageOrRemoteId": "14090997161375972702",
+                "ingestionId": "3233408765498744523",
+                "targetId": "8847789680806792018"
+            }
+        }
+    ],
+    "hierarchy": {
+        "packageOrRemoteId": "14090997161375972702",
+        "ingestionId": "3233408765498744523",
+        "targetId": "16551634235800419153"
+    },
+    "graphs": [
+        {
+            "name": "main",
+            "type": "stateMachine",
+            "outputs": [
+                {
+                    "name": "pose",
+                    "type": "pose"
+                }
+            ],
+            "startingState": "Walk",
+            "states": [
+                {
+                    "name": "Walk",
+                    "graph": "Walk",
+                    "looping": true
+                }
+            ],
+            "transitions": []
+        },
+        {
+            "name": "Walk",
+            "type": "dataflow",
+            "inputs": [
+                {
+                    "name": "inputStatePhase",
+                    "type": "float"
+                }
+            ],
+            "outputs": [
+                {
+                    "name": "pose",
+                    "type": "pose"
+                }
+            ],
+            "nodes": [
+                {
+                    "name": "sampleAnim",
+                    "type": "sampleAnim",
+                    "members": {
+                        "isDominantAnim": true,
+                        "looping": true,
+                        "clip": {
+                            "type": "assetId",
+                            "packageOrRemoteId": "14090997161375972702",
+                            "ingestionId": "3233408765498744523",
+                            "targetId": "8847789680806792018"
+                        }
+                    }
+                }
+            ],
+            "links": [
+                [
+                    ":inputStatePhase",
+                    "sampleAnim:inputPhase"
+                ],
+                [
+                    "sampleAnim:outputPose",
+                    ":pose"
+                ]
+            ]
+        }
+    ]
+}

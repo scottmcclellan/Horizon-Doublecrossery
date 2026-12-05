@@ -3,18 +3,18 @@
     "variables": [
         {
             "type": "assetId",
-            "name": "Idle_breathe",
+            "name": "Walk",
             "source": "remap",
             "default": {
-                "packageOrRemoteId": "15328898968701872104",
-                "ingestionId": "17890822349447439160",
-                "targetId": "16668123891792122626"
+                "packageOrRemoteId": "14090997161375972702",
+                "ingestionId": "3233408765498744523",
+                "targetId": "8847789680806792018"
             }
         }
     ],
     "hierarchy": {
-        "packageOrRemoteId": "15328898968701872104",
-        "ingestionId": "17890822349447439160",
+        "packageOrRemoteId": "14090997161375972702",
+        "ingestionId": "3233408765498744523",
         "targetId": "16551634235800419153"
     },
     "graphs": [
@@ -27,18 +27,18 @@
                     "type": "pose"
                 }
             ],
-            "startingState": "Idle_breathe",
+            "startingState": "Walk",
             "states": [
                 {
-                    "name": "Idle_breathe",
-                    "graph": "Idle_breathe",
+                    "name": "Walk",
+                    "graph": "Walk",
                     "looping": true
                 }
             ],
             "transitions": []
         },
         {
-            "name": "Idle_breathe",
+            "name": "Walk",
             "type": "dataflow",
             "inputs": [
                 {
@@ -61,9 +61,9 @@
                         "looping": true,
                         "clip": {
                             "type": "assetId",
-                            "packageOrRemoteId": "15328898968701872104",
-                            "ingestionId": "17890822349447439160",
-                            "targetId": "16668123891792122626"
+                            "packageOrRemoteId": "14090997161375972702",
+                            "ingestionId": "3233408765498744523",
+                            "targetId": "8847789680806792018"
                         }
                     }
                 }
