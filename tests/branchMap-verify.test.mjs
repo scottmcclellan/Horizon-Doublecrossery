@@ -101,8 +101,8 @@ test('fixed nodes: start, boss, gauntlet', () => {
   each((id, seed, m) => {
     const map = byId(m);
     const s = map.get(m.startId), b = map.get(m.bossId), g = map.get('gauntlet');
-    assert.deepEqual(s.rivals.map((r) => r.skill), ['weak']);
-    assert.equal(s.boardSize, 'short'); assert.equal(s.rewardTier, 1);
+    assert.deepEqual(s.rivals.map((r) => r.skill), ['weak', 'weak']);
+    assert.equal(s.boardSize, 'full'); assert.equal(s.rewardTier, 1);
     assert.ok(b.rivals.length >= 1 && b.rivals.every((r) => r.skill === 'sharp'));
     assert.equal(b.boardSize, 'full'); assert.equal(b.rewardTier, 3);
     assert.equal(b.icon, BRANCH_BOSS_ICONS[id]);

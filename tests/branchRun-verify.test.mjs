@@ -5,7 +5,7 @@ import { createMatch, whoActs, humanOptions, applyHuman, stepAi, loadMatch, save
 import { chooseIntent } from '../scripts/core/ai.ts';
 import { applyIntent, createRng } from '../scripts/core/rules.ts';
 import {
-  createRun, runNext, chooseNode, matchResult, leaveStop, matchSetup, matchSkills, runMap, runNode, mapIdForSeed, goldForWin, goldFromMatch,
+  createRun, runNext, chooseNode, matchResult, leaveStop, matchSetup, matchSkills, runConfig, runMap, runNode, mapIdForSeed, goldForWin, goldFromMatch,
   stopAfterBoard, stopHeader, stopOffers, takePowerUp, branchNextNodes, branchRewardBonus, branchBoardLen, createLessonMatch,
   encodeSave, decodeSave, saveFromRun, defaultProfile, snapshotMatch, restoreMatch, BRANCH_MAP_IDS, RUN_BOARD_COUNT, STOP_AFTER_BOARDS, SAVE_VERSION,
 } from '../scripts/core/runData.ts';
@@ -313,34 +313,29 @@ test('3b. the skill that reaches chooseIntent for each AI seat is that rival ski
   console.log(`3b: ${matches} full matches; per skill ${J(stats)}`);
 });
 
-test('3c. start node match equals the HEAD board-one setup (differs only in the rival skill: weak)', () => {
-  let head = '';
-  try { head = execFileSync('git', ['show', 'HEAD:scripts/core/runData.ts'], { encoding: 'utf8', maxBuffer: 1e8 }); } catch { return; }
-  const b1 = head.match(/board: 1, players: (\d), rivals: \[([^\]]*)\][\s\S]*?config: (\{[^\n]*\}),\n/);
-  assert.ok(b1, 'found HEAD board one');
-  const OFF = { castles: false, suddenDeath: false, swingAcross: false };
-  const headConfig = new Function('OFF', `return (${b1[3]});`)(OFF);
-  const headRivals = b1[2].split(',').map((x) => x.trim().replace(/'/g, ''));
-  assert.equal(Number(b1[1]), 2);
-  assert.deepEqual(headRivals, ['cautious']);
+test('3c. start node match equals the board-one setup: 3 seats, two cautious rivals (skill weak), 20 spaces, siege on', () => {
+  const b1 = runConfig(1, [], []);
+  assert.equal(b1.players, 3);
+  assert.deepEqual(b1.personas, [undefined, 'cautious', 'cautious']);
+  assert.equal(b1.config.boardLen, 20);
+  assert.equal(b1.config.siege, true);
   for (const mapId of BRANCH_MAP_IDS) for (let seed = 1; seed <= 10; seed++) {
     const s = createRun(seed, { mapId });
     const set = matchSetup(s, 0);
-    assert.equal(set.players, Number(b1[1]));
-    assert.deepEqual(set.personas, [undefined, ...headRivals]);
-    assert.deepEqual(set.config, headConfig, 'config identical to HEAD board one');
-    assert.deepEqual(set.skills, [undefined, 'weak']);
+    assert.equal(set.players, b1.players);
+    assert.deepEqual(set.personas, b1.personas);
+    assert.deepEqual(set.config, b1.config, 'config identical to ladder board one');
+    assert.deepEqual(set.skills, [undefined, 'weak', 'weak']);
     // same dealt board and same seeded play as a no-skill match until a blunder roll can matter
     const a = createMatch({ seed: 3, players: set.players, personas: [...set.personas], config: set.config });
     const b = createMatch({ seed: 3, players: set.players, personas: [...set.personas], skills: set.skills, config: set.config });
     assert.equal(J(a.game), J(b.game), 'the deal is identical');
     assert.equal(a.skills, undefined);
-    assert.deepEqual(b.skills, { ai1: 'weak' });
+    assert.deepEqual(b.skills, { ai1: 'weak', ai2: 'weak' });
   }
   const lm = createLessonMatch();
   assert.equal(lm.skills, undefined, 'the lesson match itself carries no skills (the HUD attaches them)');
-  assert.equal(lm.game.players.find((p) => p.isAi).id, 'ai1');
-  console.log('3c: start node = HEAD board one (2 seats, cautious, 12 spaces, same config object); only difference: rival skill weak (HEAD: no skill = sharp)');
+  assert.equal(lm.game.players.filter((p) => p.isAi).map((p) => p.id).sort().join(), 'ai1,ai2');
 });
 
 // ------------------------------------------------------------------ 4. gold

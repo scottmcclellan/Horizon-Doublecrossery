@@ -179,7 +179,7 @@ test('matchSetup follows the node: rivals, personas, skills, board length; start
     const board1 = runConfig(1, ['fat-purse'], ['deep-pockets']);
     assert.deepEqual(start.config, board1.config, 'start node config equals ladder board one');
     assert.deepEqual(start.personas, board1.personas);
-    assert.deepEqual(start.skills, [undefined, 'weak']);
+    assert.deepEqual(start.skills, [undefined, 'weak', 'weak']);
     let bossSeen = false;
     for (let b = 1; b <= RUN_BOARD_COUNT && s.status === 'playing'; b++) {
       s = toMatch(s, b % 2);

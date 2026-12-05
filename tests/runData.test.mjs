@@ -31,7 +31,9 @@ test('each ladder board builds a game with the declared shape and flags', () => 
     if (config.sideCards === 'none') assert.equal(kinds.size, 0, `board ${i} no side cards`);
     else if (Array.isArray(config.sideCards)) for (const k of kinds) assert.ok(config.sideCards.includes(k), `${k} allowed on ${i}`);
   }
-  assert.equal(build(1).state.config.siege, false);
+  assert.equal(build(1).state.config.siege, true);
+  assert.equal(build(1).state.spaces.length, 20);
+  assert.equal(build(1).players, 3);
   assert.equal(build(1).state.config.bailout, true);
   assert.equal(build(5).state.config.siege, true);
   assert.equal(LADDER.filter((b) => b.lesson).length, 1);

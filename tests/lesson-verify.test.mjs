@@ -4,6 +4,7 @@ import { applyHuman, humanOptions, matchResult, stepAi, whoActs, createMatch } f
 import { Lesson, LESSON_DICE, LESSON_SEED, createLessonMatch, stepLessonRival } from '../scripts/core/runData.ts';
 import { runConfig } from '../scripts/core/runData.ts';
 import { createRng } from '../scripts/core/rng.ts';
+import { netWorth } from '../scripts/core/rules.ts';
 
 // ---- ports of the DcHud.ts pieces the lesson depends on (kept literal) ----
 const OWN_QUIET = new Set(['rolled', 'moved', 'bribed', 'bribe_raised', 'bought', 'reinforced']);
@@ -24,7 +25,9 @@ function lessonLegal(lesson, legal, match) {
   for (const l of legal) {
     if (l.type === 'bribe') {
       if (lesson.allows({ type: 'bribe', amount: l.min }, match.game)) out.push({ type: 'bribe', min: l.min, max: l.min });
-    } else if (l.type === 'siege' || l.type === 'thief') {
+    } else if (l.type === 'siege') {
+      if (lesson.allows({ type: 'siege', from: l.from, to: l.to }, match.game)) out.push(l);
+    } else if (l.type === 'thief') {
       // dropped
     } else if (lesson.allows(l, match.game)) out.push(l);
   }
@@ -34,6 +37,7 @@ function lessonLegal(lesson, legal, match) {
 /** Drives like DcHud. rival: 'script' (stepRival) or 'ai' (stepAi always). Returns a log. */
 function drive({ rival, rngSeed, freeAfter = true, maxSteps = 4000 }) {
   const match = createLessonMatch();
+  match.skills = { ai1: 'weak', ai2: 'weak' };
   const lesson = new Lesson(match.humanSeat);
   const rng = createRng(rngSeed);
   const popups = [];
@@ -49,7 +53,7 @@ function drive({ rival, rngSeed, freeAfter = true, maxSteps = 4000 }) {
     }
   };
   const logBeat = (popupUp) => {
-    const v = lesson.view(popupUp);
+    const v = lesson.view(popupUp, match.game);
     if (v.text !== '' && beats[beats.length - 1] !== v.id) beats.push(v.id);
   };
   while (matchResult(match) === null && steps++ < maxSteps) {
@@ -65,7 +69,7 @@ function drive({ rival, rngSeed, freeAfter = true, maxSteps = 4000 }) {
       const all = humanOptions(match);
       const legal = lessonOn ? lessonLegal(lesson, all, match) : all;
       if (legal.length === 0) {
-        stalls.push({ step: match.step, stage: lesson.view(false).id, realLegal: all.map((l) => l.type), lessonOn });
+        stalls.push({ step: match.step, stage: lesson.view(false, match.game).id, realLegal: all.map((l) => l.type), lessonOn });
         break;
       }
       if (lessonOn) logBeat(false);
@@ -95,10 +99,12 @@ test('determinism: DcHud path equals node path (same config, seat, board, dice)'
   const a = createLessonMatch();
   const b = createMatch({ seed: LESSON_SEED, players: setup.players, personas: setup.personas, config: setup.config, diceQueue: LESSON_DICE });
   assert.deepEqual(a.game, b.game);
-  assert.equal(a.humanSeat, 1);
+  assert.equal(a.humanSeat, 2);
   assert.equal(a.game.turn, 0);
+  assert.equal(a.game.players.length, 3);
   assert.equal(a.game.players[0].persona, 'cautious');
-  assert.equal(a.game.players[1].persona, undefined);
+  assert.equal(a.game.players[1].persona, 'cautious');
+  assert.equal(a.game.players[2].persona, undefined);
   for (let i = 0; i < 5; i++) assert.deepEqual(createLessonMatch().game, a.game);
 });
 
@@ -108,13 +114,14 @@ test('scripted rival: 40 continuations, beats in order, never a stall, ends in o
     assert.deepEqual(stalls, [], `seed ${s} stalled`);
     assert.ok(matchResult(match) !== null, `seed ${s} ended`);
     assert.ok(lesson.isDone);
-    assert.deepEqual(beats.slice(0, 6), ['roll', 'bid', 'roll2', 'settled', 'ogre', 'toll'], `seed ${s}`);
+    assert.deepEqual(beats.slice(0, 12), ['roll', 'bid', 'roll2', 'skip', 'roll2', 'skip', 'roll2', 'settled', 'ogre', 'siege', 'taken', 'toll'], `seed ${s}`);
     assert.ok(doneAt > 0);
   }
 });
 
-test('end-of-script state: complete set + ogre, more gold than the rival', () => {
+test('end-of-script state: complete set + ogre, one siege won and a set taken, ahead of both rivals', () => {
   const m = createLessonMatch();
+  m.skills = { ai1: 'weak', ai2: 'weak' };
   const l = new Lesson(m.humanSeat);
   const popups = [];
   while (!l.isDone) {
@@ -124,17 +131,22 @@ test('end-of-script state: complete set + ogre, more gold than the rival', () =>
       const legal = lessonLegal(l, humanOptions(m), m);
       assert.ok(legal.length > 0);
       const x = legal[0];
-      ev = applyHuman(m, x.type === 'bribe' ? { type: 'bribe', amount: x.min } : x).events;
+      ev = applyHuman(m, x.type === 'bribe' ? { type: 'bribe', amount: x.min } : x.type === 'siege' ? { type: 'siege', from: x.from, to: x.to } : x).events;
     } else ev = stepLessonRival(m, l);
     l.observe(ev.map((e) => e.event));
     for (const e of ev) { const p = popupFor(m, e); if (p) popups.push(p); }
   }
-  const g = m.game, h = m.humanSeat, r = 1 - h;
-  assert.equal(Object.entries(g.owners).filter(([, o]) => o === h).length, 1, 'the player owns exactly one set');
-  assert.equal(g.owners[g.spaces[5].g], h, 'tile 5 (the player landing) belongs to the player');
-  assert.deepEqual(g.reinforced, [5]);
-  console.log('end of script: human coins', g.players[h].coins, 'rival coins', g.players[r].coins, 'round', g.round, 'queue left', g.diceQueue, 'turn', g.turn, 'step', g.step);
-  assert.ok(g.players[h].coins > g.players[r].coins);
+  const g = m.game, h = m.humanSeat;
+  assert.ok(Object.entries(g.owners).filter(([, o]) => o === h).length >= 2, 'the player owns the bought set and the one taken by siege');
+  assert.equal(g.owners.olive, h);
+  assert.equal(g.owners.orange, h);
+  assert.deepEqual(g.reinforced, [3]);
+  assert.equal(g.stats.sieges, 1);
+  assert.equal(g.stats.siegeLog[0].captured, true);
+  for (const p of g.players) if (p.seat !== h) {
+    assert.ok(netWorth(g, h) > netWorth(g, p.seat) + 5, 'clearly ahead of seat ' + p.seat);
+  }
+  console.log('end of script: coins', g.players.map((p) => p.coins).join('/'), 'round', g.round, 'queue left', g.diceQueue.length, 'turn', g.turn, 'step', g.step);
 });
 
 test('free cautious AI instead of the scripted rival: does the script survive or stall', () => {

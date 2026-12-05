@@ -2,7 +2,7 @@
 // EVERY NUMBER HERE IS A PROPOSAL for the owner to approve; none is decided.
 import { applyHuman, commit, createMatch, loadMatch, saveMatch, stepAi, whoActs } from './matchController';
 import type { Match, MatchEvent } from './matchController';
-import { applyIntent, legalIntents } from './rules';
+import { applyIntent, legalIntents, siegeOptions } from './rules';
 import type { GameEvent, GameState, Intent, Seat } from './types';
 import { DEFAULTS } from './data';
 import type { Defaults, RivalSkill, SeatMods } from './data';
@@ -28,13 +28,15 @@ export interface LadderBoard {
 }
 
 const OFF = { castles: false, suddenDeath: false, swingAcross: false } as const;
+/** Round cap of board one (the scripted lesson match; LESSON_DICE covers exactly this many rounds). */
+export const LESSON_MAX_ROUNDS = 8;
 
 export const LADDER: readonly LadderBoard[] = [
   {
-    board: 1, players: 2, rivals: ['cautious'], lesson: true,
-    newIdea: 'Buy sets and collect tolls',
-    config: { ...OFF, boardLen: 12, siege: false, sideCards: ['tough'], layaway: true, refund: true, favor: true, houses: true, maxRounds: 8, bailout: true },
-    reasoning: 'Core rules only, plus the tough trap (a space that costs the lander 1 or 2 gold, no owner) so the scripted rival has something to stumble on; no castles, no extra gold. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival; 8 rounds on 12 spaces keeps the first match to a couple of minutes.',
+    board: 1, players: 3, rivals: ['cautious', 'cautious'], lesson: true,
+    newIdea: 'Buy sets, guard them, take a set',
+    config: { ...OFF, boardLen: 20, siege: true, sideCards: ['tough'], layaway: true, refund: true, favor: true, houses: true, maxRounds: LESSON_MAX_ROUNDS, bailout: true },
+    reasoning: 'Full 20-space board, three seats (the person and two weak cautious rivals), sieges on, castles off. Core rules plus the tough trap (a space that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed deal and dice, see LESSON_DICE): the person buys a set, adds an ogre and takes a rival set by siege, then wins on rounds. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
   },
   {
     board: 2, players: 3, rivals: ['cautious', 'balanced'], lesson: false,
@@ -272,60 +274,51 @@ export const BOSS_RESTRICTIONS: readonly BossRestriction[] = [
 /**
  * Board one as a playable lesson (plan p3-t11). Pure TypeScript: no SDK imports, no timers.
  *
- * Dungeon Run starts on board one (runData LADDER[0]: 12 spaces, one cautious rival, core rules plus the tough trap). The
- * first run on a device plays this scripted match: a fixed seed (the deal) and a fixed dice queue that covers EVERY roll of
- * the match (both players, all 8 rounds). The only tilt toward the player is the dice (owner decision 2026-12-01): no extra
- * gold, no per-seat bonuses, no rule changes. The six teaching beats come first, then the rival keeps landing on the
- * player's set and on the trap until it runs out of gold, while the player's pawn only lands on safe spaces.
+ * Dungeon Run starts on board one (runData LADDER[0]: a full 20-space board, the person plus two very weak cautious rivals,
+ * sieges on, core rules plus the tough trap). The first run on a device plays this scripted match: a fixed seed (the deal) and
+ * a fixed dice queue that covers EVERY die of the match (all three seats, movement and siege rolls, in the order drawDie
+ * consumes them). The only tilt toward the player is the dice (owner decision 2026-12-01): no extra gold, no per-seat bonuses,
+ * no rule changes. The beats come first (roll, bid, roll again, settle, ogre, siege, capture, toll); then the match plays on
+ * with the same dice until the round cap, and the person ends clearly ahead.
  *
- * THE DEAL (seed 107, sideCards ['tough']):
- *   0-1 maroon, 2-4 yellow, 5-6 dblue, 7 s2, 8 s1, 9-10 gray, 11 tough (lander loses 1 gold, no owner)
- * THE OPENING (human = seat 1, so the rival moves first; dice are consumed two per roll):
- *   R roll 1+3=4  -> tile 3 (yellow)  bribe prompt; scripted rival bids min+2 (5 gold on a 3 gold set)
- *   H roll 3+4=7  -> tile 6 (dblue)   bribe prompt; the player bids the minimum (3)            [beats roll, bid]
- *   R roll 4+5=9  -> tile 0 (maroon), completes the rival's lap; bribe prompt, rival passes
- *   H roll 5+6=11 -> tile 5 (dblue), completes the player's lap: the bribe phase ends on this landing, dblue becomes the
- *                    player's (phase_ended popup) and the landing on an own set offers an ogre   [beats settled, ogre]
- *   R roll 2+3=5  -> tile 5 (dblue)   the rival lands on the set and pays 3 gold toll             [beat toll]
- * AFTER THE LESSON (still scripted; landings depend only on the dice, so every player policy sees the same ones):
- *   the rival lands on the trap (tile 11) once and on the player's dblue set twice more, going broke in round 6. The
- *   player lands on maroon, dblue (own), s1: never on the trap, never on a rival toll, never on a double on a set.
- *   Rounds 7-8 are filler that is never reached unless the match somehow runs long; past the queue the dice rng takes over.
- * Why the rival moves first: the lap that ends the bribe phase must be the player's, so the settle happens on a landing
- * of an own set (no wasted turn, no prompt to pass on).
+ * The scripted rivals decide nothing by chance while the lesson runs: they roll, bid the price plus LESSON_RIVAL_OVERBID on
+ * their first bribe prompt only, and pass on every other prompt (never buy, never add an ogre, never siege). Their landings
+ * depend only on the dice, so every person policy sees the same ones.
  *
- * NOT FORCEABLE: an ogre does not raise the toll with the shipped rules (config.houseBonus is 0; an ogre only guards
- * the set against a double cross and adds +1 in a siege), so there is no "toll rises" beat. The sequence is therefore
- * ogre first, then toll; the toll is the same 3 gold with or without the ogre.
+ * THE SCRIPT lives in LESSON_SEED / LESSON_DICE (found by simulation, not by hand; tests/lesson.test.mjs pins it): the person bids on the first set they land on, skips a second bribe prompt, laps and settles on
+ * their own set (ogre offer), later attacks the rival set next to it with the ogre (the scripted siege dice win), and then a
+ * rival lands on the person's set and pays the toll. A castle is not taught on board one.
  */
 /** The fixed deal (a seed of createMatch; see the header). */
-export const LESSON_SEED = 107;
+export const LESSON_SEED = 8;
 /**
- * Two dice per roll, consumed in play order (rival, player, rival, ...): 16 rolls = the whole 8-round match. The first five
- * are the lesson beats; rolls 6-11 take the rival out in round 6 under every player policy; rolls 12-16 are never-reached
- * filler. Then the dice rng takes over.
+ * The whole match's dice in the order drawDie consumes them (movement: two per roll; a siege: attacker die, then defender die).
+ * Past the end of the queue the dice rng takes over.
  */
 export const LESSON_DICE: readonly number[] = [
-  1, 3, 3, 4, 4, 5, 5, 6, 2, 3, // beats: R, H, R, H, R
-  5, 2, 5, 1, 3, 2, 2, 5, 2, 1, 6, 5, // H, R (trap), H, R (toll), H, R (toll, rival out)
-  3, 1, 4, 2, 3, 2, 4, 3, 1, 3, // filler: H, R, H, R, H
+  4, 3, 2, 5, 1, 3, 6, 2, 1, 6, 3, 2, 4, 1, 6, 5, 5, 3, 2, 5, 4, 6, 2, 5, 6, 5, 3, 2, 6, 1, 3, 6, 2, 5, 6, 3, 2, 6, 1, 3, 2, 5, 5, 3, 4, 5, 2, 5, 6, 5, 2, 4, 4, 6, 4, 6,
 ];
 /** The scripted rival overbids the price by this much on its first bribe (a weak rival wastes gold). */
 export const LESSON_RIVAL_OVERBID = 2;
+/** Fail-soft: the toll beat ends by itself after the person rolled this many times without a rival paying a toll. */
+export const LESSON_TOLL_PATIENCE = 4;
 
 export const LESSON_DONE_LINE = 'Your dungeon. Go win it.';
 export const DOUBLE_CROSS_LINE = 'Doubles on your own set is a double cross';
 
-export type LessonBeatId = 'roll' | 'bid' | 'roll2' | 'settled' | 'ogre' | 'toll' | 'done';
-/** Which control the beat points at: the Roll / bid / ogre action button, or the event popup's tap area. */
+export type LessonBeatId = 'roll' | 'bid' | 'roll2' | 'skip' | 'settled' | 'ogre' | 'siege' | 'taken' | 'toll' | 'done';
+/** Which control the beat points at: the Roll / bid / ogre / siege action button, or the event popup's tap area. */
 export type LessonHighlight = 'action' | 'popup' | 'none';
 
 export const LESSON_TEXT: Readonly<Record<LessonBeatId, string>> = {
   roll: 'Tap to roll',
   bid: 'Bid on this chamber',
   roll2: 'Roll again',
+  skip: 'Pass on this one',
   settled: "It's yours now",
   ogre: 'Add an ogre to guard it',
+  siege: 'Attack with your ogre',
+  taken: 'You took their set',
   toll: 'They pay you',
   done: '',
 };
@@ -337,11 +330,13 @@ export interface LessonView {
   highlight: LessonHighlight;
 }
 
-type Stage = 'roll' | 'bid' | 'roll2' | 'ogre' | 'toll' | 'done';
+type Stage = 'roll' | 'bid' | 'roll2' | 'ogre' | 'siege' | 'taken' | 'toll' | 'done';
 
 export class Lesson {
   private stage: Stage = 'roll';
   private tollSeen = false;
+  private takenSeen = false;
+  private tollRolls = 0;
 
   readonly humanSeat: Seat;
 
@@ -350,21 +345,28 @@ export class Lesson {
   }
 
   get isDone(): boolean {
-    return this.stage === 'done';
+    return this.stage === 'done' || (this.stage === 'toll' && !this.tollSeen && this.tollRolls >= LESSON_TOLL_PATIENCE);
   }
 
-  /** The beat to show now. `popupUp` is true while an event popup is on screen. */
-  view(popupUp: boolean): LessonView {
+  /** The beat to show now. `popupUp` is true while an event popup is on screen; `game` (optional) tells a bribe prompt from a plain roll. */
+  view(popupUp: boolean, game?: GameState): LessonView {
     switch (this.stage) {
       case 'roll':
         return { id: 'roll', text: LESSON_TEXT.roll, highlight: 'action' };
       case 'bid':
         return { id: 'bid', text: LESSON_TEXT.bid, highlight: 'action' };
       case 'roll2':
+        if (game !== undefined && game.step === 'prompt' && game.prompt !== null && game.prompt.kind === 'bribe' && game.turn === this.humanSeat) {
+          return { id: 'skip', text: LESSON_TEXT.skip, highlight: 'action' };
+        }
         return { id: 'roll2', text: LESSON_TEXT.roll2, highlight: 'action' };
       case 'ogre':
         // the lap-ending landing shows the "bribes settled" popup first, then the ogre offer under it
         return popupUp ? { id: 'settled', text: LESSON_TEXT.settled, highlight: 'popup' } : { id: 'ogre', text: LESSON_TEXT.ogre, highlight: 'action' };
+      case 'siege':
+        return { id: 'siege', text: LESSON_TEXT.siege, highlight: 'action' };
+      case 'taken':
+        return this.takenSeen && popupUp ? { id: 'taken', text: LESSON_TEXT.taken, highlight: 'popup' } : { id: 'taken', text: '', highlight: 'none' };
       case 'toll':
         return this.tollSeen && popupUp ? { id: 'toll', text: LESSON_TEXT.toll, highlight: 'popup' } : { id: 'toll', text: '', highlight: 'none' };
       default:
@@ -372,20 +374,32 @@ export class Lesson {
     }
   }
 
-  /** True when the lesson lets the person send this intent now. After the lesson everything is allowed. */
+  /** True when the lesson lets the person send this intent now. After the capture beat everything is allowed. */
   allows(intent: Intent, game: GameState): boolean {
     switch (this.stage) {
       case 'roll':
-      case 'roll2':
         return intent.type === 'roll';
+      case 'roll2': {
+        if (intent.type === 'roll') return true;
+        // a second bribe prompt on the way round: the person just passes on it
+        return intent.type === 'pass' && game.prompt !== null && game.prompt.kind === 'bribe';
+      }
       case 'bid': {
         const pr = game.prompt;
         return intent.type === 'bribe' && pr !== null && pr.kind === 'bribe' && intent.amount === pr.min;
       }
-      case 'ogre':
+      case 'ogre': {
+        const pr = game.prompt;
+        if (game.step === 'prompt' && pr !== null && pr.kind !== 'reinforce') return true; // fail-soft: some other prompt (the ogre offer was missed), keep playing
+        if (intent.type === 'roll') return game.step !== 'prompt'; // fail-soft: no ogre offer came, keep playing
         return intent.type === 'reinforce' && intent.castle !== true;
-      case 'toll':
-        return false;
+      }
+      case 'siege': {
+        if (game.step === 'prompt') return true; // fail-soft: a landing prompt while the attack was skipped, keep playing
+        const opts = siegeOptions(game, this.humanSeat);
+        if (intent.type === 'siege') return opts.some((o) => o.from === intent.from && o.to === intent.to);
+        return intent.type === 'roll' && opts.length === 0; // fail-soft: nothing to attack, keep playing
+      }
       default:
         return true;
     }
@@ -393,7 +407,7 @@ export class Lesson {
 
   /** The scripted rival intent for the rival's decision now, or null when the lesson is over or it is not the rival's turn. */
   rivalIntent(game: GameState): Intent | null {
-    if (this.stage === 'done' || game.step === 'over' || game.turn === this.humanSeat) return null;
+    if (this.isDone || game.step === 'over' || game.turn === this.humanSeat) return null;
     if (game.step === 'await_action' || game.step === 'await_roll') return { type: 'roll' };
     const pr = game.prompt;
     if (game.step !== 'prompt' || pr === null) return null;
@@ -404,19 +418,49 @@ export class Lesson {
     return pr.kind === 'buy' || pr.kind === 'reinforce' ? { type: 'pass' } : null;
   }
 
-  /** Feed every applied step's events (the person's and the rival's) in order; moves the lesson forward. */
+  /** Feed every applied step's events (the person's and the rivals') in order; moves the lesson forward. */
   observe(events: readonly GameEvent[]): void {
+    const h = this.humanSeat;
     for (const e of events) {
-      if (this.stage === 'roll' && e.type === 'rolled' && e.seat === this.humanSeat) this.stage = 'bid';
-      else if (this.stage === 'bid' && e.type === 'bribed' && e.seat === this.humanSeat) this.stage = 'roll2';
-      else if (this.stage === 'roll2' && e.type === 'rolled' && e.seat === this.humanSeat) this.stage = 'ogre';
-      else if (this.stage === 'ogre' && e.type === 'reinforced' && e.seat === this.humanSeat) this.stage = 'toll';
-      else if (this.stage === 'toll' && e.type === 'toll_paid' && e.owner === this.humanSeat) this.tollSeen = true;
+      switch (this.stage) {
+        case 'roll':
+          if (e.type === 'rolled' && e.seat === h) this.stage = 'bid';
+          break;
+        case 'bid':
+          if (e.type === 'bribed' && e.seat === h) this.stage = 'roll2';
+          break;
+        case 'roll2':
+          // the lap-ending landing settles every bribe; no set for the person means no ogre, siege or capture to teach
+          if (e.type === 'phase_ended') this.stage = e.settled.some((x) => x.who === h) ? 'ogre' : 'toll';
+          break;
+        case 'ogre':
+          if (e.type === 'reinforced' && e.seat === h) this.stage = 'siege';
+          else if (e.type === 'rolled' && e.seat === h) this.stage = 'siege'; // fail-soft: moved on without an ogre
+          break;
+        case 'siege':
+          if (e.type === 'siege' && e.seat === h) {
+            if (e.win && e.captured) {
+              this.stage = 'taken';
+              this.takenSeen = true;
+            } else this.stage = 'toll';
+          } else if (e.type === 'rolled' && e.seat === h) this.stage = 'toll'; // fail-soft: moved on without attacking
+          break;
+        case 'toll':
+          if (e.type === 'toll_paid' && e.owner === h) this.tollSeen = true;
+          else if (e.type === 'rolled' && e.seat === h) this.tollRolls += 1;
+          break;
+        default:
+          break;
+      }
     }
   }
 
   /** Call after every popup change. True exactly once: the toll popup was dismissed and the lesson just ended. */
   advanceOnPopup(popupUp: boolean): boolean {
+    if (this.stage === 'taken' && this.takenSeen && !popupUp) {
+      this.stage = 'toll';
+      return false;
+    }
     if (this.stage === 'toll' && this.tollSeen && !popupUp) {
       this.stage = 'done';
       return true;
@@ -425,10 +469,14 @@ export class Lesson {
   }
 }
 
-/** The lesson's match: board one from the run ladder with the fixed deal and dice. Human is seat 1 (the rival moves first). */
-export function createLessonMatch(): Match {
+/**
+ * The lesson's match: board one from the run ladder with the fixed deal and dice (seed and dice are parameters only so the
+ * search tool can try candidates). Human is whichever seat the deal's shuffle gave the person (see LESSON_SEED). Like before, the match
+ * carries no rival skills: the caller attaches them (matchSkills of the run, both rivals weak on the start node).
+ */
+export function createLessonMatch(seed: number = LESSON_SEED, dice: readonly number[] = LESSON_DICE): Match {
   const setup = runConfig(1, [], []);
-  return createMatch({ seed: LESSON_SEED, players: setup.players, personas: setup.personas, config: setup.config, diceQueue: LESSON_DICE });
+  return createMatch({ seed, players: setup.players, personas: setup.personas, config: setup.config, diceQueue: dice });
 }
 
 /**
@@ -443,6 +491,7 @@ export function stepLessonRival(match: Match, lesson: Lesson): MatchEvent[] | nu
   if (!r.ok) throw new Error(`lesson rival intent rejected: seat=${seat} intent=${JSON.stringify(intent)} reason=${r.reason}`);
   return commit(match, r.state, r.events);
 }
+
 
 // ============================================================================
 // Run state on the branching map (replaces the linear 8-board run map)
@@ -1470,7 +1519,7 @@ export const BRANCH_ROW_PROFILES: Readonly<Record<number, readonly BranchProfile
   ],
 };
 /** Fixed nodes. */
-export const BRANCH_START_PROFILE: BranchProfile = { skills: ['weak'], boardSize: 'short' };
+export const BRANCH_START_PROFILE: BranchProfile = { skills: ['weak', 'weak'], boardSize: 'full' };
 export const BRANCH_BOSS_PROFILE: BranchProfile = { skills: ['sharp', 'sharp'], boardSize: 'full' };
 export const BRANCH_GAUNTLET_PROFILE: BranchProfile = { skills: ['sharp', 'sharp', 'sharp'], boardSize: 'full' };
 /** Persona of the boss's first rival (the existing boss setup is a warlord plus bold backing). */
