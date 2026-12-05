@@ -23,16 +23,11 @@ const POS = {};
     for (const [, id, x, y] of body.matchAll(/(\w+): \[(\d+), (\d+)\]/g)) POS[m][id] = [Number(x), Number(y)];
   }
 }
-const PIP = { weak: '#FFC8803A', average: '#FFD9DEE6', sharp: '#FFFFD23F' };
-const PIP_NONE = '#00000000';
+const XAML = fs.readFileSync(new URL('../UI/DcHud.xaml', import.meta.url), 'utf8');
 
 const nodeName = (n) => (n.boss ? 'Boss' : n.gauntlet ? 'Gauntlet' : n.icon.charAt(0).toUpperCase() + n.icon.slice(1));
-const nodeTerms = (n) => {
-  const r = n.rivals.length;
-  const parts = [];
-  for (const skill of ['sharp', 'average', 'weak']) { const c = n.rivals.filter((x) => x.skill === skill).length; if (c > 0) parts.push(`${c} ${skill}`); }
-  return `${r} ${r === 1 ? 'rival' : 'rivals'} (${parts.join(', ')}), ${n.boardSize} board, +${branchRewardBonus(n)}g`;
-};
+/** Mirror of applyMap's selected-dungeon panel: name, rivals grouped by skill (weak, average, sharp), "+N gold"; the boss rule line is checked separately. */
+const nodeGroups = (n) => ['weak', 'average', 'sharp'].map((skill) => ({ skill, c: n.rivals.filter((x) => x.skill === skill).length })).filter((g) => g.c > 0).map((g) => ({ skill: g.skill, text: `${g.c} ${g.skill}` }));
 
 /** Mirror of applyMap's per-slot derivation (no textures: dcTexture only picks the icon key, shown here as iconKey). */
 function mapView(run, pick) {
@@ -61,16 +56,17 @@ function mapView(run, pick) {
     const done = run.visited.includes(id);
     const open = !done && reach.has(id);
     const lock = !done && !open && ahead.has(id);
-    const pip = (k) => (node.rivals[k] === undefined ? PIP_NONE : PIP[node.rivals[k].skill] ?? PIP_NONE);
     return {
       id, node, x: at[0] - (boss ? BOSS_DX : NODE_DX), y: at[1] - (boss ? BOSS_DY : NODE_DY),
       iconKey: `runmap_icon_${node.icon}${open ? '' : '_dim'}`,
       tap: open, sel: open && pick === id, dim: !open, done, lock,
-      pips: [pip(0), pip(1), pip(2)], full: node.boardSize === 'full', c2: node.rewardTier >= 2, c3: node.rewardTier >= 3,
+      r1: node.rivals.length === 1, r2: node.rivals.length === 2, r3: node.rivals.length >= 3, c2: node.rewardTier >= 2, c3: node.rewardTier >= 3,
     };
   });
   const chosen = options.find((o) => o.id === pick);
-  const info = chosen === undefined ? 'Choose a dungeon to enter' : `${nodeName(chosen)}: ${nodeTerms(chosen)}`;
+  const info = chosen === undefined
+    ? { legend: true, text: 'Weak | Average | Sharp rivals | Reward' }
+    : { legend: false, name: nodeName(chosen), groups: nodeGroups(chosen), gold: `+${branchRewardBonus(chosen)} gold` };
   return { slots, options, pick, chosen, info, board: `Board ${Math.min(run.visited.includes('gauntlet') ? RUN_BOARD_COUNT - 1 : RUN_BOARD_COUNT, run.boardIndex + 1)} of ${run.visited.includes('gauntlet') ? RUN_BOARD_COUNT - 1 : RUN_BOARD_COUNT}`, primaryOn: chosen !== undefined };
 }
 
@@ -130,11 +126,9 @@ function checkView(hud, tag) {
     assert.equal(s.sel, s.tap && v.pick === s.id, `${tag} ${s.id} selected only if reachable and picked`);
     assert.ok(!s.lock || !s.tap, `${tag} ${s.id}`);
     assert.equal(s.iconKey.endsWith('_dim'), !s.tap, `${tag} ${s.id} icon key`);
-    // traits
+    // traits: exactly one plaque variant (1, 2 or 3 pawns) is shown
     const n = s.node;
-    assert.deepEqual(s.pips.map((p) => p !== PIP_NONE), [0, 1, 2].map((k) => k < n.rivals.length), `${tag} ${s.id} pip count`);
-    n.rivals.forEach((r, k) => assert.equal(s.pips[k], PIP[r.skill], `${tag} ${s.id} pip color`));
-    assert.equal(s.full, n.boardSize === 'full');
+    assert.deepEqual([s.r1, s.r2, s.r3], [1, 2, 3].map((k) => n.rivals.length === k || (k === 3 && n.rivals.length > 3)), `${tag} ${s.id} plaque variant`);
     assert.equal(s.c2, n.rewardTier >= 2);
     assert.equal(s.c3, n.rewardTier >= 3);
   }
@@ -146,13 +140,15 @@ function checkView(hud, tag) {
   for (const s of v.slots) assert.equal(s.lock, ahead.has(s.id) && !optIds.has(s.id) && !run.visited.includes(s.id), `${tag} ${s.id} lock`);
   // the pawn stands on the last cleared node, which always has a position
   assert.ok(POS[run.mapId][run.visited[run.visited.length - 1]] !== undefined, `${tag} pawn position`);
-  // info line
-  if (v.chosen === undefined) assert.equal(v.info, 'Choose a dungeon to enter');
+  // info panel: the legend with no selection, else name + rival groups + gold (no board length anywhere)
+  if (v.chosen === undefined) assert.equal(v.info.legend, true);
   else {
-    assert.match(v.info, /^[A-Z][a-z]+: \d rivals? \((\d (sharp|average|weak)(, )?)+\), (short|full) board, \+\d+g$/);
-    assert.ok(v.info.endsWith(`, ${v.chosen.boardSize} board, +${branchRewardBonus(v.chosen)}g`));
-    assert.ok(v.info.includes(`${v.chosen.rivals.length} ${v.chosen.rivals.length === 1 ? 'rival' : 'rivals'}`));
-    for (const skill of ['sharp', 'average', 'weak']) { const c = v.chosen.rivals.filter((r) => r.skill === skill).length; assert.equal(v.info.includes(`${c} ${skill}`), c > 0); }
+    assert.equal(v.info.legend, false);
+    assert.match(v.info.name, /^[A-Z][a-z]+$/);
+    assert.ok(v.info.groups.length >= 1 && v.info.groups.every((g) => /^\d (weak|average|sharp)$/.test(g.text)));
+    assert.equal(v.info.groups.reduce((a, g) => a + Number(g.text[0]), 0), v.chosen.rivals.length);
+    assert.equal(v.info.gold, `+${branchRewardBonus(v.chosen)} gold`);
+    assert.match(v.info.gold, /^\+\d+ gold$/);
   }
   assert.equal(v.primaryOn, v.chosen !== undefined);
 }
@@ -278,10 +274,10 @@ test('boss and gauntlet: the gauntlet is offered only from its row-2 node with t
         gauntletRuns++;
         const gv = hud.view.slots[11];
         assert.equal(gv.id, 'gauntlet');
-        assert.deepEqual(gv.pips, [PIP.sharp, PIP.sharp, PIP.sharp]);
-        assert.ok(gv.full && gv.c2 && gv.c3);
+        assert.ok(gv.r3 && gv.c2 && gv.c3);
         hud.tapNode(11);
-        assert.match(hud.view.info, /^Gauntlet: 3 rivals \(3 sharp\), full board, \+\d+g$/);
+        assert.equal(hud.view.info.name, 'Gauntlet');
+        assert.deepEqual(hud.view.info.groups, [{ skill: 'sharp', text: '3 sharp' }]);
         assert.equal(hud.view.slots[11].x, POS[mapId].gauntlet[0] - NODE_DX);
         assert.equal(hud.primary(), 'board');
         nextMap(hud);
@@ -293,10 +289,10 @@ test('boss and gauntlet: the gauntlet is offered only from its row-2 node with t
         const bv = hud.view.slots[BOSS_SLOT];
         assert.equal(bv.x, POS[mapId].n6[0] - BOSS_DX);
         assert.equal(bv.y, POS[mapId].n6[1] - BOSS_DY);
-        assert.ok(bv.full);
-        assert.deepEqual(bv.pips, [PIP.sharp, PIP.sharp, PIP_NONE]);
+        assert.ok(bv.r2);
         hud.tapNode(BOSS_SLOT);
-        assert.match(hud.view.info, /^Boss: 2 rivals \(2 sharp\), full board, \+\d+g$/);
+        assert.equal(hud.view.info.name, 'Boss');
+        assert.deepEqual(hud.view.info.groups, [{ skill: 'sharp', text: '2 sharp' }]);
         assert.equal(hud.primary(), 'board');
         break;
       }
@@ -347,14 +343,99 @@ test('applyMap locked-ahead walk pops once per iteration, and its sets match an 
   assert.equal(wrong, 0);
 });
 
-test('a missing texture changes nothing in the view derivation; copy strings are the ones DcHud.ts carries', () => {
+test('a missing texture changes nothing in the view derivation; copy strings are the ones DcHud.ts and the XAML carry', () => {
   // dcTexture returns null for keys not in DcAssets.ts: the icon key is the only texture-dependent field here, state logic never reads it.
-  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-05-lesson3p-2'"));
-  assert.ok(SRC.includes("vm.mapInfo = 'Choose a dungeon to enter'"));
+  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-05-mapui-2'"));
   assert.ok(SRC.includes("vm.mapPrimaryText = 'Enter dungeon'"));
+  // no board-length wording or block row anywhere on the map
+  assert.ok(!/runmap_ui_block_on|mapUiBlock|short board|full board|long board|boardSize/.test(SRC.slice(SRC.indexOf('private applyMap'), SRC.indexOf('private openMap'))));
+  assert.ok(!/mapUiBlock|mapN\d+Full/.test(XAML));
+  // legend words (no selection) are in the XAML, in this order, next to the pawn and coin images
+  const legend = XAML.slice(XAML.indexOf('Binding mapLegendShow'), XAML.indexOf('Binding mapSelShow'));
+  assert.deepEqual([...legend.matchAll(/Text="([^"{]+)"/g)].map((m) => m[1]), ['Weak', 'Average', 'Sharp rivals', 'Reward']);
+  assert.deepEqual([...legend.matchAll(/Binding (mapUi\w+)/g)].map((m) => m[1]), ['mapUiPawnWeak', 'mapUiPawnAverage', 'mapUiPawnSharp', 'mapUiCoin']);
   const hud = new Hud(matchResult(createRun(1), { won: true }));
   hud.openMap();
-  assert.equal(hud.view.info, 'Choose a dungeon to enter');
+  assert.equal(hud.view.info.legend, true);
   assert.equal(hud.view.primaryOn, false);
   assert.equal(hud.view.board, 'Board 2 of 6');
+});
+
+test('Enter dungeon: red runmap_ui_button texture and no dim only with a selection; the label stays cream', () => {
+  assert.ok(/vm\.mapUiButton = dcTexture\(chosen !== undefined \? 'runmap_ui_button' : 'runmap_ui_button_off'\);/.test(SRC));
+  assert.ok(/vm\.mapPrimaryDim = chosen !== undefined \? STOP_DIM_OFF : STOP_DIM_ON;/.test(SRC));
+  assert.ok(/vm\.mapLegendShow = chosen === undefined;/.test(SRC) && /vm\.mapSelShow = chosen !== undefined;/.test(SRC));
+  assert.ok(/Text="\{Binding mapPrimaryText\}" FontSize="60" Foreground="#FFF3E3C0"/.test(XAML));
+});
+
+// ---- XAML geometry (parsed from UI/DcHud.xaml) ----
+const nodeBlock = (i) => {
+  const start = XAML.indexOf(`<TranslateTransform X="{Binding mapN${i}X}"`);
+  const end = i === 11 ? XAML.indexOf('mapUiMarker') : XAML.indexOf(`<TranslateTransform X="{Binding mapN${i + 1}X}"`);
+  return XAML.slice(start, end);
+};
+const boxOf = (tag) => { const m = /Margin="(-?\d+),(-?\d+),0,0" Width="(\d+)" Height="(\d+)"/.exec(tag); return { l: +m[1], t: +m[2], r: +m[1] + +m[3], b: +m[2] + +m[4] }; };
+
+test('plaque and coin boxes of every node stay clear of every other node (icon, plaque, coins) in all three layouts, and inside the screen and above the info panel', () => {
+  const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const shift = (b, dx, dy) => ({ l: b.l + dx, t: b.t + dy, r: b.r + dx, b: b.b + dy });
+  const panelTop = boxOf(/<Border Margin="60,\d+,0,0" Width="960" Height="\d+"[^>]*Background="#F0101018"/.exec(XAML)[0]).t;
+  const rel = SLOT_IDS.map((id, i) => {
+    const blk = nodeBlock(i);
+    const boss = i === BOSS_SLOT;
+    const plaques = [1, 2, 3].map((k) => {
+      const tag = new RegExp(`<Grid Margin="[^"]*" Width="\\d+" Height="\\d+"[^>]*mapN${i}R${k},`).exec(blk);
+      assert.ok(tag, `node ${i} plaque variant ${k}`);
+      return boxOf(tag[0]);
+    });
+    const coins = [...blk.matchAll(/<Image Margin="[^"]*" Width="\d+" Height="\d+"[^>]*mapUiCoin[^>]*>/g)].map((m) => boxOf(m[0]));
+    assert.equal(coins.length, 3, `node ${i} coins`);
+    const pawns = [...blk.matchAll(new RegExp(`<Image Margin="[^"]*" Width="\\d+" Height="\\d+"[^>]*mapN${i}P\\d[^>]*>`, 'g'))].map((m) => boxOf(m[0]));
+    assert.equal(pawns.length, 6, `node ${i} pawns (1 + 2 + 3)`);
+    for (const p of pawns) assert.ok(p.r - p.l >= 64 && p.b - p.t >= 64, 'pawns are 64 units');
+    for (const c of coins) assert.ok(c.r - c.l >= 56, 'coins are 56 units');
+    // the widest plaque is the 3-pawn one and each variant is centred on the icon
+    const cx = boss ? 220 : 145;
+    plaques.forEach((p) => assert.equal((p.l + p.r) / 2, cx, `node ${i} plaque centred`));
+    pawns.forEach((p) => assert.ok(p.l >= 0));
+    return { plaque: plaques[2], coins: { l: Math.min(...coins.map((c) => c.l)), t: Math.min(...coins.map((c) => c.t)), r: Math.max(...coins.map((c) => c.r)), b: Math.max(...coins.map((c) => c.b)) }, boss };
+  });
+  for (const m of BRANCH_MAP_IDS) {
+    const boxes = SLOT_IDS.map((id, i) => {
+      const [x, y] = POS[m][id];
+      const boss = rel[i].boss;
+      const l = x - (boss ? BOSS_DX : NODE_DX), t = y - (boss ? BOSS_DY : NODE_DY);
+      const w = boss ? 380 : 240, ox = boss ? 30 : 25;
+      return { id, icon: { l: l + ox + 10, t: t + 10, r: l + ox + w - 10, b: t + w - 10 }, plaque: shift(rel[i].plaque, l, t), coins: shift(rel[i].coins, l, t) };
+    });
+    for (const a of boxes) {
+      for (const k of ['plaque', 'coins']) {
+        const b = a[k];
+        assert.ok(b.l >= 0 && b.r <= 1080 && b.t >= 0 && b.b <= panelTop, `${m} ${a.id} ${k} on screen and above the info panel`);
+      }
+    }
+    for (const a of boxes) for (const b of boxes) {
+      if (a === b) continue;
+      for (const k of ['plaque', 'coins']) for (const j of ['icon', 'plaque', 'coins']) assert.ok(!hit(a[k], b[j]), `${m} ${a.id} ${k} overlaps ${b.id} ${j}`);
+    }
+  }
+});
+
+test('info panel, legend and Enter dungeon button stay inside the 1080 x 2340 root; header carries gold then gems on the right; edge frames treat both sides alike', () => {
+  const panel = boxOf(/<Border Margin="60,\d+,0,0" Width="960" Height="\d+"[^>]*Background="#F0101018"/.exec(XAML)[0]);
+  const btn = boxOf(/<Button Style="\{StaticResource DcBtn\}" Margin="60,\d+,0,0" Width="960" Height="\d+"[^>]*>\s*[^>]*onMapPrimary|<Button Style="\{StaticResource DcBtn\}" Margin="60,\d+,0,0" Width="960" Height="\d+"/.exec(XAML)[0].replace(/\s+Command.*/s, ''));
+  assert.ok(panel.l >= 0 && panel.r <= 1080 && panel.b <= 2340, 'panel inside the root');
+  assert.ok(btn.l >= 0 && btn.r <= 1080 && btn.b <= 2340, `button inside the root (bottom ${btn.b})`);
+  assert.ok(btn.t >= panel.b, 'button below the panel');
+  // header: nothing on the left, gold stack + number then gems in one right-aligned row
+  const hdr = XAML.slice(XAML.indexOf('Binding mapBoard'), XAML.indexOf('mapUiPanel}"'));
+  const order = [...hdr.matchAll(/Binding (mapUiGoldstack|mapGold|mapGems)/g)].map((m) => m[1]);
+  assert.deepEqual(order, ['mapUiGoldstack', 'mapGold', 'mapGems']);
+  assert.ok(/<StackPanel Orientation="Horizontal" Margin="0,\d+,\d+,0" HorizontalAlignment="Right"/.test(hdr));
+  // edges: left mirror and right mirror both use a negative margin on their own side (a positive left margin of 1080 clips to a zero-width slot)
+  assert.ok(/<Grid Margin="-1080,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left"[^>]*ScaleTransform|<Grid Margin="-1080,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left"/.test(XAML));
+  assert.ok(/<Grid Margin="0,0,-1080,0" Width="1080" Height="2340" HorizontalAlignment="Right"/.test(XAML));
+  assert.ok(!/<Grid Margin="1080,0,0,0"/.test(XAML));
+  assert.ok(/<Border Margin="-1080,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left"[^>]*Background="#B0060A06"/.test(XAML));
+  assert.ok(/<Border Margin="0,0,-1080,0" Width="1080" Height="2340" HorizontalAlignment="Right"[^>]*Background="#B0060A06"/.test(XAML));
 });

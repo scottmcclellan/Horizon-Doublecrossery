@@ -74,7 +74,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-05-lesson3p-2';
+const BUILD_STAMP = '2026-12-05-mapui-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -100,9 +100,7 @@ const MAP_SCREEN_ENABLED = true;
 const MAP_SLOT_IDS: readonly string[] = ['n1', 'n2a', 'n2b', 'n3a', 'n3b', 'n4a', 'n4b', 'n4c', 'n5a', 'n5b', 'n6', 'gauntlet'];
 const MAP_BOSS_SLOT = 10;
 const MAP_PARK_Y = -600;
-const MAP_PIP_NONE = '#00000000';
 /** Rival pip colors by skill: bronze, silver, gold. */
-const MAP_PIP_COLOR: Readonly<Record<string, string>> = {weak: '#FFC8803A', average: '#FFD9DEE6', sharp: '#FFFFD23F'};
 const MAP_NODE_DX = 145;
 const MAP_NODE_DY = 120;
 const MAP_BOSS_DX = 220;
@@ -1050,12 +1048,24 @@ export class DcHudViewModel extends UiViewModel {
   public mapBoard: string = '';
   public mapGold: string = '';
   public mapGems: string = '';
-  public mapInfo: string = '';
+  public mapLegendShow: boolean = true;
+  public mapSelShow: boolean = false;
+  public mapSelName: string = '';
+  public mapSelRule: string = '';
+  public mapSelGold: string = '';
+  public mapGrpWeak: boolean = false;
+  public mapGrpWeakTxt: string = '';
+  public mapGrpAverage: boolean = false;
+  public mapGrpAverageTxt: string = '';
+  public mapGrpSharp: boolean = false;
+  public mapGrpSharpTxt: string = '';
   public mapPrimaryText: string = '';
   public mapPrimaryBg: string = STOP_PRIMARY_OFF;
   public mapPrimaryDim: string = STOP_DIM_ON;
   public mapUiPlaque: Maybe<TextureAsset> = null;
-  public mapUiBlock: Maybe<TextureAsset> = null;
+  public mapUiPawnWeak: Maybe<TextureAsset> = null;
+  public mapUiPawnAverage: Maybe<TextureAsset> = null;
+  public mapUiPawnSharp: Maybe<TextureAsset> = null;
   public mapUiCoin: Maybe<TextureAsset> = null;
   public mapUiBadgeLock: Maybe<TextureAsset> = null;
   public mapUiBadgeCheck: Maybe<TextureAsset> = null;
@@ -1075,10 +1085,9 @@ export class DcHudViewModel extends UiViewModel {
   public mapN0Dim: boolean = false;
   public mapN0Done: boolean = false;
   public mapN0Lock: boolean = false;
-  public mapN0Pip0: string = MAP_PIP_NONE;
-  public mapN0Pip1: string = MAP_PIP_NONE;
-  public mapN0Pip2: string = MAP_PIP_NONE;
-  public mapN0Full: boolean = false;
+  public mapN0R1: boolean = false;
+  public mapN0R2: boolean = false;
+  public mapN0R3: boolean = false;
   public mapN0C2: boolean = false;
   public mapN0C3: boolean = false;
   public mapN0Blocked: boolean = false;
@@ -1093,10 +1102,9 @@ export class DcHudViewModel extends UiViewModel {
   public mapN1Dim: boolean = false;
   public mapN1Done: boolean = false;
   public mapN1Lock: boolean = false;
-  public mapN1Pip0: string = MAP_PIP_NONE;
-  public mapN1Pip1: string = MAP_PIP_NONE;
-  public mapN1Pip2: string = MAP_PIP_NONE;
-  public mapN1Full: boolean = false;
+  public mapN1R1: boolean = false;
+  public mapN1R2: boolean = false;
+  public mapN1R3: boolean = false;
   public mapN1C2: boolean = false;
   public mapN1C3: boolean = false;
   public mapN1Blocked: boolean = false;
@@ -1111,10 +1119,9 @@ export class DcHudViewModel extends UiViewModel {
   public mapN2Dim: boolean = false;
   public mapN2Done: boolean = false;
   public mapN2Lock: boolean = false;
-  public mapN2Pip0: string = MAP_PIP_NONE;
-  public mapN2Pip1: string = MAP_PIP_NONE;
-  public mapN2Pip2: string = MAP_PIP_NONE;
-  public mapN2Full: boolean = false;
+  public mapN2R1: boolean = false;
+  public mapN2R2: boolean = false;
+  public mapN2R3: boolean = false;
   public mapN2C2: boolean = false;
   public mapN2C3: boolean = false;
   public mapN2Blocked: boolean = false;
@@ -1129,10 +1136,9 @@ export class DcHudViewModel extends UiViewModel {
   public mapN3Dim: boolean = false;
   public mapN3Done: boolean = false;
   public mapN3Lock: boolean = false;
-  public mapN3Pip0: string = MAP_PIP_NONE;
-  public mapN3Pip1: string = MAP_PIP_NONE;
-  public mapN3Pip2: string = MAP_PIP_NONE;
-  public mapN3Full: boolean = false;
+  public mapN3R1: boolean = false;
+  public mapN3R2: boolean = false;
+  public mapN3R3: boolean = false;
   public mapN3C2: boolean = false;
   public mapN3C3: boolean = false;
   public mapN3Blocked: boolean = false;
@@ -1147,10 +1153,9 @@ export class DcHudViewModel extends UiViewModel {
   public mapN4Dim: boolean = false;
   public mapN4Done: boolean = false;
   public mapN4Lock: boolean = false;
-  public mapN4Pip0: string = MAP_PIP_NONE;
-  public mapN4Pip1: string = MAP_PIP_NONE;
-  public mapN4Pip2: string = MAP_PIP_NONE;
-  public mapN4Full: boolean = false;
+  public mapN4R1: boolean = false;
+  public mapN4R2: boolean = false;
+  public mapN4R3: boolean = false;
   public mapN4C2: boolean = false;
   public mapN4C3: boolean = false;
   public mapN4Blocked: boolean = false;
@@ -1165,10 +1170,9 @@ export class DcHudViewModel extends UiViewModel {
   public mapN5Dim: boolean = false;
   public mapN5Done: boolean = false;
   public mapN5Lock: boolean = false;
-  public mapN5Pip0: string = MAP_PIP_NONE;
-  public mapN5Pip1: string = MAP_PIP_NONE;
-  public mapN5Pip2: string = MAP_PIP_NONE;
-  public mapN5Full: boolean = false;
+  public mapN5R1: boolean = false;
+  public mapN5R2: boolean = false;
+  public mapN5R3: boolean = false;
   public mapN5C2: boolean = false;
   public mapN5C3: boolean = false;
   public mapN5Blocked: boolean = false;
@@ -1183,10 +1187,9 @@ export class DcHudViewModel extends UiViewModel {
   public mapN6Dim: boolean = false;
   public mapN6Done: boolean = false;
   public mapN6Lock: boolean = false;
-  public mapN6Pip0: string = MAP_PIP_NONE;
-  public mapN6Pip1: string = MAP_PIP_NONE;
-  public mapN6Pip2: string = MAP_PIP_NONE;
-  public mapN6Full: boolean = false;
+  public mapN6R1: boolean = false;
+  public mapN6R2: boolean = false;
+  public mapN6R3: boolean = false;
   public mapN6C2: boolean = false;
   public mapN6C3: boolean = false;
   public mapN6Blocked: boolean = false;
@@ -1201,10 +1204,9 @@ export class DcHudViewModel extends UiViewModel {
   public mapN7Dim: boolean = false;
   public mapN7Done: boolean = false;
   public mapN7Lock: boolean = false;
-  public mapN7Pip0: string = MAP_PIP_NONE;
-  public mapN7Pip1: string = MAP_PIP_NONE;
-  public mapN7Pip2: string = MAP_PIP_NONE;
-  public mapN7Full: boolean = false;
+  public mapN7R1: boolean = false;
+  public mapN7R2: boolean = false;
+  public mapN7R3: boolean = false;
   public mapN7C2: boolean = false;
   public mapN7C3: boolean = false;
   public mapN7Blocked: boolean = false;
@@ -1219,10 +1221,9 @@ export class DcHudViewModel extends UiViewModel {
   public mapN8Dim: boolean = false;
   public mapN8Done: boolean = false;
   public mapN8Lock: boolean = false;
-  public mapN8Pip0: string = MAP_PIP_NONE;
-  public mapN8Pip1: string = MAP_PIP_NONE;
-  public mapN8Pip2: string = MAP_PIP_NONE;
-  public mapN8Full: boolean = false;
+  public mapN8R1: boolean = false;
+  public mapN8R2: boolean = false;
+  public mapN8R3: boolean = false;
   public mapN8C2: boolean = false;
   public mapN8C3: boolean = false;
   public mapN8Blocked: boolean = false;
@@ -1237,10 +1238,9 @@ export class DcHudViewModel extends UiViewModel {
   public mapN9Dim: boolean = false;
   public mapN9Done: boolean = false;
   public mapN9Lock: boolean = false;
-  public mapN9Pip0: string = MAP_PIP_NONE;
-  public mapN9Pip1: string = MAP_PIP_NONE;
-  public mapN9Pip2: string = MAP_PIP_NONE;
-  public mapN9Full: boolean = false;
+  public mapN9R1: boolean = false;
+  public mapN9R2: boolean = false;
+  public mapN9R3: boolean = false;
   public mapN9C2: boolean = false;
   public mapN9C3: boolean = false;
   public mapN9Blocked: boolean = false;
@@ -1255,10 +1255,9 @@ export class DcHudViewModel extends UiViewModel {
   public mapN10Dim: boolean = false;
   public mapN10Done: boolean = false;
   public mapN10Lock: boolean = false;
-  public mapN10Pip0: string = MAP_PIP_NONE;
-  public mapN10Pip1: string = MAP_PIP_NONE;
-  public mapN10Pip2: string = MAP_PIP_NONE;
-  public mapN10Full: boolean = false;
+  public mapN10R1: boolean = false;
+  public mapN10R2: boolean = false;
+  public mapN10R3: boolean = false;
   public mapN10C2: boolean = false;
   public mapN10C3: boolean = false;
   public mapN10Blocked: boolean = false;
@@ -1273,10 +1272,9 @@ export class DcHudViewModel extends UiViewModel {
   public mapN11Dim: boolean = false;
   public mapN11Done: boolean = false;
   public mapN11Lock: boolean = false;
-  public mapN11Pip0: string = MAP_PIP_NONE;
-  public mapN11Pip1: string = MAP_PIP_NONE;
-  public mapN11Pip2: string = MAP_PIP_NONE;
-  public mapN11Full: boolean = false;
+  public mapN11R1: boolean = false;
+  public mapN11R2: boolean = false;
+  public mapN11R3: boolean = false;
   public mapN11C2: boolean = false;
   public mapN11C3: boolean = false;
   public mapN11Blocked: boolean = false;
@@ -2470,8 +2468,9 @@ interface MapNodeView {
   dim: boolean;
   done: boolean;
   lock: boolean;
-  pips: [string, string, string];
-  full: boolean;
+  r1: boolean;
+  r2: boolean;
+  r3: boolean;
   c2: boolean;
   c3: boolean;
   blocked: boolean;
@@ -2489,10 +2488,9 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN0Dim = n.dim;
     vm.mapN0Done = n.done;
     vm.mapN0Lock = n.lock;
-    vm.mapN0Pip0 = n.pips[0];
-    vm.mapN0Pip1 = n.pips[1];
-    vm.mapN0Pip2 = n.pips[2];
-    vm.mapN0Full = n.full;
+    vm.mapN0R1 = n.r1;
+    vm.mapN0R2 = n.r2;
+    vm.mapN0R3 = n.r3;
     vm.mapN0C2 = n.c2;
     vm.mapN0C3 = n.c3;
     vm.mapN0Blocked = n.blocked;
@@ -2510,10 +2508,9 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN1Dim = n.dim;
     vm.mapN1Done = n.done;
     vm.mapN1Lock = n.lock;
-    vm.mapN1Pip0 = n.pips[0];
-    vm.mapN1Pip1 = n.pips[1];
-    vm.mapN1Pip2 = n.pips[2];
-    vm.mapN1Full = n.full;
+    vm.mapN1R1 = n.r1;
+    vm.mapN1R2 = n.r2;
+    vm.mapN1R3 = n.r3;
     vm.mapN1C2 = n.c2;
     vm.mapN1C3 = n.c3;
     vm.mapN1Blocked = n.blocked;
@@ -2531,10 +2528,9 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN2Dim = n.dim;
     vm.mapN2Done = n.done;
     vm.mapN2Lock = n.lock;
-    vm.mapN2Pip0 = n.pips[0];
-    vm.mapN2Pip1 = n.pips[1];
-    vm.mapN2Pip2 = n.pips[2];
-    vm.mapN2Full = n.full;
+    vm.mapN2R1 = n.r1;
+    vm.mapN2R2 = n.r2;
+    vm.mapN2R3 = n.r3;
     vm.mapN2C2 = n.c2;
     vm.mapN2C3 = n.c3;
     vm.mapN2Blocked = n.blocked;
@@ -2552,10 +2548,9 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN3Dim = n.dim;
     vm.mapN3Done = n.done;
     vm.mapN3Lock = n.lock;
-    vm.mapN3Pip0 = n.pips[0];
-    vm.mapN3Pip1 = n.pips[1];
-    vm.mapN3Pip2 = n.pips[2];
-    vm.mapN3Full = n.full;
+    vm.mapN3R1 = n.r1;
+    vm.mapN3R2 = n.r2;
+    vm.mapN3R3 = n.r3;
     vm.mapN3C2 = n.c2;
     vm.mapN3C3 = n.c3;
     vm.mapN3Blocked = n.blocked;
@@ -2573,10 +2568,9 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN4Dim = n.dim;
     vm.mapN4Done = n.done;
     vm.mapN4Lock = n.lock;
-    vm.mapN4Pip0 = n.pips[0];
-    vm.mapN4Pip1 = n.pips[1];
-    vm.mapN4Pip2 = n.pips[2];
-    vm.mapN4Full = n.full;
+    vm.mapN4R1 = n.r1;
+    vm.mapN4R2 = n.r2;
+    vm.mapN4R3 = n.r3;
     vm.mapN4C2 = n.c2;
     vm.mapN4C3 = n.c3;
     vm.mapN4Blocked = n.blocked;
@@ -2594,10 +2588,9 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN5Dim = n.dim;
     vm.mapN5Done = n.done;
     vm.mapN5Lock = n.lock;
-    vm.mapN5Pip0 = n.pips[0];
-    vm.mapN5Pip1 = n.pips[1];
-    vm.mapN5Pip2 = n.pips[2];
-    vm.mapN5Full = n.full;
+    vm.mapN5R1 = n.r1;
+    vm.mapN5R2 = n.r2;
+    vm.mapN5R3 = n.r3;
     vm.mapN5C2 = n.c2;
     vm.mapN5C3 = n.c3;
     vm.mapN5Blocked = n.blocked;
@@ -2615,10 +2608,9 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN6Dim = n.dim;
     vm.mapN6Done = n.done;
     vm.mapN6Lock = n.lock;
-    vm.mapN6Pip0 = n.pips[0];
-    vm.mapN6Pip1 = n.pips[1];
-    vm.mapN6Pip2 = n.pips[2];
-    vm.mapN6Full = n.full;
+    vm.mapN6R1 = n.r1;
+    vm.mapN6R2 = n.r2;
+    vm.mapN6R3 = n.r3;
     vm.mapN6C2 = n.c2;
     vm.mapN6C3 = n.c3;
     vm.mapN6Blocked = n.blocked;
@@ -2636,10 +2628,9 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN7Dim = n.dim;
     vm.mapN7Done = n.done;
     vm.mapN7Lock = n.lock;
-    vm.mapN7Pip0 = n.pips[0];
-    vm.mapN7Pip1 = n.pips[1];
-    vm.mapN7Pip2 = n.pips[2];
-    vm.mapN7Full = n.full;
+    vm.mapN7R1 = n.r1;
+    vm.mapN7R2 = n.r2;
+    vm.mapN7R3 = n.r3;
     vm.mapN7C2 = n.c2;
     vm.mapN7C3 = n.c3;
     vm.mapN7Blocked = n.blocked;
@@ -2657,10 +2648,9 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN8Dim = n.dim;
     vm.mapN8Done = n.done;
     vm.mapN8Lock = n.lock;
-    vm.mapN8Pip0 = n.pips[0];
-    vm.mapN8Pip1 = n.pips[1];
-    vm.mapN8Pip2 = n.pips[2];
-    vm.mapN8Full = n.full;
+    vm.mapN8R1 = n.r1;
+    vm.mapN8R2 = n.r2;
+    vm.mapN8R3 = n.r3;
     vm.mapN8C2 = n.c2;
     vm.mapN8C3 = n.c3;
     vm.mapN8Blocked = n.blocked;
@@ -2678,10 +2668,9 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN9Dim = n.dim;
     vm.mapN9Done = n.done;
     vm.mapN9Lock = n.lock;
-    vm.mapN9Pip0 = n.pips[0];
-    vm.mapN9Pip1 = n.pips[1];
-    vm.mapN9Pip2 = n.pips[2];
-    vm.mapN9Full = n.full;
+    vm.mapN9R1 = n.r1;
+    vm.mapN9R2 = n.r2;
+    vm.mapN9R3 = n.r3;
     vm.mapN9C2 = n.c2;
     vm.mapN9C3 = n.c3;
     vm.mapN9Blocked = n.blocked;
@@ -2699,10 +2688,9 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN10Dim = n.dim;
     vm.mapN10Done = n.done;
     vm.mapN10Lock = n.lock;
-    vm.mapN10Pip0 = n.pips[0];
-    vm.mapN10Pip1 = n.pips[1];
-    vm.mapN10Pip2 = n.pips[2];
-    vm.mapN10Full = n.full;
+    vm.mapN10R1 = n.r1;
+    vm.mapN10R2 = n.r2;
+    vm.mapN10R3 = n.r3;
     vm.mapN10C2 = n.c2;
     vm.mapN10C3 = n.c3;
     vm.mapN10Blocked = n.blocked;
@@ -2720,10 +2708,9 @@ function setMapNodes(vm: DcHudViewModel, nodes: MapNodeView[]): void {
     vm.mapN11Dim = n.dim;
     vm.mapN11Done = n.done;
     vm.mapN11Lock = n.lock;
-    vm.mapN11Pip0 = n.pips[0];
-    vm.mapN11Pip1 = n.pips[1];
-    vm.mapN11Pip2 = n.pips[2];
-    vm.mapN11Full = n.full;
+    vm.mapN11R1 = n.r1;
+    vm.mapN11R2 = n.r2;
+    vm.mapN11R3 = n.r3;
     vm.mapN11C2 = n.c2;
     vm.mapN11C3 = n.c3;
     vm.mapN11Blocked = n.blocked;
@@ -2738,17 +2725,6 @@ function branchNodeName(n: BranchNode): string {
   if (n.boss) return 'Boss';
   if (n.gauntlet) return 'Gauntlet';
   return n.icon.charAt(0).toUpperCase() + n.icon.slice(1);
-}
-
-/** The exact terms of a node: "2 rivals (1 sharp, 1 average), full board, +7g". */
-function branchNodeTerms(n: BranchNode): string {
-  const r = n.rivals.length;
-  const parts: string[] = [];
-  for (const skill of ['sharp', 'average', 'weak']) {
-    const c = n.rivals.filter((x) => x.skill === skill).length;
-    if (c > 0) parts.push(`${c} ${skill}`);
-  }
-  return `${r} ${r === 1 ? 'rival' : 'rivals'} (${parts.join(', ')}), ${n.boardSize} board, +${branchRewardBonus(n)}g`;
 }
 
 function setChooserRows(vm: DcHudViewModel, r: RowView[]): void {
@@ -3625,10 +3601,6 @@ export class DcHud extends Component {
           const r = node.rivals[k];
           return r === undefined ? null : dcTexture(`runmap_ui_pawn_${r.skill}`);
         };
-        const pip = (k: number): string => {
-          const r = node.rivals[k];
-          return r === undefined ? MAP_PIP_NONE : MAP_PIP_COLOR[r.skill] ?? MAP_PIP_NONE;
-        };
         views.push({
           x: at[0] - (boss ? MAP_BOSS_DX : MAP_NODE_DX),
           y: at[1] - (boss ? MAP_BOSS_DY : MAP_NODE_DY),
@@ -3638,8 +3610,9 @@ export class DcHud extends Component {
           dim: !open,
           done,
           lock,
-          pips: [pip(0), pip(1), pip(2)],
-          full: node.boardSize === 'full',
+          r1: node.rivals.length === 1,
+          r2: node.rivals.length === 2,
+          r3: node.rivals.length >= 3,
           c2: node.rewardTier >= 2,
           c3: node.rewardTier >= 3,
           blocked,
@@ -3654,7 +3627,9 @@ export class DcHud extends Component {
       vm.mapBg = dcTexture(`runmap_bg_${run.mapId}`);
       vm.mapTrails = dcTexture(`runmap_trails_${run.mapId}`);
       vm.mapUiPlaque = dcTexture('runmap_ui_plaque');
-      vm.mapUiBlock = dcTexture('runmap_ui_block_on');
+      vm.mapUiPawnWeak = dcTexture('runmap_ui_pawn_weak');
+      vm.mapUiPawnAverage = dcTexture('runmap_ui_pawn_average');
+      vm.mapUiPawnSharp = dcTexture('runmap_ui_pawn_sharp');
       vm.mapUiCoin = dcTexture('runmap_ui_coin');
       vm.mapUiBadgeLock = dcTexture('runmap_ui_badge_lock');
       vm.mapUiBadgeCheck = dcTexture('runmap_ui_badge_check');
@@ -3667,12 +3642,27 @@ export class DcHud extends Component {
       vm.mapGold = `${run.gold}`;
       vm.mapGems = `Gems ${run.gems}`;
       const chosen = options.find((o) => o.id === picked);
-      if (chosen === undefined) {
-        vm.mapInfo = 'Choose a dungeon to enter';
-      } else {
-        vm.mapInfo = `${branchNodeName(chosen)}: ${branchNodeTerms(chosen)}`;
+      vm.mapLegendShow = chosen === undefined;
+      vm.mapSelShow = chosen !== undefined;
+      vm.mapSelName = '';
+      vm.mapSelRule = '';
+      vm.mapSelGold = '';
+      vm.mapGrpWeak = false;
+      vm.mapGrpAverage = false;
+      vm.mapGrpSharp = false;
+      if (chosen !== undefined) {
+        // Selected dungeon spelled out with icons: name, rivals grouped by skill ("2 weak"), "+N gold"; the boss also shows its rule.
+        const cnt = (skill: string): number => chosen.rivals.filter((x) => x.skill === skill).length;
+        vm.mapSelName = branchNodeName(chosen);
+        vm.mapGrpWeak = cnt('weak') > 0;
+        vm.mapGrpWeakTxt = `${cnt('weak')} weak`;
+        vm.mapGrpAverage = cnt('average') > 0;
+        vm.mapGrpAverageTxt = `${cnt('average')} average`;
+        vm.mapGrpSharp = cnt('sharp') > 0;
+        vm.mapGrpSharpTxt = `${cnt('sharp')} sharp`;
+        vm.mapSelGold = `+${branchRewardBonus(chosen)} gold`;
         const rule = chosen.boss ? BOSS_RESTRICTIONS.find((r) => r.id === bossRestrictionIdsFor(run.seed)[0]) : undefined;
-        if (rule !== undefined) vm.mapInfo += `\nBoss rule: ${plain(rule.name)} - ${plain(rule.text)}`;
+        if (rule !== undefined) vm.mapSelRule = `Boss rule: ${plain(rule.name)} - ${plain(rule.text)}`;
       }
       vm.mapPrimaryText = 'Enter dungeon';
       vm.mapUiButton = dcTexture(chosen !== undefined ? 'runmap_ui_button' : 'runmap_ui_button_off');

@@ -1371,11 +1371,13 @@
         </Button>
       </Grid>
 
-      <!-- Painted run map screen: one full-screen opaque panel over the match screen, shown while mapShow. Layers, bottom to top: opaque dark rectangle, the map background (Image bound to mapBg, Stretch UniformToFill), the trail overlay (Image bound to mapTrails, drawn by design-docs/carry/tools/runmap-trails.py from the same positions as DcHud.ts MAP_POS), 12 node visuals (slots mapN0..mapN11 in MAP_SLOT_IDS order; the boss is slot 10), the pawn marker, 12 tap buttons, header, info line and the Enter dungeon button. Each node visual is a non-hit-testable Grid moved by a bound TranslateTransform (node box top-left): glow, ring and selection ring and the plaque pieces are static Borders switched by bound bool Visibility, the icon is an Image with a bound Source (normal or dimmed texture), rival pips are Borders with a bound hex Background. Only a reachable node has a tap button (its wrapper Grid is Collapsed otherwise), so nothing else is tappable. -->
+      <!-- Painted run map screen: one full-screen opaque panel over the match screen, shown while mapShow. Layers, bottom to top: opaque dark rectangle, the map background (Image bound to mapBg, Stretch UniformToFill), the trail overlay (Image bound to mapTrails, drawn by design-docs/carry/tools/runmap-trails.py from the same positions as DcHud.ts MAP_POS), 12 node visuals (slots mapN0..mapN11 in MAP_SLOT_IDS order; the boss is slot 10), the pawn marker, 12 tap buttons, header, info line and the Enter dungeon button. Each node visual is a non-hit-testable Grid moved by a bound TranslateTransform (node box top-left): glow, ring and selection ring and the plaque pieces are static Borders switched by bound bool Visibility, the icon is an Image with a bound Source (normal or dimmed texture), rival pawns are Images with bound Sources inside a plaque variant picked by the rival count (mapNxR1..R3), coins are a stack at the icon's lower left (tier bools C2, C3). Side frames: the mirrored copies and dark frames outside the 1080 root use negative margins (Right alignment for the right one: a positive left margin of 1080 would leave the child a zero-width slot and clip it). The info panel shows the legend (mapLegendShow) or the selected dungeon (mapSelShow). Only a reachable node has a tap button (its wrapper Grid is Collapsed otherwise), so nothing else is tappable. -->
       <Grid Visibility="{Binding mapShow, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#FF1B2812" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
         <Grid Margin="-1080,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False"><Grid.RenderTransform><ScaleTransform ScaleX="-1" ScaleY="1"/></Grid.RenderTransform><Image Width="1080" Height="2340" Source="{Binding mapBg}" Stretch="UniformToFill" IsHitTestVisible="False"/></Grid>
-        <Grid Margin="1080,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False"><Grid.RenderTransform><ScaleTransform ScaleX="-1" ScaleY="1"/></Grid.RenderTransform><Image Width="1080" Height="2340" Source="{Binding mapBg}" Stretch="UniformToFill" IsHitTestVisible="False"/></Grid>
+        <Grid Margin="0,0,-1080,0" Width="1080" Height="2340" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False"><Grid.RenderTransform><ScaleTransform ScaleX="-1" ScaleY="1"/></Grid.RenderTransform><Image Width="1080" Height="2340" Source="{Binding mapBg}" Stretch="UniformToFill" IsHitTestVisible="False"/></Grid>
+        <Border Margin="-1080,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#B0060A06" IsHitTestVisible="False"/>
+        <Border Margin="0,0,-1080,0" Width="1080" Height="2340" HorizontalAlignment="Right" VerticalAlignment="Top" Background="#B0060A06" IsHitTestVisible="False"/>
         <Image Margin="0,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Source="{Binding mapBg}" Stretch="UniformToFill"/>
         <Image Margin="0,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Source="{Binding mapTrails}" Stretch="Fill"/>
         <Grid Margin="0,0,0,0" Width="290" Height="280" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
@@ -1387,36 +1389,34 @@
           <Border Margin="35,158,0,0" Width="220" Height="81" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFC83F" BorderThickness="6" CornerRadius="40" Visibility="{Binding mapN0Tap, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Border Margin="23,148,0,0" Width="244" Height="101" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFF4BE" BorderThickness="5" CornerRadius="50" Visibility="{Binding mapN0Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="25,0,0,0" Width="240" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN0Icon}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <Grid Margin="27,202,0,0" Width="356" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="0,0,0,0" Width="236" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
-            <Border Margin="24,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN0Pip0}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="10,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN0P0}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="54,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN0Pip1}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="40,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN0P1}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="84,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN0Pip2}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="70,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN0P2}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="104,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="103,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="125,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="124,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="146,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="145,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="167,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN0Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="166,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN0Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="188,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN0Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="187,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN0Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="209,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN0Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="208,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN0Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN0Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="240,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"/>
-            <Image Margin="232,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="266,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN0C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="258,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN0C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="292,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN0C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="284,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN0C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Grid Margin="97,190,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN0R1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN0P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN0Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN0Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="73,190,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN0R2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN0P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN0P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN0Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Margin="49,190,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN0R3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN0P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN0P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="112,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN0P2}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN0Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Border Margin="28,76,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN0C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,66,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN0C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,110,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN0C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,100,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN0C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,144,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" IsHitTestVisible="False"/>
+          <Image Margin="18,134,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN0Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="12,39,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Border Margin="20,47,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
@@ -1426,13 +1426,13 @@
             <Border Margin="50,15,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeCheck}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN0Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN0Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="26,14,0,0" Width="21" Height="21" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFE8D9A0" BorderThickness="6" CornerRadius="10" IsHitTestVisible="False"/>
             <Border Margin="18,33,0,0" Width="36" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE8D9A0" CornerRadius="3" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeLock}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN0Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN0Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="14,14,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFB8B8C0" BorderThickness="5" CornerRadius="22" IsHitTestVisible="False"/>
             <Border Margin="14,32,0,0" Width="44" Height="8" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFB8B8C0" IsHitTestVisible="False"/>
@@ -1448,36 +1448,34 @@
           <Border Margin="35,158,0,0" Width="220" Height="81" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFC83F" BorderThickness="6" CornerRadius="40" Visibility="{Binding mapN1Tap, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Border Margin="23,148,0,0" Width="244" Height="101" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFF4BE" BorderThickness="5" CornerRadius="50" Visibility="{Binding mapN1Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="25,0,0,0" Width="240" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN1Icon}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <Grid Margin="27,202,0,0" Width="356" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="0,0,0,0" Width="236" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
-            <Border Margin="24,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN1Pip0}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="10,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN1P0}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="54,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN1Pip1}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="40,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN1P1}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="84,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN1Pip2}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="70,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN1P2}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="104,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="103,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="125,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="124,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="146,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="145,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="167,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN1Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="166,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN1Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="188,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN1Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="187,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN1Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="209,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN1Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="208,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN1Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN1Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="240,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"/>
-            <Image Margin="232,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="266,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN1C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="258,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN1C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="292,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN1C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="284,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN1C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Grid Margin="97,190,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN1R1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN1P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN1Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN1Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="73,190,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN1R2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN1P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN1P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN1Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Margin="49,190,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN1R3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN1P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN1P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="112,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN1P2}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN1Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Border Margin="28,76,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN1C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,66,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN1C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,110,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN1C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,100,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN1C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,144,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" IsHitTestVisible="False"/>
+          <Image Margin="18,134,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN1Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="12,39,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Border Margin="20,47,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
@@ -1487,13 +1485,13 @@
             <Border Margin="50,15,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeCheck}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN1Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN1Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="26,14,0,0" Width="21" Height="21" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFE8D9A0" BorderThickness="6" CornerRadius="10" IsHitTestVisible="False"/>
             <Border Margin="18,33,0,0" Width="36" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE8D9A0" CornerRadius="3" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeLock}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN1Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN1Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="14,14,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFB8B8C0" BorderThickness="5" CornerRadius="22" IsHitTestVisible="False"/>
             <Border Margin="14,32,0,0" Width="44" Height="8" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFB8B8C0" IsHitTestVisible="False"/>
@@ -1509,36 +1507,34 @@
           <Border Margin="35,158,0,0" Width="220" Height="81" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFC83F" BorderThickness="6" CornerRadius="40" Visibility="{Binding mapN2Tap, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Border Margin="23,148,0,0" Width="244" Height="101" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFF4BE" BorderThickness="5" CornerRadius="50" Visibility="{Binding mapN2Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="25,0,0,0" Width="240" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN2Icon}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <Grid Margin="27,202,0,0" Width="356" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="0,0,0,0" Width="236" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
-            <Border Margin="24,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN2Pip0}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="10,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN2P0}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="54,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN2Pip1}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="40,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN2P1}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="84,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN2Pip2}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="70,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN2P2}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="104,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="103,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="125,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="124,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="146,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="145,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="167,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN2Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="166,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN2Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="188,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN2Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="187,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN2Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="209,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN2Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="208,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN2Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN2Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="240,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"/>
-            <Image Margin="232,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="266,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN2C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="258,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN2C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="292,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN2C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="284,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN2C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Grid Margin="97,190,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN2R1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN2P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN2Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN2Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="73,190,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN2R2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN2P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN2P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN2Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Margin="49,190,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN2R3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN2P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN2P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="112,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN2P2}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN2Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Border Margin="28,76,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN2C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,66,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN2C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,110,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN2C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,100,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN2C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,144,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" IsHitTestVisible="False"/>
+          <Image Margin="18,134,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN2Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="12,39,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Border Margin="20,47,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
@@ -1548,13 +1544,13 @@
             <Border Margin="50,15,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeCheck}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN2Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN2Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="26,14,0,0" Width="21" Height="21" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFE8D9A0" BorderThickness="6" CornerRadius="10" IsHitTestVisible="False"/>
             <Border Margin="18,33,0,0" Width="36" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE8D9A0" CornerRadius="3" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeLock}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN2Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN2Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="14,14,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFB8B8C0" BorderThickness="5" CornerRadius="22" IsHitTestVisible="False"/>
             <Border Margin="14,32,0,0" Width="44" Height="8" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFB8B8C0" IsHitTestVisible="False"/>
@@ -1570,36 +1566,34 @@
           <Border Margin="35,158,0,0" Width="220" Height="81" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFC83F" BorderThickness="6" CornerRadius="40" Visibility="{Binding mapN3Tap, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Border Margin="23,148,0,0" Width="244" Height="101" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFF4BE" BorderThickness="5" CornerRadius="50" Visibility="{Binding mapN3Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="25,0,0,0" Width="240" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN3Icon}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <Grid Margin="27,202,0,0" Width="356" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="0,0,0,0" Width="236" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
-            <Border Margin="24,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN3Pip0}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="10,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN3P0}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="54,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN3Pip1}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="40,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN3P1}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="84,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN3Pip2}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="70,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN3P2}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="104,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="103,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="125,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="124,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="146,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="145,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="167,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN3Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="166,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN3Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="188,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN3Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="187,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN3Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="209,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN3Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="208,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN3Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN3Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="240,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"/>
-            <Image Margin="232,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="266,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN3C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="258,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN3C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="292,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN3C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="284,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN3C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Grid Margin="97,190,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN3R1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN3P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN3Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN3Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="73,190,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN3R2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN3P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN3P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN3Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Margin="49,190,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN3R3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN3P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN3P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="112,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN3P2}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN3Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Border Margin="28,76,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN3C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,66,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN3C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,110,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN3C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,100,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN3C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,144,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" IsHitTestVisible="False"/>
+          <Image Margin="18,134,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN3Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="12,39,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Border Margin="20,47,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
@@ -1609,13 +1603,13 @@
             <Border Margin="50,15,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeCheck}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN3Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN3Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="26,14,0,0" Width="21" Height="21" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFE8D9A0" BorderThickness="6" CornerRadius="10" IsHitTestVisible="False"/>
             <Border Margin="18,33,0,0" Width="36" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE8D9A0" CornerRadius="3" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeLock}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN3Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN3Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="14,14,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFB8B8C0" BorderThickness="5" CornerRadius="22" IsHitTestVisible="False"/>
             <Border Margin="14,32,0,0" Width="44" Height="8" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFB8B8C0" IsHitTestVisible="False"/>
@@ -1631,36 +1625,34 @@
           <Border Margin="35,158,0,0" Width="220" Height="81" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFC83F" BorderThickness="6" CornerRadius="40" Visibility="{Binding mapN4Tap, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Border Margin="23,148,0,0" Width="244" Height="101" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFF4BE" BorderThickness="5" CornerRadius="50" Visibility="{Binding mapN4Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="25,0,0,0" Width="240" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN4Icon}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <Grid Margin="27,202,0,0" Width="356" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="0,0,0,0" Width="236" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
-            <Border Margin="24,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN4Pip0}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="10,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN4P0}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="54,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN4Pip1}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="40,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN4P1}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="84,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN4Pip2}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="70,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN4P2}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="104,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="103,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="125,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="124,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="146,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="145,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="167,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN4Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="166,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN4Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="188,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN4Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="187,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN4Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="209,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN4Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="208,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN4Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN4Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="240,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"/>
-            <Image Margin="232,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="266,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN4C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="258,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN4C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="292,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN4C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="284,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN4C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Grid Margin="97,190,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN4R1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN4P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN4Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN4Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="73,190,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN4R2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN4P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN4P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN4Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Margin="49,190,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN4R3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN4P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN4P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="112,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN4P2}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN4Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Border Margin="28,76,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN4C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,66,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN4C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,110,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN4C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,100,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN4C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,144,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" IsHitTestVisible="False"/>
+          <Image Margin="18,134,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN4Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="12,39,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Border Margin="20,47,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
@@ -1670,13 +1662,13 @@
             <Border Margin="50,15,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeCheck}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN4Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN4Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="26,14,0,0" Width="21" Height="21" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFE8D9A0" BorderThickness="6" CornerRadius="10" IsHitTestVisible="False"/>
             <Border Margin="18,33,0,0" Width="36" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE8D9A0" CornerRadius="3" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeLock}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN4Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN4Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="14,14,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFB8B8C0" BorderThickness="5" CornerRadius="22" IsHitTestVisible="False"/>
             <Border Margin="14,32,0,0" Width="44" Height="8" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFB8B8C0" IsHitTestVisible="False"/>
@@ -1692,36 +1684,34 @@
           <Border Margin="35,158,0,0" Width="220" Height="81" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFC83F" BorderThickness="6" CornerRadius="40" Visibility="{Binding mapN5Tap, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Border Margin="23,148,0,0" Width="244" Height="101" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFF4BE" BorderThickness="5" CornerRadius="50" Visibility="{Binding mapN5Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="25,0,0,0" Width="240" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN5Icon}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <Grid Margin="27,202,0,0" Width="356" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="0,0,0,0" Width="236" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
-            <Border Margin="24,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN5Pip0}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="10,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN5P0}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="54,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN5Pip1}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="40,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN5P1}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="84,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN5Pip2}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="70,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN5P2}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="104,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="103,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="125,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="124,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="146,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="145,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="167,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN5Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="166,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN5Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="188,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN5Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="187,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN5Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="209,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN5Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="208,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN5Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN5Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="240,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"/>
-            <Image Margin="232,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="266,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN5C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="258,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN5C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="292,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN5C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="284,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN5C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Grid Margin="97,190,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN5R1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN5P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN5Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN5Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="73,190,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN5R2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN5P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN5P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN5Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Margin="49,190,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN5R3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN5P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN5P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="112,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN5P2}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN5Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Border Margin="28,76,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN5C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,66,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN5C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,110,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN5C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,100,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN5C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,144,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" IsHitTestVisible="False"/>
+          <Image Margin="18,134,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN5Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="12,39,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Border Margin="20,47,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
@@ -1731,13 +1721,13 @@
             <Border Margin="50,15,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeCheck}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN5Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN5Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="26,14,0,0" Width="21" Height="21" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFE8D9A0" BorderThickness="6" CornerRadius="10" IsHitTestVisible="False"/>
             <Border Margin="18,33,0,0" Width="36" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE8D9A0" CornerRadius="3" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeLock}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN5Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN5Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="14,14,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFB8B8C0" BorderThickness="5" CornerRadius="22" IsHitTestVisible="False"/>
             <Border Margin="14,32,0,0" Width="44" Height="8" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFB8B8C0" IsHitTestVisible="False"/>
@@ -1753,36 +1743,34 @@
           <Border Margin="35,158,0,0" Width="220" Height="81" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFC83F" BorderThickness="6" CornerRadius="40" Visibility="{Binding mapN6Tap, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Border Margin="23,148,0,0" Width="244" Height="101" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFF4BE" BorderThickness="5" CornerRadius="50" Visibility="{Binding mapN6Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="25,0,0,0" Width="240" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN6Icon}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <Grid Margin="27,202,0,0" Width="356" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="0,0,0,0" Width="236" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
-            <Border Margin="24,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN6Pip0}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="10,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN6P0}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="54,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN6Pip1}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="40,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN6P1}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="84,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN6Pip2}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="70,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN6P2}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="104,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="103,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="125,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="124,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="146,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="145,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="167,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN6Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="166,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN6Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="188,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN6Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="187,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN6Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="209,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN6Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="208,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN6Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN6Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="240,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"/>
-            <Image Margin="232,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="266,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN6C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="258,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN6C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="292,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN6C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="284,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN6C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Grid Margin="97,190,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN6R1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN6P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN6Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN6Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="73,190,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN6R2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN6P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN6P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN6Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Margin="49,190,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN6R3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN6P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN6P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="112,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN6P2}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN6Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Border Margin="28,76,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN6C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,66,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN6C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,110,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN6C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,100,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN6C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,144,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" IsHitTestVisible="False"/>
+          <Image Margin="18,134,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN6Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="12,39,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Border Margin="20,47,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
@@ -1792,13 +1780,13 @@
             <Border Margin="50,15,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeCheck}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN6Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN6Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="26,14,0,0" Width="21" Height="21" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFE8D9A0" BorderThickness="6" CornerRadius="10" IsHitTestVisible="False"/>
             <Border Margin="18,33,0,0" Width="36" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE8D9A0" CornerRadius="3" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeLock}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN6Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN6Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="14,14,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFB8B8C0" BorderThickness="5" CornerRadius="22" IsHitTestVisible="False"/>
             <Border Margin="14,32,0,0" Width="44" Height="8" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFB8B8C0" IsHitTestVisible="False"/>
@@ -1814,36 +1802,34 @@
           <Border Margin="35,158,0,0" Width="220" Height="81" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFC83F" BorderThickness="6" CornerRadius="40" Visibility="{Binding mapN7Tap, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Border Margin="23,148,0,0" Width="244" Height="101" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFF4BE" BorderThickness="5" CornerRadius="50" Visibility="{Binding mapN7Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="25,0,0,0" Width="240" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN7Icon}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <Grid Margin="27,202,0,0" Width="356" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="0,0,0,0" Width="236" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
-            <Border Margin="24,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN7Pip0}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="10,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN7P0}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="54,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN7Pip1}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="40,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN7P1}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="84,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN7Pip2}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="70,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN7P2}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="104,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="103,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="125,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="124,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="146,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="145,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="167,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN7Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="166,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN7Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="188,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN7Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="187,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN7Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="209,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN7Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="208,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN7Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN7Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="240,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"/>
-            <Image Margin="232,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="266,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN7C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="258,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN7C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="292,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN7C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="284,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN7C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Grid Margin="97,190,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN7R1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN7P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN7Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN7Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="73,190,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN7R2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN7P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN7P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN7Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Margin="49,190,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN7R3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN7P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN7P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="112,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN7P2}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN7Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Border Margin="28,76,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN7C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,66,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN7C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,110,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN7C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,100,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN7C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,144,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" IsHitTestVisible="False"/>
+          <Image Margin="18,134,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN7Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="12,39,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Border Margin="20,47,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
@@ -1853,13 +1839,13 @@
             <Border Margin="50,15,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeCheck}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN7Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN7Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="26,14,0,0" Width="21" Height="21" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFE8D9A0" BorderThickness="6" CornerRadius="10" IsHitTestVisible="False"/>
             <Border Margin="18,33,0,0" Width="36" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE8D9A0" CornerRadius="3" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeLock}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN7Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN7Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="14,14,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFB8B8C0" BorderThickness="5" CornerRadius="22" IsHitTestVisible="False"/>
             <Border Margin="14,32,0,0" Width="44" Height="8" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFB8B8C0" IsHitTestVisible="False"/>
@@ -1875,36 +1861,34 @@
           <Border Margin="35,158,0,0" Width="220" Height="81" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFC83F" BorderThickness="6" CornerRadius="40" Visibility="{Binding mapN8Tap, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Border Margin="23,148,0,0" Width="244" Height="101" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFF4BE" BorderThickness="5" CornerRadius="50" Visibility="{Binding mapN8Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="25,0,0,0" Width="240" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN8Icon}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <Grid Margin="27,202,0,0" Width="356" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="0,0,0,0" Width="236" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
-            <Border Margin="24,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN8Pip0}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="10,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN8P0}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="54,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN8Pip1}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="40,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN8P1}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="84,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN8Pip2}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="70,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN8P2}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="104,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="103,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="125,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="124,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="146,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="145,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="167,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN8Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="166,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN8Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="188,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN8Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="187,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN8Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="209,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN8Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="208,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN8Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN8Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="240,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"/>
-            <Image Margin="232,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="266,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN8C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="258,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN8C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="292,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN8C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="284,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN8C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Grid Margin="97,190,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN8R1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN8P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN8Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN8Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="73,190,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN8R2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN8P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN8P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN8Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Margin="49,190,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN8R3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN8P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN8P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="112,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN8P2}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN8Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Border Margin="28,76,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN8C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,66,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN8C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,110,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN8C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,100,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN8C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,144,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" IsHitTestVisible="False"/>
+          <Image Margin="18,134,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN8Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="12,39,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Border Margin="20,47,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
@@ -1914,13 +1898,13 @@
             <Border Margin="50,15,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeCheck}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN8Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN8Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="26,14,0,0" Width="21" Height="21" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFE8D9A0" BorderThickness="6" CornerRadius="10" IsHitTestVisible="False"/>
             <Border Margin="18,33,0,0" Width="36" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE8D9A0" CornerRadius="3" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeLock}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN8Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN8Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="14,14,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFB8B8C0" BorderThickness="5" CornerRadius="22" IsHitTestVisible="False"/>
             <Border Margin="14,32,0,0" Width="44" Height="8" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFB8B8C0" IsHitTestVisible="False"/>
@@ -1936,36 +1920,34 @@
           <Border Margin="35,158,0,0" Width="220" Height="81" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFC83F" BorderThickness="6" CornerRadius="40" Visibility="{Binding mapN9Tap, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Border Margin="23,148,0,0" Width="244" Height="101" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFF4BE" BorderThickness="5" CornerRadius="50" Visibility="{Binding mapN9Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="25,0,0,0" Width="240" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN9Icon}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <Grid Margin="27,202,0,0" Width="356" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="0,0,0,0" Width="236" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
-            <Border Margin="24,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN9Pip0}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="10,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN9P0}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="54,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN9Pip1}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="40,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN9P1}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="84,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN9Pip2}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="70,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN9P2}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="104,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="103,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="125,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="124,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="146,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="145,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="167,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN9Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="166,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN9Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="188,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN9Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="187,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN9Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="209,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN9Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="208,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN9Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN9Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="240,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"/>
-            <Image Margin="232,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="266,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN9C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="258,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN9C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="292,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN9C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="284,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN9C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Grid Margin="97,190,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN9R1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN9P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN9Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN9Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="73,190,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN9R2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN9P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN9P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN9Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Margin="49,190,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN9R3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN9P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN9P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="112,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN9P2}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN9Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Border Margin="28,76,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN9C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,66,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN9C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,110,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN9C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,100,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN9C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,144,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" IsHitTestVisible="False"/>
+          <Image Margin="18,134,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN9Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="12,39,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Border Margin="20,47,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
@@ -1975,13 +1957,13 @@
             <Border Margin="50,15,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeCheck}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN9Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN9Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="26,14,0,0" Width="21" Height="21" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFE8D9A0" BorderThickness="6" CornerRadius="10" IsHitTestVisible="False"/>
             <Border Margin="18,33,0,0" Width="36" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE8D9A0" CornerRadius="3" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeLock}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN9Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN9Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="14,14,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFB8B8C0" BorderThickness="5" CornerRadius="22" IsHitTestVisible="False"/>
             <Border Margin="14,32,0,0" Width="44" Height="8" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFB8B8C0" IsHitTestVisible="False"/>
@@ -1997,35 +1979,33 @@
           <Border Margin="40,250,0,0" Width="360" Height="129" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFC83F" BorderThickness="6" CornerRadius="64" Visibility="{Binding mapN10Tap, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Border Margin="28,240,0,0" Width="384" Height="149" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFF4BE" BorderThickness="5" CornerRadius="74" Visibility="{Binding mapN10Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="30,0,0,0" Width="380" Height="380" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN10Icon}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <Grid Margin="102,345,0,0" Width="356" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="0,0,0,0" Width="236" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
-            <Border Margin="24,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN10Pip0}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="10,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN10P0}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="54,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN10Pip1}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="40,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN10P1}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="84,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN10Pip2}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="70,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN10P2}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="104,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="103,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="125,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="124,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="146,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="145,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="167,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN10Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="166,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN10Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="188,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN10Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="187,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN10Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="209,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN10Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="208,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN10Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN10Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="240,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"/>
-            <Image Margin="232,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="266,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN10C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="258,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN10C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="292,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN10C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="284,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN10C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Grid Margin="172,330,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN10R1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN10P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN10Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
+          <Grid Margin="148,330,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN10R2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN10P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN10P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN10Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Margin="124,330,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN10R3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN10P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN10P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="112,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN10P2}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN10Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Border Margin="50,216,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN10C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="40,206,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN10C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="50,250,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN10C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="40,240,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN10C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="50,284,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" IsHitTestVisible="False"/>
+          <Image Margin="40,274,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
           <Grid Margin="330,220,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN10Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="12,39,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
@@ -2058,36 +2038,34 @@
           <Border Margin="35,158,0,0" Width="220" Height="81" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFC83F" BorderThickness="6" CornerRadius="40" Visibility="{Binding mapN11Tap, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Border Margin="23,148,0,0" Width="244" Height="101" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFF4BE" BorderThickness="5" CornerRadius="50" Visibility="{Binding mapN11Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <Image Margin="25,0,0,0" Width="240" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN11Icon}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <Grid Margin="27,202,0,0" Width="356" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="0,0,0,0" Width="236" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
-            <Border Margin="24,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN11Pip0}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="10,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN11P0}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="54,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN11Pip1}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="40,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN11P1}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="84,19,0,0" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding mapN11Pip2}" CornerRadius="8" IsHitTestVisible="False"/>
-            <Image Margin="70,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN11P2}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="104,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="103,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="125,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="124,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="146,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" IsHitTestVisible="False"/>
-            <Image Margin="145,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="167,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN11Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="166,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN11Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="188,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN11Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="187,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN11Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="209,17,0,0" Width="20" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE9DDB0" CornerRadius="2" Visibility="{Binding mapN11Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="208,17,0,0" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiBlock}" Stretch="Uniform" Visibility="{Binding mapN11Full, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="4,4,0,0" Width="228" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN11Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="240,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" IsHitTestVisible="False"/>
-            <Image Margin="232,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
-            <Border Margin="266,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN11C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="258,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN11C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Border Margin="292,14,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="14" Visibility="{Binding mapN11C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <Image Margin="284,6,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN11C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Grid Margin="97,190,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN11R1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="96" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN11P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="88" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN11Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN11Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="73,190,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN11R2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="144" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN11P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN11P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="136" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN11Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Margin="49,190,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN11R3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0140E08" BorderBrush="#FFB88A3A" BorderThickness="3" CornerRadius="8" IsHitTestVisible="False"/>
+            <Image Margin="0,0,0,0" Width="192" Height="76" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPlaque}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="16,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN11P0}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="64,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN11P1}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Margin="112,6,0,0" Width="64" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapN11P2}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Border Margin="4,4,0,0" Width="184" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#90101018" CornerRadius="8" Visibility="{Binding mapN11Dim, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+          <Border Margin="28,76,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN11C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,66,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN11C3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,110,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" Visibility="{Binding mapN11C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Image Margin="18,100,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" Visibility="{Binding mapN11C2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Margin="28,144,0,0" Width="36" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFD23F" BorderBrush="#FF9A6A12" BorderThickness="3" CornerRadius="18" IsHitTestVisible="False"/>
+          <Image Margin="18,134,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN11Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="12,39,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Border Margin="20,47,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
@@ -2097,13 +2075,13 @@
             <Border Margin="50,15,0,0" Width="13" Height="13" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFFFFFFF" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeCheck}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN11Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN11Lock, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="26,14,0,0" Width="21" Height="21" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFE8D9A0" BorderThickness="6" CornerRadius="10" IsHitTestVisible="False"/>
             <Border Margin="18,33,0,0" Width="36" Height="24" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFE8D9A0" CornerRadius="3" IsHitTestVisible="False"/>
             <Image Width="72" Height="72" Source="{Binding mapUiBadgeLock}" Stretch="Uniform" IsHitTestVisible="False"/>
           </Grid>
-          <Grid Margin="185,139,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN11Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Grid Margin="185,116,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapN11Blocked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <Border Background="#E6101018" BorderBrush="#FFC9A24A" BorderThickness="4" CornerRadius="36" IsHitTestVisible="False"/>
             <Border Margin="14,14,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFB8B8C0" BorderThickness="5" CornerRadius="22" IsHitTestVisible="False"/>
             <Border Margin="14,32,0,0" Width="44" Height="8" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFB8B8C0" IsHitTestVisible="False"/>
@@ -2206,17 +2184,54 @@
         <Image Margin="0,0,0,0" Width="1080" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiHeader}" Stretch="Fill" IsHitTestVisible="False"/>
         <TextBlock Margin="0,22,0,0" Width="1080" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Dungeon Run" FontSize="76" Foreground="#FFF3DDA0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <TextBlock Margin="0,126,0,0" Width="1080" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapBoard}" FontSize="44" Foreground="#FFF3DDA0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="130,132,0,0" Width="260" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapGems}" FontSize="38" Foreground="#FF5FE3F0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Image Margin="790,118,0,0" Width="72" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiGoldstack}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <TextBlock Margin="866,132,0,0" Width="150" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapGold}" FontSize="42" Foreground="#FFF3DDA0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Border Margin="60,2052,0,0" Width="960" Height="126" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
-        <Image Margin="60,2052,0,0" Width="960" Height="126" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPanel}" Stretch="Fill" IsHitTestVisible="False"/>
-        <TextBlock Margin="110,2060,0,0" Width="860" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapInfo}" FontSize="28" Foreground="#FFF3E3C0" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcBtn}" Margin="60,2188,0,0" Width="960" Height="132" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <StackPanel Orientation="Horizontal" Margin="0,124,64,0" HorizontalAlignment="Right" VerticalAlignment="Top">
+          <Image Width="64" Height="64" Source="{Binding mapUiGoldstack}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <TextBlock Margin="6,0,0,0" Text="{Binding mapGold}" FontSize="42" Foreground="#FFF3DDA0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Margin="26,0,0,0" Text="{Binding mapGems}" FontSize="34" Foreground="#FF5FE3F0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </StackPanel>
+        <Border Margin="60,2032,0,0" Width="960" Height="172" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
+        <Image Margin="60,2032,0,0" Width="960" Height="172" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPanel}" Stretch="Fill" IsHitTestVisible="False"/>
+        <Grid Margin="60,2032,0,0" Width="960" Height="172" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapLegendShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Image Width="56" Height="56" Source="{Binding mapUiPawnWeak}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <TextBlock Margin="4,0,24,0" Text="Weak" FontSize="32" Foreground="#FFF3E3C0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <Image Width="56" Height="56" Source="{Binding mapUiPawnAverage}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <TextBlock Margin="4,0,24,0" Text="Average" FontSize="32" Foreground="#FFF3E3C0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <Image Width="56" Height="56" Source="{Binding mapUiPawnSharp}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <TextBlock Margin="4,0,36,0" Text="Sharp rivals" FontSize="32" Foreground="#FFF3E3C0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            <Image Width="52" Height="52" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <TextBlock Margin="4,0,0,0" Text="Reward" FontSize="32" Foreground="#FFF3E3C0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </StackPanel>
+        </Grid>
+        <Grid Margin="60,2032,0,0" Width="960" Height="172" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding mapSelShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <StackPanel Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Text="{Binding mapSelName}" FontSize="36" Foreground="#FFF3DDA0" TextAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+            <StackPanel Orientation="Horizontal" Margin="14,0,14,0" VerticalAlignment="Center" Visibility="{Binding mapGrpWeak, Converter={StaticResource BoolToVis}}">
+              <Image Width="52" Height="52" Source="{Binding mapUiPawnWeak}" Stretch="Uniform" IsHitTestVisible="False"/>
+              <TextBlock Margin="4,0,0,0" Text="{Binding mapGrpWeakTxt}" FontSize="32" Foreground="#FFF3E3C0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="14,0,14,0" VerticalAlignment="Center" Visibility="{Binding mapGrpAverage, Converter={StaticResource BoolToVis}}">
+              <Image Width="52" Height="52" Source="{Binding mapUiPawnAverage}" Stretch="Uniform" IsHitTestVisible="False"/>
+              <TextBlock Margin="4,0,0,0" Text="{Binding mapGrpAverageTxt}" FontSize="32" Foreground="#FFF3E3C0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="14,0,14,0" VerticalAlignment="Center" Visibility="{Binding mapGrpSharp, Converter={StaticResource BoolToVis}}">
+              <Image Width="52" Height="52" Source="{Binding mapUiPawnSharp}" Stretch="Uniform" IsHitTestVisible="False"/>
+              <TextBlock Margin="4,0,0,0" Text="{Binding mapGrpSharpTxt}" FontSize="32" Foreground="#FFF3E3C0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            </StackPanel>
+              <StackPanel Orientation="Horizontal" Margin="14,0,14,0" VerticalAlignment="Center">
+                <Image Width="48" Height="48" Source="{Binding mapUiCoin}" Stretch="Uniform" IsHitTestVisible="False"/>
+                <TextBlock Margin="4,0,0,0" Text="{Binding mapSelGold}" FontSize="32" Foreground="#FFF3E3C0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Width="880" Margin="0,4,0,0" Text="{Binding mapSelRule}" FontSize="24" Foreground="#FFF3E3C0" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+          </StackPanel>
+        </Grid>
+        <Button Style="{StaticResource DcBtn}" Margin="60,2210,0,0" Width="960" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onMapPrimary}">
-          <Grid Width="960" Height="132">
+          <Grid Width="960" Height="120">
             <Border Background="{Binding mapPrimaryBg}" CornerRadius="16" IsHitTestVisible="False"/>
-            <Image Width="960" Height="132" Source="{Binding mapUiButton}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Width="960" Height="120" Source="{Binding mapUiButton}" Stretch="Fill" IsHitTestVisible="False"/>
             <TextBlock Text="{Binding mapPrimaryText}" FontSize="60" Foreground="#FFF3E3C0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             <Border Background="{Binding mapPrimaryDim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
