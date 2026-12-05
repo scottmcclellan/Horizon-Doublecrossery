@@ -682,6 +682,26 @@
         {
             "name": "trashbyrdsteam/minotaur_basecolor_png_946b7d7a",
             "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/minotaur_basecolor_png_6fde4320",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/runmap_bg_desert_png_bb985e63",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/runmap_bg_forest_png_47ebc2f2",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/runmap_bg_mountain_png_9c684fc8",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/runmap_icon_boss_horned_throne_dim_png_a6268338",
+            "version": "0.0.1"
         }
     ]
 }

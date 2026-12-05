@@ -45,7 +45,7 @@ const THIGH_UNDERSIDE_BELOW_HIP_M = 0.05; // thigh depth below the hip pivot onc
 const SIT_THIGH_DEG = -90; // thighs forward to horizontal
 const SIT_SHIN_DEG = 90; // shins hang straight down
 const SIT_UPPERARM_R = new Vec3(0, 0, -20); // right upper arm forward a little
-const SIT_FOREARM_R = new Vec3(0, -35, -60); // right forearm forward and inward onto the thigh
+const SIT_FOREARM_R = new Vec3(0, 35, -60); // right forearm forward and inward (+Z, the right side is -Z) onto the thigh
 const SIT_AXE_SLIDE_M = 0.08; // grip slides up the haft so the axe base sits near the floor
 const POSTURE_BLEND_RATE = 4; // per second
 
