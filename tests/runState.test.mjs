@@ -188,7 +188,7 @@ test('matchSetup follows the node: rivals, personas, skills, board length; start
       assert.equal(players, 1 + node.rivals.length);
       assert.deepEqual(personas, [undefined, ...node.rivals.map((r) => r.persona)]);
       assert.deepEqual(skills, [undefined, ...node.rivals.map((r) => r.skill)]);
-      assert.equal(config.boardLen, node.boardSize === 'full' ? 20 : 12);
+      assert.equal(config.boardLen, 20);
       assert.deepEqual(Object.keys(matchSkills(s)), node.rivals.map((_, i) => `ai${i + 1}`));
       const ps = Array.from({ length: players }, (_, k) => ({ id: 'p' + k, name: 'P' + k, isAi: k > 0, ...(personas[k] ? { persona: personas[k] } : {}) }));
       assert.equal(createGame({ seed: 11, players: ps, config }).players.length, players);

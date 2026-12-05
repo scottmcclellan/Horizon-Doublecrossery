@@ -22,6 +22,7 @@ test('each ladder board builds a game with the declared shape and flags', () => 
     assert.equal(personas.length, players);
     for (const p of personas.slice(1)) assert.ok(GAME_DATA.personas[p], `persona ${p}`);
     assert.equal(state.spaces.length, config.boardLen, `board ${i} length`);
+    assert.equal(config.boardLen, 20, `board ${i} is a full 20-space board`);
     assert.equal(state.players.length, b.players);
     assert.equal(state.config.siege, config.siege);
     assert.equal(state.config.maxRounds, config.maxRounds);

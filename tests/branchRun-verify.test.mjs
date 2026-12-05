@@ -248,7 +248,7 @@ test('3a. per node: players, personas, skills and board length in the setup and 
       assert.deepEqual(set.personas, [undefined, ...node.rivals.map((r) => r.persona)]);
       assert.deepEqual(set.skills, [undefined, ...node.rivals.map((r) => r.skill)]);
       assert.equal(set.config.boardLen, branchBoardLen(node));
-      assert.equal(set.config.boardLen, node.boardSize === 'full' ? 20 : 12);
+      assert.equal(set.config.boardLen, 20);
       const m = createMatch({ seed: 5, players: set.players, personas: [...set.personas], skills: set.skills, config: set.config });
       assert.equal(m.game.spaces.length, set.config.boardLen);
       assert.equal(m.game.players.length, 1 + node.rivals.length);

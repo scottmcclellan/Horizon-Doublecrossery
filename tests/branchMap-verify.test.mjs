@@ -113,26 +113,56 @@ test('fixed nodes: start, boss, gauntlet', () => {
 });
 
 test('traits: rivals, personas, board, tier, bonus', () => {
-  const boardLens = new Set([12, 20]);
   each((id, seed, m) => {
     for (const n of m.nodes) {
       assert.ok(n.rivals.length >= 1 && n.rivals.length <= 3);
       for (const r of n.rivals) { assert.ok(skills.has(r.skill)); assert.ok(personas.includes(r.persona), r.persona); }
-      assert.ok(['short', 'full'].includes(n.boardSize));
-      assert.ok(boardLens.has(branchBoardLen(n)));
+      assert.equal(n.boardSize, 'full', 'no short boards');
+      assert.equal(branchBoardLen(n), 20, 'every dungeon is 20 spaces');
       assert.equal(branchBoardLen(n), BRANCH_BOARD_LEN[n.boardSize]);
       assert.ok([1, 2, 3].includes(n.rewardTier));
-      assert.equal(n.rewardTier, branchRewardTier(branchDifficulty(n.rivals, n.boardSize)));
-      assert.equal(branchRewardBonus(n), BRANCH_BONUS_BASE + BRANCH_BONUS_PER_POINT * branchDifficulty(n.rivals, n.boardSize));
+      assert.equal(n.rewardTier, branchRewardTier(branchDifficulty(n.rivals)));
+      assert.equal(branchRewardBonus(n), BRANCH_BONUS_BASE + BRANCH_BONUS_PER_POINT * branchDifficulty(n.rivals));
     }
   });
   assert.equal(BRANCH_BONUS_BASE, 2); assert.equal(BRANCH_BONUS_PER_POINT, 1);
   const byDiff = new Map();
-  each((id, seed, m) => { for (const n of m.nodes) byDiff.set(branchDifficulty(n.rivals, n.boardSize), branchRewardBonus(n)); });
+  each((id, seed, m) => { for (const n of m.nodes) byDiff.set(branchDifficulty(n.rivals), branchRewardBonus(n)); });
   const ds = [...byDiff.keys()].sort((a, b) => a - b);
   for (let i = 1; i < ds.length; i++) assert.ok(byDiff.get(ds[i]) > byDiff.get(ds[i - 1]), 'bonus strictly increases with difficulty');
   let prev = 0;
   for (let d = 0; d <= 20; d++) { const t = branchRewardTier(d); assert.ok(t >= prev); prev = t; }
+});
+
+test('difficulty counts rivals only; tier shares and sibling bonuses (300 seeds x 3 maps)', () => {
+  const tiers = { 1: 0, 2: 0, 3: 0 }; let nonStart = 0, choices = 0, identical = 0, sameBonusAndTier = 0;
+  each((id, seed, m) => {
+    const map = byId(m);
+    for (const n of m.nodes) {
+      assert.equal(n.boardSize, 'full');
+      assert.equal(branchBoardLen(n), 20);
+      assert.equal(branchDifficulty(n.rivals), n.rivals.reduce((a, r) => a + { weak: 1, average: 2, sharp: 3 }[r.skill], 0));
+      if (n.row > 1) { tiers[n.rewardTier]++; nonStart++; }
+      if (n.links.length > 1) {
+        choices++;
+        const kids = n.links.map((l) => map.get(l));
+        const sig = (k) => JSON.stringify([k.rivals.map((r) => r.skill), branchRewardBonus(k)]);
+        if (new Set(kids.map(sig)).size < kids.length) identical++;
+        if (new Set(kids.map((k) => `${k.rewardTier}:${branchRewardBonus(k)}`)).size < kids.length) sameBonusAndTier++;
+      }
+    }
+  });
+  for (const t of [1, 2, 3]) assert.ok(tiers[t] / nonStart >= 0.2, `tier ${t} share ${tiers[t] / nonStart}`);
+  assert.equal(identical, 0, 'no choice offers identical rivals+bonus');
+  assert.equal(sameBonusAndTier, 0, 'siblings at a choice always differ in bonus');
+  console.log(`# tier shares ${[1, 2, 3].map((t) => (100 * tiers[t] / nonStart).toFixed(1) + '%').join(' / ')}; choices ${choices}; identical rivals+bonus ${identical}`);
+  // monotonic: strictly harder rival lineup never pays less
+  const ladder = ['weak', 'average', 'sharp'];
+  for (let i = 0; i < ladder.length - 1; i++) {
+    const lo = [{ persona: 'x', skill: ladder[i] }, { persona: 'x', skill: 'weak' }], hi = [{ persona: 'x', skill: ladder[i + 1] }, { persona: 'x', skill: 'weak' }];
+    assert.ok(branchRewardBonus({ rivals: hi }) > branchRewardBonus({ rivals: lo }));
+    assert.ok(branchRewardTier(branchDifficulty(hi)) >= branchRewardTier(branchDifficulty(lo)));
+  }
 });
 
 test('real choices: rows with several nodes never uniform; report same-parent identical alternatives', () => {
@@ -157,7 +187,7 @@ test('balance facts (reported, not asserted)', () => {
   const tiers = { 1: 0, 2: 0, 3: 0 }; const diffSum = {}; const diffN = {};
   each((id, seed, m) => {
     for (const n of m.nodes) {
-      const d = branchDifficulty(n.rivals, n.boardSize);
+      const d = branchDifficulty(n.rivals);
       diffSum[n.row] = (diffSum[n.row] ?? 0) + d; diffN[n.row] = (diffN[n.row] ?? 0) + 1;
       if (n.row > 1 && n.row < 6 && !n.gauntlet) tiers[n.rewardTier]++;
     }

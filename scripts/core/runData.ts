@@ -41,19 +41,19 @@ export const LADDER: readonly LadderBoard[] = [
   {
     board: 2, players: 3, rivals: ['cautious', 'balanced'], lesson: false,
     newIdea: 'A second rival to outbid',
-    config: { ...OFF, boardLen: 12, siege: false, sideCards: 'none', maxRounds: 10, bailout: false },
-    reasoning: 'Still no sieges or side cards. Balanced never leans on the gold leader, so the extra rival adds competition for sets without gang-ups; cap 10 since three seats take longer to resolve.',
+    config: { ...OFF, boardLen: 20, siege: false, sideCards: 'none', maxRounds: 10, bailout: false },
+    reasoning: 'Still no sieges or side cards. Balanced never leans on the gold leader, so the extra rival adds competition for sets without gang-ups; cap 10 since three seats take longer to resolve. Every board is a full 20 spaces (owner decision 2026-12-05).',
   },
   {
     board: 3, players: 3, rivals: ['balanced', 'careful'], lesson: false,
     newIdea: 'First side cards: lucky and tough',
-    config: { ...OFF, boardLen: 16, siege: false, sideCards: ['lucky', 'tough'], maxRounds: 12, bailout: false },
-    reasoning: 'Only the kind side cards. Careful adds a mild leader bias (0.7) but still avoids low-odds sieges; cap 12 for the longer 16-space loop.',
+    config: { ...OFF, boardLen: 20, siege: false, sideCards: ['lucky', 'tough'], maxRounds: 12, bailout: false },
+    reasoning: 'Only the kind side cards. Careful adds a mild leader bias (0.7) but still avoids low-odds sieges; cap 12.',
   },
   {
     board: 4, players: 3, rivals: ['balanced', 'bold'], lesson: false,
     newIdea: 'The thief and tribute cards',
-    config: { ...OFF, boardLen: 16, siege: false, sideCards: ['lucky', 'tough', 'thief', 'tribute'], maxRounds: 14, bailout: false },
+    config: { ...OFF, boardLen: 20, siege: false, sideCards: ['lucky', 'tough', 'thief', 'tribute'], maxRounds: 14, bailout: false },
     reasoning: 'Bold spends nearly everything and bribes up to 3 over price, so bribe fights get sharper; cap 14.',
   },
   {
@@ -529,7 +529,7 @@ export const RULES_BOARD_BY_BOARD: readonly number[] = [1, 2, 3, 5, 6];
 export const GAUNTLET_RULES_BOARD = 6;
 export const BOSS_RULES_BOARD = 8;
 /** PROVISIONAL: round cap floor for any node after the first, by board size (the ladder caps were tuned to its own board lengths). */
-export const NODE_MIN_ROUNDS: Readonly<Record<BranchBoardSize, number>> = { short: 10, full: 18 };
+export const NODE_MIN_ROUNDS: Readonly<Record<BranchBoardSize, number>> = { full: 18 };
 
 export type RunNodeKind = 'shop' | 'powerup';
 
@@ -1424,7 +1424,8 @@ export function createRunFromProfile(seed: number, profile: Profile): RunState {
  * shape 2026-12-04; tuning values are provisional).
  */
 
-export type BranchBoardSize = 'short' | 'full';
+/** Every dungeon is a full 20-space board (owner decision 2026-12-05); the field stays so readers keep compiling. */
+export type BranchBoardSize = 'full';
 export type BranchRewardTier = 1 | 2 | 3;
 export type BranchMapId = 'forest' | 'desert' | 'mountain';
 
@@ -1464,12 +1465,10 @@ export const BRANCH_ROW_SIZES: readonly number[] = [1, 2, 2, 3, 2, 1];
 export const BRANCH_GAUNTLET_ROW = 3;
 /** Skill points per rival, for difficulty. */
 export const BRANCH_SKILL_POINTS: Readonly<Record<RivalSkill, number>> = { weak: 1, average: 2, sharp: 3 };
-/** Difficulty added by a full board. */
-export const BRANCH_FULL_BOARD_POINTS = 1;
-/** Difficulty at or above which a node pays tier 2 / tier 3 (tier 1 below). Harder never pays less. */
-export const BRANCH_TIER_THRESHOLDS = { tier2: 4, tier3: 7 } as const;
-/** Board length per board size: short = ladder boards 1-2 (12 spaces), full = ladder boards 5-8 (20 spaces). */
-export const BRANCH_BOARD_LEN: Readonly<Record<BranchBoardSize, number>> = { short: 12, full: 20 };
+/** Difficulty at or above which a node pays tier 2 / tier 3 (tier 1 below). Harder never pays less. Difficulty = rival skill points only. */
+export const BRANCH_TIER_THRESHOLDS = { tier2: 4, tier3: 6 } as const;
+/** Board length per board size: every dungeon is 20 spaces. */
+export const BRANCH_BOARD_LEN: Readonly<Record<BranchBoardSize, number>> = { full: 20 };
 /** PROVISIONAL: bonus gold = BASE + PER_POINT * difficulty, on top of goldFromMatch. */
 export const BRANCH_BONUS_BASE = 2;
 /** PROVISIONAL: bonus gold per difficulty point. */
@@ -1489,39 +1488,18 @@ export const BRANCH_GAUNTLET_ICON = 'gauntlet';
 export const BRANCH_BOSS_ICONS: Readonly<Record<BranchMapId, string>> = { forest: 'boss_horned_throne', desert: 'boss_serpent_tomb', mountain: 'boss_ice_citadel' };
 
 interface BranchProfile { skills: readonly RivalSkill[]; boardSize: BranchBoardSize }
-/** Trait profiles a row may draw from (difficulty 2-4, 4-5, 5-6, 6-7 by row 2..5). Drawn without repeat, so a row's nodes differ. */
+const P = (skills: RivalSkill[]): BranchProfile => ({ skills, boardSize: 'full' });
+/** Trait profiles a row may draw from. Difficulty = skill points, distinct within a row so sibling dungeons always pay differently; none exceeds the boss (6). */
 export const BRANCH_ROW_PROFILES: Readonly<Record<number, readonly BranchProfile[]>> = {
-  2: [
-    { skills: ['weak', 'weak'], boardSize: 'short' },
-    { skills: ['weak'], boardSize: 'full' },
-    { skills: ['average'], boardSize: 'short' },
-    { skills: ['weak', 'average'], boardSize: 'short' },
-    { skills: ['average', 'average'], boardSize: 'short' },
-  ],
-  3: [
-    { skills: ['weak', 'average'], boardSize: 'full' },
-    { skills: ['average', 'average'], boardSize: 'short' },
-    { skills: ['weak', 'average', 'average'], boardSize: 'short' },
-    { skills: ['average', 'sharp'], boardSize: 'short' },
-  ],
-  4: [
-    { skills: ['average', 'average'], boardSize: 'full' },
-    { skills: ['average', 'sharp'], boardSize: 'short' },
-    { skills: ['weak', 'average', 'sharp'], boardSize: 'short' },
-    { skills: ['average', 'average', 'average'], boardSize: 'short' },
-    { skills: ['average', 'sharp'], boardSize: 'full' },
-  ],
-  5: [
-    { skills: ['average', 'sharp'], boardSize: 'full' },
-    { skills: ['sharp', 'sharp'], boardSize: 'short' },
-    { skills: ['average', 'average', 'sharp'], boardSize: 'short' },
-    { skills: ['sharp', 'sharp'], boardSize: 'full' },
-  ],
+  2: [P(['weak']), P(['weak', 'weak']), P(['weak', 'average'])],
+  3: [P(['weak', 'average']), P(['average', 'average']), P(['weak', 'average', 'average'])],
+  4: [P(['average', 'average']), P(['average', 'sharp']), P(['average', 'average', 'average'])],
+  5: [P(['average', 'sharp']), P(['sharp', 'sharp'])],
 };
 /** Fixed nodes. */
-export const BRANCH_START_PROFILE: BranchProfile = { skills: ['weak', 'weak'], boardSize: 'full' };
-export const BRANCH_BOSS_PROFILE: BranchProfile = { skills: ['sharp', 'sharp'], boardSize: 'full' };
-export const BRANCH_GAUNTLET_PROFILE: BranchProfile = { skills: ['sharp', 'sharp', 'sharp'], boardSize: 'full' };
+export const BRANCH_START_PROFILE: BranchProfile = P(['weak', 'weak']);
+export const BRANCH_BOSS_PROFILE: BranchProfile = P(['sharp', 'sharp']);
+export const BRANCH_GAUNTLET_PROFILE: BranchProfile = P(['sharp', 'sharp', 'sharp']);
 /** Persona of the boss's first rival (the existing boss setup is a warlord plus bold backing). */
 export const BRANCH_BOSS_PERSONAS: readonly string[] = ['warlord', 'bold'];
 
@@ -1586,9 +1564,9 @@ export const BRANCH_LAYOUTS: Readonly<Record<BranchMapId, BranchLayout>> = {
 /** The map ids, in pool order. */
 export const BRANCH_MAP_IDS: readonly BranchMapId[] = ['forest', 'desert', 'mountain'];
 
-/** Difficulty: skill points of the rivals plus BRANCH_FULL_BOARD_POINTS for a full board. */
-export function branchDifficulty(rivals: readonly BranchRival[], boardSize: BranchBoardSize): number {
-  let d = boardSize === 'full' ? BRANCH_FULL_BOARD_POINTS : 0;
+/** Difficulty: the summed skill points of the rivals (board size no longer counts; every board is full). */
+export function branchDifficulty(rivals: readonly BranchRival[]): number {
+  let d = 0;
   for (const r of rivals) d += BRANCH_SKILL_POINTS[r.skill];
   return d;
 }
@@ -1601,8 +1579,8 @@ export function branchRewardTier(difficulty: number): BranchRewardTier {
 }
 
 /** PROVISIONAL bonus gold for winning a node, ON TOP of goldFromMatch: strictly increasing in difficulty. */
-export function branchRewardBonus(node: { rivals: readonly BranchRival[]; boardSize: BranchBoardSize }): number {
-  return BRANCH_BONUS_BASE + BRANCH_BONUS_PER_POINT * branchDifficulty(node.rivals, node.boardSize);
+export function branchRewardBonus(node: { rivals: readonly BranchRival[] }): number {
+  return BRANCH_BONUS_BASE + BRANCH_BONUS_PER_POINT * branchDifficulty(node.rivals);
 }
 
 /** Board length (spaces) a node is played on. */
@@ -1647,7 +1625,7 @@ export function generateBranchMap(mapId: BranchMapId, seed: number): BranchMap {
       icon: boss ? layout.bossIcon : gauntlet ? BRANCH_GAUNTLET_ICON : ln.row === 1 ? BRANCH_START_ICON : icons[iconAt++ % icons.length],
       rivals,
       boardSize: profile.boardSize,
-      rewardTier: branchRewardTier(branchDifficulty(rivals, profile.boardSize)),
+      rewardTier: branchRewardTier(branchDifficulty(rivals)),
       gauntlet,
       boss,
     };
