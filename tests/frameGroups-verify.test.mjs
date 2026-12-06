@@ -22,7 +22,7 @@ const line = (prefix) => {
   return SRC.slice(i, SRC.indexOf('\n', i));
 };
 const iface = SRC.slice(SRC.indexOf('interface FrameBits'), SRC.indexOf('\n}\n', SRC.indexOf('interface FrameBits')) + 3);
-const ts = [line('const SLOT_ROWS'), line('const FRAME_COLORS'), line('const FRAME_BID_ALPHA'), iface,
+const ts = [line('const SLOT_ROWS'), line('const FRAME_COLORS'), line('const FRAME_BID_ALPHA'), line('const OWNER_LIQUID_ALPHA'), line('const OWNER_TINT_ALPHA'), iface,
   ...['boardRows', 'slotToSpace', 'slotCell', 'colorIndex', 'outlineIndex', 'frameGroupKey', 'slotNeighbor', 'frameBits'].map(fn)].join('\n');
 const { frameBits, slotCell, slotToSpace, slotNeighbor, FRAME_COLORS } = new Function('GAME_DATA',
   `${stripTypeScriptTypes(ts)}\nreturn {frameBits, slotCell, slotToSpace, slotNeighbor, FRAME_COLORS};`)(GAME_DATA);
@@ -80,8 +80,10 @@ function checkView(view, players, tally) {
     assert.deepEqual(tops, [m[0]], `top cap group ${m}`);
     assert.deepEqual(bots, [m[m.length - 1]], `bottom cap group ${m}`);
     if (g.k === 'b') {
-      assert.equal(m.length, 1); assert.deepEqual(tabs, []); assert.equal(fb[m[0]].letter, '');
+      // 2026-12-06: owner request "during the bribe phase show the initial of the leading briber with their color" -> a bid now shows a tab with the bidder's initial.
       const sp = view.spaces[m[0]];
+      const bidder = players.find((p) => p.seat === sp.bribe.seat);
+      assert.equal(m.length, 1); assert.deepEqual(tabs, [m[0]]); assert.equal(fb[m[0]].letter, bidder.name.trim().charAt(0).toUpperCase());
       assert.equal(fb[m[0]].color, '#99' + FRAME_COLORS[GAME_DATA.playerColors.indexOf(sp.bribe.color)].slice(1));
       tally.bid++;
     } else {
@@ -126,7 +128,7 @@ test('frame groups over real games: caps, tabs, columns, bids, unframed', () => 
 
 test('hand-built views: cross-column and merge rules', () => {
   const c = GAME_DATA.playerColors;
-  const mkView = (own) => ({ spaces: Array.from({ length: 20 }, (_, i) => ({ ownerColor: own[i] ?? null, ownerName: own[i] ? 'Zed' : null, bribe: null })) });
+  const mkView = (own) => ({ seats: [{ seat: 0, name: 'Ann' }, { seat: 1, name: 'Bob' }, { seat: 2, name: ' cy ' }], spaces: Array.from({ length: 20 }, (_, i) => ({ ownerColor: own[i] ?? null, ownerName: own[i] ? 'Zed' : null, bribe: null })) });
   const v = mkView({ 9: c[0], 10: c[0], 19: c[0], 0: c[0], 8: c[0] });
   const f = (i) => frameBits(v, 20, i);
   assert.ok(f(9).top && !f(9).bottom && f(9).tab);
@@ -137,7 +139,8 @@ test('hand-built views: cross-column and merge rules', () => {
   // a bid between two same-owner spaces never merges
   const w = mkView({ 5: c[1], 3: c[1] });
   w.spaces[4].bribe = { color: c[2], amount: 3, seat: 2 };
-  assert.ok(frameBits(w, 20, 4).tab === false && frameBits(w, 20, 4).top && frameBits(w, 20, 4).bottom);
+  // 2026-12-06: bids now carry a tab (owner request: show the leading briber's initial with their color); still never merged.
+  assert.ok(frameBits(w, 20, 4).tab === true && frameBits(w, 20, 4).letter === 'C' && frameBits(w, 20, 4).top && frameBits(w, 20, 4).bottom);
   assert.ok(frameBits(w, 20, 5).top && frameBits(w, 20, 5).tab && frameBits(w, 20, 3).tab);
 });
 
@@ -154,8 +157,9 @@ test('XAML: 20 frame Grids, six bindings each, geometry consistent relative to t
     seen.add(n);
     assert.equal(+m[1], cards.get(n).x - 12, `s${n} x`);
     assert.equal(+m[2], cards.get(n).y - 7, `s${n} y`);
-    for (const b of ['Fr', 'Fc', 'Ft', 'Fb', 'Fk', 'Fl']) assert.ok(body.includes(`Binding s${n}${b}`), `s${n}${b}`);
-    for (const b of ['Fr', 'Fc', 'Ft', 'Fb', 'Fk', 'Fl']) assert.equal(XAML.split(`Binding s${n}${b}`).length - 1, b === 'Fc' ? 5 : 1, `s${n}${b} count`);
+    // 2026-12-06: the tab fill moved from Fc to Fx (full-alpha seat color), so Fc is bound 4 times, not 5.
+    for (const b of ['Fr', 'Fc', 'Ft', 'Fb', 'Fk', 'Fl', 'Fx']) assert.ok(body.includes(`Binding s${n}${b}`), `s${n}${b}`);
+    for (const b of ['Fr', 'Fc', 'Ft', 'Fb', 'Fk', 'Fl']) assert.equal(XAML.split(`Binding s${n}${b}`).length - 1, b === 'Fc' ? 4 : 1, `s${n}${b} count`);
     // frame comes after its card grid and not before the previous space's card
     assert.ok(m.index > XAML.indexOf(`Binding s${n}Show,`));
     // bars: left 0..12, right 458..470; card spans 12..458 inside the frame -> bars touch the card edges, no intersection

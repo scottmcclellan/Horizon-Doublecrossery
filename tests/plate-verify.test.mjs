@@ -136,7 +136,7 @@ test('XAML: 20 scrims 392 x 94 at y 4 (left cards x 54..446, right cards 0..392)
 
 test('DcHud.ts: no StripeColor bindings, fields or assignments remain; tag assignment kept; stamp plate-2', () => {
   assert.ok(!/StripeColor|stripeHex/.test(HUD), 'StripeColor/stripeHex still in DcHud.ts');
-  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-plate-2'"));
+  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-liquid-1'"));
   assert.ok(HUD.includes('vm.s1L2 = k.tag;') && HUD.includes('vm.s1TagShow = k.tag !== \'\';'));
 });
 
