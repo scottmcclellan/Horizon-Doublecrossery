@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { RAW_GAME_DATA } from '../scripts/core/gameData.ts';
 
-// DcMenu.ts imports meta/worlds (SDK), so it cannot be loaded here: lift the function source and strip its type annotations.
+// DcMenu.ts imports meta/worlds (SDK), so it cannot be loaded here: lift the key list and function source and strip type annotations.
 const src = readFileSync(new URL('../scripts/DcMenu.ts', import.meta.url), 'utf8');
+const km = src.match(/const TILE_TEMPLATE_KEYS: readonly string\[\] = (\[[\s\S]*?\]);/);
+assert.ok(km, 'TILE_TEMPLATE_KEYS found');
 const m = src.match(/export function tileTemplateKey\(name: string\): string \{([\s\S]*?)\n\}/);
 assert.ok(m, 'tileTemplateKey found');
-const tileTemplateKey = new Function('name', m[1]);
+const KEYS = new Function('return ' + km[1])();
+const tileTemplateKey = new Function('TILE_TEMPLATE_KEYS', 'name', m[1]).bind(null, KEYS);
 
 const strings = [];
 (function walk(v) {
@@ -24,9 +27,30 @@ test('exact tile names map to keys', () => {
   assert.equal(tileTemplateKey('Horned Throne'), 'hornedthrone');
 });
 
-test('every other string in gameData maps to empty', () => {
-  const want = new Set(['Toll Gate', 'Glowcap Den', 'Maze Gate', 'Bull’s Hall', 'Horned Throne']);
-  for (const s of want) assert.ok(strings.includes(s), s + ' present in data');
-  for (const s of strings) if (!want.has(s)) assert.equal(tileTemplateKey(s), '', JSON.stringify(s));
+test('real chambers map to their key, every other string maps to empty', () => {
+  assert.equal(KEYS.length, 16);
+  const keySet = new Set(KEYS);
+  for (const s of strings) {
+    const k = s.toLowerCase().replace(/[^a-z]/g, '');
+    assert.equal(tileTemplateKey(s), keySet.has(k) ? k : '', JSON.stringify(s));
+  }
+  for (const n of ['Toll Gate', 'Glowcap Den', 'Maze Gate', 'Bull’s Hall', 'Horned Throne']) assert.ok(strings.includes(n), n + ' present in data');
   assert.equal(tileTemplateKey(''), '');
+  assert.equal(tileTemplateKey('Not A Chamber'), '');
+});
+
+const gc = readFileSync(new URL('../scripts/DcGameComponent.ts', import.meta.url), 'utf8');
+
+test('TILE_TEMPLATE_KEYS equals the TEMPLATES keys in DcGameComponent.ts', () => {
+  const tm = gc.match(/const TEMPLATES: Record<string, TemplateAsset> = \{([\s\S]*?)\n\};/);
+  assert.ok(tm, 'TEMPLATES found');
+  const tk = [...tm[1].matchAll(/^\s*([a-z]+):/gm)].map((x) => x[1]);
+  assert.equal(new Set(tk).size, tk.length, 'no duplicate TEMPLATES keys');
+  assert.deepEqual([...tk].sort(), [...KEYS].sort());
+});
+
+test('every referenced tile template file exists under Templates/Tiles', () => {
+  const names = [...gc.matchAll(/@Templates\/Tiles\/([A-Za-z0-9_]+)\.hstf/g)].map((x) => x[1]);
+  assert.ok(names.length >= 16, 'found template references');
+  for (const n of names) assert.ok(existsSync(new URL('../Templates/Tiles/' + n + '.hstf', import.meta.url)), n + '.hstf exists');
 });

@@ -29,6 +29,17 @@ const GLOWCAP_DEN_TEMPLATE = new TemplateAsset('@Templates/Tiles/GlowcapDen.hstf
 const MAZE_GATE_TEMPLATE = new TemplateAsset('@Templates/Tiles/MazeGate.hstf');
 const BULLS_HALL_TEMPLATE = new TemplateAsset('@Templates/Tiles/BullsHall.hstf');
 const HORNED_THRONE_TEMPLATE = new TemplateAsset('@Templates/Tiles/HornedThrone.hstf');
+const HOARD_CHAMBER_TEMPLATE = new TemplateAsset('@Templates/Tiles/HoardChamber.hstf');
+const SCORCHED_HALL_TEMPLATE = new TemplateAsset('@Templates/Tiles/ScorchedHall.hstf');
+const BONE_THRONE_TEMPLATE = new TemplateAsset('@Templates/Tiles/BoneThrone.hstf');
+const SOUL_VAULT_TEMPLATE = new TemplateAsset('@Templates/Tiles/SoulVault.hstf');
+const CHASM_BRIDGE_TEMPLATE = new TemplateAsset('@Templates/Tiles/ChasmBridge.hstf');
+const MESS_HALL_TEMPLATE = new TemplateAsset('@Templates/Tiles/MessHall.hstf');
+const WAR_ROOM_TEMPLATE = new TemplateAsset('@Templates/Tiles/WarRoom.hstf');
+const FIGHTING_PIT_TEMPLATE = new TemplateAsset('@Templates/Tiles/FightingPit.hstf');
+const CANDLE_NAVE_TEMPLATE = new TemplateAsset('@Templates/Tiles/CandleNave.hstf');
+const RITUAL_CIRCLE_TEMPLATE = new TemplateAsset('@Templates/Tiles/RitualCircle.hstf');
+const CRYPT_STAIRS_TEMPLATE = new TemplateAsset('@Templates/Tiles/CryptStairs.hstf');
 // Show the real template for the chamber dealt to each space (keys from DcHud); false = the mock pattern only, as before.
 const REAL_TILES_ENABLED = true;
 
@@ -39,6 +50,17 @@ const TEMPLATES: Record<string, TemplateAsset> = {
   mazegate: MAZE_GATE_TEMPLATE,
   bullshall: BULLS_HALL_TEMPLATE,
   hornedthrone: HORNED_THRONE_TEMPLATE,
+  hoardchamber: HOARD_CHAMBER_TEMPLATE,
+  scorchedhall: SCORCHED_HALL_TEMPLATE,
+  bonethrone: BONE_THRONE_TEMPLATE,
+  soulvault: SOUL_VAULT_TEMPLATE,
+  chasmbridge: CHASM_BRIDGE_TEMPLATE,
+  messhall: MESS_HALL_TEMPLATE,
+  warroom: WAR_ROOM_TEMPLATE,
+  fightingpit: FIGHTING_PIT_TEMPLATE,
+  candlenave: CANDLE_NAVE_TEMPLATE,
+  ritualcircle: RITUAL_CIRCLE_TEMPLATE,
+  cryptstairs: CRYPT_STAIRS_TEMPLATE,
 };
 
 // HUD card geometry in the 1080 x 2340 design, mirrored from scripts/DcHud.ts (card geometry constants) and UI/DcHud.xaml

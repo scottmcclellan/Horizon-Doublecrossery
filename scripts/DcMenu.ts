@@ -52,10 +52,16 @@ export class DcTileKeysPayload {
 }
 export const DcTileKeysEvent = new LocalEvent('Dc-TileKeys', DcTileKeysPayload);
 
-/** Template key for a chamber name: lower-case letters only; 'tollgate' | 'glowcapden' | 'mazegate' | 'bullshall' | 'hornedthrone', or '' when no real tile exists. */
+const TILE_TEMPLATE_KEYS: readonly string[] = [
+  'tollgate', 'glowcapden', 'mazegate', 'bullshall', 'hornedthrone',
+  'hoardchamber', 'scorchedhall', 'bonethrone', 'soulvault', 'chasmbridge', 'messhall',
+  'warroom', 'fightingpit', 'candlenave', 'ritualcircle', 'cryptstairs',
+];
+
+/** Template key for a chamber name: lower-case letters only, or '' when no real tile exists. TILE_TEMPLATE_KEYS is the source of the valid keys and must match TEMPLATES in DcGameComponent.ts. */
 export function tileTemplateKey(name: string): string {
   const k = name.toLowerCase().replace(/[^a-z]/g, '');
-  return k === 'tollgate' || k === 'glowcapden' || k === 'mazegate' || k === 'bullshall' || k === 'hornedthrone' ? k : '';
+  return TILE_TEMPLATE_KEYS.indexOf(k) >= 0 ? k : '';
 }
 /** DcHud -> DcMenu: show the menu (the HUD hides itself). */
 export const DcShowMenuEvent = new LocalEvent('Dc-ShowMenu', DcMenuEmptyPayload);
