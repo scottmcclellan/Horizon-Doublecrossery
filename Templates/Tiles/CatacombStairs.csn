@@ -1,0 +1,9 @@
+CSN2
+V6
+E aaaf07f0-2626-410a-9377-53d4e2f9f720|CatacombStairs
+C Tx|3|{}
+E 62c8bfdb-b9f5-4fad-afc5-c80cedf646b2|CatacombStairs_Floor|aaaf07f0-2626-410a-9377-53d4e2f9f720
+C Tx|3|P(0,0.050200000405311587,0)
+E 4b259cba-0742-4874-8679-00cff2c2f066|CatacombStairs_Model|62c8bfdb-b9f5-4fad-afc5-c80cedf646b2
+ET "@s7405180436844575413/s17659571912349693304/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s3192475744614897005/s16915718763308572383"]}}}],"attributes":[]}]

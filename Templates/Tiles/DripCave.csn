@@ -1,0 +1,9 @@
+CSN2
+V6
+E c759de6c-f9e1-4d96-9b90-cbe6ce2b520a|DripCave
+C Tx|3|{}
+E cffb7e69-6b18-4b42-a2b1-91ac722562c2|DripCave_Floor|c759de6c-f9e1-4d96-9b90-cbe6ce2b520a
+C Tx|3|P(0,0.050200000405311587,0)
+E 4e6a64c1-0bd1-4169-83b0-5fc619330109|DripCave_Model|cffb7e69-6b18-4b42-a2b1-91ac722562c2
+ET "@s6058144098452233492/s1202340646225721804/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s6390193255164933598/s16915718763308572383"]}}}],"attributes":[]}]

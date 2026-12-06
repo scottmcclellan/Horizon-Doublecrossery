@@ -1,0 +1,9 @@
+CSN2
+V6
+E 0a078054-6342-4870-bb08-addd4be68ba7|LampRoom
+C Tx|3|{}
+E 249a7db8-feb5-42ae-aa8f-8fee056c2db9|LampRoom_Floor|0a078054-6342-4870-bb08-addd4be68ba7
+C Tx|3|P(0,0.050200000405311587,0)
+E 5fb3bb74-3424-4737-9b0c-831ca215a3be|LampRoom_Model|249a7db8-feb5-42ae-aa8f-8fee056c2db9
+ET "@s5968736318919854021/s17114011986437096260/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s1508117478540248920/s16915718763308572383"]}}}],"attributes":[]}]

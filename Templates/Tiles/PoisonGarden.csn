@@ -1,0 +1,9 @@
+CSN2
+V6
+E 17fd33eb-2bd3-4b76-9b37-0dc3a69c46e7|PoisonGarden
+C Tx|3|{}
+E 39aa7df2-8140-4a3a-b91c-58e9272df674|PoisonGarden_Floor|17fd33eb-2bd3-4b76-9b37-0dc3a69c46e7
+C Tx|3|P(0,0.050200000405311587,0)
+E 2b94bb68-0fb3-43ae-8b11-685255eb5e5e|PoisonGarden_Model|39aa7df2-8140-4a3a-b91c-58e9272df674
+ET "@s15420707195938990972/s5114218708847832654/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s1348687588403380819/s16915718763308572383"]}}}],"attributes":[]}]

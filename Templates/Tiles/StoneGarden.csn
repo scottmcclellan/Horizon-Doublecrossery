@@ -1,0 +1,9 @@
+CSN2
+V6
+E ba09a7cc-2761-47d4-beb7-bfea93be7f51|StoneGarden
+C Tx|3|{}
+E 930e0c53-970c-441f-b4af-79fcce93ceb1|StoneGarden_Floor|ba09a7cc-2761-47d4-beb7-bfea93be7f51
+C Tx|3|P(0,0.050200000405311587,0)
+E d9f9ea9b-38af-42b5-8fa1-9c410ba01da7|StoneGarden_Model|930e0c53-970c-441f-b4af-79fcce93ceb1
+ET "@s14108588992196324377/s16480164018821877671/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s5571380645847368225/s16915718763308572383"]}}}],"attributes":[]}]

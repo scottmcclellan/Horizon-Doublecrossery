@@ -1,0 +1,9 @@
+CSN2
+V6
+E 9ed5b551-368d-4631-b6b1-d11550c864fc|GoblinPit
+C Tx|3|{}
+E 87832b8c-098f-4d8e-86b4-197ae57b6d93|GoblinPit_Floor|9ed5b551-368d-4631-b6b1-d11550c864fc
+C Tx|3|P(0,0.050200000405311587,0)
+E 1a0c0bc2-407f-418a-bdbf-03114d4771cd|GoblinPit_Model|87832b8c-098f-4d8e-86b4-197ae57b6d93
+ET "@s1624784506138400860/s11262629011010053883/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s7254770072182240253/s16915718763308572383"]}}}],"attributes":[]}]

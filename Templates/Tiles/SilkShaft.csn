@@ -1,0 +1,9 @@
+CSN2
+V6
+E f6d4d38f-3051-4f6b-8f73-056f300bf896|SilkShaft
+C Tx|3|{}
+E f7ec9909-5051-4dd8-b402-7b87303b5dfb|SilkShaft_Floor|f6d4d38f-3051-4f6b-8f73-056f300bf896
+C Tx|3|P(0,0.050200000405311587,0)
+E bf1f9a5c-0e0a-4c4b-a7c8-e9a5bc361fe3|SilkShaft_Model|f7ec9909-5051-4dd8-b402-7b87303b5dfb
+ET "@s8697998059951988381/s3189967535294958263/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s9118494779251216382/s16915718763308572383"]}}}],"attributes":[]}]

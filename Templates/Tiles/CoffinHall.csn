@@ -1,0 +1,9 @@
+CSN2
+V6
+E 7dae7038-2341-49cb-918d-62d4740bffc1|CoffinHall
+C Tx|3|{}
+E 7297ce3d-2c75-4712-a4e4-5d96c234f85b|CoffinHall_Floor|7dae7038-2341-49cb-918d-62d4740bffc1
+C Tx|3|P(0,0.050200000405311587,0)
+E 6093a67e-9850-4a9e-853b-12f3ac283791|CoffinHall_Model|7297ce3d-2c75-4712-a4e4-5d96c234f85b
+ET "@s4074930483772847597/s5280849796985327093/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s2189926445296673140/s16915718763308572383"]}}}],"attributes":[]}]

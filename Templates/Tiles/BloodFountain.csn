@@ -1,0 +1,9 @@
+CSN2
+V6
+E 433ba033-5ca9-44e0-97aa-28e22e4e7503|BloodFountain
+C Tx|3|{}
+E 1fb1a503-e47f-407b-ae5c-964eb9dd341f|BloodFountain_Floor|433ba033-5ca9-44e0-97aa-28e22e4e7503
+C Tx|3|P(0,0.050200000405311587,0)
+E 63f6761b-ea56-4dc1-a5be-8eb27d6c4d38|BloodFountain_Model|1fb1a503-e47f-407b-ae5c-964eb9dd341f
+ET "@s9121039239758426823/s4011958718527307248/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s2657736052248454692/s16915718763308572383"]}}}],"attributes":[]}]

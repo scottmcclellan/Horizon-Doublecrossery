@@ -1,0 +1,9 @@
+CSN2
+V6
+E ad6fa64c-62db-4d02-9712-a512914a4088|FungalArch
+C Tx|3|{}
+E 4d7923a7-1f37-4fc3-8382-bac8a10e48cf|FungalArch_Floor|ad6fa64c-62db-4d02-9712-a512914a4088
+C Tx|3|P(0,0.050200000405311587,0)
+E e4173784-654d-4510-a919-ddb6a0e36997|FungalArch_Model|4d7923a7-1f37-4fc3-8382-bac8a10e48cf
+ET "@s6007338742657027381/s8857081539694492934/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s8723543280268688940/s16915718763308572383"]}}}],"attributes":[]}]

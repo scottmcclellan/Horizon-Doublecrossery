@@ -1,0 +1,9 @@
+CSN2
+V6
+E f7370954-ed27-4802-92d7-bffb39192278|WizardsTower
+C Tx|3|{}
+E a8f46898-40e4-4061-8ed6-e6221e90f1b6|WizardsTower_Floor|f7370954-ed27-4802-92d7-bffb39192278
+C Tx|3|P(0,0.050200000405311587,0)
+E c02ff0b8-bb58-4128-8a57-decd245ba5fb|WizardsTower_Model|a8f46898-40e4-4061-8ed6-e6221e90f1b6
+ET "@s17754004091261979291/s14815510861815146255/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s7471037328172228254/s16915718763308572383"]}}}],"attributes":[]}]

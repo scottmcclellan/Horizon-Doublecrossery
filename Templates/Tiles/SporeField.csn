@@ -1,0 +1,9 @@
+CSN2
+V6
+E ba01c487-ee96-4915-bf90-a56ee41db104|SporeField
+C Tx|3|{}
+E b2078755-264e-475c-bda8-14bd37279a6c|SporeField_Floor|ba01c487-ee96-4915-bf90-a56ee41db104
+C Tx|3|P(0,0.050200000405311587,0)
+E fec881bc-dc3b-4e5b-a851-769b4d9b311c|SporeField_Model|b2078755-264e-475c-bda8-14bd37279a6c
+ET "@s13863892038376019657/s1282196275294053614/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s5697250556766631270/s16915718763308572383"]}}}],"attributes":[]}]

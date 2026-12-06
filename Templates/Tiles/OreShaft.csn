@@ -1,0 +1,9 @@
+CSN2
+V6
+E 79e85329-4baa-4fbd-bc59-2a7ce266f044|OreShaft
+C Tx|3|{}
+E ffa75f5c-6fb3-4e81-bc13-93d2fd7ea259|OreShaft_Floor|79e85329-4baa-4fbd-bc59-2a7ce266f044
+C Tx|3|P(0,0.050200000405311587,0)
+E 13011aef-8963-42e7-9984-0820d990b156|OreShaft_Model|ffa75f5c-6fb3-4e81-bc13-93d2fd7ea259
+ET "@s5280258972851807246/s12152835550596861083/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s2033319522424915239/s16915718763308572383"]}}}],"attributes":[]}]

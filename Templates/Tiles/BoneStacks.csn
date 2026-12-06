@@ -1,0 +1,9 @@
+CSN2
+V6
+E 398147fb-6bd6-4cb4-a978-731797bbceba|BoneStacks
+C Tx|3|{}
+E e658da34-eb6c-4f92-ad34-bfdfdb90b642|BoneStacks_Floor|398147fb-6bd6-4cb4-a978-731797bbceba
+C Tx|3|P(0,0.050200000405311587,0)
+E 7ea765b3-0bd4-4291-b930-48c32f2faba3|BoneStacks_Model|e658da34-eb6c-4f92-ad34-bfdfdb90b642
+ET "@s11851025199864626004/s8812743572325569054/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s6886605991640441548/s16915718763308572383"]}}}],"attributes":[]}]

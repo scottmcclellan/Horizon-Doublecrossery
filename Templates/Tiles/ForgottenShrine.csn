@@ -1,0 +1,9 @@
+CSN2
+V6
+E 89f64444-9417-4eeb-8ecc-b25761fa8d12|ForgottenShrine
+C Tx|3|{}
+E dc43f10e-68eb-4df8-8efa-8fc284285f10|ForgottenShrine_Floor|89f64444-9417-4eeb-8ecc-b25761fa8d12
+C Tx|3|P(0,0.050200000405311587,0)
+E 376a4fae-a4ab-4fad-a7d5-33c541868496|ForgottenShrine_Model|dc43f10e-68eb-4df8-8efa-8fc284285f10
+ET "@s9672814306808080755/s14033434851562517596/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s2698204198464442782/s16915718763308572383"]}}}],"attributes":[]}]

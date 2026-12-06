@@ -1,0 +1,9 @@
+CSN2
+V6
+E b57db5b6-de28-4e1a-819b-d9976fca115b|Ossuary
+C Tx|3|{}
+E aac11b5f-6f60-4fb9-8513-0e8b455a2933|Ossuary_Floor|b57db5b6-de28-4e1a-819b-d9976fca115b
+C Tx|3|P(0,0.050200000405311587,0)
+E 4f8d3423-d860-4313-8457-10b15bec325d|Ossuary_Model|aac11b5f-6f60-4fb9-8513-0e8b455a2933
+ET "@s3980653553576424796/s12266521309772882924/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s2229493718188408610/s16915718763308572383"]}}}],"attributes":[]}]

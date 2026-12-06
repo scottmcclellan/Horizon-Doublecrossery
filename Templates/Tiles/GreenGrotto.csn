@@ -1,0 +1,9 @@
+CSN2
+V6
+E 08c180e3-81d0-4f3f-93a4-c0f39f29daff|GreenGrotto
+C Tx|3|{}
+E 61073622-fcd4-44dd-b06d-dd7ab9a7606e|GreenGrotto_Floor|08c180e3-81d0-4f3f-93a4-c0f39f29daff
+C Tx|3|P(0,0.050200000405311587,0)
+E e482928e-28bb-49ad-8f54-66b7beaf3f86|GreenGrotto_Model|61073622-fcd4-44dd-b06d-dd7ab9a7606e
+ET "@s11870018413209647334/s17556437551267919488/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s3148548686380727325/s16915718763308572383"]}}}],"attributes":[]}]

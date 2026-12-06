@@ -1,0 +1,9 @@
+CSN2
+V6
+E 402a918f-0864-4bd1-8547-2e56185edcae|EggChamber
+C Tx|3|{}
+E 723e6e39-d870-4aa0-b203-1e9bea33ca1f|EggChamber_Floor|402a918f-0864-4bd1-8547-2e56185edcae
+C Tx|3|P(0,0.050200000405311587,0)
+E 84ae1b3f-b112-4dcd-b2f8-a72b3c233437|EggChamber_Model|723e6e39-d870-4aa0-b203-1e9bea33ca1f
+ET "@s1957380855500224397/s16962631307273002915/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s1597426175191217033/s16915718763308572383"]}}}],"attributes":[]}]

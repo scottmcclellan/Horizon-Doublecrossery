@@ -1,0 +1,9 @@
+CSN2
+V6
+E b309b9a1-ca50-4e7a-b232-c8d9a52763b9|AssassinsGate
+C Tx|3|{}
+E 9145de35-bb31-4080-aec0-1d011fede610|AssassinsGate_Floor|b309b9a1-ca50-4e7a-b232-c8d9a52763b9
+C Tx|3|P(0,0.050200000405311587,0)
+E a22c044b-0c83-44c9-9f38-43656e082842|AssassinsGate_Model|9145de35-bb31-4080-aec0-1d011fede610
+ET "@s8010863317711956026/s15974236891999857805/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s8239193382075111912/s16915718763308572383"]}}}],"attributes":[]}]

@@ -1,0 +1,1172 @@
+{
+ "CoffinHall": {
+  "m": "coffin-hall",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/CoffinHall/coffin-hall.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_coffin-hall_fbx_d381007f_V0.0.1/coffin-hall.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/CoffinHall/coffin-hall_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_coffin-hall_basecolor_png_b71b30c2_V0.0.1/coffin-hall_basecolor.png"
+   ]
+  ],
+  "template": "4074930483772847597:5280849796985327093:14796058508928441108",
+  "tex": "4312576109024305854:16768853766860466261:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/CoffinHall/CH_Tile_Unlit.material",
+  "matid": "2189926445296673140"
+ },
+ "BloodFountain": {
+  "m": "blood-fountain",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/BloodFountain/blood-fountain.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_blood-fountain_fbx_84ae451e_V0.0.1/blood-fountain.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/BloodFountain/blood-fountain_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_blood-fountain_basecolor_png_7af58d8f_V0.0.1/blood-fountain_basecolor.png"
+   ]
+  ],
+  "template": "9121039239758426823:4011958718527307248:14796058508928441108",
+  "tex": "3274173612104444116:8388076408749679456:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/BloodFountain/BF_Tile_Unlit.material",
+  "matid": "2657736052248454692"
+ },
+ "Ossuary": {
+  "m": "ossuary",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/Ossuary/ossuary.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_ossuary_fbx_98d3a0c2_V0.0.1/ossuary.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/Ossuary/ossuary_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_ossuary_basecolor_png_d45f27c0_V0.0.1/ossuary_basecolor.png"
+   ]
+  ],
+  "template": "3980653553576424796:12266521309772882924:14796058508928441108",
+  "tex": "1030403912222809659:10003753550176480947:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/Ossuary/O_Tile_Unlit.material",
+  "matid": "2229493718188408610"
+ },
+ "BoneStacks": {
+  "m": "bone-stacks",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/BoneStacks/bone-stacks.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_bone-stacks_fbx_1598fa68_V0.0.1/bone-stacks.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/BoneStacks/bone-stacks_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_bone-stacks_basecolor_png_0738fa6e_V0.0.1/bone-stacks_basecolor.png"
+   ]
+  ],
+  "template": "11851025199864626004:8812743572325569054:14796058508928441108",
+  "tex": "9520168166425445852:7374654666696280196:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/BoneStacks/BS_Tile_Unlit.material",
+  "matid": "6886605991640441548"
+ },
+ "CatacombStairs": {
+  "m": "catacomb-stairs",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/CatacombStairs/catacomb-stairs.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_catacomb-stairs_fbx_382f4c6c_V0.0.1/catacomb-stairs.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/CatacombStairs/catacomb-stairs_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_catacomb-stairs_basecolor_png_f70724fe_V0.0.1/catacomb-stairs_basecolor.png"
+   ]
+  ],
+  "template": "7405180436844575413:17659571912349693304:14796058508928441108",
+  "tex": "9642763233778272473:18024056357854772793:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/CatacombStairs/CS_Tile_Unlit.material",
+  "matid": "3192475744614897005"
+ },
+ "PoisonGarden": {
+  "m": "poison-garden",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/PoisonGarden/poison-garden.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_poison-garden_fbx_f29fcc48_V0.0.1/poison-garden.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/PoisonGarden/poison-garden_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_poison-garden_basecolor_png_02974255_V0.0.1/poison-garden_basecolor.png"
+   ]
+  ],
+  "template": "15420707195938990972:5114218708847832654:14796058508928441108",
+  "tex": "1021317192955957408:17152412407032408597:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/PoisonGarden/PG_Tile_Unlit.material",
+  "matid": "1348687588403380819"
+ },
+ "ShadowCourt": {
+  "m": "shadow-court",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/ShadowCourt/shadow-court.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_shadow-court_fbx_c8a1d2ad_V0.0.1/shadow-court.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/ShadowCourt/shadow-court_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_shadow-court_fbx_c8a1d2ad_V0.0.1/shadow-court_basecolor.png"
+   ]
+  ],
+  "template": "16183209867643912725:7292867073822954460:14796058508928441108",
+  "tex": "16183209867643912725:3354725792908749418:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/ShadowCourt/SC_Tile_Unlit.material",
+  "matid": "3870666326183055138"
+ },
+ "AssassinsGate": {
+  "m": "assassins-gate",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/AssassinsGate/assassins-gate.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_assassins-gate_fbx_fed7f53e_V0.0.1/assassins-gate.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/AssassinsGate/assassins-gate_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_assassins-gate_basecolor_png_d9e9f57d_V0.0.1/assassins-gate_basecolor.png"
+   ]
+  ],
+  "template": "8010863317711956026:15974236891999857805:14796058508928441108",
+  "tex": "16040250901450300605:5252898579768832069:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/AssassinsGate/AG_Tile_Unlit.material",
+  "matid": "8239193382075111912"
+ },
+ "WizardsTower": {
+  "m": "wizards-tower",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/WizardsTower/wizards-tower.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_wizards-tower_fbx_60aa3a8b_V0.0.1/wizards-tower.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/WizardsTower/wizards-tower_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_wizards-tower_fbx_60aa3a8b_V0.0.1/wizards-tower_basecolor.png"
+   ]
+  ],
+  "template": "17754004091261979291:14815510861815146255:14796058508928441108",
+  "tex": "17754004091261979291:69391968989688571:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/WizardsTower/WT_Tile_Unlit.material",
+  "matid": "7471037328172228254"
+ },
+ "ForgottenShrine": {
+  "m": "forgotten-shrine",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/ForgottenShrine/forgotten-shrine(2).fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_forgotten-shrine_fbx_c1034ceb_V0.0.1/forgotten-shrine.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/ForgottenShrine/forgotten-shrine_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_forgotten-shrine_basecolor_png_058e045b_V0.0.1/forgotten-shrine_basecolor.png"
+   ]
+  ],
+  "template": "9672814306808080755:14033434851562517596:14796058508928441108",
+  "tex": "6276756215489299391:11154860358090701166:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/ForgottenShrine/FS_Tile_Unlit.material",
+  "matid": "2698204198464442782"
+ },
+ "StoneGarden": {
+  "m": "stone-garden",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/StoneGarden/stone-garden.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_stone-garden_fbx_cd0eba6a_V0.0.1/stone-garden.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/StoneGarden/stone-garden_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_stone-garden_fbx_cd0eba6a_V0.0.1/stone-garden_basecolor.png"
+   ]
+  ],
+  "template": "14108588992196324377:16480164018821877671:14796058508928441108",
+  "tex": "14108588992196324377:9339955776734536447:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/StoneGarden/SG_Tile_Unlit.material",
+  "matid": "5571380645847368225"
+ },
+ "SerpentPit": {
+  "m": "serpent-pit",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/SerpentPit/serpent-pit.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_serpent-pit_fbx_355eed9e_V0.0.1/serpent-pit.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/SerpentPit/serpent-pit_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_serpent-pit_fbx_355eed9e_V0.0.1/serpent-pit_basecolor.png"
+   ]
+  ],
+  "template": "14475856072017181793:14255328105242917596:14796058508928441108",
+  "tex": "14475856072017181793:14215299435283938348:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/SerpentPit/SP_Tile_Unlit.material",
+  "matid": "9121403906021704676"
+ },
+ "MudTunnels": {
+  "m": "mud-tunnels",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/MudTunnels/mud-tunnels.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_mud-tunnels_fbx_173dae1c_V0.0.1/mud-tunnels.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/MudTunnels/mud-tunnels_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_mud-tunnels_basecolor_png_1e6f0f37_V0.0.1/mud-tunnels_basecolor.png"
+   ]
+  ],
+  "template": "7679734060011102276:17759276892574842030:14796058508928441108",
+  "tex": "9577336235583465065:3591657799526283689:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/MudTunnels/MT_Tile_Unlit.material",
+  "matid": "3438276401549260278"
+ },
+ "GoblinPit": {
+  "m": "goblin-pit",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/GoblinPit/goblin-pit.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_goblin-pit_fbx_679d5f23_V0.0.1/goblin-pit.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/GoblinPit/goblin-pit_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_goblin-pit_basecolor_png_1398b787_V0.0.1/goblin-pit_basecolor.png"
+   ]
+  ],
+  "template": "1624784506138400860:11262629011010053883:14796058508928441108",
+  "tex": "14196215774801204856:8235744435165824561:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/GoblinPit/GP_Tile_Unlit.material",
+  "matid": "7254770072182240253"
+ },
+ "JunkHeap": {
+  "m": "junk-heap",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/JunkHeap/junk-heap.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_junk-heap_fbx_22310db8_V0.0.1/junk-heap.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/JunkHeap/junk-heap_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_junk-heap_basecolor_png_02be7cc6_V0.0.1/junk-heap_basecolor.png"
+   ]
+  ],
+  "template": "15478996939057919601:962642800065014569:14796058508928441108",
+  "tex": "13341499531942035358:1960555161438587695:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/JunkHeap/JH_Tile_Unlit.material",
+  "matid": "2123325276311775246"
+ },
+ "WebbedHall": {
+  "m": "webbed-hall",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/WebbedHall/webbed-hall.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_webbed-hall_fbx_5487ce82_V0.0.1/webbed-hall.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/WebbedHall/webbed-hall_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_webbed-hall_fbx_5487ce82_V0.0.1/webbed-hall_basecolor.png"
+   ]
+  ],
+  "template": "12476888910306061677:17767575385046456428:14796058508928441108",
+  "tex": "12476888910306061677:3768313630911752832:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/WebbedHall/WH_Tile_Unlit.material",
+  "matid": "7645219343285315593"
+ },
+ "EggChamber": {
+  "m": "egg-chamber",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/EggChamber/egg-chamber.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_egg-chamber_fbx_8c7e7df5_V0.0.1/egg-chamber.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/EggChamber/egg-chamber_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_egg-chamber_basecolor_png_9e84b637_V0.0.1/egg-chamber_basecolor.png"
+   ]
+  ],
+  "template": "1957380855500224397:16962631307273002915:14796058508928441108",
+  "tex": "6083369243232430231:8981569517974451534:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/EggChamber/EC_Tile_Unlit.material",
+  "matid": "1597426175191217033"
+ },
+ "SilkShaft": {
+  "m": "silk-shaft",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/SilkShaft/silk-shaft.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_silk-shaft_fbx_b8b1c260_V0.0.1/silk-shaft.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/SilkShaft/silk-shaft_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_silk-shaft_fbx_b8b1c260_V0.0.1/silk-shaft_basecolor.png"
+   ]
+  ],
+  "template": "8697998059951988381:3189967535294958263:14796058508928441108",
+  "tex": "8697998059951988381:17875541005753445142:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/SilkShaft/SS_Tile_Unlit.material",
+  "matid": "9118494779251216382"
+ },
+ "OreShaft": {
+  "m": "ore-shaft",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/OreShaft/ore-shaft.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_ore-shaft_fbx_daab8aa9_V0.0.1/ore-shaft.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/OreShaft/ore-shaft_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_ore-shaft_basecolor_png_2cf2caa6_V0.0.1/ore-shaft_basecolor.png"
+   ]
+  ],
+  "template": "5280258972851807246:12152835550596861083:14796058508928441108",
+  "tex": "17446048845599010554:5854070196091111684:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/OreShaft/OS_Tile_Unlit.material",
+  "matid": "2033319522424915239"
+ },
+ "MineCart": {
+  "m": "mine-cart",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/MineCart/mine-cart.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_mine-cart_fbx_c51f8f89_V0.0.1/mine-cart.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/MineCart/mine-cart_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_mine-cart_basecolor_png_ca0c9f6b_V0.0.1/mine-cart_basecolor.png"
+   ]
+  ],
+  "template": "8078225875455503690:10544531648963512724:14796058508928441108",
+  "tex": "10646414395718043960:3147379919355347948:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/MineCart/MC_Tile_Unlit.material",
+  "matid": "7980480643768594674"
+ },
+ "LampRoom": {
+  "m": "lamp-room",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/LampRoom/lamp-room.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_lamp-room_fbx_c7e72c5a_V0.0.1/lamp-room.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/LampRoom/lamp-room_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_lamp-room_basecolor_png_dbbba25d_V0.0.1/lamp-room_basecolor.png"
+   ]
+  ],
+  "template": "5968736318919854021:17114011986437096260:14796058508928441108",
+  "tex": "14022336509951820182:7319084221194636708:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/LampRoom/LR_Tile_Unlit.material",
+  "matid": "1508117478540248920"
+ },
+ "OozePit": {
+  "m": "ooze-pit",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/OozePit/ooze-pit.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_ooze-pit_fbx_e165f7de_V0.0.1/ooze-pit.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/OozePit/ooze-pit_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_ooze-pit_basecolor_png_45041390_V0.0.1/ooze-pit_basecolor.png"
+   ]
+  ],
+  "template": "13910598757654586543:2776871470985406737:14796058508928441108",
+  "tex": "16108811684831600523:8745531100211386460:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/OozePit/OP_Tile_Unlit.material",
+  "matid": "5753293299425719152"
+ },
+ "GreenGrotto": {
+  "m": "green-grotto",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/GreenGrotto/green-grotto.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_green-grotto_fbx_eb7b2a6d_V0.0.1/green-grotto.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/GreenGrotto/green-grotto_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_green-grotto_basecolor_png_bf3aba8b_V0.0.1/green-grotto_basecolor.png"
+   ]
+  ],
+  "template": "11870018413209647334:17556437551267919488:14796058508928441108",
+  "tex": "4676851939151562210:7170437288718171227:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/GreenGrotto/GG_Tile_Unlit.material",
+  "matid": "3148548686380727325"
+ },
+ "DripCave": {
+  "m": "drip-cave",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/DripCave/drip-cave.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_drip-cave_fbx_53a2f29b_V0.0.1/drip-cave.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/DripCave/drip-cave_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_drip-cave_basecolor_png_9f578c3b_V0.0.1/drip-cave_basecolor.png"
+   ]
+  ],
+  "template": "6058144098452233492:1202340646225721804:14796058508928441108",
+  "tex": "9829209269700992383:12573663061547932851:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/DripCave/DC_Tile_Unlit.material",
+  "matid": "6390193255164933598"
+ },
+ "SporeField": {
+  "m": "spore-field",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/SporeField/spore-field.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_spore-field_fbx_19420baa_V0.0.1/spore-field.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/SporeField/spore-field_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_spore-field_fbx_19420baa_V0.0.1/spore-field_basecolor.png"
+   ]
+  ],
+  "template": "13863892038376019657:1282196275294053614:14796058508928441108",
+  "tex": "13863892038376019657:1849850200299357810:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/SporeField/SF_Tile_Unlit.material",
+  "matid": "5697250556766631270"
+ },
+ "FungalArch": {
+  "m": "fungal-arch",
+  "assets": [
+   [
+    "mesh",
+    "Tiles/FungalArch/fungal-arch.fbx",
+    "/tmp/asset_hub/packages/trashbyrdsteam_fungal-arch_fbx_29d31023_V0.0.1/fungal-arch.fbx"
+   ],
+   [
+    "texture",
+    "Tiles/FungalArch/fungal-arch_basecolor.png",
+    "/tmp/asset_hub/packages/trashbyrdsteam_fungal-arch_basecolor_png_f4c85439_V0.0.1/fungal-arch_basecolor.png"
+   ]
+  ],
+  "template": "6007338742657027381:8857081539694492934:14796058508928441108",
+  "tex": "16650514137067572216:10431028584528036680:1184719840061264459",
+  "bounds": [
+   {
+    "max": {
+     "z": 0.0005000000819563866,
+     "y": 0.004999999888241291,
+     "x": 0.02199999988079071
+    },
+    "min": {
+     "z": -0.0064999996684491634,
+     "y": -0.004999999888241291,
+     "x": -0.02199999988079071
+    },
+    "center": {
+     "z": -0.0029999997932463884,
+     "y": 0,
+     "x": 0
+    },
+    "size": {
+     "z": 0.00699999975040555,
+     "y": 0.009999999776482582,
+     "x": 0.04399999976158142
+    }
+   }
+  ],
+  "issues": [],
+  "texissues": [],
+  "mat": "Materials/FungalArch/FA_Tile_Unlit.material",
+  "matid": "8723543280268688940"
+ }
+}
