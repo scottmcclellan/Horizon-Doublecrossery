@@ -74,7 +74,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-06-liquid-1';
+const BUILD_STAMP = '2026-12-06-liquid-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -1542,11 +1542,13 @@ const FRAME_BID_ALPHA = '99';
 const OWNER_LIQUID_ALPHA = 'E6';
 const OWNER_TINT_ALPHA = '33';
 
-/** Group key of a slot's space for the owner frame: 'o<seat color>' for an owned space, '' for none or a pending bid (a bid never merges). */
+/** Group key of a slot's space for the frame: 'o<seat color>' for an owned space, 'b<leader color>' for a pending bid, '' for none. Owned and bid never share a key. */
 function frameGroupKey(view: MatchView, boardLen: number, slot: number): string {
   const sp = view.spaces[slotToSpace(boardLen, slot)];
-  if (sp === undefined || sp.ownerColor === null) return '';
-  return 'o' + colorIndex(sp.ownerColor);
+  if (sp === undefined) return '';
+  if (sp.ownerColor !== null) return 'o' + colorIndex(sp.ownerColor);
+  if (sp.bribe !== null) return 'b' + colorIndex(sp.bribe.color);
+  return '';
 }
 
 /** Slot of the space directly above (dRow -1) or below (dRow +1) on screen in the same column, or -1 off the board. */
@@ -1573,7 +1575,7 @@ interface FrameBits {
 }
 
 /** Owner frame of one slot: one frame per run of adjacent same-owner spaces (side bars on every framed space, a top cap on the
- *  highest, a bottom cap on the lowest, a letter tab on the highest). A pending bid is its own one-space frame, lighter, with a full-strength tab showing the leading bidder's initial. */
+ *  highest, a bottom cap on the lowest, a letter tab on the highest). Adjacent pending bids with the same leader group the same way (never with owned), lighter, with a full-strength tab showing the leading bidder's initial. */
 function frameBits(view: MatchView, boardLen: number, slot: number): FrameBits {
   const sp = view.spaces[slotToSpace(boardLen, slot)];
   const o = sp === undefined ? -1 : outlineIndex(sp);
@@ -1584,7 +1586,7 @@ function frameBits(view: MatchView, boardLen: number, slot: number): FrameBits {
   const down = slotNeighbor(slot, 1);
   const joinUp = key !== '' && up >= 0 && frameGroupKey(view, boardLen, up) === key;
   const joinDown = key !== '' && down >= 0 && frameGroupKey(view, boardLen, down) === key;
-  const owned = key !== '';
+  const owned = sp.ownerColor !== null;
   let letter = '';
   if (owned) {
     letter = sp.ownerName !== null ? sp.ownerName.trim().charAt(0).toUpperCase() : '';
@@ -1598,7 +1600,7 @@ function frameBits(view: MatchView, boardLen: number, slot: number): FrameBits {
     color: owned ? base : '#' + FRAME_BID_ALPHA + base.slice(1),
     top: !joinUp,
     bottom: !joinDown,
-    tab: (owned ? !joinUp : true) && letter !== '',
+    tab: !joinUp && letter !== '',
     letter,
     tabColor: base,
     liquid: owned ? '#' + OWNER_LIQUID_ALPHA + base.slice(1) : '#00000000',

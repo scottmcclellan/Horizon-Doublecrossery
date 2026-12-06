@@ -67,10 +67,11 @@ function checkView(view, players, tally) {
     let cur = null;
     for (const i of idx) {
       const sp = view.spaces[i];
-      const k = sp.ownerColor !== null ? 'o' + sp.ownerColor : '';
+      // 2026-12-06 (liquid-2), owner request "during the bribe phase show the initial only on the set, the same way as when bribes are settled":
+      // adjacent bids with the same leader color merge like owned runs; a bid never merges with an owned chamber.
+      const k = sp.ownerColor !== null ? 'o' + sp.ownerColor : sp.bribe !== null ? 'b' + sp.bribe.color : '';
       if (k !== '' && cur !== null && cur.k === k) cur.members.push(i);
       else { cur = k !== '' ? { k, members: [i] } : null; if (cur) groups.push(cur); }
-      if (k === '' && sp.bribe !== null) { groups.push({ k: 'b', members: [i] }); cur = null; }
     }
   }
   for (const g of groups) {
@@ -79,13 +80,14 @@ function checkView(view, players, tally) {
     const tops = m.filter((i) => fb[i].top), bots = m.filter((i) => fb[i].bottom), tabs = m.filter((i) => fb[i].tab);
     assert.deepEqual(tops, [m[0]], `top cap group ${m}`);
     assert.deepEqual(bots, [m[m.length - 1]], `bottom cap group ${m}`);
-    if (g.k === 'b') {
+    if (g.k[0] === 'b') {
       // 2026-12-06: owner request "during the bribe phase show the initial of the leading briber with their color" -> a bid now shows a tab with the bidder's initial.
       const sp = view.spaces[m[0]];
       const bidder = players.find((p) => p.seat === sp.bribe.seat);
-      assert.equal(m.length, 1); assert.deepEqual(tabs, [m[0]]); assert.equal(fb[m[0]].letter, bidder.name.trim().charAt(0).toUpperCase());
+      assert.deepEqual(tabs, [m[0]]); assert.equal(fb[m[0]].letter, bidder.name.trim().charAt(0).toUpperCase());
       assert.equal(fb[m[0]].color, '#99' + FRAME_COLORS[GAME_DATA.playerColors.indexOf(sp.bribe.color)].slice(1));
-      tally.bid++;
+      for (const i of m) assert.equal(fb[i].color, '#99' + FRAME_COLORS[GAME_DATA.playerColors.indexOf(sp.bribe.color)].slice(1));
+      tally.bid++; if (m.length > 1) tally.bidMulti++;
     } else {
       assert.deepEqual(tabs, [m[0]], `tab group ${m}`);
       const sp = view.spaces[m[0]];
@@ -109,7 +111,7 @@ function checkView(view, players, tally) {
 }
 
 test('frame groups over real games: caps, tabs, columns, bids, unframed', () => {
-  const tally = { none: 0, bid: 0, groups: 0, multi: 0, cross: 0 };
+  const tally = { none: 0, bid: 0, bidMulti: 0, groups: 0, multi: 0, cross: 0 };
   let steps = 0;
   for (const n of [3, 4]) for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
     let s = mk(seed, n);
@@ -136,10 +138,10 @@ test('hand-built views: cross-column and merge rules', () => {
   assert.ok(f(10).top && f(10).bottom && f(10).tab);
   assert.ok(f(19).top && f(19).bottom && f(0).top && f(0).bottom);
   assert.equal(f(9).letter, 'Z');
-  // a bid between two same-owner spaces never merges
+  // a bid between two same-owner spaces never merges (2026-12-06 liquid-2: a bid never merges with an owned chamber, even of the same player)
   const w = mkView({ 5: c[1], 3: c[1] });
   w.spaces[4].bribe = { color: c[2], amount: 3, seat: 2 };
-  // 2026-12-06: bids now carry a tab (owner request: show the leading briber's initial with their color); still never merged.
+  // 2026-12-06: bids now carry a tab (owner request: show the leading briber's initial with their color); still never merged with owned neighbours.
   assert.ok(frameBits(w, 20, 4).tab === true && frameBits(w, 20, 4).letter === 'C' && frameBits(w, 20, 4).top && frameBits(w, 20, 4).bottom);
   assert.ok(frameBits(w, 20, 5).top && frameBits(w, 20, 5).tab && frameBits(w, 20, 3).tab);
 });

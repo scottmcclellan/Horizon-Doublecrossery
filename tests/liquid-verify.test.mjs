@@ -32,11 +32,11 @@ const TRANSPARENT = '#00000000';
 const c = GAME_DATA.playerColors;
 const seatColor = (color) => FRAME_COLORS[c.indexOf(color)];
 
-test('stamp is liquid-1', () => {
-  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-06-liquid-1'"));
+test('stamp is liquid-2', () => {
+  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-06-liquid-2'"));
 });
 
-test('hand-built: owned -> Oc E6 / Ot 33 of the owner color, tab full alpha; bid -> transparent liquid, tab, #99 frame, no merge', () => {
+test('hand-built: owned -> Oc E6 / Ot 33 of the owner color, tab full alpha; bid -> transparent liquid, tab, #99 frame, lone bid has its own caps', () => {
   const seats = [{ seat: 0, name: 'Ann' }, { seat: 1, name: '  bob' }, { seat: 2, name: 'Cy' }];
   const spaces = Array.from({ length: 20 }, () => ({ ownerColor: null, ownerName: null, bribe: null }));
   for (const i of [3, 5]) { spaces[i].ownerColor = c[0]; spaces[i].ownerName = 'Ann'; }
@@ -52,7 +52,7 @@ test('hand-built: owned -> Oc E6 / Ot 33 of the owner color, tab full alpha; bid
   }
   assert.equal(f(3).liquid, f(5).liquid);
   assert.equal(f(3).tint, f(5).tint);
-  // bid-only: tab with bidder initial, full-alpha tab color, #99 frame, own caps (never merged), transparent liquid/tint
+  // bid-only (2026-12-06 liquid-2: a bid never merges with owned neighbours, only with same-leader bids): tab with bidder initial, full-alpha tab color, #99 frame, own caps, transparent liquid/tint
   const bid = f(4);
   assert.equal(bid.tab, true);
   assert.equal(bid.letter, 'B');
@@ -103,11 +103,17 @@ test('real games: Oc/Ot per owner, transparent for unowned and bids, bid tab vis
           const col = seatColor(sp.bribe.color);
           assert.equal(fb.liquid, TRANSPARENT);
           assert.equal(fb.tint, TRANSPARENT);
-          assert.equal(fb.tab, true);
-          assert.equal(fb.letter, bidder.name.trim().charAt(0).toUpperCase());
+          // 2026-12-06 (liquid-2): owner request "during the bribe phase show the initial only on the set, the same way as when bribes are settled" ->
+          // adjacent same-leader bids in one column now merge; only the top card of the run carries the tab, caps only at the run's ends.
+          const up = i < 10 ? (i < 9 ? i + 1 : -1) : (i > 10 ? i - 1 : -1);
+          const down = i < 10 ? (i > 0 ? i - 1 : -1) : (i < 19 ? i + 1 : -1);
+          const same = (j) => j >= 0 && view.spaces[j].ownerColor === null && view.spaces[j].bribe !== null && view.spaces[j].bribe.color === sp.bribe.color;
+          assert.equal(fb.tab, !same(up));
+          assert.equal(fb.top, !same(up));
+          assert.equal(fb.bottom, !same(down));
+          if (fb.tab) assert.equal(fb.letter, bidder.name.trim().charAt(0).toUpperCase());
           assert.equal(fb.tabColor, col);
           assert.equal(fb.color, '#99' + col.slice(1));
-          assert.ok(fb.top && fb.bottom);
           tally.bid++;
         } else {
           assert.deepEqual([fb.show, fb.tab, fb.liquid, fb.tint], [false, false, TRANSPARENT, TRANSPARENT]);
@@ -145,4 +151,77 @@ test('XAML: 20 Oc Borders (40x90, margin 6,6 / 400,6) before the scrim, 20 Ot Bo
     for (const f of ['Fx', 'Oc', 'Ot']) assert.match(SRC, new RegExp(`public s${n}${f}: string = '#00000000';`));
     for (const [f, v] of [['Fx', 'tabColor'], ['Oc', 'liquid'], ['Ot', 'tint']]) assert.ok(SRC.includes(`vm.s${n}${f} = fb.${v};`), `s${n}${f} pushed`);
   }
+});
+
+// 2026-12-06 (liquid-2), owner request: "during the bribe phase show the initial only on the set, the same way as when bribes are settled".
+test('bids merge by leader: same-leader adjacent bids share one frame and one tab; other cases stay separate', () => {
+  const seats = [{ seat: 0, name: 'Ann' }, { seat: 1, name: 'Bob' }, { seat: 2, name: 'Cy' }];
+  const mk = (own, bids) => ({ seats, spaces: Array.from({ length: 20 }, (_, i) => ({
+    ownerColor: own[i] !== undefined ? c[own[i]] : null, ownerName: own[i] !== undefined ? NAMES[own[i]] : null,
+    bribe: bids[i] !== undefined ? { color: c[bids[i]], amount: 2, seat: bids[i] } : null })) });
+  // slots 3,4,5 left column; 5 is highest on screen. Same leader on all three: one frame, tab only on slot 5, caps at 5 (top) and 3 (bottom).
+  let v = mk({}, { 3: 1, 4: 1, 5: 1 });
+  const f = (i) => frameBits(v, 20, i);
+  assert.deepEqual([3, 4, 5].filter((i) => f(i).tab), [5]);
+  assert.deepEqual([3, 4, 5].filter((i) => f(i).top), [5]);
+  assert.deepEqual([3, 4, 5].filter((i) => f(i).bottom), [3]);
+  assert.equal(f(5).letter, 'B');
+  assert.equal(f(5).tabColor, seatColor(c[1]));
+  for (const i of [3, 4, 5]) { assert.equal(f(i).color, '#99' + seatColor(c[1]).slice(1)); assert.equal(f(i).liquid, TRANSPARENT); }
+  // different leaders: no merge, each its own tab and caps
+  v = mk({}, { 4: 1, 5: 2 });
+  for (const i of [4, 5]) assert.ok(f(i).tab && f(i).top && f(i).bottom, `slot ${i} alone`);
+  assert.equal(f(5).letter, 'C');
+  // bid next to an owned chamber of the same player: no merge
+  v = mk({ 5: 1 }, { 4: 1 });
+  assert.ok(f(4).tab && f(4).top && f(4).bottom && f(5).tab && f(5).top && f(5).bottom);
+  assert.equal(f(4).color, '#99' + seatColor(c[1]).slice(1));
+  assert.equal(f(5).color, seatColor(c[1]));
+  // across columns (slots 9 and 10 are both the top row): no merge
+  v = mk({}, { 9: 1, 10: 1 });
+  for (const i of [9, 10]) assert.ok(f(i).tab && f(i).top && f(i).bottom, `slot ${i} alone`);
+  // right column merges too: 11 is below 10; 10 is the top
+  v = mk({}, { 10: 2, 11: 2 });
+  assert.ok(f(10).tab && f(10).top && !f(10).bottom && !f(11).tab && !f(11).top && f(11).bottom);
+});
+
+test('XAML liquid-2: 20 icon overlay Grids after the last frame Grid, no ogre/castle Image inside a card, pawn margins keep clear of the icon slot', () => {
+  const lastFrame = XAML.lastIndexOf('Binding s19Fr,');
+  const overlayStart = XAML.indexOf('Ogre and castle icons', lastFrame);
+  assert.ok(lastFrame > 0 && overlayStart > lastFrame, 'overlay section follows the s19 frame Grid');
+  const tail = XAML.slice(overlayStart);
+  const grids = [...tail.matchAll(/<Grid Margin="(\d+),(\d+),0,0" Width="446" Height="114"[^>]*Binding s(\d+)Show,[\s\S]*?<\/Grid>/g)];
+  assert.equal(grids.length, 20);
+  const cards = new Map([...XAML.matchAll(/<Grid Margin="(\d+),(\d+),0,0" Width="446" Height="102"[^>]*Binding s(\d+)Show,/g)].map((m) => [+m[3], { x: +m[1], y: +m[2] }]));
+  assert.equal(cards.size, 20);
+  const seen = new Set();
+  for (const g of grids) {
+    const n = +g[3]; seen.add(n);
+    assert.equal(+g[1], cards.get(n).x, `s${n} overlay x`);
+    assert.equal(+g[2], cards.get(n).y - 6, `s${n} overlay y`);
+    const left = n < 10;
+    const edge = left ? 'Right' : 'Left';
+    assert.match(g[0], new RegExp(`Margin="${left ? '0,0,12,0' : '12,0,0,0'}" Width="92" Height="114" HorizontalAlignment="${edge}"[^>]*Binding ogreImage[^>]*Stretch="Uniform"[^>]*Binding s${n}Ogre,`), `s${n} ogre`);
+    assert.match(g[0], new RegExp(`Margin="${left ? '0,0,18,0' : '18,0,0,0'}" Width="81" Height="114" HorizontalAlignment="${edge}"[^>]*Binding castleImage[^>]*Stretch="Uniform"[^>]*Binding s${n}Castle,`), `s${n} castle`);
+  }
+  assert.equal(seen.size, 20);
+  // nothing ogre/castle left before the overlay section
+  assert.ok(!/Binding (ogreImage|castleImage)/.test(XAML.slice(0, overlayStart)), 'no ogre/castle Image inside a card Grid');
+  assert.equal((XAML.match(/Binding ogreImage/g) ?? []).length, 20);
+  assert.equal((XAML.match(/Binding castleImage/g) ?? []).length, 20);
+  // pawns: 4 x (56 - 26 overlap) + 26 = 146 wide; right-aligned at 110 from the right on left cards (x 190-336), left-aligned at 110 on right cards (x 110-256)
+  for (let n = 0; n < 20; n++) {
+    const a = XAML.indexOf(`Binding s${n}P0,`);
+    const st = XAML.lastIndexOf('<StackPanel Orientation="Horizontal"', a);
+    const tag = XAML.slice(st, XAML.indexOf('>', st));
+    assert.match(tag, n < 10 ? /Margin="0,0,110,4" HorizontalAlignment="Right"/ : /Margin="110,0,0,4" HorizontalAlignment="Left"/, `s${n} pawn margin`);
+  }
+  // geometry: left pawns end at 446-110=336 (ogre starts 446-12-92=342), right pawns start at 110 (ogre ends 12+92=104)
+  assert.ok(446 - 110 <= 446 - 12 - 92 && 110 >= 12 + 92);
+  assert.ok(446 - 110 - 146 === 190 && 110 + 146 === 256);
+});
+
+test('DcHud.ts liquid-2: frameGroupKey keys owned by o+idx and bids by b+leader idx', () => {
+  assert.match(SRC, /sp\.ownerColor !== null\) return 'o' \+ colorIndex\(sp\.ownerColor\)/);
+  assert.match(SRC, /sp\.bribe !== null\) return 'b' \+ colorIndex\(sp\.bribe\.color\)/);
 });

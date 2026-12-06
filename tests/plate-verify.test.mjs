@@ -121,12 +121,14 @@ test('XAML: 20 scrims 392 x 94 at y 4 (left cards x 54..446, right cards 0..392)
     assert.ok(new RegExp(`Text="\{Binding s${s}Name\}" FontSize="28"`).test(blk), `name font ${s}`);
     assert.ok(left ? !/TextAlignment="Right"[^>]*Text="\{Binding s\d+Name/.test(blk) && !/Text="\{Binding s\d+Name\}"[^>]*TextAlignment="Right"/.test(blk) : new RegExp(`Text="\{Binding s${s}Name\}"[^>]*TextAlignment="Right"`).test(blk), `text alignment ${s}`);
     assert.ok(new RegExp(`Text="\{Binding s${s}Name\}"[^>]*TextTrimming="CharacterEllipsis"`).test(blk) && !/TextWrapping/.test(blk.slice(blk.indexOf(`s${s}Name`), blk.indexOf(`s${s}Name`) + 200)), `name is one line ${s}`);
-    // document order inside the card Grid: scrim before name, toll (Good/Bad), Bid pill, pawns, ogre, castle; owner frame Grid follows the card Grid
+    // document order inside the card Grid: scrim before name, toll (Good/Bad), Bid pill, pawns; owner frame Grid follows the card Grid.
+    // 2026-12-06 (liquid-2), owner request "pawns should not occupy the same space as the ogre; ogre and castle slightly taller than a tile":
+    // ogre and castle Images moved out of the card into 20 overlay Grids after the last frame Grid (see liquid-verify), so they are no longer in this block.
     const pos = (needle) => { const k = blk.indexOf(needle); assert.ok(k >= 0, `card ${s}: ${needle} missing`); return k; };
     const scrim = blk.indexOf(pm[0]);
-    for (const needle of [`{Binding s${s}Name}`, `{Binding s${s}Good`, `{Binding s${s}TagShow`, `{Binding s${s}P0`, `{Binding s${s}Ogre`, `{Binding s${s}Castle`]) assert.ok(scrim < pos(needle), `card ${s}: scrim must precede ${needle}`);
+    for (const needle of [`{Binding s${s}Name}`, `{Binding s${s}Good`, `{Binding s${s}TagShow`, `{Binding s${s}P0`]) assert.ok(scrim < pos(needle), `card ${s}: scrim must precede ${needle}`);
     const frame = pos(`Visibility="{Binding s${s}Fr,`);
-    assert.ok(frame > pos(`{Binding s${s}Castle`) && frame > pos(`{Binding s${s}P3`), `card ${s}: owner frame Grid follows the card Grid`);
+    assert.ok(frame > pos(`{Binding s${s}P3`) && !blk.slice(0, blk.indexOf('Ogre and castle icons') < 0 ? undefined : blk.indexOf('Ogre and castle icons')).includes(`{Binding s${s}Ogre`), `card ${s}: owner frame Grid follows the card Grid`);
     assert.ok(/<Grid Margin="\d+,\d+,0,0" Width="470" Height="116"/.test(blk.slice(blk.lastIndexOf('<Grid ', frame))), `card ${s}: frame Grid 470x116`);
   }
   assert.equal((XAML.match(/Width="392" Height="94"/g) ?? []).length, 20);
@@ -136,7 +138,7 @@ test('XAML: 20 scrims 392 x 94 at y 4 (left cards x 54..446, right cards 0..392)
 
 test('DcHud.ts: no StripeColor bindings, fields or assignments remain; tag assignment kept; stamp plate-2', () => {
   assert.ok(!/StripeColor|stripeHex/.test(HUD), 'StripeColor/stripeHex still in DcHud.ts');
-  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-liquid-1'"));
+  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-liquid-2'"));
   assert.ok(HUD.includes('vm.s1L2 = k.tag;') && HUD.includes('vm.s1TagShow = k.tag !== \'\';'));
 });
 
