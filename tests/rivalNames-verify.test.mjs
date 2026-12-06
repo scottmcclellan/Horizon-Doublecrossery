@@ -14,16 +14,16 @@ test('dungeon rival names: distinct first letters, none starts with Y', () => {
   const letters = dungeon.map(initial);
   assert.equal(new Set(letters).size, letters.length, letters.join(','));
   assert.ok(!letters.includes('Y'));
-  assert.ok(dungeon.includes('Isolde'));
+  assert.ok(dungeon.includes('Alys'));
 });
 
-test('"Ysolde" appears nowhere in scripts/', () => {
+test('"Ysolde" and "Isolde" appear nowhere in scripts/', () => {
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => {
     const p = path.join(d, e.name);
     return e.isDirectory() ? walk(p) : [p];
   });
   const root = new URL('../scripts', import.meta.url);
-  const hits = walk(root.pathname.replace(/^\/([A-Za-z]:)/, '$1')).filter((f) => /ysolde/i.test(fs.readFileSync(f, 'utf8')));
+  const hits = walk(root.pathname.replace(/^\/([A-Za-z]:)/, '$1')).filter((f) => /[yi]solde/i.test(fs.readFileSync(f, 'utf8')));
   assert.deepEqual(hits, []);
 });
 

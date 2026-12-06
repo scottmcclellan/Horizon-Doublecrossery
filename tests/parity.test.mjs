@@ -23,11 +23,10 @@ if (webPresent) {
 }
 
 const J = JSON.stringify;
-
 // Deliberate, owner-approved difference (2026-12-06): in this Horizon game the dungeon rival the web game
-// calls "Ysolde" is named "Isolde", because the board shows owner initials and the human player is "You".
+// calls "Ysolde" is named "Alys", because the board shows owner initials and the human player is "You".
 // Applied to web-side expected data only, to exact string values; everything else is compared exactly.
-const HORIZON_NAME_OVERRIDES = { Ysolde: 'Isolde' };
+const HORIZON_NAME_OVERRIDES = { Ysolde: 'Alys' };
 const WEB_OVERRIDDEN_NAMES = Object.keys(HORIZON_NAME_OVERRIDES);
 function applyOverrides(v) {
   if (typeof v === 'string') return Object.hasOwn(HORIZON_NAME_OVERRIDES, v) ? HORIZON_NAME_OVERRIDES[v] : v;
