@@ -171,11 +171,11 @@ test('XAML: 20 frame Grids, six bindings each, geometry consistent relative to t
   assert.equal(new Set(frames.map((m) => m[0].replace(/s\d+/g, 's').replace(/Margin="\d+,\d+,0,0" Width="470"/, 'M'))).size, 1);
 });
 
-test('XAML: lesson prompt box at y 528 clears the chooser popup that starts at 600', () => {
-  assert.match(SRC, /const COACH_Y_ABOVE_CHOOSER = 528;/);
+test('XAML: lesson prompt box at y 520 clears the chooser popup that starts at 600', () => {
+  assert.match(SRC, /const COACH_Y_ABOVE_CHOOSER = 520;/);
   assert.match(SRC, /vm\.coachY = vm\.showChooser \? COACH_Y_ABOVE_CHOOSER : COACH_Y_TOP/);
   const box = XAML.match(/Lesson prompt[\s\S]*?<Grid Margin="(\d+),0,0,0" Width="(\d+)" Height="(\d+)"/);
-  assert.deepEqual([+box[1], +box[2], +box[3]], [24, 1032, 68]);
-  assert.ok(528 + 68 <= 600);
+  assert.deepEqual([+box[1], +box[2], +box[3]], [24, 1032, 78]);
+  assert.ok(520 + 78 <= 600);
   assert.match(XAML, /Margin="24,600,0,0" Width="1032" Height="1330"/);
 });

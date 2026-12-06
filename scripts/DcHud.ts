@@ -74,7 +74,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-06-plate-1';
+const BUILD_STAMP = '2026-12-06-plate-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -175,8 +175,7 @@ export const ZOOM_ENABLED = true;
 /** Probe P1 (bold text): the XAML carries FontWeight="Bold" on card names, seat gold and button labels. This flag is
  *  informational only (XAML attributes cannot be gated from script); to turn the probe off, strip FontWeight="Bold" from UI/DcHud.xaml. FontWeight hung the game in Horizon twice (2026-11-25); do not use it. */
 export const PROBE_BOLD_TEXT = false;
-/** Probe P2 (set-color stripe, slot s0 only): s0StripeColor is a hex string bound straight to a Border Background.
- *  false pushes a transparent value instead. */
+/** Retired probe P2 (set-color stripe): the stripe elements and bindings were removed; the constant stays only because a test references it. */
 export const PROBE_STRIPE_S0 = true;
 /** 3D tiles display mode: real 3D tiles stand in the 20 slots, so the flat board art (card images, wall frame, arch, board backing,
  *  full-card dark strip) is hidden and only each card's labels, markers and a small name backing are drawn. false = the original flat board. */
@@ -187,8 +186,6 @@ export const SHOW_3D_TILES = true;
 export const MOVE_STEPS_ENABLED = true;
 /** Shortest zoom ease while following a pawn (seconds); the follow ease is one hop long otherwise. */
 const MOVE_ZOOM_MIN = 0.12;
-/** Set once the P2 stripe probe line has been logged. */
-let stripeProbeLogged = false;
 /** Seconds between AI actions. */
 const STEP_SECONDS = 0.6;
 /** Fast pace: seconds a scrimmage event popup stays before it dismisses itself. */
@@ -256,8 +253,8 @@ const TUTORIAL_STORAGE = memoryStorage();
  *  BOTTOM covers only the turn row and action zone. 330 px tall. */
 const COACH_Y_BOTTOM = 1950;
 const COACH_Y_TOP = 564;
-/** Lesson line while the chooser panel is open: 68 high, ends at 596, just above the panel top (600). */
-const COACH_Y_ABOVE_CHOOSER = 528;
+/** Lesson line while the chooser panel is open: 78 high, ends at 598, just above the panel top (600). */
+const COACH_Y_ABOVE_CHOOSER = 520;
 
 /** Board geometry inside the 1032 x 1370 board rectangle (board-local px); must match UI/DcHud.xaml. */
 const BOARD_W = 1032;
@@ -434,7 +431,6 @@ export class DcHudViewModel extends UiViewModel {
   public s0L1: string = '';
   public s0L2: string = '';
   public s0Stripe: string = '';
-  public s0StripeColor: string = '#00000000';
   public s0Good: boolean = false;
   public s0Bad: boolean = false;
   public s0TagShow: boolean = false;
@@ -461,7 +457,6 @@ export class DcHudViewModel extends UiViewModel {
   public s1L1: string = '';
   public s1L2: string = '';
   public s1Stripe: string = '';
-  public s1StripeColor: string = '#00000000';
   public s1Good: boolean = false;
   public s1Bad: boolean = false;
   public s1TagShow: boolean = false;
@@ -488,7 +483,6 @@ export class DcHudViewModel extends UiViewModel {
   public s2L1: string = '';
   public s2L2: string = '';
   public s2Stripe: string = '';
-  public s2StripeColor: string = '#00000000';
   public s2Good: boolean = false;
   public s2Bad: boolean = false;
   public s2TagShow: boolean = false;
@@ -515,7 +509,6 @@ export class DcHudViewModel extends UiViewModel {
   public s3L1: string = '';
   public s3L2: string = '';
   public s3Stripe: string = '';
-  public s3StripeColor: string = '#00000000';
   public s3Good: boolean = false;
   public s3Bad: boolean = false;
   public s3TagShow: boolean = false;
@@ -542,7 +535,6 @@ export class DcHudViewModel extends UiViewModel {
   public s4L1: string = '';
   public s4L2: string = '';
   public s4Stripe: string = '';
-  public s4StripeColor: string = '#00000000';
   public s4Good: boolean = false;
   public s4Bad: boolean = false;
   public s4TagShow: boolean = false;
@@ -569,7 +561,6 @@ export class DcHudViewModel extends UiViewModel {
   public s5L1: string = '';
   public s5L2: string = '';
   public s5Stripe: string = '';
-  public s5StripeColor: string = '#00000000';
   public s5Good: boolean = false;
   public s5Bad: boolean = false;
   public s5TagShow: boolean = false;
@@ -596,7 +587,6 @@ export class DcHudViewModel extends UiViewModel {
   public s6L1: string = '';
   public s6L2: string = '';
   public s6Stripe: string = '';
-  public s6StripeColor: string = '#00000000';
   public s6Good: boolean = false;
   public s6Bad: boolean = false;
   public s6TagShow: boolean = false;
@@ -623,7 +613,6 @@ export class DcHudViewModel extends UiViewModel {
   public s7L1: string = '';
   public s7L2: string = '';
   public s7Stripe: string = '';
-  public s7StripeColor: string = '#00000000';
   public s7Good: boolean = false;
   public s7Bad: boolean = false;
   public s7TagShow: boolean = false;
@@ -650,7 +639,6 @@ export class DcHudViewModel extends UiViewModel {
   public s8L1: string = '';
   public s8L2: string = '';
   public s8Stripe: string = '';
-  public s8StripeColor: string = '#00000000';
   public s8Good: boolean = false;
   public s8Bad: boolean = false;
   public s8TagShow: boolean = false;
@@ -677,7 +665,6 @@ export class DcHudViewModel extends UiViewModel {
   public s9L1: string = '';
   public s9L2: string = '';
   public s9Stripe: string = '';
-  public s9StripeColor: string = '#00000000';
   public s9Good: boolean = false;
   public s9Bad: boolean = false;
   public s9TagShow: boolean = false;
@@ -704,7 +691,6 @@ export class DcHudViewModel extends UiViewModel {
   public s10L1: string = '';
   public s10L2: string = '';
   public s10Stripe: string = '';
-  public s10StripeColor: string = '#00000000';
   public s10Good: boolean = false;
   public s10Bad: boolean = false;
   public s10TagShow: boolean = false;
@@ -731,7 +717,6 @@ export class DcHudViewModel extends UiViewModel {
   public s11L1: string = '';
   public s11L2: string = '';
   public s11Stripe: string = '';
-  public s11StripeColor: string = '#00000000';
   public s11Good: boolean = false;
   public s11Bad: boolean = false;
   public s11TagShow: boolean = false;
@@ -758,7 +743,6 @@ export class DcHudViewModel extends UiViewModel {
   public s12L1: string = '';
   public s12L2: string = '';
   public s12Stripe: string = '';
-  public s12StripeColor: string = '#00000000';
   public s12Good: boolean = false;
   public s12Bad: boolean = false;
   public s12TagShow: boolean = false;
@@ -785,7 +769,6 @@ export class DcHudViewModel extends UiViewModel {
   public s13L1: string = '';
   public s13L2: string = '';
   public s13Stripe: string = '';
-  public s13StripeColor: string = '#00000000';
   public s13Good: boolean = false;
   public s13Bad: boolean = false;
   public s13TagShow: boolean = false;
@@ -812,7 +795,6 @@ export class DcHudViewModel extends UiViewModel {
   public s14L1: string = '';
   public s14L2: string = '';
   public s14Stripe: string = '';
-  public s14StripeColor: string = '#00000000';
   public s14Good: boolean = false;
   public s14Bad: boolean = false;
   public s14TagShow: boolean = false;
@@ -839,7 +821,6 @@ export class DcHudViewModel extends UiViewModel {
   public s15L1: string = '';
   public s15L2: string = '';
   public s15Stripe: string = '';
-  public s15StripeColor: string = '#00000000';
   public s15Good: boolean = false;
   public s15Bad: boolean = false;
   public s15TagShow: boolean = false;
@@ -866,7 +847,6 @@ export class DcHudViewModel extends UiViewModel {
   public s16L1: string = '';
   public s16L2: string = '';
   public s16Stripe: string = '';
-  public s16StripeColor: string = '#00000000';
   public s16Good: boolean = false;
   public s16Bad: boolean = false;
   public s16TagShow: boolean = false;
@@ -893,7 +873,6 @@ export class DcHudViewModel extends UiViewModel {
   public s17L1: string = '';
   public s17L2: string = '';
   public s17Stripe: string = '';
-  public s17StripeColor: string = '#00000000';
   public s17Good: boolean = false;
   public s17Bad: boolean = false;
   public s17TagShow: boolean = false;
@@ -920,7 +899,6 @@ export class DcHudViewModel extends UiViewModel {
   public s18L1: string = '';
   public s18L2: string = '';
   public s18Stripe: string = '';
-  public s18StripeColor: string = '#00000000';
   public s18Good: boolean = false;
   public s18Bad: boolean = false;
   public s18TagShow: boolean = false;
@@ -947,7 +925,6 @@ export class DcHudViewModel extends UiViewModel {
   public s19L1: string = '';
   public s19L2: string = '';
   public s19Stripe: string = '';
-  public s19StripeColor: string = '#00000000';
   public s19Good: boolean = false;
   public s19Bad: boolean = false;
   public s19TagShow: boolean = false;
@@ -1717,16 +1694,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s0L2 = k.tag;
         vm.s0TagShow = k.tag !== '';
         vm.s0Stripe = k.stripe;
-        {
-          const stripeHex = PROBE_STRIPE_S0 && sp.setColor ? sp.setColor : '#00000000';
-          if (vm.s0StripeColor !== stripeHex) {
-            if (!stripeProbeLogged && stripeHex !== '#00000000') {
-              stripeProbeLogged = true;
-              console.log(`[DcHud] probe stripe s0=${stripeHex}`);
-            }
-            vm.s0StripeColor = stripeHex;
-          }
-        }
         vm.s0Good = k.good;
         vm.s0Bad = k.bad;
         vm.s0Here = sp.isCurrentPlayerHere;
@@ -1761,7 +1728,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s1L2 = k.tag;
         vm.s1TagShow = k.tag !== '';
         vm.s1Stripe = k.stripe;
-        vm.s1StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s1Good = k.good;
         vm.s1Bad = k.bad;
         vm.s1Here = sp.isCurrentPlayerHere;
@@ -1796,7 +1762,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s2L2 = k.tag;
         vm.s2TagShow = k.tag !== '';
         vm.s2Stripe = k.stripe;
-        vm.s2StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s2Good = k.good;
         vm.s2Bad = k.bad;
         vm.s2Here = sp.isCurrentPlayerHere;
@@ -1831,7 +1796,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s3L2 = k.tag;
         vm.s3TagShow = k.tag !== '';
         vm.s3Stripe = k.stripe;
-        vm.s3StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s3Good = k.good;
         vm.s3Bad = k.bad;
         vm.s3Here = sp.isCurrentPlayerHere;
@@ -1866,7 +1830,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s4L2 = k.tag;
         vm.s4TagShow = k.tag !== '';
         vm.s4Stripe = k.stripe;
-        vm.s4StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s4Good = k.good;
         vm.s4Bad = k.bad;
         vm.s4Here = sp.isCurrentPlayerHere;
@@ -1901,7 +1864,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s5L2 = k.tag;
         vm.s5TagShow = k.tag !== '';
         vm.s5Stripe = k.stripe;
-        vm.s5StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s5Good = k.good;
         vm.s5Bad = k.bad;
         vm.s5Here = sp.isCurrentPlayerHere;
@@ -1936,7 +1898,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s6L2 = k.tag;
         vm.s6TagShow = k.tag !== '';
         vm.s6Stripe = k.stripe;
-        vm.s6StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s6Good = k.good;
         vm.s6Bad = k.bad;
         vm.s6Here = sp.isCurrentPlayerHere;
@@ -1971,7 +1932,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s7L2 = k.tag;
         vm.s7TagShow = k.tag !== '';
         vm.s7Stripe = k.stripe;
-        vm.s7StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s7Good = k.good;
         vm.s7Bad = k.bad;
         vm.s7Here = sp.isCurrentPlayerHere;
@@ -2006,7 +1966,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s8L2 = k.tag;
         vm.s8TagShow = k.tag !== '';
         vm.s8Stripe = k.stripe;
-        vm.s8StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s8Good = k.good;
         vm.s8Bad = k.bad;
         vm.s8Here = sp.isCurrentPlayerHere;
@@ -2041,7 +2000,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s9L2 = k.tag;
         vm.s9TagShow = k.tag !== '';
         vm.s9Stripe = k.stripe;
-        vm.s9StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s9Good = k.good;
         vm.s9Bad = k.bad;
         vm.s9Here = sp.isCurrentPlayerHere;
@@ -2076,7 +2034,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s10L2 = k.tag;
         vm.s10TagShow = k.tag !== '';
         vm.s10Stripe = k.stripe;
-        vm.s10StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s10Good = k.good;
         vm.s10Bad = k.bad;
         vm.s10Here = sp.isCurrentPlayerHere;
@@ -2111,7 +2068,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s11L2 = k.tag;
         vm.s11TagShow = k.tag !== '';
         vm.s11Stripe = k.stripe;
-        vm.s11StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s11Good = k.good;
         vm.s11Bad = k.bad;
         vm.s11Here = sp.isCurrentPlayerHere;
@@ -2146,7 +2102,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s12L2 = k.tag;
         vm.s12TagShow = k.tag !== '';
         vm.s12Stripe = k.stripe;
-        vm.s12StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s12Good = k.good;
         vm.s12Bad = k.bad;
         vm.s12Here = sp.isCurrentPlayerHere;
@@ -2181,7 +2136,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s13L2 = k.tag;
         vm.s13TagShow = k.tag !== '';
         vm.s13Stripe = k.stripe;
-        vm.s13StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s13Good = k.good;
         vm.s13Bad = k.bad;
         vm.s13Here = sp.isCurrentPlayerHere;
@@ -2216,7 +2170,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s14L2 = k.tag;
         vm.s14TagShow = k.tag !== '';
         vm.s14Stripe = k.stripe;
-        vm.s14StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s14Good = k.good;
         vm.s14Bad = k.bad;
         vm.s14Here = sp.isCurrentPlayerHere;
@@ -2251,7 +2204,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s15L2 = k.tag;
         vm.s15TagShow = k.tag !== '';
         vm.s15Stripe = k.stripe;
-        vm.s15StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s15Good = k.good;
         vm.s15Bad = k.bad;
         vm.s15Here = sp.isCurrentPlayerHere;
@@ -2286,7 +2238,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s16L2 = k.tag;
         vm.s16TagShow = k.tag !== '';
         vm.s16Stripe = k.stripe;
-        vm.s16StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s16Good = k.good;
         vm.s16Bad = k.bad;
         vm.s16Here = sp.isCurrentPlayerHere;
@@ -2321,7 +2272,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s17L2 = k.tag;
         vm.s17TagShow = k.tag !== '';
         vm.s17Stripe = k.stripe;
-        vm.s17StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s17Good = k.good;
         vm.s17Bad = k.bad;
         vm.s17Here = sp.isCurrentPlayerHere;
@@ -2356,7 +2306,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s18L2 = k.tag;
         vm.s18TagShow = k.tag !== '';
         vm.s18Stripe = k.stripe;
-        vm.s18StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s18Good = k.good;
         vm.s18Bad = k.bad;
         vm.s18Here = sp.isCurrentPlayerHere;
@@ -2391,7 +2340,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s19L2 = k.tag;
         vm.s19TagShow = k.tag !== '';
         vm.s19Stripe = k.stripe;
-        vm.s19StripeColor = sp.setColor ? sp.setColor : '#00000000';
         vm.s19Good = k.good;
         vm.s19Bad = k.bad;
         vm.s19Here = sp.isCurrentPlayerHere;

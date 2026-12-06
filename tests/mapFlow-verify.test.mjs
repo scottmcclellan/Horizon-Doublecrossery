@@ -346,7 +346,7 @@ test('applyMap locked-ahead walk pops once per iteration, and its sets match an 
 
 test('a missing texture changes nothing in the view derivation; copy strings are the ones DcHud.ts and the XAML carry', () => {
   // dcTexture returns null for keys not in DcAssets.ts: the icon key is the only texture-dependent field here, state logic never reads it.
-  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-06-plate-1'"));
+  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-06-plate-2'"));
   assert.ok(SRC.includes("vm.mapPrimaryText = 'Enter dungeon'"));
   // no board-length wording or block row anywhere on the map
   assert.ok(!/runmap_ui_block_on|mapUiBlock|short board|full board|long board|boardSize/.test(SRC.slice(SRC.indexOf('private applyMap'), SRC.indexOf('private openMap'))));
@@ -439,10 +439,10 @@ test('info panel, legend and Enter dungeon button stay inside the 1080 x 2340 ro
   assert.ok(!/Margin="-1080,0,0,0"|Margin="0,0,-1080,0"|Margin="1080,0,0,0"/.test(XAML));
   assert.ok(/<Image Margin="-118,0,0,0" Width="1316" Height="2340"[^>]*Source="\{Binding mapBg\}" Stretch="UniformToFill"/.test(XAML));
   assert.equal(Math.round(2340 * 720 / 1280), 1316);
-  // lesson prompt: compact single line (68 high), longest prompt fits at font 32; tall coach panel kept for the tutorial
+  // lesson prompt: compact single line (78 high), font 36; tall coach panel kept for the tutorial
   const lessonBox = /<Grid Margin="24,0,0,0" Width="1032" Height="(\d+)"[^>]*Binding lessonShow/.exec(XAML);
-  assert.ok(lessonBox && Number(lessonBox[1]) >= 64 && Number(lessonBox[1]) <= 72);
-  assert.ok(/Text="\{Binding lessonText\}" FontSize="32"/.test(XAML));
-  assert.ok('Tap Siege to attack with your ogre'.length * 32 * 0.6 < 984);
+  assert.ok(lessonBox && Number(lessonBox[1]) >= 74 && Number(lessonBox[1]) <= 82);
+  assert.ok(/Text="\{Binding lessonText\}" FontSize="36"/.test(XAML));
+  assert.ok('Tap Siege to attack with your ogre'.length * 36 * 0.6 < 984);
   assert.ok(/Height="330"[^>]*Binding coachShow/.test(XAML));
 });

@@ -101,8 +101,7 @@ test('chamberNameAt equals view.spaces[i].name on real matches and "chamber N" o
   assert.ok(checked > 500 && logged > 100, `checked ${checked}, logged ${logged}`);
 });
 
-test('XAML: 20 nameplates 270 x 94 at the stated x ranges, 20 stripe bindings, name FontSize 28, clear of the vat zone', () => {
-  const plates = [];
+test('XAML: 20 scrims 392 x 94 at y 4 (left cards x 54..446, right cards 0..392), vat zone uncovered, no stripes, scrim first in document order, name FontSize 28', () => {
   for (let s = 0; s < 20; s++) {
     const a = XAML.indexOf(`<!-- Space ${s} -->`);
     assert.ok(a >= 0, `Space ${s} block`);
@@ -110,42 +109,44 @@ test('XAML: 20 nameplates 270 x 94 at the stated x ranges, 20 stripe bindings, n
     const blk = XAML.slice(a, b < 0 ? undefined : b);
     const card = /<Grid Margin="([^"]*)" Width="(\d+)" Height="(\d+)"[^>]*>\s*<Image Source="\{Binding s\d+Card\}"/.exec(blk);
     assert.ok(card && Number(card[2]) === 446, `card ${s}`);
-    const pm = new RegExp(`<Grid Margin="([^"]*)" Width="270" Height="94" HorizontalAlignment="(Left|Right)"[^>]*>\\s*<Border Background="#D0101018"`).exec(blk);
-    assert.ok(pm, `plate 270x94 on card ${s}`);
-    const m = pm[1].split(',').map(Number);
     const left = s < 10;
-    assert.equal(pm[2], left ? 'Left' : 'Right', `card ${s} alignment`);
-    const x0 = left ? m[0] : 446 - m[2] - 270;
-    assert.deepEqual([x0, x0 + 270], left ? [54, 324] : [122, 392], `card ${s} plate x range`);
-    assert.ok(left ? x0 >= 50 : x0 + 270 <= 396, `card ${s} plate covers the vat zone`);
-    assert.equal(blk.match(new RegExp(`Background="\\{Binding s${s}StripeColor\\}"`, 'g'))?.length, 1, `s${s}StripeColor binding`);
-    assert.ok(new RegExp(`<Border Width="10" HorizontalAlignment="${left ? 'Left' : 'Right'}" Background="\\{Binding s${s}StripeColor\\}"`).test(blk), `stripe 10 wide ${s}`);
-    assert.ok(new RegExp(`Text="\\{Binding s${s}Name\\}" FontSize="28"`).test(blk), `name font ${s}`);
-    assert.ok(left ? !/TextAlignment="Right"[^>]*Text="\{Binding s\d+Name/.test(blk) && !/Text="\{Binding s\d+Name\}"[^>]*TextAlignment="Right"/.test(blk) : new RegExp(`Text="\\{Binding s${s}Name\\}"[^>]*TextAlignment="Right"`).test(blk), `text alignment ${s}`);
-    assert.ok(new RegExp(`Text="\\{Binding s${s}Name\\}"[^>]*TextTrimming="CharacterEllipsis"`).test(blk) && !/TextWrapping/.test(blk.slice(blk.indexOf(`s${s}Name`), blk.indexOf(`s${s}Name`) + 200)), `name is one line ${s}`);
-    plates.push(x0);
+    const pm = /<Grid Margin="(\d+),(\d+),0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top"[^>]*>\s*<Border Background="#99101018"/.exec(blk);
+    assert.ok(pm, `scrim 392x94 #99101018 on card ${s}`);
+    const x0 = Number(pm[1]);
+    assert.equal(Number(pm[2]), 4, `card ${s} scrim y`);
+    assert.deepEqual([x0, x0 + 392], left ? [54, 446] : [0, 392], `card ${s} scrim x range`);
+    // vat zone: the 54 units at the card's outer end stay uncovered (left cards: 0..54, right cards: 392..446)
+    assert.ok(left ? x0 >= 54 : x0 + 392 <= 392, `card ${s} scrim leaves the vat zone uncovered`);
+    assert.ok(!/Binding s\d+StripeColor/.test(blk) && !/Width="10" HorizontalAlignment="(Left|Right)" Background="\{Binding/.test(blk), `card ${s} has no stripe`);
+    assert.ok(new RegExp(`Text="\{Binding s${s}Name\}" FontSize="28"`).test(blk), `name font ${s}`);
+    assert.ok(left ? !/TextAlignment="Right"[^>]*Text="\{Binding s\d+Name/.test(blk) && !/Text="\{Binding s\d+Name\}"[^>]*TextAlignment="Right"/.test(blk) : new RegExp(`Text="\{Binding s${s}Name\}"[^>]*TextAlignment="Right"`).test(blk), `text alignment ${s}`);
+    assert.ok(new RegExp(`Text="\{Binding s${s}Name\}"[^>]*TextTrimming="CharacterEllipsis"`).test(blk) && !/TextWrapping/.test(blk.slice(blk.indexOf(`s${s}Name`), blk.indexOf(`s${s}Name`) + 200)), `name is one line ${s}`);
+    // document order inside the card Grid: scrim before name, toll (Good/Bad), Bid pill, pawns, ogre, castle; owner frame Grid follows the card Grid
+    const pos = (needle) => { const k = blk.indexOf(needle); assert.ok(k >= 0, `card ${s}: ${needle} missing`); return k; };
+    const scrim = blk.indexOf(pm[0]);
+    for (const needle of [`{Binding s${s}Name}`, `{Binding s${s}Good`, `{Binding s${s}TagShow`, `{Binding s${s}P0`, `{Binding s${s}Ogre`, `{Binding s${s}Castle`]) assert.ok(scrim < pos(needle), `card ${s}: scrim must precede ${needle}`);
+    const frame = pos(`Visibility="{Binding s${s}Fr,`);
+    assert.ok(frame > pos(`{Binding s${s}Castle`) && frame > pos(`{Binding s${s}P3`), `card ${s}: owner frame Grid follows the card Grid`);
+    assert.ok(/<Grid Margin="\d+,\d+,0,0" Width="470" Height="116"/.test(blk.slice(blk.lastIndexOf('<Grid ', frame))), `card ${s}: frame Grid 470x116`);
   }
-  assert.equal(plates.length, 20);
-  assert.equal((XAML.match(/\{Binding s\d+StripeColor\}/g) ?? []).length, 20);
-  assert.equal((XAML.match(/Width="270" Height="94"/g) ?? []).length, 20);
+  assert.equal((XAML.match(/Width="392" Height="94"/g) ?? []).length, 20);
+  assert.equal((XAML.match(/Width="270" Height="94"/g) ?? []).length, 0);
+  assert.equal((XAML.match(/StripeColor/g) ?? []).length, 0, 'no StripeColor anywhere in XAML');
 });
 
-test('stripe color and tag: set color for set chambers, transparent for side spaces; the tag is never an owner name (real matches)', () => {
-  // pushView line is read from source: all 20 slots assign sN StripeColor from sp.setColor with a transparent fallback.
-  // slot 0 keeps its earlier probe form (PROBE_STRIPE_S0 must stay true), which is the same expression.
-  assert.ok(HUD.includes('export const PROBE_STRIPE_S0 = true;') && HUD.includes("const stripeHex = PROBE_STRIPE_S0 && sp.setColor ? sp.setColor : '#00000000';"));
-  for (let s = 1; s < 20; s++) assert.ok(HUD.includes(`vm.s${s}StripeColor = sp.setColor ? sp.setColor : '#00000000';`), `slot ${s}`);
-  for (let s = 0; s < 20; s++) assert.ok(HUD.includes(`public s${s}StripeColor: string = '#00000000';`), `default ${s}`);
+test('DcHud.ts: no StripeColor bindings, fields or assignments remain; tag assignment kept; stamp plate-2', () => {
+  assert.ok(!/StripeColor|stripeHex/.test(HUD), 'StripeColor/stripeHex still in DcHud.ts');
+  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-plate-2'"));
   assert.ok(HUD.includes('vm.s1L2 = k.tag;') && HUD.includes('vm.s1TagShow = k.tag !== \'\';'));
-  const stripeOf = (sp) => (sp.setColor ? sp.setColor : '#00000000');
-  let sets = 0, sides = 0, owned = 0, bids = 0;
+});
+
+test('tag: never an owner name; empty for owned chambers; "Bid N" otherwise (real matches)', () => {
+  let owned = 0, bids = 0, sets = 0, sides = 0;
   for (const { m } of realMatches()) {
     const view = buildMatchView(m.game, m.humanSeat);
     const names = new Set(m.game.players.map((p) => p.name));
     view.spaces.forEach((sp, i) => {
-      const gs = m.game.spaces[i];
-      if (gs.t === 'prop') { assert.equal(stripeOf(sp), GAME_DATA.sets[gs.g].color, `space ${i}`); sets++; }
-      else { assert.equal(stripeOf(sp), '#00000000', `side space ${i} (${gs.t})`); sides++; }
+      if (m.game.spaces[i].t === 'prop') sets++; else sides++;
       const k = cardBits(view, sp);
       assert.ok(!names.has(k.tag), `owner name shown as tag on ${i}: ${k.tag}`);
       assert.ok(k.tag === '' || /^Bid \d+$/.test(k.tag), `tag "${k.tag}"`);
