@@ -142,7 +142,7 @@ test('hand-built views: cross-column and merge rules', () => {
 });
 
 // ---- XAML ----
-const frames = [...XAML.matchAll(/<Grid Margin="(\d+),(\d+),0,0" Width="500" Height="116"[^>]*Binding s(\d+)Fr,[\s\S]*?\n          <\/Grid>/g)];
+const frames = [...XAML.matchAll(/<Grid Margin="(\d+),(\d+),0,0" Width="470" Height="116"[^>]*Binding s(\d+)Fr,[\s\S]*?\n          <\/Grid>/g)];
 const cards = new Map([...XAML.matchAll(/<Grid Margin="(\d+),(\d+),0,0" Width="446" Height="102"[^>]*Binding s(\d+)Show,/g)].map((m) => [+m[3], { x: +m[1], y: +m[2] }]));
 
 test('XAML: 20 frame Grids, six bindings each, geometry consistent relative to the card', () => {
@@ -152,23 +152,23 @@ test('XAML: 20 frame Grids, six bindings each, geometry consistent relative to t
   for (const m of frames) {
     const n = +m[3], body = m[0];
     seen.add(n);
-    assert.equal(+m[1], cards.get(n).x - 18, `s${n} x`);
+    assert.equal(+m[1], cards.get(n).x - 12, `s${n} x`);
     assert.equal(+m[2], cards.get(n).y - 7, `s${n} y`);
     for (const b of ['Fr', 'Fc', 'Ft', 'Fb', 'Fk', 'Fl']) assert.ok(body.includes(`Binding s${n}${b}`), `s${n}${b}`);
     for (const b of ['Fr', 'Fc', 'Ft', 'Fb', 'Fk', 'Fl']) assert.equal(XAML.split(`Binding s${n}${b}`).length - 1, b === 'Fc' ? 5 : 1, `s${n}${b} count`);
     // frame comes after its card grid and not before the previous space's card
     assert.ok(m.index > XAML.indexOf(`Binding s${n}Show,`));
-    // bars: left 0..12, right 470..482; card spans 18..464 inside the frame -> no horizontal intersection
+    // bars: left 0..12, right 458..470; card spans 12..458 inside the frame -> bars touch the card edges, no intersection
     assert.match(body, /<Border Width="12" HorizontalAlignment="Left"/);
-    assert.match(body, /<Border Margin="470,0,0,0" Width="12"/);
-    assert.ok(12 <= 18 && 470 >= 18 + 446, 'bars outside the card');
-    assert.match(body, /Width="482" Height="10"[^>]*VerticalAlignment="Top"[^>]*s\d+Ft/);
-    assert.match(body, /Width="482" Height="10"[^>]*VerticalAlignment="Bottom"[^>]*s\d+Fb/);
-    assert.match(body, /Margin="454,0,0,0" Width="44" Height="44"/);
+    assert.match(body, /<Border Margin="458,0,0,0" Width="12"/);
+    assert.ok(12 <= 12 && 458 >= 12 + 446, 'bars outside the card'); assert.ok(12 === 12 && 458 === 12 + 446, 'bars touch the card, no gap');
+    assert.match(body, /Width="470" Height="10"[^>]*VerticalAlignment="Top"[^>]*s\d+Ft/);
+    assert.match(body, /Width="470" Height="10"[^>]*VerticalAlignment="Bottom"[^>]*s\d+Fb/);
+    assert.match(body, /Margin="426,0,0,0" Width="44" Height="44"/);
   }
   assert.equal(seen.size, 20);
   // geometry normalised relative to card: identical for all 20
-  assert.equal(new Set(frames.map((m) => m[0].replace(/s\d+/g, 's').replace(/Margin="\d+,\d+,0,0" Width="500"/, 'M'))).size, 1);
+  assert.equal(new Set(frames.map((m) => m[0].replace(/s\d+/g, 's').replace(/Margin="\d+,\d+,0,0" Width="470"/, 'M'))).size, 1);
 });
 
 test('XAML: lesson prompt box at y 528 clears the chooser popup that starts at 600', () => {
