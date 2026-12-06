@@ -261,12 +261,14 @@ test('siege beat: only the attack is offered; the capture and toll beats read fr
 
 test('coach lines are short American English', () => {
   for (const [id, t] of Object.entries(LESSON_TEXT)) {
-    assert.ok(t.split(/\s+/).filter(Boolean).length <= 7, `${id}: ${t}`);
+    // 2026-12-06: single-line prompt box holds ~56 chars; owner asked for the reason in the pass prompt (10 words).
+    assert.ok(t.split(/\s+/).filter(Boolean).length <= 10, `${id}: ${t}`);
+    assert.ok(t.length <= 56, `${id}: ${t}`);
     assert.ok(!/colour|favour|honour/i.test(t));
   }
   assert.equal(LESSON_TEXT.siege, 'Tap Siege to attack with your ogre');
   assert.equal(LESSON_TEXT.taken, 'You took their set');
-  assert.equal(LESSON_TEXT.skip, 'Pass on this one');
+  assert.equal(LESSON_TEXT.skip, "Pass: save your coins. Run out and you're knocked out");
 });
 
 test('after the scripted part the match continues with random play to a legal end (20 seeds)', () => {

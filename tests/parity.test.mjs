@@ -26,7 +26,14 @@ const J = JSON.stringify;
 // Deliberate, owner-approved difference (2026-12-06): in this Horizon game the dungeon rival the web game
 // calls "Ysolde" is named "Alys", because the board shows owner initials and the human player is "You".
 // Applied to web-side expected data only, to exact string values; everything else is compared exactly.
-const HORIZON_NAME_OVERRIDES = { Ysolde: 'Alys' };
+const HORIZON_NAME_OVERRIDES = {
+  Ysolde: 'Alys',
+  // Deliberate, owner-approved difference (2026-12-06): Horizon player text says "chamber", the web game still says "spaces".
+  // Exact whole-string values only; the web data must still hold each old string exactly once (guard below).
+  'Land on {lucky} spaces 3 times in one game.': 'Land on {lucky} chambers 3 times in one game.',
+  'Finish owning both ★ single spaces.': 'Finish owning both ★ single chambers.',
+  'Land on {tough} spaces 3 times in one game.': 'Land on {tough} chambers 3 times in one game.',
+};
 const WEB_OVERRIDDEN_NAMES = Object.keys(HORIZON_NAME_OVERRIDES);
 function applyOverrides(v) {
   if (typeof v === 'string') return Object.hasOwn(HORIZON_NAME_OVERRIDES, v) ? HORIZON_NAME_OVERRIDES[v] : v;

@@ -1110,7 +1110,7 @@ export const RAW_GAME_DATA = {
       "id": "luckyrun",
       "icon": "🎲",
       "name": "Lucky Streak",
-      "description": "Land on {lucky} spaces 3 times in one game."
+      "description": "Land on {lucky} chambers 3 times in one game."
     },
     {
       "id": "rags",
@@ -1152,7 +1152,7 @@ export const RAW_GAME_DATA = {
       "id": "stars",
       "icon": "⭐",
       "name": "Star Power",
-      "description": "Finish owning both ★ single spaces."
+      "description": "Finish owning both ★ single chambers."
     },
     {
       "id": "collection",
@@ -1188,7 +1188,7 @@ export const RAW_GAME_DATA = {
       "id": "jinxed",
       "icon": "🐈‍⬛",
       "name": "Jinxed",
-      "description": "Land on {tough} spaces 3 times in one game."
+      "description": "Land on {tough} chambers 3 times in one game."
     },
     {
       "id": "landlord",

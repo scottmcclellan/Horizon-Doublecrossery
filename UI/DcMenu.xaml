@@ -157,7 +157,7 @@
               Visibility="{Binding showHow, Converter={StaticResource BoolToVis}}">
           <Border Background="#F00B1020" BorderBrush="#FFF49D37" BorderThickness="3" CornerRadius="20"/>
           <StackPanel Margin="28,20,28,20" Orientation="Vertical">
-            <TextBlock Text="Move: roll the dice and travel around the 20 space board of dungeon cards." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap" Margin="0,0,0,12"/>
+            <TextBlock Text="Move: roll the dice and travel around the 20 chambers of the dungeon." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap" Margin="0,0,0,12"/>
             <TextBlock Text="Land on an unowned card and bid a bribe to take it. The highest bribe wins." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap" Margin="0,0,0,12"/>
             <TextBlock Text="Own every card of a color to hold a set. Rivals who land there pay you a toll." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap" Margin="0,0,0,12"/>
             <TextBlock Text="Ogre (4 gold): +2 attack and defense for a set." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap" Margin="0,0,0,12"/>

@@ -344,7 +344,9 @@ test('7. player text', () => {
   const rows = Object.entries(LESSON_TEXT);
   console.log('7: ' + rows.map(([k, v]) => `${k}="${v}"(${v.length})`).join('; '));
   for (const [k, v] of rows) {
-    assert.ok(v.length <= 40, `${k} too long`);
+    // 2026-12-06: single-line box width holds ~56 chars; owner asked for the reason in the pass prompt (10 words).
+    assert.ok(v.length <= 56, `${k} too long`);
+    assert.ok(v.split(/\s+/).filter(Boolean).length <= 10, `${k} too many words`);
     assert.ok(!/colour|favour|honour|armour|centre|grey|realis|judgement|defence/i.test(v), `${k} spelling`);
   }
 });

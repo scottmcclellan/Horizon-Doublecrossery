@@ -199,6 +199,12 @@ function spaceName(ed: EditionLite, sp: Space): string {
   }
 }
 
+/** Player-facing chamber name for a board index of this game state, or "chamber N" when the index is not on the board. */
+export function chamberNameAt(s: GameState, index: number): string {
+  const sp = s.spaces[index];
+  return sp === undefined ? `chamber ${index}` : spaceName(edition(), sp);
+}
+
 /** Web ui/theme.ts setPriceToll. */
 function setPriceToll(s: GameState, g: SetId): { price: number; toll: number } {
   const c = s.config;
