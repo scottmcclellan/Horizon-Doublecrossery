@@ -512,10 +512,10 @@
       "folderPath": "sprites",
       "packageName": "cards_olive_0_320_png_83479f29",
       "packagedFileName": "cards_olive_0_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -526,10 +526,10 @@
       "folderPath": "sprites",
       "packageName": "cards_olive_0_640_png_7c86b362",
       "packagedFileName": "cards_olive_0_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -540,10 +540,10 @@
       "folderPath": "sprites",
       "packageName": "cards_olive_1_320_png_3fca4360",
       "packagedFileName": "cards_olive_1_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -554,10 +554,10 @@
       "folderPath": "sprites",
       "packageName": "cards_olive_1_640_png_6a4593da",
       "packagedFileName": "cards_olive_1_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -568,10 +568,10 @@
       "folderPath": "sprites",
       "packageName": "cards_olive_2_320_png_2eb7efa5",
       "packagedFileName": "cards_olive_2_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -582,10 +582,10 @@
       "folderPath": "sprites",
       "packageName": "cards_olive_2_640_png_9a867504",
       "packagedFileName": "cards_olive_2_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -596,10 +596,10 @@
       "folderPath": "sprites",
       "packageName": "cards_orange_0_320_png_e97418d4",
       "packagedFileName": "cards_orange_0_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -610,10 +610,10 @@
       "folderPath": "sprites",
       "packageName": "cards_orange_0_640_png_3eecd7df",
       "packagedFileName": "cards_orange_0_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -624,10 +624,10 @@
       "folderPath": "sprites",
       "packageName": "cards_orange_1_320_png_ff9e3805",
       "packagedFileName": "cards_orange_1_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -638,10 +638,10 @@
       "folderPath": "sprites",
       "packageName": "cards_orange_1_640_png_149ef850",
       "packagedFileName": "cards_orange_1_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1520,10 +1520,10 @@
       "folderPath": "sprites",
       "packageName": "steps_png_09c31f71",
       "packagedFileName": "steps.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1534,10 +1534,10 @@
       "folderPath": "sprites",
       "packageName": "wall_h_bond_png_2eaeb25d",
       "packagedFileName": "wall_h_bond.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1548,10 +1548,10 @@
       "folderPath": "sprites",
       "packageName": "wall_h_bottom_png_97287092",
       "packagedFileName": "wall_h_bottom.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1562,10 +1562,10 @@
       "folderPath": "sprites",
       "packageName": "wall_h_top_png_100c919b",
       "packagedFileName": "wall_h_top.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1576,10 +1576,10 @@
       "folderPath": "sprites",
       "packageName": "wall_v_png_5c5ed697",
       "packagedFileName": "wall_v.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1590,10 +1590,10 @@
       "folderPath": "sprites",
       "packageName": "wall_v_r_png_e6a1f063",
       "packagedFileName": "wall_v_r.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1660,10 +1660,10 @@
       "folderPath": "Tiles/TollGate",
       "packageName": "toll-gate_fbx_807484ae",
       "packagedFileName": "toll-gate.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1674,10 +1674,10 @@
       "folderPath": "Tiles/TollGate",
       "packageName": "toll-gate_fbx_807484ae",
       "packagedFileName": "toll-gate_basecolor.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1688,10 +1688,10 @@
       "folderPath": "Tiles/TollGate",
       "packageName": "toll-gate_fbx_807484ae",
       "packagedFileName": "toll-gate_emissive.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1940,10 +1940,10 @@
       "folderPath": "Tiles/HornedThrone",
       "packageName": "horned-throne_body_fbx_5d576c68",
       "packagedFileName": "horned-throne_body.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -1954,10 +1954,10 @@
       "folderPath": "Tiles/HornedThrone",
       "packageName": "horned-throne_body_fbx_5d576c68",
       "packagedFileName": "horned-throne_basecolor_flow.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -1968,10 +1968,10 @@
       "folderPath": "Tiles/HornedThrone",
       "packageName": "horned-throne_lair_fbx_4854d785",
       "packagedFileName": "horned-throne_lair.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -1982,10 +1982,10 @@
       "folderPath": "Tiles/HornedThrone",
       "packageName": "horned-throne_lair_fbx_4854d785",
       "packagedFileName": "horned-throne_basecolor_flow.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -1996,10 +1996,10 @@
       "folderPath": "Tiles/HornedThrone",
       "packageName": "horned-throne_wall_end_crumbled_fbx_4007d04b",
       "packagedFileName": "horned-throne_wall_end_crumbled.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2010,10 +2010,10 @@
       "folderPath": "Tiles/HornedThrone",
       "packageName": "horned-throne_wall_end_crumbled_fbx_4007d04b",
       "packagedFileName": "horned-throne_basecolor_flow.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2024,10 +2024,10 @@
       "folderPath": "Tiles/HornedThrone",
       "packageName": "horned-throne_wall_end_whole_fbx_76854d8d",
       "packagedFileName": "horned-throne_wall_end_whole.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2038,10 +2038,10 @@
       "folderPath": "Tiles/HornedThrone",
       "packageName": "horned-throne_wall_end_whole_fbx_76854d8d",
       "packagedFileName": "horned-throne_basecolor_flow.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2052,10 +2052,10 @@
       "folderPath": "Tiles/HornedThrone",
       "packageName": "horned-throne_wall_far_crumbled_fbx_a51d5048",
       "packagedFileName": "horned-throne_wall_far_crumbled.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -2066,10 +2066,10 @@
       "folderPath": "Tiles/HornedThrone",
       "packageName": "horned-throne_wall_far_crumbled_fbx_a51d5048",
       "packagedFileName": "horned-throne_basecolor_flow.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -2080,10 +2080,10 @@
       "folderPath": "Tiles/HornedThrone",
       "packageName": "horned-throne_wall_far_whole_fbx_ab54dd37",
       "packagedFileName": "horned-throne_wall_far_whole.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -2094,10 +2094,10 @@
       "folderPath": "Tiles/HornedThrone",
       "packageName": "horned-throne_wall_far_whole_fbx_ab54dd37",
       "packagedFileName": "horned-throne_basecolor_flow.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -2682,10 +2682,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_boss_horned_throne_png_22aafba6",
       "packagedFileName": "runmap_icon_boss_horned_throne.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -2710,10 +2710,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_boss_ice_citadel_png_3d7e60a6",
       "packagedFileName": "runmap_icon_boss_ice_citadel.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2724,10 +2724,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_boss_ice_citadel_dim_png_c3cc179e",
       "packagedFileName": "runmap_icon_boss_ice_citadel_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2738,10 +2738,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_boss_serpent_tomb_png_ac52e890",
       "packagedFileName": "runmap_icon_boss_serpent_tomb.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2752,10 +2752,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_boss_serpent_tomb_dim_png_3091b286",
       "packagedFileName": "runmap_icon_boss_serpent_tomb_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2766,10 +2766,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_cave_png_40ec2e90",
       "packagedFileName": "runmap_icon_cave.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2780,10 +2780,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_cave_dim_png_866166f7",
       "packagedFileName": "runmap_icon_cave_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2794,10 +2794,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_crypt_png_841e633a",
       "packagedFileName": "runmap_icon_crypt.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2808,10 +2808,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_crypt_dim_png_a2841739",
       "packagedFileName": "runmap_icon_crypt_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2822,10 +2822,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_dolmen_png_6568d8d3",
       "packagedFileName": "runmap_icon_dolmen.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2836,10 +2836,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_dolmen_dim_png_9b35ef4c",
       "packagedFileName": "runmap_icon_dolmen_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2850,10 +2850,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_gate_png_d259f9e7",
       "packagedFileName": "runmap_icon_gate.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2864,10 +2864,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_gate_dim_png_01e24912",
       "packagedFileName": "runmap_icon_gate_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2878,10 +2878,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_gauntlet_png_fec945d8",
       "packagedFileName": "runmap_icon_gauntlet.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2892,10 +2892,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_gauntlet_dim_png_bb1210a3",
       "packagedFileName": "runmap_icon_gauntlet_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2906,10 +2906,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_labyrinth_png_8550f4d5",
       "packagedFileName": "runmap_icon_labyrinth.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2920,10 +2920,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_labyrinth_dim_png_8f69a24f",
       "packagedFileName": "runmap_icon_labyrinth_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -2934,10 +2934,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_mine_png_e4a464b4",
       "packagedFileName": "runmap_icon_mine.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2948,10 +2948,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_mine_dim_png_18c1aadf",
       "packagedFileName": "runmap_icon_mine_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2962,10 +2962,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_ruin_png_a0dc77c5",
       "packagedFileName": "runmap_icon_ruin.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2976,10 +2976,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_ruin_dim_png_0129d70b",
       "packagedFileName": "runmap_icon_ruin_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -2990,10 +2990,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_temple_png_59b4e049",
       "packagedFileName": "runmap_icon_temple.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -3004,10 +3004,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_temple_dim_png_b09eb9de",
       "packagedFileName": "runmap_icon_temple_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -3018,10 +3018,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_tower_png_7cda4b0d",
       "packagedFileName": "runmap_icon_tower.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -3032,10 +3032,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_tower_dim_png_b378e4ed",
       "packagedFileName": "runmap_icon_tower_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -3046,10 +3046,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_vault_png_22efda17",
       "packagedFileName": "runmap_icon_vault.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -3060,10 +3060,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_vault_dim_png_ba7d5af6",
       "packagedFileName": "runmap_icon_vault_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -3074,10 +3074,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_ziggurat_png_f164887a",
       "packagedFileName": "runmap_icon_ziggurat.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -3088,10 +3088,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_icon_ziggurat_dim_png_1e285950",
       "packagedFileName": "runmap_icon_ziggurat_dim.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -3102,10 +3102,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_trails_desert_png_b8f2d8f7",
       "packagedFileName": "runmap_trails_desert.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "loading",
       "version": "0.0.1"
     },
     {
@@ -3116,10 +3116,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_trails_forest_png_a1999f1d",
       "packagedFileName": "runmap_trails_forest.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3130,10 +3130,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_trails_mountain_png_39fd84e9",
       "packagedFileName": "runmap_trails_mountain.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3144,10 +3144,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_badge_blocked_png_88a4be40",
       "packagedFileName": "runmap_ui_badge_blocked.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3158,10 +3158,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_badge_check_png_ee5f8a7c",
       "packagedFileName": "runmap_ui_badge_check.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3172,10 +3172,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_badge_lock_png_76d08569",
       "packagedFileName": "runmap_ui_badge_lock.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3186,10 +3186,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_block_on_png_b3a95d60",
       "packagedFileName": "runmap_ui_block_on.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3200,10 +3200,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_button_png_675c801e",
       "packagedFileName": "runmap_ui_button.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3214,10 +3214,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_button_off_png_a2d5d331",
       "packagedFileName": "runmap_ui_button_off.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3228,10 +3228,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_coin_png_1ced39fd",
       "packagedFileName": "runmap_ui_coin.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3242,10 +3242,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_goldstack_png_a8d8d319",
       "packagedFileName": "runmap_ui_goldstack.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3256,10 +3256,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_header_png_3f8b9a6b",
       "packagedFileName": "runmap_ui_header.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3270,10 +3270,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_marker_png_634dd4e5",
       "packagedFileName": "runmap_ui_marker.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3284,10 +3284,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_panel_png_09f3b934",
       "packagedFileName": "runmap_ui_panel.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3298,10 +3298,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_pawn_average_png_9ca20594",
       "packagedFileName": "runmap_ui_pawn_average.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3312,10 +3312,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_pawn_sharp_png_ea8c986d",
       "packagedFileName": "runmap_ui_pawn_sharp.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3326,10 +3326,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_pawn_weak_png_d45b8b29",
       "packagedFileName": "runmap_ui_pawn_weak.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3340,10 +3340,10 @@
       "folderPath": "sprites",
       "packageName": "runmap_ui_plaque_png_b68c79b2",
       "packagedFileName": "runmap_ui_plaque.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3578,10 +3578,10 @@
       "folderPath": "Tiles/ScorchedHall",
       "packageName": "scorched-hall_fbx_77180abe",
       "packagedFileName": "scorched-hall.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3592,10 +3592,10 @@
       "folderPath": "Tiles/ScorchedHall",
       "packageName": "scorched-hall_fbx_77180abe",
       "packagedFileName": "scorched-hall_basecolor.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3606,10 +3606,10 @@
       "folderPath": "Tiles/SoulVault",
       "packageName": "soul-vault_fbx_02231abf",
       "packagedFileName": "soul-vault.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3620,10 +3620,10 @@
       "folderPath": "Tiles/SoulVault",
       "packageName": "soul-vault_fbx_02231abf",
       "packagedFileName": "soul-vault_basecolor.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3634,10 +3634,10 @@
       "folderPath": "Tiles/WarRoom",
       "packageName": "war-room_fbx_840a0699",
       "packagedFileName": "war-room.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3648,10 +3648,10 @@
       "folderPath": "Tiles/WarRoom",
       "packageName": "war-room_fbx_840a0699",
       "packagedFileName": "war-room_basecolor.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3662,10 +3662,10 @@
       "folderPath": "Tiles/SerpentPit",
       "packageName": "serpent-pit_fbx_355eed9e",
       "packagedFileName": "serpent-pit.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3676,10 +3676,10 @@
       "folderPath": "Tiles/SerpentPit",
       "packageName": "serpent-pit_fbx_355eed9e",
       "packagedFileName": "serpent-pit_basecolor.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3690,10 +3690,10 @@
       "folderPath": "Tiles/ShadowCourt",
       "packageName": "shadow-court_fbx_c8a1d2ad",
       "packagedFileName": "shadow-court.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3704,10 +3704,10 @@
       "folderPath": "Tiles/ShadowCourt",
       "packageName": "shadow-court_fbx_c8a1d2ad",
       "packagedFileName": "shadow-court_basecolor.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3718,10 +3718,10 @@
       "folderPath": "Tiles/SilkShaft",
       "packageName": "silk-shaft_fbx_b8b1c260",
       "packagedFileName": "silk-shaft.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3732,10 +3732,10 @@
       "folderPath": "Tiles/SilkShaft",
       "packageName": "silk-shaft_fbx_b8b1c260",
       "packagedFileName": "silk-shaft_basecolor.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3746,10 +3746,10 @@
       "folderPath": "Tiles/SporeField",
       "packageName": "spore-field_fbx_19420baa",
       "packagedFileName": "spore-field.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3760,10 +3760,10 @@
       "folderPath": "Tiles/SporeField",
       "packageName": "spore-field_fbx_19420baa",
       "packagedFileName": "spore-field_basecolor.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3774,10 +3774,10 @@
       "folderPath": "Tiles/StoneGarden",
       "packageName": "stone-garden_fbx_cd0eba6a",
       "packagedFileName": "stone-garden.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3788,10 +3788,10 @@
       "folderPath": "Tiles/StoneGarden",
       "packageName": "stone-garden_fbx_cd0eba6a",
       "packagedFileName": "stone-garden_basecolor.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3802,10 +3802,10 @@
       "folderPath": "Tiles/WebbedHall",
       "packageName": "webbed-hall_fbx_5487ce82",
       "packagedFileName": "webbed-hall.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3816,10 +3816,10 @@
       "folderPath": "Tiles/WebbedHall",
       "packageName": "webbed-hall_fbx_5487ce82",
       "packagedFileName": "webbed-hall_basecolor.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3830,10 +3830,10 @@
       "folderPath": "Tiles/WizardsTower",
       "packageName": "wizards-tower_fbx_60aa3a8b",
       "packagedFileName": "wizards-tower.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -3844,10 +3844,10 @@
       "folderPath": "Tiles/WizardsTower",
       "packageName": "wizards-tower_fbx_60aa3a8b",
       "packagedFileName": "wizards-tower_basecolor.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -4375,6 +4375,594 @@
       "fileName": "",
       "folderPath": "Tiles/PoisonGarden",
       "packageName": "poison-garden_basecolor_png_02974255",
+      "packagedFileName": "poison-garden_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "assassins-gate.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/AssassinsGate",
+      "packageName": "assassins-gate_fbx_e604ec09",
+      "packagedFileName": "assassins-gate.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "assassins-gate_basecolor.png",
+      "fileName": "assassins-gate_basecolor.png",
+      "folderPath": "Tiles/AssassinsGate",
+      "packageName": "assassins-gate_fbx_e604ec09",
+      "packagedFileName": "assassins-gate_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "blood-fountain.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/BloodFountain",
+      "packageName": "blood-fountain_fbx_3a3d919d",
+      "packagedFileName": "blood-fountain.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "blood-fountain_basecolor.png",
+      "fileName": "blood-fountain_basecolor.png",
+      "folderPath": "Tiles/BloodFountain",
+      "packageName": "blood-fountain_fbx_3a3d919d",
+      "packagedFileName": "blood-fountain_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "bone-stacks.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/BoneStacks",
+      "packageName": "bone-stacks_fbx_d62b7ba9",
+      "packagedFileName": "bone-stacks.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "bone-stacks_basecolor.png",
+      "fileName": "bone-stacks_basecolor.png",
+      "folderPath": "Tiles/BoneStacks",
+      "packageName": "bone-stacks_fbx_d62b7ba9",
+      "packagedFileName": "bone-stacks_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "bone-throne.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/BoneThrone",
+      "packageName": "bone-throne_fbx_8329a981",
+      "packagedFileName": "bone-throne.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "bone-throne_basecolor.png",
+      "fileName": "bone-throne_basecolor.png",
+      "folderPath": "Tiles/BoneThrone",
+      "packageName": "bone-throne_fbx_8329a981",
+      "packagedFileName": "bone-throne_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "catacomb-stairs.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/CatacombStairs",
+      "packageName": "catacomb-stairs_fbx_fc8a2b41",
+      "packagedFileName": "catacomb-stairs.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "catacomb-stairs_basecolor.png",
+      "fileName": "catacomb-stairs_basecolor.png",
+      "folderPath": "Tiles/CatacombStairs",
+      "packageName": "catacomb-stairs_fbx_fc8a2b41",
+      "packagedFileName": "catacomb-stairs_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "coffin-hall.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/CoffinHall",
+      "packageName": "coffin-hall_fbx_d1e2845e",
+      "packagedFileName": "coffin-hall.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "coffin-hall_basecolor.png",
+      "fileName": "coffin-hall_basecolor.png",
+      "folderPath": "Tiles/CoffinHall",
+      "packageName": "coffin-hall_fbx_d1e2845e",
+      "packagedFileName": "coffin-hall_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "drip-cave.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/DripCave",
+      "packageName": "drip-cave_fbx_e5b4d8f0",
+      "packagedFileName": "drip-cave.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "drip-cave_basecolor.png",
+      "fileName": "drip-cave_basecolor.png",
+      "folderPath": "Tiles/DripCave",
+      "packageName": "drip-cave_fbx_e5b4d8f0",
+      "packagedFileName": "drip-cave_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "egg-chamber.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/EggChamber",
+      "packageName": "egg-chamber_fbx_bad39627",
+      "packagedFileName": "egg-chamber.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "egg-chamber_basecolor.png",
+      "fileName": "egg-chamber_basecolor.png",
+      "folderPath": "Tiles/EggChamber",
+      "packageName": "egg-chamber_fbx_bad39627",
+      "packagedFileName": "egg-chamber_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "forgotten-shrine.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/ForgottenShrine",
+      "packageName": "forgotten-shrine_fbx_8a800a51",
+      "packagedFileName": "forgotten-shrine.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "forgotten-shrine_basecolor.png",
+      "fileName": "forgotten-shrine_basecolor.png",
+      "folderPath": "Tiles/ForgottenShrine",
+      "packageName": "forgotten-shrine_fbx_8a800a51",
+      "packagedFileName": "forgotten-shrine_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "fungal-arch.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/FungalArch",
+      "packageName": "fungal-arch_fbx_0c65689d",
+      "packagedFileName": "fungal-arch.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "fungal-arch_basecolor.png",
+      "fileName": "fungal-arch_basecolor.png",
+      "folderPath": "Tiles/FungalArch",
+      "packageName": "fungal-arch_fbx_0c65689d",
+      "packagedFileName": "fungal-arch_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "goblin-pit.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/GoblinPit",
+      "packageName": "goblin-pit_fbx_eb17c390",
+      "packagedFileName": "goblin-pit.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "goblin-pit_basecolor.png",
+      "fileName": "goblin-pit_basecolor.png",
+      "folderPath": "Tiles/GoblinPit",
+      "packageName": "goblin-pit_fbx_eb17c390",
+      "packagedFileName": "goblin-pit_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "green-grotto.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/GreenGrotto",
+      "packageName": "green-grotto_fbx_2b96b5e2",
+      "packagedFileName": "green-grotto.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "green-grotto_basecolor.png",
+      "fileName": "green-grotto_basecolor.png",
+      "folderPath": "Tiles/GreenGrotto",
+      "packageName": "green-grotto_fbx_2b96b5e2",
+      "packagedFileName": "green-grotto_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "hoard-chamber.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/HoardChamber",
+      "packageName": "hoard-chamber_fbx_c4b92543",
+      "packagedFileName": "hoard-chamber.fbx",
+      "pending": true,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "loading",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "hoard-chamber_basecolor.png",
+      "fileName": "hoard-chamber_basecolor.png",
+      "folderPath": "Tiles/HoardChamber",
+      "packageName": "hoard-chamber_fbx_c4b92543",
+      "packagedFileName": "hoard-chamber_basecolor.png",
+      "pending": true,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "loading",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "junk-heap.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/JunkHeap",
+      "packageName": "junk-heap_fbx_b1725ba9",
+      "packagedFileName": "junk-heap.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "junk-heap_basecolor.png",
+      "fileName": "junk-heap_basecolor.png",
+      "folderPath": "Tiles/JunkHeap",
+      "packageName": "junk-heap_fbx_b1725ba9",
+      "packagedFileName": "junk-heap_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "lamp-room.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/LampRoom",
+      "packageName": "lamp-room_fbx_496736d7",
+      "packagedFileName": "lamp-room.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "lamp-room_basecolor.png",
+      "fileName": "lamp-room_basecolor.png",
+      "folderPath": "Tiles/LampRoom",
+      "packageName": "lamp-room_fbx_496736d7",
+      "packagedFileName": "lamp-room_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "mine-cart.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/MineCart",
+      "packageName": "mine-cart_fbx_8b8dcfe7",
+      "packagedFileName": "mine-cart.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "mine-cart_basecolor.png",
+      "fileName": "mine-cart_basecolor.png",
+      "folderPath": "Tiles/MineCart",
+      "packageName": "mine-cart_fbx_8b8dcfe7",
+      "packagedFileName": "mine-cart_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "mud-tunnels.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/MudTunnels",
+      "packageName": "mud-tunnels_fbx_b8804022",
+      "packagedFileName": "mud-tunnels.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "mud-tunnels_basecolor.png",
+      "fileName": "mud-tunnels_basecolor.png",
+      "folderPath": "Tiles/MudTunnels",
+      "packageName": "mud-tunnels_fbx_b8804022",
+      "packagedFileName": "mud-tunnels_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "ooze-pit.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/OozePit",
+      "packageName": "ooze-pit_fbx_b57cb14c",
+      "packagedFileName": "ooze-pit.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "ooze-pit_basecolor.png",
+      "fileName": "ooze-pit_basecolor.png",
+      "folderPath": "Tiles/OozePit",
+      "packageName": "ooze-pit_fbx_b57cb14c",
+      "packagedFileName": "ooze-pit_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "ore-shaft.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/OreShaft",
+      "packageName": "ore-shaft_fbx_d466fdac",
+      "packagedFileName": "ore-shaft.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "ore-shaft_basecolor.png",
+      "fileName": "ore-shaft_basecolor.png",
+      "folderPath": "Tiles/OreShaft",
+      "packageName": "ore-shaft_fbx_d466fdac",
+      "packagedFileName": "ore-shaft_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "ossuary.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/Ossuary",
+      "packageName": "ossuary_fbx_5ed4bde9",
+      "packagedFileName": "ossuary.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "ossuary_basecolor.png",
+      "fileName": "ossuary_basecolor.png",
+      "folderPath": "Tiles/Ossuary",
+      "packageName": "ossuary_fbx_5ed4bde9",
+      "packagedFileName": "ossuary_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "poison-garden.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/PoisonGarden",
+      "packageName": "poison-garden_fbx_aa7c2c74",
+      "packagedFileName": "poison-garden.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "poison-garden_basecolor.png",
+      "fileName": "poison-garden_basecolor.png",
+      "folderPath": "Tiles/PoisonGarden",
+      "packageName": "poison-garden_fbx_aa7c2c74",
       "packagedFileName": "poison-garden_basecolor.png",
       "pending": false,
       "provisional": false,
