@@ -23,6 +23,20 @@ if (webPresent) {
 }
 
 const J = JSON.stringify;
+
+// Deliberate, owner-approved difference (2026-12-06): in this Horizon game the dungeon rival the web game
+// calls "Ysolde" is named "Isolde", because the board shows owner initials and the human player is "You".
+// Applied to web-side expected data only, to exact string values; everything else is compared exactly.
+const HORIZON_NAME_OVERRIDES = { Ysolde: 'Isolde' };
+const WEB_OVERRIDDEN_NAMES = Object.keys(HORIZON_NAME_OVERRIDES);
+function applyOverrides(v) {
+  if (typeof v === 'string') return Object.hasOwn(HORIZON_NAME_OVERRIDES, v) ? HORIZON_NAME_OVERRIDES[v] : v;
+  if (Array.isArray(v)) return v.map(applyOverrides);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, applyOverrides(x)]));
+  return v;
+}
+const countStrings = (v, str) => (typeof v === 'string' ? (v === str ? 1 : 0)
+  : v && typeof v === 'object' ? Object.values(v).reduce((n, x) => n + countStrings(x, str), 0) : 0);
 const SEEDS = 24;
 const COUNTS = [2, 3, 4, 5, 6];
 const LIVE = { castles: true, swingAcross: true, suddenDeath: true };
@@ -45,7 +59,9 @@ function assertExercised(t, label) {
 }
 
 test('GAME_DATA constant deep-equals the web game-data.json', { skip }, () => {
-  assert.deepStrictEqual(PD.GAME_DATA, WJson.default);
+  // guard: the override must not go stale; web data must still contain "Ysolde" exactly once (dungeon bot seat name)
+  for (const name of WEB_OVERRIDDEN_NAMES) assert.equal(countStrings(WJson.default, name), 1, `web data should contain "${name}" exactly once`);
+  assert.deepStrictEqual(PD.GAME_DATA, applyOverrides(WJson.default));
 });
 
 for (const [cfgName, cfg] of CONFIGS) test(`rules parity (${cfgName} config): legalIntents/applyIntent/state in lockstep (index-picking policy)`, { skip }, () => {
@@ -146,8 +162,8 @@ test('ai-seats parity', { skip }, () => {
   const strategies = ['random', 'nope', ...Object.keys(PD.GAME_DATA.aiSeats.strategyPersonas)];
   for (const st of strategies) for (let i = 0; i < 8; i++) assert.equal(WS.personaFor(st, i), PS.personaFor(st, i));
   for (const th of ['dungeon', 'pirates', 'gangs']) for (let i = 0; i < 8; i++) {
-    assert.equal(WS.aiNameFor(i, th), PS.aiNameFor(i, th));
+    assert.equal(applyOverrides(WS.aiNameFor(i, th)), PS.aiNameFor(i, th));
     const seats = Array.from({ length: i }, (_, j) => ({ id: 'ai_' + j, strategy: strategies[j % strategies.length] }));
-    assert.equal(J(WS.buildAiPlayers(seats, th)), J(PS.buildAiPlayers(seats, th)));
+    assert.equal(J(applyOverrides(WS.buildAiPlayers(seats, th))), J(PS.buildAiPlayers(seats, th)));
   }
 });

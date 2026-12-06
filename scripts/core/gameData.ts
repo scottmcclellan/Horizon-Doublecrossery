@@ -309,7 +309,7 @@ export const RAW_GAME_DATA = {
       "seat": 1,
       "persona": "bold",
       "names": {
-        "dungeon": "Ysolde",
+        "dungeon": "Isolde",
         "pirates": "Anne",
         "gangs": "Mose"
       }
