@@ -74,7 +74,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-06-owner-1';
+const BUILD_STAMP = '2026-12-06-frame-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -256,6 +256,8 @@ const TUTORIAL_STORAGE = memoryStorage();
  *  BOTTOM covers only the turn row and action zone. 330 px tall. */
 const COACH_Y_BOTTOM = 1950;
 const COACH_Y_TOP = 564;
+/** Lesson line while the chooser panel is open: 68 high, ends at 596, just above the panel top (600). */
+const COACH_Y_ABOVE_CHOOSER = 528;
 
 /** Board geometry inside the 1032 x 1370 board rectangle (board-local px); must match UI/DcHud.xaml. */
 const BOARD_W = 1032;
@@ -439,10 +441,12 @@ export class DcHudViewModel extends UiViewModel {
   public s0Here: boolean = false;
   public s0Ogre: boolean = false;
   public s0Castle: boolean = false;
-  public s0O0: boolean = false;
-  public s0O1: boolean = false;
-  public s0O2: boolean = false;
-  public s0O3: boolean = false;
+  public s0Fr: boolean = false;
+  public s0Fc: string = '#00000000';
+  public s0Ft: boolean = false;
+  public s0Fb: boolean = false;
+  public s0Fk: boolean = false;
+  public s0Fl: string = '';
   public s0T0: boolean = false;
   public s0T1: boolean = false;
   public s0T2: boolean = false;
@@ -463,10 +467,12 @@ export class DcHudViewModel extends UiViewModel {
   public s1Here: boolean = false;
   public s1Ogre: boolean = false;
   public s1Castle: boolean = false;
-  public s1O0: boolean = false;
-  public s1O1: boolean = false;
-  public s1O2: boolean = false;
-  public s1O3: boolean = false;
+  public s1Fr: boolean = false;
+  public s1Fc: string = '#00000000';
+  public s1Ft: boolean = false;
+  public s1Fb: boolean = false;
+  public s1Fk: boolean = false;
+  public s1Fl: string = '';
   public s1T0: boolean = false;
   public s1T1: boolean = false;
   public s1T2: boolean = false;
@@ -487,10 +493,12 @@ export class DcHudViewModel extends UiViewModel {
   public s2Here: boolean = false;
   public s2Ogre: boolean = false;
   public s2Castle: boolean = false;
-  public s2O0: boolean = false;
-  public s2O1: boolean = false;
-  public s2O2: boolean = false;
-  public s2O3: boolean = false;
+  public s2Fr: boolean = false;
+  public s2Fc: string = '#00000000';
+  public s2Ft: boolean = false;
+  public s2Fb: boolean = false;
+  public s2Fk: boolean = false;
+  public s2Fl: string = '';
   public s2T0: boolean = false;
   public s2T1: boolean = false;
   public s2T2: boolean = false;
@@ -511,10 +519,12 @@ export class DcHudViewModel extends UiViewModel {
   public s3Here: boolean = false;
   public s3Ogre: boolean = false;
   public s3Castle: boolean = false;
-  public s3O0: boolean = false;
-  public s3O1: boolean = false;
-  public s3O2: boolean = false;
-  public s3O3: boolean = false;
+  public s3Fr: boolean = false;
+  public s3Fc: string = '#00000000';
+  public s3Ft: boolean = false;
+  public s3Fb: boolean = false;
+  public s3Fk: boolean = false;
+  public s3Fl: string = '';
   public s3T0: boolean = false;
   public s3T1: boolean = false;
   public s3T2: boolean = false;
@@ -535,10 +545,12 @@ export class DcHudViewModel extends UiViewModel {
   public s4Here: boolean = false;
   public s4Ogre: boolean = false;
   public s4Castle: boolean = false;
-  public s4O0: boolean = false;
-  public s4O1: boolean = false;
-  public s4O2: boolean = false;
-  public s4O3: boolean = false;
+  public s4Fr: boolean = false;
+  public s4Fc: string = '#00000000';
+  public s4Ft: boolean = false;
+  public s4Fb: boolean = false;
+  public s4Fk: boolean = false;
+  public s4Fl: string = '';
   public s4T0: boolean = false;
   public s4T1: boolean = false;
   public s4T2: boolean = false;
@@ -559,10 +571,12 @@ export class DcHudViewModel extends UiViewModel {
   public s5Here: boolean = false;
   public s5Ogre: boolean = false;
   public s5Castle: boolean = false;
-  public s5O0: boolean = false;
-  public s5O1: boolean = false;
-  public s5O2: boolean = false;
-  public s5O3: boolean = false;
+  public s5Fr: boolean = false;
+  public s5Fc: string = '#00000000';
+  public s5Ft: boolean = false;
+  public s5Fb: boolean = false;
+  public s5Fk: boolean = false;
+  public s5Fl: string = '';
   public s5T0: boolean = false;
   public s5T1: boolean = false;
   public s5T2: boolean = false;
@@ -583,10 +597,12 @@ export class DcHudViewModel extends UiViewModel {
   public s6Here: boolean = false;
   public s6Ogre: boolean = false;
   public s6Castle: boolean = false;
-  public s6O0: boolean = false;
-  public s6O1: boolean = false;
-  public s6O2: boolean = false;
-  public s6O3: boolean = false;
+  public s6Fr: boolean = false;
+  public s6Fc: string = '#00000000';
+  public s6Ft: boolean = false;
+  public s6Fb: boolean = false;
+  public s6Fk: boolean = false;
+  public s6Fl: string = '';
   public s6T0: boolean = false;
   public s6T1: boolean = false;
   public s6T2: boolean = false;
@@ -607,10 +623,12 @@ export class DcHudViewModel extends UiViewModel {
   public s7Here: boolean = false;
   public s7Ogre: boolean = false;
   public s7Castle: boolean = false;
-  public s7O0: boolean = false;
-  public s7O1: boolean = false;
-  public s7O2: boolean = false;
-  public s7O3: boolean = false;
+  public s7Fr: boolean = false;
+  public s7Fc: string = '#00000000';
+  public s7Ft: boolean = false;
+  public s7Fb: boolean = false;
+  public s7Fk: boolean = false;
+  public s7Fl: string = '';
   public s7T0: boolean = false;
   public s7T1: boolean = false;
   public s7T2: boolean = false;
@@ -631,10 +649,12 @@ export class DcHudViewModel extends UiViewModel {
   public s8Here: boolean = false;
   public s8Ogre: boolean = false;
   public s8Castle: boolean = false;
-  public s8O0: boolean = false;
-  public s8O1: boolean = false;
-  public s8O2: boolean = false;
-  public s8O3: boolean = false;
+  public s8Fr: boolean = false;
+  public s8Fc: string = '#00000000';
+  public s8Ft: boolean = false;
+  public s8Fb: boolean = false;
+  public s8Fk: boolean = false;
+  public s8Fl: string = '';
   public s8T0: boolean = false;
   public s8T1: boolean = false;
   public s8T2: boolean = false;
@@ -655,10 +675,12 @@ export class DcHudViewModel extends UiViewModel {
   public s9Here: boolean = false;
   public s9Ogre: boolean = false;
   public s9Castle: boolean = false;
-  public s9O0: boolean = false;
-  public s9O1: boolean = false;
-  public s9O2: boolean = false;
-  public s9O3: boolean = false;
+  public s9Fr: boolean = false;
+  public s9Fc: string = '#00000000';
+  public s9Ft: boolean = false;
+  public s9Fb: boolean = false;
+  public s9Fk: boolean = false;
+  public s9Fl: string = '';
   public s9T0: boolean = false;
   public s9T1: boolean = false;
   public s9T2: boolean = false;
@@ -679,10 +701,12 @@ export class DcHudViewModel extends UiViewModel {
   public s10Here: boolean = false;
   public s10Ogre: boolean = false;
   public s10Castle: boolean = false;
-  public s10O0: boolean = false;
-  public s10O1: boolean = false;
-  public s10O2: boolean = false;
-  public s10O3: boolean = false;
+  public s10Fr: boolean = false;
+  public s10Fc: string = '#00000000';
+  public s10Ft: boolean = false;
+  public s10Fb: boolean = false;
+  public s10Fk: boolean = false;
+  public s10Fl: string = '';
   public s10T0: boolean = false;
   public s10T1: boolean = false;
   public s10T2: boolean = false;
@@ -703,10 +727,12 @@ export class DcHudViewModel extends UiViewModel {
   public s11Here: boolean = false;
   public s11Ogre: boolean = false;
   public s11Castle: boolean = false;
-  public s11O0: boolean = false;
-  public s11O1: boolean = false;
-  public s11O2: boolean = false;
-  public s11O3: boolean = false;
+  public s11Fr: boolean = false;
+  public s11Fc: string = '#00000000';
+  public s11Ft: boolean = false;
+  public s11Fb: boolean = false;
+  public s11Fk: boolean = false;
+  public s11Fl: string = '';
   public s11T0: boolean = false;
   public s11T1: boolean = false;
   public s11T2: boolean = false;
@@ -727,10 +753,12 @@ export class DcHudViewModel extends UiViewModel {
   public s12Here: boolean = false;
   public s12Ogre: boolean = false;
   public s12Castle: boolean = false;
-  public s12O0: boolean = false;
-  public s12O1: boolean = false;
-  public s12O2: boolean = false;
-  public s12O3: boolean = false;
+  public s12Fr: boolean = false;
+  public s12Fc: string = '#00000000';
+  public s12Ft: boolean = false;
+  public s12Fb: boolean = false;
+  public s12Fk: boolean = false;
+  public s12Fl: string = '';
   public s12T0: boolean = false;
   public s12T1: boolean = false;
   public s12T2: boolean = false;
@@ -751,10 +779,12 @@ export class DcHudViewModel extends UiViewModel {
   public s13Here: boolean = false;
   public s13Ogre: boolean = false;
   public s13Castle: boolean = false;
-  public s13O0: boolean = false;
-  public s13O1: boolean = false;
-  public s13O2: boolean = false;
-  public s13O3: boolean = false;
+  public s13Fr: boolean = false;
+  public s13Fc: string = '#00000000';
+  public s13Ft: boolean = false;
+  public s13Fb: boolean = false;
+  public s13Fk: boolean = false;
+  public s13Fl: string = '';
   public s13T0: boolean = false;
   public s13T1: boolean = false;
   public s13T2: boolean = false;
@@ -775,10 +805,12 @@ export class DcHudViewModel extends UiViewModel {
   public s14Here: boolean = false;
   public s14Ogre: boolean = false;
   public s14Castle: boolean = false;
-  public s14O0: boolean = false;
-  public s14O1: boolean = false;
-  public s14O2: boolean = false;
-  public s14O3: boolean = false;
+  public s14Fr: boolean = false;
+  public s14Fc: string = '#00000000';
+  public s14Ft: boolean = false;
+  public s14Fb: boolean = false;
+  public s14Fk: boolean = false;
+  public s14Fl: string = '';
   public s14T0: boolean = false;
   public s14T1: boolean = false;
   public s14T2: boolean = false;
@@ -799,10 +831,12 @@ export class DcHudViewModel extends UiViewModel {
   public s15Here: boolean = false;
   public s15Ogre: boolean = false;
   public s15Castle: boolean = false;
-  public s15O0: boolean = false;
-  public s15O1: boolean = false;
-  public s15O2: boolean = false;
-  public s15O3: boolean = false;
+  public s15Fr: boolean = false;
+  public s15Fc: string = '#00000000';
+  public s15Ft: boolean = false;
+  public s15Fb: boolean = false;
+  public s15Fk: boolean = false;
+  public s15Fl: string = '';
   public s15T0: boolean = false;
   public s15T1: boolean = false;
   public s15T2: boolean = false;
@@ -823,10 +857,12 @@ export class DcHudViewModel extends UiViewModel {
   public s16Here: boolean = false;
   public s16Ogre: boolean = false;
   public s16Castle: boolean = false;
-  public s16O0: boolean = false;
-  public s16O1: boolean = false;
-  public s16O2: boolean = false;
-  public s16O3: boolean = false;
+  public s16Fr: boolean = false;
+  public s16Fc: string = '#00000000';
+  public s16Ft: boolean = false;
+  public s16Fb: boolean = false;
+  public s16Fk: boolean = false;
+  public s16Fl: string = '';
   public s16T0: boolean = false;
   public s16T1: boolean = false;
   public s16T2: boolean = false;
@@ -847,10 +883,12 @@ export class DcHudViewModel extends UiViewModel {
   public s17Here: boolean = false;
   public s17Ogre: boolean = false;
   public s17Castle: boolean = false;
-  public s17O0: boolean = false;
-  public s17O1: boolean = false;
-  public s17O2: boolean = false;
-  public s17O3: boolean = false;
+  public s17Fr: boolean = false;
+  public s17Fc: string = '#00000000';
+  public s17Ft: boolean = false;
+  public s17Fb: boolean = false;
+  public s17Fk: boolean = false;
+  public s17Fl: string = '';
   public s17T0: boolean = false;
   public s17T1: boolean = false;
   public s17T2: boolean = false;
@@ -871,10 +909,12 @@ export class DcHudViewModel extends UiViewModel {
   public s18Here: boolean = false;
   public s18Ogre: boolean = false;
   public s18Castle: boolean = false;
-  public s18O0: boolean = false;
-  public s18O1: boolean = false;
-  public s18O2: boolean = false;
-  public s18O3: boolean = false;
+  public s18Fr: boolean = false;
+  public s18Fc: string = '#00000000';
+  public s18Ft: boolean = false;
+  public s18Fb: boolean = false;
+  public s18Fk: boolean = false;
+  public s18Fl: string = '';
   public s18T0: boolean = false;
   public s18T1: boolean = false;
   public s18T2: boolean = false;
@@ -895,10 +935,12 @@ export class DcHudViewModel extends UiViewModel {
   public s19Here: boolean = false;
   public s19Ogre: boolean = false;
   public s19Castle: boolean = false;
-  public s19O0: boolean = false;
-  public s19O1: boolean = false;
-  public s19O2: boolean = false;
-  public s19O3: boolean = false;
+  public s19Fr: boolean = false;
+  public s19Fc: string = '#00000000';
+  public s19Ft: boolean = false;
+  public s19Fb: boolean = false;
+  public s19Fk: boolean = false;
+  public s19Fl: string = '';
   public s19T0: boolean = false;
   public s19T1: boolean = false;
   public s19T2: boolean = false;
@@ -1440,6 +1482,50 @@ function outlineIndex(sp: SpaceView): number {
   return -1;
 }
 
+const FRAME_COLORS = ['#F49D37', '#3A86FF', '#9B5DE5', '#06A77D'];
+/** Pending-bid frames use the leader's color at 60% alpha so they read lighter than an owned frame. */
+const FRAME_BID_ALPHA = '99';
+
+/** Group key of a slot's space for the owner frame: 'o<seat color>' for an owned space, '' for none or a pending bid (a bid never merges). */
+function frameGroupKey(view: MatchView, boardLen: number, slot: number): string {
+  const sp = view.spaces[slotToSpace(boardLen, slot)];
+  if (sp === undefined || sp.ownerColor === null) return '';
+  return 'o' + colorIndex(sp.ownerColor);
+}
+
+/** Slot of the space directly above (dRow -1) or below (dRow +1) on screen in the same column, or -1 off the board. */
+function slotNeighbor(slot: number, dRow: number): number {
+  const c = slotCell(slot);
+  const row = c.row + dRow;
+  if (row < 0 || row >= SLOT_ROWS) return -1;
+  return c.left ? SLOT_ROWS - 1 - row : SLOT_ROWS + row;
+}
+
+interface FrameBits {
+  show: boolean;
+  color: string;
+  top: boolean;
+  bottom: boolean;
+  tab: boolean;
+  letter: string;
+}
+
+/** Owner frame of one slot: one frame per run of adjacent same-owner spaces (side bars on every framed space, a top cap on the
+ *  highest, a bottom cap on the lowest, a letter tab on the highest). A pending bid is its own one-space frame, lighter, without a tab. */
+function frameBits(view: MatchView, boardLen: number, slot: number): FrameBits {
+  const sp = view.spaces[slotToSpace(boardLen, slot)];
+  const o = sp === undefined ? -1 : outlineIndex(sp);
+  const base = FRAME_COLORS[o];
+  if (sp === undefined || o < 0 || base === undefined) return {show: false, color: '#00000000', top: false, bottom: false, tab: false, letter: ''};
+  const key = frameGroupKey(view, boardLen, slot);
+  const up = slotNeighbor(slot, -1);
+  const down = slotNeighbor(slot, 1);
+  const joinUp = key !== '' && up >= 0 && frameGroupKey(view, boardLen, up) === key;
+  const joinDown = key !== '' && down >= 0 && frameGroupKey(view, boardLen, down) === key;
+  const owned = key !== '';
+  const letter = owned && sp.ownerName !== null ? sp.ownerName.trim().charAt(0).toUpperCase() : '';
+  return {show: true, color: owned ? base : '#' + FRAME_BID_ALPHA + base.slice(1), top: !joinUp, bottom: !joinDown, tab: owned && !joinUp && letter !== '', letter};
+}
 function pawnMask(sp: SpaceView): boolean[] {
   const m = [false, false, false, false];
   for (const p of sp.pawns) {
@@ -1600,6 +1686,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 0)];
       vm.s0Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 0);
+      vm.s0Fr = fb.show;
+      vm.s0Fc = fb.color;
+      vm.s0Ft = fb.top;
+      vm.s0Fb = fb.bottom;
+      vm.s0Fk = fb.tab;
+      vm.s0Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s0Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -1623,11 +1716,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s0Here = sp.isCurrentPlayerHere;
         vm.s0Ogre = sp.ogres > 0;
         vm.s0Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s0O0 = o === 0;
-        vm.s0O1 = o === 1;
-        vm.s0O2 = o === 2;
-        vm.s0O3 = o === 3;
         vm.s0T0 = k.tagColor === 0;
         vm.s0T1 = k.tagColor === 1;
         vm.s0T2 = k.tagColor === 2;
@@ -1642,6 +1730,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 1)];
       vm.s1Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 1);
+      vm.s1Fr = fb.show;
+      vm.s1Fc = fb.color;
+      vm.s1Ft = fb.top;
+      vm.s1Fb = fb.bottom;
+      vm.s1Fk = fb.tab;
+      vm.s1Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s1Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -1655,11 +1750,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s1Here = sp.isCurrentPlayerHere;
         vm.s1Ogre = sp.ogres > 0;
         vm.s1Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s1O0 = o === 0;
-        vm.s1O1 = o === 1;
-        vm.s1O2 = o === 2;
-        vm.s1O3 = o === 3;
         vm.s1T0 = k.tagColor === 0;
         vm.s1T1 = k.tagColor === 1;
         vm.s1T2 = k.tagColor === 2;
@@ -1674,6 +1764,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 2)];
       vm.s2Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 2);
+      vm.s2Fr = fb.show;
+      vm.s2Fc = fb.color;
+      vm.s2Ft = fb.top;
+      vm.s2Fb = fb.bottom;
+      vm.s2Fk = fb.tab;
+      vm.s2Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s2Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -1687,11 +1784,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s2Here = sp.isCurrentPlayerHere;
         vm.s2Ogre = sp.ogres > 0;
         vm.s2Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s2O0 = o === 0;
-        vm.s2O1 = o === 1;
-        vm.s2O2 = o === 2;
-        vm.s2O3 = o === 3;
         vm.s2T0 = k.tagColor === 0;
         vm.s2T1 = k.tagColor === 1;
         vm.s2T2 = k.tagColor === 2;
@@ -1706,6 +1798,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 3)];
       vm.s3Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 3);
+      vm.s3Fr = fb.show;
+      vm.s3Fc = fb.color;
+      vm.s3Ft = fb.top;
+      vm.s3Fb = fb.bottom;
+      vm.s3Fk = fb.tab;
+      vm.s3Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s3Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -1719,11 +1818,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s3Here = sp.isCurrentPlayerHere;
         vm.s3Ogre = sp.ogres > 0;
         vm.s3Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s3O0 = o === 0;
-        vm.s3O1 = o === 1;
-        vm.s3O2 = o === 2;
-        vm.s3O3 = o === 3;
         vm.s3T0 = k.tagColor === 0;
         vm.s3T1 = k.tagColor === 1;
         vm.s3T2 = k.tagColor === 2;
@@ -1738,6 +1832,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 4)];
       vm.s4Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 4);
+      vm.s4Fr = fb.show;
+      vm.s4Fc = fb.color;
+      vm.s4Ft = fb.top;
+      vm.s4Fb = fb.bottom;
+      vm.s4Fk = fb.tab;
+      vm.s4Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s4Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -1751,11 +1852,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s4Here = sp.isCurrentPlayerHere;
         vm.s4Ogre = sp.ogres > 0;
         vm.s4Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s4O0 = o === 0;
-        vm.s4O1 = o === 1;
-        vm.s4O2 = o === 2;
-        vm.s4O3 = o === 3;
         vm.s4T0 = k.tagColor === 0;
         vm.s4T1 = k.tagColor === 1;
         vm.s4T2 = k.tagColor === 2;
@@ -1770,6 +1866,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 5)];
       vm.s5Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 5);
+      vm.s5Fr = fb.show;
+      vm.s5Fc = fb.color;
+      vm.s5Ft = fb.top;
+      vm.s5Fb = fb.bottom;
+      vm.s5Fk = fb.tab;
+      vm.s5Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s5Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -1783,11 +1886,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s5Here = sp.isCurrentPlayerHere;
         vm.s5Ogre = sp.ogres > 0;
         vm.s5Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s5O0 = o === 0;
-        vm.s5O1 = o === 1;
-        vm.s5O2 = o === 2;
-        vm.s5O3 = o === 3;
         vm.s5T0 = k.tagColor === 0;
         vm.s5T1 = k.tagColor === 1;
         vm.s5T2 = k.tagColor === 2;
@@ -1802,6 +1900,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 6)];
       vm.s6Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 6);
+      vm.s6Fr = fb.show;
+      vm.s6Fc = fb.color;
+      vm.s6Ft = fb.top;
+      vm.s6Fb = fb.bottom;
+      vm.s6Fk = fb.tab;
+      vm.s6Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s6Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -1815,11 +1920,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s6Here = sp.isCurrentPlayerHere;
         vm.s6Ogre = sp.ogres > 0;
         vm.s6Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s6O0 = o === 0;
-        vm.s6O1 = o === 1;
-        vm.s6O2 = o === 2;
-        vm.s6O3 = o === 3;
         vm.s6T0 = k.tagColor === 0;
         vm.s6T1 = k.tagColor === 1;
         vm.s6T2 = k.tagColor === 2;
@@ -1834,6 +1934,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 7)];
       vm.s7Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 7);
+      vm.s7Fr = fb.show;
+      vm.s7Fc = fb.color;
+      vm.s7Ft = fb.top;
+      vm.s7Fb = fb.bottom;
+      vm.s7Fk = fb.tab;
+      vm.s7Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s7Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -1847,11 +1954,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s7Here = sp.isCurrentPlayerHere;
         vm.s7Ogre = sp.ogres > 0;
         vm.s7Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s7O0 = o === 0;
-        vm.s7O1 = o === 1;
-        vm.s7O2 = o === 2;
-        vm.s7O3 = o === 3;
         vm.s7T0 = k.tagColor === 0;
         vm.s7T1 = k.tagColor === 1;
         vm.s7T2 = k.tagColor === 2;
@@ -1866,6 +1968,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 8)];
       vm.s8Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 8);
+      vm.s8Fr = fb.show;
+      vm.s8Fc = fb.color;
+      vm.s8Ft = fb.top;
+      vm.s8Fb = fb.bottom;
+      vm.s8Fk = fb.tab;
+      vm.s8Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s8Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -1879,11 +1988,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s8Here = sp.isCurrentPlayerHere;
         vm.s8Ogre = sp.ogres > 0;
         vm.s8Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s8O0 = o === 0;
-        vm.s8O1 = o === 1;
-        vm.s8O2 = o === 2;
-        vm.s8O3 = o === 3;
         vm.s8T0 = k.tagColor === 0;
         vm.s8T1 = k.tagColor === 1;
         vm.s8T2 = k.tagColor === 2;
@@ -1898,6 +2002,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 9)];
       vm.s9Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 9);
+      vm.s9Fr = fb.show;
+      vm.s9Fc = fb.color;
+      vm.s9Ft = fb.top;
+      vm.s9Fb = fb.bottom;
+      vm.s9Fk = fb.tab;
+      vm.s9Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s9Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -1911,11 +2022,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s9Here = sp.isCurrentPlayerHere;
         vm.s9Ogre = sp.ogres > 0;
         vm.s9Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s9O0 = o === 0;
-        vm.s9O1 = o === 1;
-        vm.s9O2 = o === 2;
-        vm.s9O3 = o === 3;
         vm.s9T0 = k.tagColor === 0;
         vm.s9T1 = k.tagColor === 1;
         vm.s9T2 = k.tagColor === 2;
@@ -1930,6 +2036,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 10)];
       vm.s10Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 10);
+      vm.s10Fr = fb.show;
+      vm.s10Fc = fb.color;
+      vm.s10Ft = fb.top;
+      vm.s10Fb = fb.bottom;
+      vm.s10Fk = fb.tab;
+      vm.s10Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s10Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -1943,11 +2056,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s10Here = sp.isCurrentPlayerHere;
         vm.s10Ogre = sp.ogres > 0;
         vm.s10Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s10O0 = o === 0;
-        vm.s10O1 = o === 1;
-        vm.s10O2 = o === 2;
-        vm.s10O3 = o === 3;
         vm.s10T0 = k.tagColor === 0;
         vm.s10T1 = k.tagColor === 1;
         vm.s10T2 = k.tagColor === 2;
@@ -1962,6 +2070,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 11)];
       vm.s11Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 11);
+      vm.s11Fr = fb.show;
+      vm.s11Fc = fb.color;
+      vm.s11Ft = fb.top;
+      vm.s11Fb = fb.bottom;
+      vm.s11Fk = fb.tab;
+      vm.s11Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s11Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -1975,11 +2090,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s11Here = sp.isCurrentPlayerHere;
         vm.s11Ogre = sp.ogres > 0;
         vm.s11Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s11O0 = o === 0;
-        vm.s11O1 = o === 1;
-        vm.s11O2 = o === 2;
-        vm.s11O3 = o === 3;
         vm.s11T0 = k.tagColor === 0;
         vm.s11T1 = k.tagColor === 1;
         vm.s11T2 = k.tagColor === 2;
@@ -1994,6 +2104,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 12)];
       vm.s12Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 12);
+      vm.s12Fr = fb.show;
+      vm.s12Fc = fb.color;
+      vm.s12Ft = fb.top;
+      vm.s12Fb = fb.bottom;
+      vm.s12Fk = fb.tab;
+      vm.s12Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s12Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -2007,11 +2124,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s12Here = sp.isCurrentPlayerHere;
         vm.s12Ogre = sp.ogres > 0;
         vm.s12Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s12O0 = o === 0;
-        vm.s12O1 = o === 1;
-        vm.s12O2 = o === 2;
-        vm.s12O3 = o === 3;
         vm.s12T0 = k.tagColor === 0;
         vm.s12T1 = k.tagColor === 1;
         vm.s12T2 = k.tagColor === 2;
@@ -2026,6 +2138,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 13)];
       vm.s13Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 13);
+      vm.s13Fr = fb.show;
+      vm.s13Fc = fb.color;
+      vm.s13Ft = fb.top;
+      vm.s13Fb = fb.bottom;
+      vm.s13Fk = fb.tab;
+      vm.s13Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s13Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -2039,11 +2158,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s13Here = sp.isCurrentPlayerHere;
         vm.s13Ogre = sp.ogres > 0;
         vm.s13Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s13O0 = o === 0;
-        vm.s13O1 = o === 1;
-        vm.s13O2 = o === 2;
-        vm.s13O3 = o === 3;
         vm.s13T0 = k.tagColor === 0;
         vm.s13T1 = k.tagColor === 1;
         vm.s13T2 = k.tagColor === 2;
@@ -2058,6 +2172,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 14)];
       vm.s14Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 14);
+      vm.s14Fr = fb.show;
+      vm.s14Fc = fb.color;
+      vm.s14Ft = fb.top;
+      vm.s14Fb = fb.bottom;
+      vm.s14Fk = fb.tab;
+      vm.s14Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s14Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -2071,11 +2192,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s14Here = sp.isCurrentPlayerHere;
         vm.s14Ogre = sp.ogres > 0;
         vm.s14Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s14O0 = o === 0;
-        vm.s14O1 = o === 1;
-        vm.s14O2 = o === 2;
-        vm.s14O3 = o === 3;
         vm.s14T0 = k.tagColor === 0;
         vm.s14T1 = k.tagColor === 1;
         vm.s14T2 = k.tagColor === 2;
@@ -2090,6 +2206,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 15)];
       vm.s15Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 15);
+      vm.s15Fr = fb.show;
+      vm.s15Fc = fb.color;
+      vm.s15Ft = fb.top;
+      vm.s15Fb = fb.bottom;
+      vm.s15Fk = fb.tab;
+      vm.s15Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s15Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -2103,11 +2226,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s15Here = sp.isCurrentPlayerHere;
         vm.s15Ogre = sp.ogres > 0;
         vm.s15Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s15O0 = o === 0;
-        vm.s15O1 = o === 1;
-        vm.s15O2 = o === 2;
-        vm.s15O3 = o === 3;
         vm.s15T0 = k.tagColor === 0;
         vm.s15T1 = k.tagColor === 1;
         vm.s15T2 = k.tagColor === 2;
@@ -2122,6 +2240,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 16)];
       vm.s16Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 16);
+      vm.s16Fr = fb.show;
+      vm.s16Fc = fb.color;
+      vm.s16Ft = fb.top;
+      vm.s16Fb = fb.bottom;
+      vm.s16Fk = fb.tab;
+      vm.s16Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s16Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -2135,11 +2260,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s16Here = sp.isCurrentPlayerHere;
         vm.s16Ogre = sp.ogres > 0;
         vm.s16Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s16O0 = o === 0;
-        vm.s16O1 = o === 1;
-        vm.s16O2 = o === 2;
-        vm.s16O3 = o === 3;
         vm.s16T0 = k.tagColor === 0;
         vm.s16T1 = k.tagColor === 1;
         vm.s16T2 = k.tagColor === 2;
@@ -2154,6 +2274,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 17)];
       vm.s17Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 17);
+      vm.s17Fr = fb.show;
+      vm.s17Fc = fb.color;
+      vm.s17Ft = fb.top;
+      vm.s17Fb = fb.bottom;
+      vm.s17Fk = fb.tab;
+      vm.s17Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s17Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -2167,11 +2294,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s17Here = sp.isCurrentPlayerHere;
         vm.s17Ogre = sp.ogres > 0;
         vm.s17Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s17O0 = o === 0;
-        vm.s17O1 = o === 1;
-        vm.s17O2 = o === 2;
-        vm.s17O3 = o === 3;
         vm.s17T0 = k.tagColor === 0;
         vm.s17T1 = k.tagColor === 1;
         vm.s17T2 = k.tagColor === 2;
@@ -2186,6 +2308,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 18)];
       vm.s18Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 18);
+      vm.s18Fr = fb.show;
+      vm.s18Fc = fb.color;
+      vm.s18Ft = fb.top;
+      vm.s18Fb = fb.bottom;
+      vm.s18Fk = fb.tab;
+      vm.s18Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s18Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -2199,11 +2328,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s18Here = sp.isCurrentPlayerHere;
         vm.s18Ogre = sp.ogres > 0;
         vm.s18Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s18O0 = o === 0;
-        vm.s18O1 = o === 1;
-        vm.s18O2 = o === 2;
-        vm.s18O3 = o === 3;
         vm.s18T0 = k.tagColor === 0;
         vm.s18T1 = k.tagColor === 1;
         vm.s18T2 = k.tagColor === 2;
@@ -2218,6 +2342,13 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
     {
       const sp = view.spaces[slotToSpace(boardLen, 19)];
       vm.s19Show = sp !== undefined;
+      const fb = frameBits(view, boardLen, 19);
+      vm.s19Fr = fb.show;
+      vm.s19Fc = fb.color;
+      vm.s19Ft = fb.top;
+      vm.s19Fb = fb.bottom;
+      vm.s19Fk = fb.tab;
+      vm.s19Fl = fb.letter;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
         vm.s19Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
@@ -2231,11 +2362,6 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s19Here = sp.isCurrentPlayerHere;
         vm.s19Ogre = sp.ogres > 0;
         vm.s19Castle = sp.hasCastle;
-        const o = outlineIndex(sp);
-        vm.s19O0 = o === 0;
-        vm.s19O1 = o === 1;
-        vm.s19O2 = o === 2;
-        vm.s19O3 = o === 3;
         vm.s19T0 = k.tagColor === 0;
         vm.s19T1 = k.tagColor === 1;
         vm.s19T2 = k.tagColor === 2;
@@ -3972,7 +4098,7 @@ export class DcHud extends Component {
     if (text === '' && this.lessonLineLeft > 0 && this.anim === null) text = this.lessonLine;
     // single-line lesson box (its own bindings); the tall coach panel stays for the guided tutorial
     vm.coachShow = false;
-    vm.coachY = COACH_Y_TOP;
+    vm.coachY = vm.showChooser ? COACH_Y_ABOVE_CHOOSER : COACH_Y_TOP; // the chooser panel starts at 600: the one-line box sits just above it
     vm.lessonShow = text !== '';
     vm.lessonText = text;
     vm.hlPopup = hlPopup;

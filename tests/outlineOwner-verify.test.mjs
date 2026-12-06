@@ -79,20 +79,8 @@ test('rules engine never reports a bribe on an owned space (view invariant)', ()
   for (const sp of buildMatchView(s).spaces) assert.ok(sp.ownerColor === null || sp.bribe === null);
 });
 
-test('XAML: 80 owner Borders at BorderThickness 14, drawn before name pill and seat tags', () => {
-  const re = /<Border\b[^>]*Binding s(\d+)O([0-3])\b[^>]*>/g;
-  const found = [...XAML.matchAll(re)];
-  assert.equal(found.length, 80);
-  const keys = new Set(found.map((m) => `${m[1]}_${m[2]}`));
-  assert.equal(keys.size, 80);
-  for (let n = 0; n < 20; n++) for (let c = 0; c < 4; c++) assert.ok(keys.has(`${n}_${c}`), `s${n}O${c}`);
-  for (const m of found) assert.match(m[0], /BorderThickness="14"/);
-  for (let n = 0; n < 20; n++) {
-    const first = XAML.indexOf(`Binding s${n}O0`);
-    const last = XAML.indexOf(`Binding s${n}O3`);
-    const pill = [...XAML.matchAll(new RegExp("Binding s" + n + "(Name|L2|T[0-3])[}]", "g"))].map((m) => m.index);
-    assert.ok(pill.length > 0, `s${n} text elements`);
-    assert.ok(last < Math.min(...pill), `s${n}: owner borders precede name/tag (last O3 ${last} vs first text ${Math.min(...pill)})`);
-    assert.ok(first > 0);
-  }
+test('XAML: the 80 per-seat owner Borders are gone, replaced by 20 frame Grids (see frameGroups-verify)', () => {
+  assert.ok(!/Binding s\d+O[0-3]\b/.test(XAML));
+  assert.ok(!/Binding s\d+O[0-3]\b/.test(SRC) && !/`s\$\{[^}]+\}O\$\{/.test(SRC));
+  for (let n = 0; n < 20; n++) assert.ok(XAML.includes(`Binding s${n}Fr,`), `s${n}Fr`);
 });
