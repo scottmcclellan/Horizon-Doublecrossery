@@ -74,7 +74,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-06-tiles-2';
+const BUILD_STAMP = '2026-12-06-owner-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -1433,6 +1433,13 @@ function cardBits(view: MatchView, sp: SpaceView): CardBits {
   return {badge, good, bad, tag, tagColor, stripe: stripeKey(sp)};
 }
 
+/** Board outline seat: the owner wins, otherwise the standing bribe leader during bidding, else none. */
+function outlineIndex(sp: SpaceView): number {
+  if (sp.ownerColor !== null) return colorIndex(sp.ownerColor);
+  if (sp.bribe !== null) return colorIndex(sp.bribe.color);
+  return -1;
+}
+
 function pawnMask(sp: SpaceView): boolean[] {
   const m = [false, false, false, false];
   for (const p of sp.pawns) {
@@ -1616,7 +1623,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s0Here = sp.isCurrentPlayerHere;
         vm.s0Ogre = sp.ogres > 0;
         vm.s0Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s0O0 = o === 0;
         vm.s0O1 = o === 1;
         vm.s0O2 = o === 2;
@@ -1648,7 +1655,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s1Here = sp.isCurrentPlayerHere;
         vm.s1Ogre = sp.ogres > 0;
         vm.s1Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s1O0 = o === 0;
         vm.s1O1 = o === 1;
         vm.s1O2 = o === 2;
@@ -1680,7 +1687,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s2Here = sp.isCurrentPlayerHere;
         vm.s2Ogre = sp.ogres > 0;
         vm.s2Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s2O0 = o === 0;
         vm.s2O1 = o === 1;
         vm.s2O2 = o === 2;
@@ -1712,7 +1719,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s3Here = sp.isCurrentPlayerHere;
         vm.s3Ogre = sp.ogres > 0;
         vm.s3Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s3O0 = o === 0;
         vm.s3O1 = o === 1;
         vm.s3O2 = o === 2;
@@ -1744,7 +1751,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s4Here = sp.isCurrentPlayerHere;
         vm.s4Ogre = sp.ogres > 0;
         vm.s4Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s4O0 = o === 0;
         vm.s4O1 = o === 1;
         vm.s4O2 = o === 2;
@@ -1776,7 +1783,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s5Here = sp.isCurrentPlayerHere;
         vm.s5Ogre = sp.ogres > 0;
         vm.s5Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s5O0 = o === 0;
         vm.s5O1 = o === 1;
         vm.s5O2 = o === 2;
@@ -1808,7 +1815,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s6Here = sp.isCurrentPlayerHere;
         vm.s6Ogre = sp.ogres > 0;
         vm.s6Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s6O0 = o === 0;
         vm.s6O1 = o === 1;
         vm.s6O2 = o === 2;
@@ -1840,7 +1847,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s7Here = sp.isCurrentPlayerHere;
         vm.s7Ogre = sp.ogres > 0;
         vm.s7Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s7O0 = o === 0;
         vm.s7O1 = o === 1;
         vm.s7O2 = o === 2;
@@ -1872,7 +1879,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s8Here = sp.isCurrentPlayerHere;
         vm.s8Ogre = sp.ogres > 0;
         vm.s8Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s8O0 = o === 0;
         vm.s8O1 = o === 1;
         vm.s8O2 = o === 2;
@@ -1904,7 +1911,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s9Here = sp.isCurrentPlayerHere;
         vm.s9Ogre = sp.ogres > 0;
         vm.s9Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s9O0 = o === 0;
         vm.s9O1 = o === 1;
         vm.s9O2 = o === 2;
@@ -1936,7 +1943,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s10Here = sp.isCurrentPlayerHere;
         vm.s10Ogre = sp.ogres > 0;
         vm.s10Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s10O0 = o === 0;
         vm.s10O1 = o === 1;
         vm.s10O2 = o === 2;
@@ -1968,7 +1975,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s11Here = sp.isCurrentPlayerHere;
         vm.s11Ogre = sp.ogres > 0;
         vm.s11Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s11O0 = o === 0;
         vm.s11O1 = o === 1;
         vm.s11O2 = o === 2;
@@ -2000,7 +2007,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s12Here = sp.isCurrentPlayerHere;
         vm.s12Ogre = sp.ogres > 0;
         vm.s12Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s12O0 = o === 0;
         vm.s12O1 = o === 1;
         vm.s12O2 = o === 2;
@@ -2032,7 +2039,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s13Here = sp.isCurrentPlayerHere;
         vm.s13Ogre = sp.ogres > 0;
         vm.s13Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s13O0 = o === 0;
         vm.s13O1 = o === 1;
         vm.s13O2 = o === 2;
@@ -2064,7 +2071,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s14Here = sp.isCurrentPlayerHere;
         vm.s14Ogre = sp.ogres > 0;
         vm.s14Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s14O0 = o === 0;
         vm.s14O1 = o === 1;
         vm.s14O2 = o === 2;
@@ -2096,7 +2103,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s15Here = sp.isCurrentPlayerHere;
         vm.s15Ogre = sp.ogres > 0;
         vm.s15Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s15O0 = o === 0;
         vm.s15O1 = o === 1;
         vm.s15O2 = o === 2;
@@ -2128,7 +2135,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s16Here = sp.isCurrentPlayerHere;
         vm.s16Ogre = sp.ogres > 0;
         vm.s16Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s16O0 = o === 0;
         vm.s16O1 = o === 1;
         vm.s16O2 = o === 2;
@@ -2160,7 +2167,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s17Here = sp.isCurrentPlayerHere;
         vm.s17Ogre = sp.ogres > 0;
         vm.s17Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s17O0 = o === 0;
         vm.s17O1 = o === 1;
         vm.s17O2 = o === 2;
@@ -2192,7 +2199,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s18Here = sp.isCurrentPlayerHere;
         vm.s18Ogre = sp.ogres > 0;
         vm.s18Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s18O0 = o === 0;
         vm.s18O1 = o === 1;
         vm.s18O2 = o === 2;
@@ -2224,7 +2231,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s19Here = sp.isCurrentPlayerHere;
         vm.s19Ogre = sp.ogres > 0;
         vm.s19Castle = sp.hasCastle;
-        const o = sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1;
+        const o = outlineIndex(sp);
         vm.s19O0 = o === 0;
         vm.s19O1 = o === 1;
         vm.s19O2 = o === 2;
