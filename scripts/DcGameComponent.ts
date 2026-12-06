@@ -40,6 +40,32 @@ const FIGHTING_PIT_TEMPLATE = new TemplateAsset('@Templates/Tiles/FightingPit.hs
 const CANDLE_NAVE_TEMPLATE = new TemplateAsset('@Templates/Tiles/CandleNave.hstf');
 const RITUAL_CIRCLE_TEMPLATE = new TemplateAsset('@Templates/Tiles/RitualCircle.hstf');
 const CRYPT_STAIRS_TEMPLATE = new TemplateAsset('@Templates/Tiles/CryptStairs.hstf');
+const ASSASSINS_GATE_TEMPLATE = new TemplateAsset('@Templates/Tiles/AssassinsGate.hstf');
+const BLOOD_FOUNTAIN_TEMPLATE = new TemplateAsset('@Templates/Tiles/BloodFountain.hstf');
+const BONE_STACKS_TEMPLATE = new TemplateAsset('@Templates/Tiles/BoneStacks.hstf');
+const CATACOMB_STAIRS_TEMPLATE = new TemplateAsset('@Templates/Tiles/CatacombStairs.hstf');
+const COFFIN_HALL_TEMPLATE = new TemplateAsset('@Templates/Tiles/CoffinHall.hstf');
+const DRIP_CAVE_TEMPLATE = new TemplateAsset('@Templates/Tiles/DripCave.hstf');
+const EGG_CHAMBER_TEMPLATE = new TemplateAsset('@Templates/Tiles/EggChamber.hstf');
+const FORGOTTEN_SHRINE_TEMPLATE = new TemplateAsset('@Templates/Tiles/ForgottenShrine.hstf');
+const FUNGAL_ARCH_TEMPLATE = new TemplateAsset('@Templates/Tiles/FungalArch.hstf');
+const GOBLIN_PIT_TEMPLATE = new TemplateAsset('@Templates/Tiles/GoblinPit.hstf');
+const GREEN_GROTTO_TEMPLATE = new TemplateAsset('@Templates/Tiles/GreenGrotto.hstf');
+const JUNK_HEAP_TEMPLATE = new TemplateAsset('@Templates/Tiles/JunkHeap.hstf');
+const LAMP_ROOM_TEMPLATE = new TemplateAsset('@Templates/Tiles/LampRoom.hstf');
+const MINE_CART_TEMPLATE = new TemplateAsset('@Templates/Tiles/MineCart.hstf');
+const MUD_TUNNELS_TEMPLATE = new TemplateAsset('@Templates/Tiles/MudTunnels.hstf');
+const OOZE_PIT_TEMPLATE = new TemplateAsset('@Templates/Tiles/OozePit.hstf');
+const ORE_SHAFT_TEMPLATE = new TemplateAsset('@Templates/Tiles/OreShaft.hstf');
+const OSSUARY_TEMPLATE = new TemplateAsset('@Templates/Tiles/Ossuary.hstf');
+const POISON_GARDEN_TEMPLATE = new TemplateAsset('@Templates/Tiles/PoisonGarden.hstf');
+const SERPENT_PIT_TEMPLATE = new TemplateAsset('@Templates/Tiles/SerpentPit.hstf');
+const SHADOW_COURT_TEMPLATE = new TemplateAsset('@Templates/Tiles/ShadowCourt.hstf');
+const SILK_SHAFT_TEMPLATE = new TemplateAsset('@Templates/Tiles/SilkShaft.hstf');
+const SPORE_FIELD_TEMPLATE = new TemplateAsset('@Templates/Tiles/SporeField.hstf');
+const STONE_GARDEN_TEMPLATE = new TemplateAsset('@Templates/Tiles/StoneGarden.hstf');
+const WEBBED_HALL_TEMPLATE = new TemplateAsset('@Templates/Tiles/WebbedHall.hstf');
+const WIZARDS_TOWER_TEMPLATE = new TemplateAsset('@Templates/Tiles/WizardsTower.hstf');
 // Show the real template for the chamber dealt to each space (keys from DcHud); false = the mock pattern only, as before.
 const REAL_TILES_ENABLED = true;
 
@@ -61,6 +87,32 @@ const TEMPLATES: Record<string, TemplateAsset> = {
   candlenave: CANDLE_NAVE_TEMPLATE,
   ritualcircle: RITUAL_CIRCLE_TEMPLATE,
   cryptstairs: CRYPT_STAIRS_TEMPLATE,
+  assassinsgate: ASSASSINS_GATE_TEMPLATE,
+  bloodfountain: BLOOD_FOUNTAIN_TEMPLATE,
+  bonestacks: BONE_STACKS_TEMPLATE,
+  catacombstairs: CATACOMB_STAIRS_TEMPLATE,
+  coffinhall: COFFIN_HALL_TEMPLATE,
+  dripcave: DRIP_CAVE_TEMPLATE,
+  eggchamber: EGG_CHAMBER_TEMPLATE,
+  forgottenshrine: FORGOTTEN_SHRINE_TEMPLATE,
+  fungalarch: FUNGAL_ARCH_TEMPLATE,
+  goblinpit: GOBLIN_PIT_TEMPLATE,
+  greengrotto: GREEN_GROTTO_TEMPLATE,
+  junkheap: JUNK_HEAP_TEMPLATE,
+  lamproom: LAMP_ROOM_TEMPLATE,
+  minecart: MINE_CART_TEMPLATE,
+  mudtunnels: MUD_TUNNELS_TEMPLATE,
+  oozepit: OOZE_PIT_TEMPLATE,
+  oreshaft: ORE_SHAFT_TEMPLATE,
+  ossuary: OSSUARY_TEMPLATE,
+  poisongarden: POISON_GARDEN_TEMPLATE,
+  serpentpit: SERPENT_PIT_TEMPLATE,
+  shadowcourt: SHADOW_COURT_TEMPLATE,
+  silkshaft: SILK_SHAFT_TEMPLATE,
+  sporefield: SPORE_FIELD_TEMPLATE,
+  stonegarden: STONE_GARDEN_TEMPLATE,
+  webbedhall: WEBBED_HALL_TEMPLATE,
+  wizardstower: WIZARDS_TOWER_TEMPLATE,
 };
 
 // HUD card geometry in the 1080 x 2340 design, mirrored from scripts/DcHud.ts (card geometry constants) and UI/DcHud.xaml

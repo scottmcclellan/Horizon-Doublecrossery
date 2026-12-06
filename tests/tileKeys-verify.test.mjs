@@ -28,7 +28,7 @@ test('exact tile names map to keys', () => {
 });
 
 test('real chambers map to their key, every other string maps to empty', () => {
-  assert.equal(KEYS.length, 16);
+  assert.equal(KEYS.length, 42);
   const keySet = new Set(KEYS);
   for (const s of strings) {
     const k = s.toLowerCase().replace(/[^a-z]/g, '');
@@ -51,6 +51,14 @@ test('TILE_TEMPLATE_KEYS equals the TEMPLATES keys in DcGameComponent.ts', () =>
 
 test('every referenced tile template file exists under Templates/Tiles', () => {
   const names = [...gc.matchAll(/@Templates\/Tiles\/([A-Za-z0-9_]+)\.hstf/g)].map((x) => x[1]);
-  assert.ok(names.length >= 16, 'found template references');
+  assert.ok(names.length >= 42, 'found template references');
   for (const n of names) assert.ok(existsSync(new URL('../Templates/Tiles/' + n + '.hstf', import.meta.url)), n + '.hstf exists');
+});
+
+test('every dungeon-edition chamber has a real tile', () => {
+  const names = Object.values(RAW_GAME_DATA.editions.dungeon.sets).flatMap((st) => st.tiles);
+  const missing = names.filter((n) => !tileTemplateKey(n));
+  assert.deepEqual(missing, [], 'chambers without a tile: ' + missing.join(', '));
+  assert.equal(new Set(names.map(tileTemplateKey)).size, names.length, 'distinct keys');
+  assert.equal(names.length, 42);
 });
