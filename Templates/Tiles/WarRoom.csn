@@ -1,0 +1,9 @@
+CSN2
+V6
+E 128ab66c-6f9a-476c-959b-cb957fc03b6a|WarRoom
+C Tx|3|{}
+E 117a7b58-6d0c-40db-96c1-bbac52056fb8|WarRoom_Floor|128ab66c-6f9a-476c-959b-cb957fc03b6a
+C Tx|3|P(0,0.050200000405311587,0)
+E b1f4d9fd-385b-4a93-9978-d3fea99ccdac|WarRoom_Model|117a7b58-6d0c-40db-96c1-bbac52056fb8
+ET "@s10326171487971164501/s17091186623175877029/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s2780833626797587330/s16915718763308572383"]}}}],"attributes":[]}]

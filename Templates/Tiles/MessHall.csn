@@ -1,0 +1,9 @@
+CSN2
+V6
+E d0b0afa1-ec04-4454-a8fe-0f64b0f6c1ef|MessHall
+C Tx|3|{}
+E ad174526-22e4-4339-913a-ce96836a37bb|MessHall_Floor|d0b0afa1-ec04-4454-a8fe-0f64b0f6c1ef
+C Tx|3|P(0,0.050200000405311587,0)
+E 76c940e7-d235-42ac-8b15-f74bfaad15f8|MessHall_Model|ad174526-22e4-4339-913a-ce96836a37bb
+ET "@s13973467383402234649/s1816381786788389686/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s2736224880029184501/s16915718763308572383"]}}}],"attributes":[]}]

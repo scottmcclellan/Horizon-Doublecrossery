@@ -1,0 +1,9 @@
+CSN2
+V6
+E 3fe667a4-8f7a-4a6c-ab0b-36ed57213585|FightingPit
+C Tx|3|{}
+E 2d3a8d79-45d0-47b6-b8c2-ce00c85bb784|FightingPit_Floor|3fe667a4-8f7a-4a6c-ab0b-36ed57213585
+C Tx|3|P(0,0.050200000405311587,0)
+E fab23fa0-d783-4a81-b6a2-3cf31ac962b1|FightingPit_Model|2d3a8d79-45d0-47b6-b8c2-ce00c85bb784
+ET "@s17435673437367941009/s18239451118535007042/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s8020332716014152958/s16915718763308572383"]}}}],"attributes":[]}]

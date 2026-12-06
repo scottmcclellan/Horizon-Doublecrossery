@@ -1,0 +1,9 @@
+CSN2
+V6
+E d02ad377-b370-4fd9-be3c-498ba9e9bbaa|SoulVault
+C Tx|3|{}
+E 135bc009-da4a-4479-8577-e1145b543893|SoulVault_Floor|d02ad377-b370-4fd9-be3c-498ba9e9bbaa
+C Tx|3|P(0,0.050200000405311587,0)
+E 13f8aa7a-676f-4ac5-bbce-fcfd19b9c0bc|SoulVault_Model|135bc009-da4a-4479-8577-e1145b543893
+ET "@s11564957424256611009/s10957917575129801056/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s6195036756740768700/s16915718763308572383"]}}}],"attributes":[]}]

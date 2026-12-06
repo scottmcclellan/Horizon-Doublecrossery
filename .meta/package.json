@@ -812,39 +812,7 @@
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/steps_png_09c31f71",
-            "version": "0.0.1"
-        },
-        {
-            "name": "trashbyrdsteam/toll-gate_fbx_807484ae",
-            "version": "0.0.1"
-        },
-        {
-            "name": "trashbyrdsteam/wall_h_bond_png_2eaeb25d",
-            "version": "0.0.1"
-        },
-        {
-            "name": "trashbyrdsteam/wall_h_bottom_png_97287092",
-            "version": "0.0.1"
-        },
-        {
-            "name": "trashbyrdsteam/wall_h_top_png_100c919b",
-            "version": "0.0.1"
-        },
-        {
-            "name": "trashbyrdsteam/wall_v_png_5c5ed697",
-            "version": "0.0.1"
-        },
-        {
-            "name": "trashbyrdsteam/wall_v_r_png_e6a1f063",
-            "version": "0.0.1"
-        },
-        {
             "name": "trashbyrdsteam/runmap_ui_badge_blocked_png_88a4be40",
-            "version": "0.0.1"
-        },
-        {
-            "name": "trashbyrdsteam/runmap_ui_block_on_png_b3a95d60",
             "version": "0.0.1"
         },
         {
@@ -856,11 +824,15 @@
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/runmap_ui_button_png_675c801e",
+            "name": "trashbyrdsteam/runmap_ui_block_on_png_b3a95d60",
             "version": "0.0.1"
         },
         {
             "name": "trashbyrdsteam/runmap_ui_button_off_png_a2d5d331",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/runmap_ui_button_png_675c801e",
             "version": "0.0.1"
         },
         {
@@ -897,6 +869,78 @@
         },
         {
             "name": "trashbyrdsteam/runmap_ui_plaque_png_b68c79b2",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/steps_png_09c31f71",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/toll-gate_fbx_807484ae",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wall_h_bond_png_2eaeb25d",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wall_h_bottom_png_97287092",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wall_h_top_png_100c919b",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wall_v_png_5c5ed697",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wall_v_r_png_e6a1f063",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/bone-throne_fbx_5b9ebb64",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/candle-nave_fbx_f16d5f3d",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/chasm-bridge_fbx_5d82765f",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/crypt-stairs_fbx_df56ab38",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/fighting-pit_fbx_47b12afc",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/hoard-chamber_fbx_22779d55",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/mess-hall_fbx_d95136b0",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ritual-circle_fbx_a620ba17",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/scorched-hall_fbx_77180abe",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/soul-vault_fbx_02231abf",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/war-room_fbx_840a0699",
             "version": "0.0.1"
         }
     ]

@@ -1,0 +1,9 @@
+CSN2
+V6
+E 968ae1e0-7708-4482-acdf-7c323e66b509|CryptStairs
+C Tx|3|{}
+E c01ad91f-fa7f-4577-b45f-2433c47b05b1|CryptStairs_Floor|968ae1e0-7708-4482-acdf-7c323e66b509
+C Tx|3|P(0,0.050200000405311587,0)
+E 69cfc9e1-905b-430b-8093-2692b9d4f7f9|CryptStairs_Model|c01ad91f-fa7f-4577-b45f-2433c47b05b1
+ET "@s17244634004896392343/s9299552109216081025/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s16214205779324449950/s16915718763308572383"]}}}],"attributes":[]}]

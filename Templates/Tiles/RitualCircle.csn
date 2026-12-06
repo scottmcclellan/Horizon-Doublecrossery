@@ -1,0 +1,9 @@
+CSN2
+V6
+E 1282b1d4-d118-48a3-a937-e2b2193b2445|RitualCircle
+C Tx|3|{}
+E 59603bc5-cf65-4a33-bd1e-980ca9683d74|RitualCircle_Floor|1282b1d4-d118-48a3-a937-e2b2193b2445
+C Tx|3|P(0,0.050200000405311587,0)
+E 328bb83d-e899-46e3-940d-e0bc716bd655|RitualCircle_Model|59603bc5-cf65-4a33-bd1e-980ca9683d74
+ET "@s17644932881265476673/s4752272111859583334/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s9749766565409660372/s16915718763308572383"]}}}],"attributes":[]}]

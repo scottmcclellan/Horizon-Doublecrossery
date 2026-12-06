@@ -1,0 +1,9 @@
+CSN2
+V6
+E 5e769b26-3d34-4321-84b1-582bd7f791af|BoneThrone
+C Tx|3|{}
+E 11e889bd-c035-4718-beaa-532444e5bd75|BoneThrone_Floor|5e769b26-3d34-4321-84b1-582bd7f791af
+C Tx|3|P(0,0.050200000405311587,0)
+E 4aa1b7d9-b9b1-4fe8-ac66-985379d3d305|BoneThrone_Model|11e889bd-c035-4718-beaa-532444e5bd75
+ET "@s9523691773585019311/s7722881936947809049/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s4696954594273509263/s16915718763308572383"]}}}],"attributes":[]}]
