@@ -182,6 +182,7 @@ const DUST_POOL_SIZE = 12;
 const DUST_Y_M = 0.08;
 // Full intro: two puffs per landing, this far either side of the tile centre along its long axis (world X) (m).
 const DUST_SPREAD_M = 1.3;
+const DUST_SCALE = 0.3; // spawn scale of each dust puff (1 = the template's own size)
 // Quick intro: the thud plays only on every Nth landing so 20 fast landings are not a wall of noise.
 const QUICK_THUD_EVERY = 3;
 
@@ -326,7 +327,7 @@ export class DcGameComponent extends Component {
           networkMode: NetworkMode.LocalOnly,
           position: new Vec3(PARK_X, TILE_Y, 0),
           rotation: null,
-          scale: null,
+          scale: new Vec3(DUST_SCALE, DUST_SCALE, DUST_SCALE),
         });
         if (!entity.valid) break;
         this.dust.push(entity);
