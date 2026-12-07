@@ -145,7 +145,7 @@ test('XAML: 20 scrims 402 x 94 at y 4 (left cards x 44..446, right cards 0..402)
 
 test('DcHud.ts: no StripeColor bindings, fields or assignments remain; tag assignment kept; stamp plate-2', () => {
   assert.ok(!/StripeColor|stripeHex/.test(HUD), 'StripeColor/stripeHex still in DcHud.ts');
-  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-slab-4'"));
+  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-slab-5'"));
   assert.ok(HUD.includes('vm.s1L2 = k.tag;') && HUD.includes('vm.s1TagShow = k.tag !== \'\';'));
 });
 
@@ -164,4 +164,29 @@ test('tag: never an owner name; empty for owned chambers; "Bid N" otherwise (rea
     });
   }
   assert.ok(sets > 100 && sides > 50 && owned > 20 && bids > 0, `coverage sets=${sets} sides=${sides} owned=${owned} bids=${bids}`);
+});
+
+// 2026-12-06 (slab-5): owner saw the current-chamber highlight extend over the liquid past the dark overlay and asked that it end where the overlay ends.
+test('XAML: 20 Here highlight Borders start/end where the scrim wrapper does (left cards x 44.., right cards ..402)', () => {
+  for (let s = 0; s < 20; s++) {
+    const a = XAML.indexOf(`<!-- Space ${s} -->`);
+    assert.ok(a >= 0, `Space ${s} block`);
+    const b = XAML.indexOf('<!-- Space ', a + 5);
+    const blk = XAML.slice(a, b < 0 ? undefined : b);
+    const hb = [...blk.matchAll(/<Border Margin="([^"]*)" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="\{Binding s(\d+)Here,/g)];
+    assert.equal(hb.length, 1, `card ${s}: exactly one Here border`);
+    assert.equal(Number(hb[0][2]), s);
+    const left = s < 10;
+    assert.equal(hb[0][1], left ? '44,3,3,3' : '3,3,44,3', `card ${s} highlight margin`);
+    const [ml, , mr] = hb[0][1].split(',').map(Number);
+    const pm = /<Grid Margin="(\d+),(\d+),0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top"[^>]*>\s*<Border Background="#99101018"/.exec(blk);
+    assert.ok(pm, `card ${s} scrim wrapper`);
+    const scrimL = Number(pm[1]), scrimR = scrimL + 402;
+    // highlight outer edge on the card Grid (width 446) equals the scrim wrapper's outer edge
+    if (left) assert.equal(ml, scrimL, `card ${s} highlight left edge == scrim left edge (44)`);
+    else assert.equal(446 - mr, scrimR, `card ${s} highlight right edge == scrim right edge (402)`);
+  }
+  assert.equal((XAML.match(/Margin="44,3,3,3" BorderBrush="#FFFFF2B0"/g) ?? []).length, 10);
+  assert.equal((XAML.match(/Margin="3,3,44,3" BorderBrush="#FFFFF2B0"/g) ?? []).length, 10);
+  assert.equal((XAML.match(/Margin="3" BorderBrush="#FFFFF2B0"/g) ?? []).length, 0);
 });
