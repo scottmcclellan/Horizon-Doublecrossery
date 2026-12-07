@@ -16,7 +16,7 @@
     d:DesignWidth="1080" d:DesignHeight="2340">
   <noesis:LayoutScaler ReferenceResolution="1080,2340">
     <!-- LayoutScaler hands its child a design area of max(1080, 2340*aspect) x max(2340, 1080/aspect) pinned top-left; a fixed 1080 x 2340 root centred horizontally and top-anchored keeps the design intact and centred on any aspect. -->
-    <Grid x:Name="DcHudRoot" Width="1080" Height="2340" HorizontalAlignment="Center" VerticalAlignment="Top" Background="Transparent">
+    <Grid x:Name="DcHudRoot" Opacity="{Binding hudOpacity}" Width="1080" Height="2340" HorizontalAlignment="Center" VerticalAlignment="Top" Background="Transparent">
       <Grid.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <Style x:Key="DcBtn" TargetType="Button">

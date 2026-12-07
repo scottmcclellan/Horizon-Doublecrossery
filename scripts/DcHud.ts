@@ -23,7 +23,7 @@ import {
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {DcBoardZoomEvent} from './Board/BoardCamera';
 import {dcTexture} from './DcAssets';
-import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroStartEvent, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_HUD_FADE_S, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
 import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, stepLessonRival} from './core/runData';
@@ -76,7 +76,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 12;
-const BUILD_STAMP = '2026-12-07-intro-9';
+const BUILD_STAMP = '2026-12-07-intro-10';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -351,6 +351,8 @@ export class DcHudViewModel extends UiViewModel {
   public wallVrImage: Maybe<TextureAsset> = null;
   public wallHImage: Maybe<TextureAsset> = null;
   public gateImage: Maybe<TextureAsset> = null;
+  /** Opacity of the whole HUD: 1 except during the fade-in at the end of a board intro. */
+  public hudOpacity: number = 1;
   public zoomS: number = OVERVIEW_S;
   public zoomX: number = OVERVIEW_TX;
   public zoomY: number = OVERVIEW_TY;
@@ -3141,6 +3143,10 @@ export class DcHud extends Component {
   /** Board intro (DcGameComponent): while true the HUD is hidden and match progress is held (onTick returns before any AI step, timer or popup). */
   private introActive: boolean = false;
   private introAge: number = 0;
+  /** Seconds into the HUD fade-in that follows DcIntroDoneEvent (-1 = no fade running). The intro stays 'active' (input blocked) until it ends. */
+  private introFade: number = -1;
+  /** True when the fade started on DcIntroDoneEvent itself (quick intro, no camera settle): input then opens when the fade ends. */
+  private fadeThenFinish: boolean = false;
   /** Set by runContinue so the next board of a run gets the quick intro; startMatch consumes it. */
   private quickIntroNext: boolean = false;
   /** Last values pushed to BoardCamera (starts at the identity BoardCamera starts at, so the first tick sends the overview pose),
@@ -3212,13 +3218,36 @@ export class DcHud extends Component {
     if (!this.introActive) return;
     this.introActive = false;
     this.introAge = 0;
+    this.introFade = -1;
+    this.fadeThenFinish = false;
+    this.viewModel.hudOpacity = 1;
     if (this.customUi !== null && this.match !== null) this.customUi.isVisible = true;
   }
 
   /** DcGameComponent -> here: all tiles landed and the camera is back at the gameplay pose. */
   @subscribe(DcIntroDoneEvent, {execution: ExecuteOn.Everywhere})
   onIntroDone(): void {
+    if (this.introActive && this.introFade < 0 && this.customUi !== null && this.match !== null) {
+      // Quick intro (no settle, so no DcIntroFadeEvent): fade in now, input opens when the fade ends.
+      this.fadeThenFinish = true;
+      this.viewModel.hudOpacity = 0;
+      this.introFade = 0;
+      this.customUi.isVisible = true;
+      return;
+    }
     this.finishIntro();
+  }
+
+  /** DcGameComponent -> here: the camera is in its last INTRO_HUD_FADE_S; show the HUD at opacity 0 and fade it in. Input stays blocked until DcIntroDoneEvent. */
+  @subscribe(DcIntroFadeEvent, {execution: ExecuteOn.Everywhere})
+  onIntroFade(): void {
+    if (!this.introActive || this.introFade >= 0) return;
+    if (this.customUi === null || this.match === null) {
+      return;
+    }
+    this.viewModel.hudOpacity = 0;
+    this.introFade = 0;
+    this.customUi.isVisible = true;
   }
 
   /** Runs a tap handler; a throw is logged, never propagated. */
@@ -3298,6 +3327,9 @@ export class DcHud extends Component {
     this.quickIntroNext = false;
     this.introActive = true;
     this.introAge = 0;
+    this.introFade = -1;
+    this.fadeThenFinish = false;
+    this.viewModel.hudOpacity = 1;
     if (this.customUi !== null) this.customUi.isVisible = false;
     EventService.sendLocally(DcIntroStartEvent, {full});
     this.render();
@@ -4313,6 +4345,12 @@ export class DcHud extends Component {
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
     this.easeCamera(ev.deltaTime);
+    if (this.introFade >= 0) {
+      this.introFade += ev.deltaTime;
+      // At the end of the fade hold at 1 until DcIntroDoneEvent (the camera landing) opens input; finishIntro resets the fade.
+      this.viewModel.hudOpacity = Math.min(1, this.introFade / INTRO_HUD_FADE_S);
+      if (this.fadeThenFinish && this.introFade >= INTRO_HUD_FADE_S) this.finishIntro();
+    }
     if (this.introActive) {
       // Match progress is held: nothing below (AI steps, timers, popups) runs until the intro ends.
       this.introAge += ev.deltaTime;
@@ -4598,6 +4636,9 @@ export class DcHud extends Component {
     this.viewModel.showEnd = false;
     this.introActive = false;
     this.abortIntro();
+    this.introFade = -1;
+    this.fadeThenFinish = false;
+    this.viewModel.hudOpacity = 1;
     if (this.customUi !== null) this.customUi.isVisible = false;
     EventService.sendLocally(DcShowMenuEvent, {});
   }

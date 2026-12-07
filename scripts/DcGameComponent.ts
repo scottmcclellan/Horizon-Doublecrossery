@@ -9,6 +9,7 @@ import {
   DcBoardLenEvent,
   DcIntroAbortEvent,
   DcIntroDoneEvent,
+  DcIntroFadeEvent,
   DcIntroStartEvent,
   DcTileKeysEvent,
   DcTileOwnersEvent,
@@ -18,6 +19,7 @@ import {
   LEAD_IN_S,
   INTRO_ORDER,
   SETTLE_S,
+  INTRO_HUD_FADE_S,
   SLIDE_S,
   STAGGER_S,
   introDropStartS,
@@ -182,7 +184,6 @@ const DUST_POOL_SIZE = 12;
 const DUST_Y_M = 0.08;
 // Full intro: two puffs per landing, this far either side of the tile centre along its long axis (world X) (m).
 const DUST_SPREAD_M = 1.3;
-const DUST_SCALE = 0.3; // spawn scale of each dust puff (1 = the template's own size)
 // Quick intro: the thud plays only on every Nth landing so 20 fast landings are not a wall of noise.
 const QUICK_THUD_EVERY = 3;
 
@@ -204,6 +205,7 @@ interface IntroState {
   snapped: boolean; // max time hit: tiles were snapped to their slots
   doneAt: number; // intro-clock time all tiles were done (-1 = not yet)
   lastPose: {cam: number[]; target: number[]} | null;
+  fadeSent: boolean; // DcIntroFadeEvent already sent
 }
 
 // Temporary pattern until tiles are chosen from the dealt board: slots alternate in pairs
@@ -302,6 +304,7 @@ export class DcGameComponent extends Component {
       snapped: false,
       doneAt: -1,
       lastPose: null,
+      fadeSent: false,
     };
     this.requestTileSync(); // fresh pass (sets `again` when one is in flight) so no tile is left visible at its slot
   }
@@ -327,7 +330,7 @@ export class DcGameComponent extends Component {
           networkMode: NetworkMode.LocalOnly,
           position: new Vec3(PARK_X, TILE_Y, 0),
           rotation: null,
-          scale: new Vec3(DUST_SCALE, DUST_SCALE, DUST_SCALE),
+          scale: null,
         });
         if (!entity.valid) break;
         this.dust.push(entity);
@@ -561,6 +564,11 @@ export class DcGameComponent extends Component {
     const s = smoothstep01((t - intro.doneAt) / SETTLE_S);
     const lerp = (a: number[], b: number[]): number[] => [0, 1, 2].map((i) => a[i]! + (b[i]! - a[i]!) * s);
     this.sendPose(lerp(from.cam, g.pos), lerp(from.target, g.target), true);
+    if (!intro.fadeSent && t - intro.doneAt >= SETTLE_S - INTRO_HUD_FADE_S) {
+      // The HUD fades in during the last INTRO_HUD_FADE_S of the settle; input opens on DcIntroDoneEvent, when the camera lands.
+      intro.fadeSent = true;
+      EventService.sendLocally(DcIntroFadeEvent, {});
+    }
     if (t - intro.doneAt >= SETTLE_S) this.endIntro(aspect, '');
   }
 

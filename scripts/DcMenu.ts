@@ -96,6 +96,8 @@ export const DcBoardCamPoseEvent = new LocalEvent('Dc-BoardCamPose', DcBoardCamP
 export const DcIntroAbortEvent = new LocalEvent('Dc-IntroAbort', DcMenuEmptyPayload);
 /** DcGameComponent -> DcHud: the intro finished (all tiles landed, camera back at the gameplay pose). */
 export const DcIntroDoneEvent = new LocalEvent('Dc-IntroDone', DcMenuEmptyPayload);
+/** DcGameComponent -> DcHud: full intro only, INTRO_HUD_FADE_S before the camera settle ends: start fading the HUD in (input still opens on DcIntroDoneEvent). */
+export const DcIntroFadeEvent = new LocalEvent('Dc-IntroFade', DcMenuEmptyPayload);
 
 // Intro timeline tuning (seconds, metres). Pure timeline math below so tests can import it without the SDK.
 export const DROP_HEIGHT_M = 4; // a tile starts this far above its slot
@@ -104,6 +106,7 @@ export const STAGGER_S = 0.26; // full intro: one tile every this long
 export const QUICK_STAGGER_S = 0.07; // quick intro stagger
 export const SLIDE_S = 0.7; // full intro: camera slide from the left column to the right
 export const SETTLE_S = 1.1; // full intro: camera eases to the gameplay pose
+export const INTRO_HUD_FADE_S = 0.4; // the HUD fades in over this long; DcIntroDoneEvent is sent this long before the camera settle ends (full intro)
 export const INTRO_MAX_S = 10; // tiles are snapped to their slots after this long
 export const BOUNCE_HEIGHT_M = 0.18; // one bounce after first contact
 export const BOUNCE_TIME_S = 0.22; // bounce rise and settle

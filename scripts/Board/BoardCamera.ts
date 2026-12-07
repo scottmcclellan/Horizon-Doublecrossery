@@ -144,10 +144,14 @@ function placeLookAt(tx: TransformComponent, pos: Vec3, target: Vec3): void {
   tx.worldRotation = Quaternion.lookRotation(forward, Vec3.up);
 }
 
-/** Normal gameplay camera (identity zoom) as position and look-at target, for the intro's final ease. */
+/** Current turn zoom (see DcBoardZoomEvent), shared by apply() and gameplayCameraPose() so both always build the same camera. */
+const liveZoom = {s: 1, tx: 0, ty: 0};
+
+/** The camera apply() would place right now (aspect plus the current turn zoom) as position and look-at target, for the intro's
+ *  lead-in and final settle. It includes the zoom: the HUD keeps the overview zoom during play, so the identity base camera is not the real one. */
 export function gameplayCameraPose(aspect: number): {pos: number[]; target: number[]} {
-  const b = cameraFor(aspect);
-  return {pos: b.cam, target: b.target};
+  const z = zoomedCameraFor(aspect, liveZoom.s, liveZoom.tx, liveZoom.ty);
+  return {pos: z.cam, target: [z.target[0]!, 0, z.target[2]!]};
 }
 
 /** World point on the table plane (Y = 0) under HUD design px (hudX, hudY) for a camera at `cam`: inverse of the projection. */
@@ -259,18 +263,15 @@ export class BoardCamera extends Component {
   }
 
   /** Current turn zoom (see DcBoardZoomEvent); re-applied with the camera. */
-  private zoomS: number = 1;
-  private zoomTx: number = 0;
-  private zoomTy: number = 0;
   private modeSet: boolean = false;
   private zoomCalls: number = 0;
 
   @subscribe(DcBoardZoomEvent, {execution: ExecuteOn.Everywhere})
   onZoom(payload: DcBoardZoomPayload): void {
     if (NetworkingService.get().isServerContext()) return;
-    this.zoomS = payload.scale;
-    this.zoomTx = payload.tx;
-    this.zoomTy = payload.ty;
+    liveZoom.s = payload.scale;
+    liveZoom.tx = payload.tx;
+    liveZoom.ty = payload.ty;
     if (this.introActive) return; // the intro owns the camera; the stored zoom applies when it ends
     const v = this.apply(true);
     if (ZOOM_DEBUG && payload.settled) {
@@ -296,7 +297,7 @@ export class BoardCamera extends Component {
     const {tz, dist: baseDist} = solveFraming(pitch, fov, aspect);
     // Camera sits on the near (+Z) side, looking toward -Z and down. Zoomed: closer by the scale, target moved on the table.
     // One code path for every state (identity zoom included): the camera is a pure function of (aspect, s, tx, ty).
-    const z = zoomedCameraFor(aspect, this.zoomS, this.zoomTx, this.zoomTy);
+    const z = zoomedCameraFor(aspect, liveZoom.s, liveZoom.tx, liveZoom.ty);
     const dist = z.dist;
     const tgt = z.target;
     const target = new Vec3(tgt[0], 0, tgt[2]);

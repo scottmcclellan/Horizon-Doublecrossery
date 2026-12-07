@@ -381,3 +381,93 @@ test('asset constructors: every new TemplateAsset( / new SoundAsset( in scripts/
   }
   assert.deepEqual(bad, []);
 });
+
+// 2026-12-07 (intro-10): camera zoom shared by apply() and gameplayCameraPose(); HUD fade-in at the end of the intro.
+const XAML = read('UI/DcHud.xaml');
+const fnBody = (src, sig) => {
+  const i = src.indexOf(sig);
+  assert.ok(i >= 0, `found ${sig}`);
+  let d = 0, j = src.indexOf('{\n', i);
+  const start = j;
+  for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && --d === 0) break; }
+  return src.slice(start, j + 1);
+};
+
+test('camera: liveZoom is module-level, written only by onZoom, read by apply() and gameplayCameraPose() through zoomedCameraFor with the same arguments', () => {
+  assert.equal([...CAM.matchAll(/^const liveZoom = \{s: 1, tx: 0, ty: 0\};/gm)].length, 1);
+  assert.doesNotMatch(CAM, /this\.zoom(S|Tx|Ty)\b/, 'no per-instance zoom left');
+  assert.deepEqual([...CAM.matchAll(/^\s*liveZoom\.(s|tx|ty) = /gm)].map((m) => m[1]), ['s', 'tx', 'ty']);
+  const writeAt = CAM.indexOf('liveZoom.s = payload.scale');
+  assert.ok(writeAt > CAM.indexOf('onZoom(payload'), 'only written inside onZoom');
+  const call = 'zoomedCameraFor(aspect, liveZoom.s, liveZoom.tx, liveZoom.ty)';
+  const pose = fnBody(CAM, 'export function gameplayCameraPose');
+  const apply = fnBody(CAM, 'private apply(');
+  assert.ok(pose.includes(call) && apply.includes(call));
+  // identical output: cam straight from z.cam, target [x, 0, z] in both
+  assert.match(pose, /pos: z\.cam, target: \[z\.target\[0\]!, 0, z\.target\[2\]!\]/);
+  assert.match(apply, /new Vec3\(tgt\[0\], 0, tgt\[2\]\)/);
+  assert.match(apply, /new Vec3\(z\.cam\[0\], z\.cam\[1\], z\.cam\[2\]\)/);
+  // the aspect clamp the game component feeds the pose equals apply()'s
+  const clamp = 'Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46))';
+  assert.ok(apply.includes(clamp) && GC.includes(clamp));
+  assert.doesNotMatch(pose, /cameraFor\(/, 'no identity-zoom shortcut');
+});
+
+test('HUD fade: constants, event wiring and the single XAML binding', () => {
+  assert.equal(T.INTRO_HUD_FADE_S, 0.4);
+  assert.ok(T.INTRO_HUD_FADE_S < T.SETTLE_S, 'fade starts after the settle starts, so the event is always sent before Done');
+  assert.match(MENU, /export const DcIntroFadeEvent = new LocalEvent\('Dc-IntroFade', DcMenuEmptyPayload\);/);
+  assert.match(MENU, /export const INTRO_HUD_FADE_S = 0\.4;/);
+  assert.equal([...GC.matchAll(/sendLocally\(DcIntroFadeEvent/g)].length, 1);
+  assert.match(HUD, /@subscribe\(DcIntroFadeEvent, \{execution: ExecuteOn\.Everywhere\}\)\s+onIntroFade\(\)/);
+  assert.match(HUD, /public hudOpacity: number = 1;/);
+  assert.equal([...XAML.matchAll(/Opacity=/g)].length, 1);
+  assert.match(XAML, /<Grid x:Name="DcHudRoot" Opacity="\{Binding hudOpacity\}"/);
+  assert.equal([...XAML.matchAll(/hudOpacity/g)].length, 1);
+  assert.doesNotMatch(XAML, /FontWeight|Storyboard|DataTrigger|EventTrigger|Converter=\{StaticResource (?!BoolToVis)/);
+  assert.equal([...XAML.matchAll(/<Trigger /g)].length, 3, 'only the three pre-existing IsPressed style triggers');
+});
+
+test('HUD fade (game side): sent once per intro in the settle only, never in the quick intro, flag reset per intro', () => {
+  const upd = fnBody(GC, 'onUpdate(ev');
+  const settle = upd.slice(upd.indexOf('const from = intro.lastPose'));
+  assert.ok(settle.includes('!intro.fadeSent && t - intro.doneAt >= SETTLE_S - INTRO_HUD_FADE_S'));
+  assert.ok(settle.indexOf('intro.fadeSent = true') < settle.indexOf('sendLocally(DcIntroFadeEvent'));
+  assert.ok(settle.indexOf('DcIntroFadeEvent') < settle.indexOf('this.endIntro(aspect'), 'fade before Done in the same frame');
+  assert.ok(upd.indexOf('if (!intro.full)') < upd.indexOf('DcIntroFadeEvent'), 'quick intro returns before the fade');
+  assert.match(GC, /fadeSent: false,/);
+  // max-time snap and failed spawns still reach the settle: doneAt is set, so the fade code runs
+  assert.match(upd, /intro\.snapped = true;\s+intro\.doneAt = t;/);
+});
+
+// Mirror of the DcHud fade state machine as written in the source; the source-text checks below pin it to the real code.
+test('HUD fade (HUD side): every exit path leaves opacity exactly 1; input opens only at Done (full) or fade end (quick)', () => {
+  const fin = fnBody(HUD, 'private finishIntro(');
+  assert.match(fin, /this\.introFade = -1;/);
+  assert.match(fin, /this\.fadeThenFinish = false;/);
+  assert.match(fin, /this\.viewModel\.hudOpacity = 1;/);
+  const start = HUD.slice(HUD.indexOf('this.introActive = true;\n    this.introAge = 0;'));
+  assert.match(start.slice(0, 250), /introFade = -1;\s+this\.fadeThenFinish = false;\s+this\.viewModel\.hudOpacity = 1;/);
+  const menu = fnBody(HUD, 'private goToMenu(');
+  assert.match(menu, /this\.introFade = -1;[\s\S]*this\.viewModel\.hudOpacity = 1;/);
+  const tick = fnBody(HUD, 'private onTick(');
+  assert.match(tick, /Math\.min\(1, this\.introFade \/ INTRO_HUD_FADE_S\)/);
+  assert.ok(tick.indexOf('introFade >= 0') < tick.indexOf('if (this.introActive)'), 'fade ramps before the intro early-return');
+  assert.match(tick, /fadeThenFinish && this\.introFade >= INTRO_HUD_FADE_S\) this\.finishIntro\(\)/);
+  assert.match(tick, /intro timeout'\);\s+this\.abortIntro\(\);\s+this\.finishIntro\(\);/);
+  // full path: fade handler never calls finishIntro and never sets fadeThenFinish, so input (introActive) stays blocked until Done
+  const fade = fnBody(HUD, 'onIntroFade()');
+  assert.doesNotMatch(fade, /finishIntro|fadeThenFinish = true/);
+  assert.match(fade, /if \(!this\.introActive \|\| this\.introFade >= 0\) return;/);
+  const done = fnBody(HUD, 'onIntroDone()');
+  assert.match(done, /this\.introActive && this\.introFade < 0 && this\.customUi !== null && this\.match !== null/);
+  assert.match(done, /this\.fadeThenFinish = true;[\s\S]*return;[\s\S]*this\.finishIntro\(\);/);
+  // the input gate is introActive
+  assert.match(HUD, /if \(match === null \|\| this\.introActive \|\|/);
+  assert.match(HUD, /const BUILD_STAMP = '2026-12-07-intro-10';/);
+});
+
+test('dust: DUST_SCALE removed, puffs spawn with scale null', () => {
+  assert.doesNotMatch(GC, /DUST_SCALE/);
+  assert.match(GC, /rotation: null,\s+scale: null,/);
+});
