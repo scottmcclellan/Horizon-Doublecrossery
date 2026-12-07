@@ -1,0 +1,8 @@
+CSN2
+V6
+E 44456ed7-9994-44f4-a386-896d743db30e|LiquidPurple
+C Tx|3|{}
+E c87dfa67-83e5-4fcd-87ec-72e12eec0e80|LiquidPurple_Box|44456ed7-9994-44f4-a386-896d743db30e
+C Tx|3|S(0.33,0.02,0.84)
+C Msh|11|{"mesh":"@s24407058055595655/s4707432788469128401/s931111888","shadowParams":{"class":"horizon::platform_api::ShadowParams","data":{"castsShadows":false}}}
+C Mtl|2|{"materials":["@s16212686674365818645/s17724242592303992040/s16915718763308572383"]}

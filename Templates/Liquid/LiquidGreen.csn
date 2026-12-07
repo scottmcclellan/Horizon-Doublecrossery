@@ -1,0 +1,8 @@
+CSN2
+V6
+E 20fb4ea8-5bea-45b0-ae1f-6290a0de1161|LiquidGreen
+C Tx|3|{}
+E 590a018a-d33b-47c1-b56f-9e770b146ccb|LiquidGreen_Box|20fb4ea8-5bea-45b0-ae1f-6290a0de1161
+C Tx|3|S(0.33,0.02,0.84)
+C Msh|11|{"mesh":"@s24407058055595655/s4707432788469128401/s931111888","shadowParams":{"class":"horizon::platform_api::ShadowParams","data":{"castsShadows":false}}}
+C Mtl|2|{"materials":["@s16212686674365818645/s7632668562246717699/s16915718763308572383"]}

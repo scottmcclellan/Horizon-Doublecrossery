@@ -1,0 +1,8 @@
+CSN2
+V6
+E 61bada17-042b-4b29-ac14-e32ab9e5584f|LiquidBlue
+C Tx|3|{}
+E ceb51a1f-c625-4b07-93c6-7dfc278fa6ec|LiquidBlue_Box|61bada17-042b-4b29-ac14-e32ab9e5584f
+C Tx|3|S(0.33,0.02,0.84)
+C Msh|11|{"mesh":"@s24407058055595655/s4707432788469128401/s931111888","shadowParams":{"class":"horizon::platform_api::ShadowParams","data":{"castsShadows":false}}}
+C Mtl|2|{"materials":["@s16212686674365818645/s5599624047250369575/s16915718763308572383"]}

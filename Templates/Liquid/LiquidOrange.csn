@@ -1,0 +1,8 @@
+CSN2
+V6
+E 72567ba4-c9d5-40e5-8fe8-40a01d601923|LiquidOrange
+C Tx|3|{}
+E ead54903-302e-4ae8-8ef2-c0907dae53de|LiquidOrange_Box|72567ba4-c9d5-40e5-8fe8-40a01d601923
+C Tx|3|S(0.33,0.02,0.84)
+C Msh|11|{"mesh":"@s24407058055595655/s4707432788469128401/s931111888","shadowParams":{"class":"horizon::platform_api::ShadowParams","data":{"castsShadows":false}}}
+C Mtl|2|{"materials":["@s16212686674365818645/s12321737747524546660/s16915718763308572383"]}
