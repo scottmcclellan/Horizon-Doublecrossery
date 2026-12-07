@@ -176,8 +176,6 @@ const CAM_HEIGHT_M = 8.4;
 const CAM_BACK_M = 8.4;
 
 // Built lazily inside try/catch (never at module load) so a bad SDK name cannot stop the component loading.
-const THUD_SOUND_PATH = '@Audio/Intro/StoneThud.wav';
-const DUST_TEMPLATE_PATH = '@Templates/Intro/DustPuff.hstf';
 // Dust puffs spawned once and reused round-robin (never spawned per landing, never destroyed). Tuning: raise if puffs cut each other off.
 const DUST_POOL_SIZE = 12;
 // Dust height above the tile floor (m).
@@ -321,7 +319,7 @@ export class DcGameComponent extends Component {
     if (this.dustSpawning || this.dust.length >= DUST_POOL_SIZE) return;
     this.dustSpawning = true;
     try {
-      const dustTemplate = new TemplateAsset(DUST_TEMPLATE_PATH);
+      const dustTemplate = new TemplateAsset('@Templates/Intro/DustPuff.hstf');
       while (this.dust.length < DUST_POOL_SIZE) {
         const entity = await WorldService.get().spawnTemplate({
           templateAsset: dustTemplate,
@@ -377,7 +375,7 @@ export class DcGameComponent extends Component {
       }
       if (thud && !this.thudFailed) {
         try {
-          if (this.thudSound === null) this.thudSound = new SoundAsset(THUD_SOUND_PATH);
+          if (this.thudSound === null) this.thudSound = new SoundAsset('@Audio/Intro/StoneThud.wav');
           AudioService.get().playOneShotAsset({
             soundAsset: this.thudSound,
             emitterType: AudioEmitterType.Spatial,
