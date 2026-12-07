@@ -107,6 +107,7 @@ export const QUICK_STAGGER_S = 0.07; // quick intro stagger
 export const SLIDE_S = 0.7; // full intro: camera slide from the left column to the right
 export const SETTLE_S = 1.1; // full intro: camera eases to the gameplay pose
 export const INTRO_HUD_FADE_S = 0.4; // the HUD fades in over this long; DcIntroDoneEvent is sent this long before the camera settle ends (full intro)
+export const INTRO_HUD_FADE_DELAY_S = 0.5; // full intro: the HUD stays hidden this long after DcIntroFadeEvent before its fade starts (fade starts 0.1 s after the camera lands)
 export const INTRO_MAX_S = 10; // tiles are snapped to their slots after this long
 export const BOUNCE_HEIGHT_M = 0.18; // one bounce after first contact
 export const BOUNCE_TIME_S = 0.22; // bounce rise and settle

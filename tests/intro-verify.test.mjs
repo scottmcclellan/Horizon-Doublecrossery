@@ -68,7 +68,10 @@ test('durations: full 7.62 s, quick 1.87 s; under INTRO_MAX_S plus settle and un
   near(T.introTilesEndS(false), T.introTotalS(false));
   assert.ok(T.introTilesEndS(true) < T.INTRO_MAX_S && T.introTilesEndS(false) < T.INTRO_MAX_S);
   const hudTimeout = Number(HUD.match(/const INTRO_HUD_TIMEOUT_S = (\d+(?:\.\d+)?);/)[1]);
-  assert.equal(hudTimeout, 12);
+  // 2026-12-07 (intro-11): raised 12 -> 13 for the delayed HUD fade (input opens up to INTRO_HUD_FADE_DELAY_S after the camera lands)
+  assert.equal(hudTimeout, 13);
+  assert.ok(T.introTotalS(true) + T.INTRO_HUD_FADE_DELAY_S < hudTimeout);
+  assert.ok(T.INTRO_MAX_S + T.SETTLE_S + T.INTRO_HUD_FADE_DELAY_S < hudTimeout, 'max-time snap, settle, delayed fade all end before the timeout');
   assert.ok(T.introTotalS(true) < hudTimeout);
   // worst case the game ends: max-time snap, then no settle (endIntro runs at once), so the HUD timeout is also past INTRO_MAX_S
   assert.ok(T.INTRO_MAX_S < hudTimeout);
@@ -421,7 +424,7 @@ test('HUD fade: constants, event wiring and the single XAML binding', () => {
   assert.equal([...GC.matchAll(/sendLocally\(DcIntroFadeEvent/g)].length, 1);
   assert.match(HUD, /@subscribe\(DcIntroFadeEvent, \{execution: ExecuteOn\.Everywhere\}\)\s+onIntroFade\(\)/);
   assert.match(HUD, /public hudOpacity: number = 1;/);
-  assert.equal([...XAML.matchAll(/Opacity=/g)].length, 1);
+  assert.equal([...XAML.matchAll(/Opacity=/g)].length, 21, 'one hudOpacity plus 20 cardOpacity (cards-1)');
   assert.match(XAML, /<Grid x:Name="DcHudRoot" Opacity="\{Binding hudOpacity\}"/);
   assert.equal([...XAML.matchAll(/hudOpacity/g)].length, 1);
   assert.doesNotMatch(XAML, /FontWeight|Storyboard|DataTrigger|EventTrigger|Converter=\{StaticResource (?!BoolToVis)/);
@@ -443,31 +446,198 @@ test('HUD fade (game side): sent once per intro in the settle only, never in the
 // Mirror of the DcHud fade state machine as written in the source; the source-text checks below pin it to the real code.
 test('HUD fade (HUD side): every exit path leaves opacity exactly 1; input opens only at Done (full) or fade end (quick)', () => {
   const fin = fnBody(HUD, 'private finishIntro(');
-  assert.match(fin, /this\.introFade = -1;/);
+  assert.match(fin, /this\.introFade = -1;\s+this\.introDelay = -1;/);
   assert.match(fin, /this\.fadeThenFinish = false;/);
   assert.match(fin, /this\.viewModel\.hudOpacity = 1;/);
   const start = HUD.slice(HUD.indexOf('this.introActive = true;\n    this.introAge = 0;'));
-  assert.match(start.slice(0, 250), /introFade = -1;\s+this\.fadeThenFinish = false;\s+this\.viewModel\.hudOpacity = 1;/);
+  assert.match(start.slice(0, 250), /introFade = -1;\s+this\.introDelay = -1;\s+this\.fadeThenFinish = false;\s+this\.viewModel\.hudOpacity = 1;/);
   const menu = fnBody(HUD, 'private goToMenu(');
-  assert.match(menu, /this\.introFade = -1;[\s\S]*this\.viewModel\.hudOpacity = 1;/);
+  assert.match(menu, /this\.introFade = -1;\s+this\.introDelay = -1;[\s\S]*this\.viewModel\.hudOpacity = 1;/);
   const tick = fnBody(HUD, 'private onTick(');
-  assert.match(tick, /Math\.min\(1, this\.introFade \/ INTRO_HUD_FADE_S\)/);
+  assert.match(tick, /Math\.max\(0, Math\.min\(1, this\.introFade \/ INTRO_HUD_FADE_S\)\)/);
+  assert.ok(tick.indexOf('introDelay >= 0') < tick.indexOf('introFade >= 0'), 'delay branch before the ramp branch');
   assert.ok(tick.indexOf('introFade >= 0') < tick.indexOf('if (this.introActive)'), 'fade ramps before the intro early-return');
   assert.match(tick, /fadeThenFinish && this\.introFade >= INTRO_HUD_FADE_S\) this\.finishIntro\(\)/);
   assert.match(tick, /intro timeout'\);\s+this\.abortIntro\(\);\s+this\.finishIntro\(\);/);
   // full path: fade handler never calls finishIntro and never sets fadeThenFinish, so input (introActive) stays blocked until Done
   const fade = fnBody(HUD, 'onIntroFade()');
   assert.doesNotMatch(fade, /finishIntro|fadeThenFinish = true/);
-  assert.match(fade, /if \(!this\.introActive \|\| this\.introFade >= 0\) return;/);
+  assert.match(fade, /if \(!this\.introActive \|\| this\.introFade >= 0 \|\| this\.introDelay >= 0\) return;/);
+  assert.doesNotMatch(fade, /isVisible = true/, 'HUD stays hidden through the delay');
   const done = fnBody(HUD, 'onIntroDone()');
+  assert.match(done, /this\.introActive && \(this\.introDelay >= 0 \|\| \(this\.introFade >= 0 && this\.introFade < INTRO_HUD_FADE_S\)\)/);
   assert.match(done, /this\.introActive && this\.introFade < 0 && this\.customUi !== null && this\.match !== null/);
-  assert.match(done, /this\.fadeThenFinish = true;[\s\S]*return;[\s\S]*this\.finishIntro\(\);/);
+  assert.match(done, /this\.fadeThenFinish = true;[\s\S]*return;[\s\S]*this\.fadeThenFinish = true;[\s\S]*return;[\s\S]*this\.finishIntro\(\);/);
   // the input gate is introActive
   assert.match(HUD, /if \(match === null \|\| this\.introActive \|\|/);
-  assert.match(HUD, /const BUILD_STAMP = '2026-12-07-intro-10';/);
+  assert.match(HUD, /const BUILD_STAMP = '2026-12-07-cards-1';/);
 });
 
 test('dust: DUST_SCALE removed, puffs spawn with scale null', () => {
   assert.doesNotMatch(GC, /DUST_SCALE/);
   assert.match(GC, /rotation: null,\s+scale: null,/);
+});
+
+// 2026-12-07 (intro-11): the full-intro HUD fade starts INTRO_HUD_FADE_DELAY_S after DcIntroFadeEvent (0.1 s after the camera lands).
+test('HUD fade delay: constant, import, timeline relative to the camera landing', () => {
+  assert.equal(T.INTRO_HUD_FADE_DELAY_S, 0.5);
+  assert.match(MENU, /export const INTRO_HUD_FADE_DELAY_S = 0\.5;/);
+  assert.match(HUD, /INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, /);
+  // Fade event is sent SETTLE_S - INTRO_HUD_FADE_S into the settle, i.e. INTRO_HUD_FADE_S before landing
+  const fadeStart = T.INTRO_HUD_FADE_DELAY_S - T.INTRO_HUD_FADE_S; // relative to landing
+  near(fadeStart, 0.1);
+  near(fadeStart + T.INTRO_HUD_FADE_S, 0.5);
+  assert.ok(fadeStart > 0, 'fade starts after the landing, so Done (at landing) always finds the delay running');
+  // the tick starts the ramp at exactly the delay constant and hides nothing early
+  const tick = fnBody(HUD, 'private onTick(');
+  assert.match(tick, /this\.introDelay >= INTRO_HUD_FADE_DELAY_S && this\.customUi !== null/);
+  assert.match(tick, /this\.introDelay = -1;\s+this\.introFade = 0;\s+this\.viewModel\.hudOpacity = 0;\s+this\.customUi\.isVisible = true;/);
+  assert.match(HUD, /private introDelay: number = -1;/);
+  // startMatch and goToMenu both reset the delay (finishIntro is covered in the state-machine test)
+  assert.equal([...HUD.matchAll(/this\.introDelay = -1;/g)].length, 4, 'finishIntro, startMatch, goToMenu, onTick start-of-fade');
+});
+
+// Hand transcription of onIntroFade / onIntroDone / onTick / finishIntro; the source-text checks above pin it to the real code.
+function hudSim() {
+  const FADE = 0.4, DELAY = 0.5, TIMEOUT = 13;
+  const h = { introActive: true, introAge: 0, introFade: -1, introDelay: -1, fadeThenFinish: false, opacity: 1, visible: false, finishes: 0, log: [] };
+  h.finish = () => {
+    if (!h.introActive) return;
+    h.finishes++; h.introActive = false; h.introFade = -1; h.introDelay = -1; h.fadeThenFinish = false; h.opacity = 1; h.visible = true;
+  };
+  h.onFade = () => { if (!h.introActive || h.introFade >= 0 || h.introDelay >= 0) return; h.opacity = 0; h.introDelay = 0; };
+  h.onDone = () => {
+    if (h.introActive && (h.introDelay >= 0 || (h.introFade >= 0 && h.introFade < FADE))) { h.fadeThenFinish = true; return; }
+    if (h.introActive && h.introFade < 0) { h.fadeThenFinish = true; h.opacity = 0; h.introFade = 0; h.visible = true; return; }
+    h.finish();
+  };
+  h.tick = (dt) => {
+    if (h.introDelay >= 0) {
+      h.introDelay += dt;
+      if (h.introDelay >= DELAY) { h.introDelay = -1; h.introFade = 0; h.opacity = 0; h.visible = true; }
+    } else if (h.introFade >= 0) {
+      h.introFade += dt;
+      h.opacity = Math.max(0, Math.min(1, h.introFade / FADE));
+      if (h.fadeThenFinish && h.introFade >= FADE) h.finish();
+    }
+    if (h.introActive) { h.introAge += dt; if (h.introAge >= TIMEOUT) h.finish(); }
+    h.log.push([h.visible, h.opacity]);
+  };
+  return h;
+}
+const run = (h, secs, dt = 1 / 60) => { for (let t = 0; t < secs - 1e-9; t += dt) h.tick(dt); };
+
+test('HUD fade delay (state machine): full intro timeline, Done during the delay, input opens at fade end', () => {
+  const h = hudSim();
+  run(h, 5); // intro body
+  h.onFade(); // landing - 0.4
+  run(h, 0.4); h.onDone(); // landing
+  assert.ok(h.introActive && h.fadeThenFinish && !h.visible && h.opacity === 0, 'at landing: hidden, input blocked, Done remembered');
+  run(h, 0.1 - 1 / 120);
+  assert.ok(!h.visible, 'still hidden just before landing + 0.1');
+  run(h, 0.1);
+  assert.ok(h.visible && h.opacity < 1 && h.introActive, 'fading');
+  run(h, 0.5);
+  assert.equal(h.finishes, 1);
+  assert.ok(!h.introActive && h.visible && h.opacity === 1);
+  // never visible with opacity > 0 before the ramp, and never visible while opacity is still the pre-delay value
+  for (const [vis, op] of h.log) assert.ok(!vis || op <= 1);
+  const firstVisible = h.log.findIndex(([v]) => v);
+  assert.ok(h.log[firstVisible][1] < 0.1, 'first visible frame is at (nearly) opacity 0: no flash');
+  assert.ok(h.log.slice(0, firstVisible).every(([, o]) => o === 1 || o === 0), 'hidden frames only');
+});
+
+test('HUD fade delay (state machine): Done after the fade, Done before the fade event, no fade event, timeout during the delay', () => {
+  // Done late (after the ramp ended): finishes straight away, once
+  let h = hudSim(); run(h, 1); h.onFade(); run(h, 1.2); assert.ok(h.introActive && h.opacity === 1 && h.visible); h.onDone();
+  assert.ok(!h.introActive && h.finishes === 1); h.onDone(); assert.equal(h.finishes, 1, 'double Done does not double finish');
+  // Done mid-ramp: finish exactly when the ramp ends
+  h = hudSim(); run(h, 1); h.onFade(); run(h, 0.7); assert.ok(h.introFade > 0 && h.introFade < 0.4); h.onDone(); assert.ok(h.introActive);
+  run(h, 0.3); assert.equal(h.finishes, 1); assert.equal(h.opacity, 1);
+  // Done before any fade event: quick path, fade then input
+  h = hudSim(); run(h, 1); h.onDone(); assert.ok(h.introActive && h.visible && h.opacity === 0); h.onFade(); assert.equal(h.introDelay, -1, 'late fade event ignored');
+  run(h, 0.45); assert.ok(!h.introActive && h.opacity === 1);
+  // fade event never arrives and Done never arrives: the timeout opens everything
+  h = hudSim(); run(h, 13.1); assert.ok(!h.introActive && h.visible && h.opacity === 1 && h.finishes === 1);
+  // timeout lands inside the delay
+  h = hudSim(); run(h, 12.8); h.onFade(); run(h, 0.5); assert.ok(!h.introActive && h.visible && h.opacity === 1 && h.introDelay === -1 && h.introFade === -1 && !h.fadeThenFinish);
+  run(h, 1); assert.equal(h.finishes, 1);
+  // second fade event during the delay does not restart it
+  h = hudSim(); h.onFade(); run(h, 0.3); h.onFade(); run(h, 0.25); assert.ok(h.visible, 'delay not restarted');
+});
+
+// 2026-12-07 (cards-1): 2D card art always bound; cardOpacity follows the zoom progress.
+function lift(re, what) { const m = HUD.match(re); assert.ok(m, what); return m; }
+const ZOOM_SCALE = Number(lift(/^const ZOOM_SCALE = ([\d.]+);/m, 'ZOOM_SCALE')[1]);
+const geo = Object.fromEntries(['BOARD_W', 'BOARD_H', 'CARD_X_LEFT', 'CARD_X_RIGHT', 'CARD_W', 'CARD_H', 'ROW0_Y', 'ROW_PITCH', 'OVERVIEW_PAD', 'SLOT_ROWS']
+  .map((n) => [n, Number(lift(new RegExp(`^const ${n} = (\\d+);`, 'm'), n)[1])]));
+const WAIT_STRIP_BOTTOM = Number(lift(/^const WAIT_STRIP_BOTTOM = (\d+) \+ (\d+);/m, 'strip').slice(1).reduce((p, c) => p + Number(c), 0));
+const overviewS = (len) => {
+  const rows = Math.max(1, Math.min(geo.SLOT_ROWS, Math.floor(len / 2)));
+  const waitBelow = WAIT_STRIP_BOTTOM - (geo.ROW0_Y + (geo.SLOT_ROWS - 1) * geo.ROW_PITCH + geo.CARD_H);
+  const w = geo.CARD_X_RIGHT + geo.CARD_W - geo.CARD_X_LEFT;
+  const hgt = (rows - 1) * geo.ROW_PITCH + geo.CARD_H + waitBelow;
+  return Math.min((geo.BOARD_W - 2 * geo.OVERVIEW_PAD) / w, (geo.BOARD_H - 2 * geo.OVERVIEW_PAD) / hgt);
+};
+const OVERVIEW_S = overviewS(geo.SLOT_ROWS * 2);
+// run the real two lines from easeCamera against a vm
+const cardSrc = HUD.slice(HUD.indexOf('const zp = Math.max'), HUD.indexOf('vm.cardOpacity = card;') + 'vm.cardOpacity = card;'.length);
+const cardStep = new Function('s', 'vm', 'OVERVIEW_S', 'ZOOM_SCALE', cardSrc.replace(/^(\s*)if \(card !== vm\.cardOpacity.*$/m, (l) => l));
+
+test('cardOpacity: mapping is exactly 1 at the overview, exactly 0 zoomed in, monotonic, clamped outside', () => {
+  assert.ok(ZOOM_SCALE > OVERVIEW_S, 'no division by zero, zoom is larger than overview');
+  const at = (s) => { const vm = { cardOpacity: -5 }; cardStep(s, vm, OVERVIEW_S, ZOOM_SCALE); return vm.cardOpacity; };
+  assert.equal(at(OVERVIEW_S), 1);
+  assert.equal(at(ZOOM_SCALE), 0);
+  assert.equal(at(OVERVIEW_S - 0.3), 1);
+  assert.equal(at(ZOOM_SCALE + 0.5), 0);
+  let prev = 1;
+  for (let i = 0; i <= 1000; i++) {
+    const s = OVERVIEW_S + ((ZOOM_SCALE - OVERVIEW_S) * i) / 1000;
+    const vm = { cardOpacity: prev }; cardStep(s, vm, OVERVIEW_S, ZOOM_SCALE);
+    assert.ok(vm.cardOpacity <= prev + 1e-12 && vm.cardOpacity >= 0 && vm.cardOpacity <= 1, `monotonic at ${i}`);
+    prev = vm.cardOpacity;
+  }
+  near(at((OVERVIEW_S + ZOOM_SCALE) / 2), 0.5, 1e-9);
+});
+
+test('cardOpacity: write-on-change gate never strands the value short of exactly 1 or 0', () => {
+  const vm = { cardOpacity: 1 };
+  const steps = 90; // an ease with many tiny final steps
+  for (let i = 0; i <= steps; i++) { const k = i / steps; cardStep(OVERVIEW_S + (ZOOM_SCALE - OVERVIEW_S) * k * k * (3 - 2 * k), vm, OVERVIEW_S, ZOOM_SCALE); }
+  assert.equal(vm.cardOpacity, 0);
+  for (let i = 0; i <= steps; i++) { const k = 1 - i / steps; cardStep(OVERVIEW_S + (ZOOM_SCALE - OVERVIEW_S) * k * k * (3 - 2 * k), vm, OVERVIEW_S, ZOOM_SCALE); }
+  assert.equal(vm.cardOpacity, 1);
+  // a sub-0.01 step is skipped, but the exact end value always lands
+  const v2 = { cardOpacity: 1 };
+  cardStep(OVERVIEW_S + 1e-4, v2, OVERVIEW_S, ZOOM_SCALE); assert.equal(v2.cardOpacity, 1);
+});
+
+test('cardOpacity: overview scale is the same for every board length (width-limited), so the rest pose is exactly opaque', () => {
+  for (let len = 2; len <= 20; len += 2) assert.equal(overviewS(len), OVERVIEW_S, `boardLen ${len}`);
+});
+
+test('cardOpacity: easeCamera writes it every tick from the eased s (no early return before the write); view model default 1', () => {
+  assert.match(HUD, /public cardOpacity: number = 1;/);
+  const ease = fnBody(HUD, 'private easeCamera(');
+  assert.doesNotMatch(ease.slice(0, ease.indexOf('vm.cardOpacity = card')), /\breturn\b/, 'no return before the cardOpacity write');
+  assert.ok(ease.indexOf('if (s !== vm.zoomS) vm.zoomS = s;') < ease.indexOf('const zp = '), 'computed after zoomS');
+  assert.equal([...HUD.matchAll(/vm\.zoomS = /g)].length + [...HUD.matchAll(/viewModel\.zoomS = /g)].length, 1, 'zoomS has a single writer (easeCamera)');
+  assert.equal([...HUD.matchAll(/cardOpacity = /g)].length, 1, 'only the easeCamera write (field default is a declaration)');
+  const tick = fnBody(HUD, 'private onTick(');
+  assert.ok(tick.indexOf('this.easeCamera(') < tick.indexOf('if (this.introActive)'), 'eases (and updates cardOpacity) even while the intro holds the match');
+  assert.match(HUD, /const BUILD_STAMP = '2026-12-07-cards-1';/);
+});
+
+test('cards: all 20 s{N}Card are always the card texture (no 3D-mode null) and the XAML binds cardOpacity on exactly those Images', () => {
+  assert.doesNotMatch(HUD, /Card = SHOW_3D_TILES \? null/);
+  for (let n = 0; n < 20; n++) assert.equal([...HUD.matchAll(new RegExp(`vm\\.s${n}Card = dcTexture\\(sp\\.cardKey\\);`, 'g'))].length, 1, `s${n}Card`);
+  assert.doesNotMatch(HUD, /s\d+Card = null/, 'no card nulling anywhere else');
+  assert.equal([...XAML.matchAll(/cardOpacity/g)].length, 20);
+  for (let n = 0; n < 20; n++) assert.equal([...XAML.matchAll(new RegExp(`<Image Source="\\{Binding s${n}Card\\}" Opacity="\\{Binding cardOpacity\\}" Stretch="UniformToFill"/>`, 'g'))].length, 1, `Image s${n}Card`);
+  assert.equal([...XAML.matchAll(/Opacity="\{Binding hudOpacity\}"/g)].length, 1);
+  assert.doesNotMatch(XAML, /FontWeight|Storyboard|DataTrigger|EventTrigger/);
+  // the dark card backing is the only 3D-mode switch and it is keyed on a flag, not on the card being null
+  assert.match(HUD, /public flatBoardShow: boolean = !SHOW_3D_TILES;/);
+  assert.doesNotMatch(HUD, /sd+Card (===|!==) null/);
 });

@@ -23,7 +23,7 @@ import {
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {DcBoardZoomEvent} from './Board/BoardCamera';
 import {dcTexture} from './DcAssets';
-import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_HUD_FADE_S, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
 import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, stepLessonRival} from './core/runData';
@@ -75,8 +75,8 @@ function boardOneVariant(run: RunState | null): MatchVariant {
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
-const INTRO_HUD_TIMEOUT_S = 12;
-const BUILD_STAMP = '2026-12-07-intro-10';
+const INTRO_HUD_TIMEOUT_S = 13;
+const BUILD_STAMP = '2026-12-07-cards-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -353,6 +353,7 @@ export class DcHudViewModel extends UiViewModel {
   public gateImage: Maybe<TextureAsset> = null;
   /** Opacity of the whole HUD: 1 except during the fade-in at the end of a board intro. */
   public hudOpacity: number = 1;
+  public cardOpacity: number = 1;
   public zoomS: number = OVERVIEW_S;
   public zoomX: number = OVERVIEW_TX;
   public zoomY: number = OVERVIEW_TY;
@@ -1758,7 +1759,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s0Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s0Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s0Card = dcTexture(sp.cardKey);
         vm.s0Name = sp.name;
         vm.s0L1 = k.badge;
         vm.s0L2 = k.tag;
@@ -1794,7 +1795,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s1Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s1Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s1Card = dcTexture(sp.cardKey);
         vm.s1Name = sp.name;
         vm.s1L1 = k.badge;
         vm.s1L2 = k.tag;
@@ -1830,7 +1831,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s2Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s2Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s2Card = dcTexture(sp.cardKey);
         vm.s2Name = sp.name;
         vm.s2L1 = k.badge;
         vm.s2L2 = k.tag;
@@ -1866,7 +1867,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s3Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s3Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s3Card = dcTexture(sp.cardKey);
         vm.s3Name = sp.name;
         vm.s3L1 = k.badge;
         vm.s3L2 = k.tag;
@@ -1902,7 +1903,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s4Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s4Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s4Card = dcTexture(sp.cardKey);
         vm.s4Name = sp.name;
         vm.s4L1 = k.badge;
         vm.s4L2 = k.tag;
@@ -1938,7 +1939,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s5Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s5Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s5Card = dcTexture(sp.cardKey);
         vm.s5Name = sp.name;
         vm.s5L1 = k.badge;
         vm.s5L2 = k.tag;
@@ -1974,7 +1975,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s6Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s6Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s6Card = dcTexture(sp.cardKey);
         vm.s6Name = sp.name;
         vm.s6L1 = k.badge;
         vm.s6L2 = k.tag;
@@ -2010,7 +2011,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s7Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s7Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s7Card = dcTexture(sp.cardKey);
         vm.s7Name = sp.name;
         vm.s7L1 = k.badge;
         vm.s7L2 = k.tag;
@@ -2046,7 +2047,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s8Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s8Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s8Card = dcTexture(sp.cardKey);
         vm.s8Name = sp.name;
         vm.s8L1 = k.badge;
         vm.s8L2 = k.tag;
@@ -2082,7 +2083,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s9Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s9Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s9Card = dcTexture(sp.cardKey);
         vm.s9Name = sp.name;
         vm.s9L1 = k.badge;
         vm.s9L2 = k.tag;
@@ -2118,7 +2119,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s10Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s10Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s10Card = dcTexture(sp.cardKey);
         vm.s10Name = sp.name;
         vm.s10L1 = k.badge;
         vm.s10L2 = k.tag;
@@ -2154,7 +2155,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s11Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s11Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s11Card = dcTexture(sp.cardKey);
         vm.s11Name = sp.name;
         vm.s11L1 = k.badge;
         vm.s11L2 = k.tag;
@@ -2190,7 +2191,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s12Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s12Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s12Card = dcTexture(sp.cardKey);
         vm.s12Name = sp.name;
         vm.s12L1 = k.badge;
         vm.s12L2 = k.tag;
@@ -2226,7 +2227,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s13Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s13Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s13Card = dcTexture(sp.cardKey);
         vm.s13Name = sp.name;
         vm.s13L1 = k.badge;
         vm.s13L2 = k.tag;
@@ -2262,7 +2263,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s14Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s14Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s14Card = dcTexture(sp.cardKey);
         vm.s14Name = sp.name;
         vm.s14L1 = k.badge;
         vm.s14L2 = k.tag;
@@ -2298,7 +2299,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s15Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s15Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s15Card = dcTexture(sp.cardKey);
         vm.s15Name = sp.name;
         vm.s15L1 = k.badge;
         vm.s15L2 = k.tag;
@@ -2334,7 +2335,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s16Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s16Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s16Card = dcTexture(sp.cardKey);
         vm.s16Name = sp.name;
         vm.s16L1 = k.badge;
         vm.s16L2 = k.tag;
@@ -2370,7 +2371,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s17Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s17Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s17Card = dcTexture(sp.cardKey);
         vm.s17Name = sp.name;
         vm.s17L1 = k.badge;
         vm.s17L2 = k.tag;
@@ -2406,7 +2407,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s18Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s18Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s18Card = dcTexture(sp.cardKey);
         vm.s18Name = sp.name;
         vm.s18L1 = k.badge;
         vm.s18L2 = k.tag;
@@ -2442,7 +2443,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s19Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s19Card = SHOW_3D_TILES ? null : dcTexture(sp.cardKey);
+        vm.s19Card = dcTexture(sp.cardKey);
         vm.s19Name = sp.name;
         vm.s19L1 = k.badge;
         vm.s19L2 = k.tag;
@@ -3147,6 +3148,8 @@ export class DcHud extends Component {
   private introFade: number = -1;
   /** True when the fade started on DcIntroDoneEvent itself (quick intro, no camera settle): input then opens when the fade ends. */
   private fadeThenFinish: boolean = false;
+  /** Seconds into the hidden delay between DcIntroFadeEvent and the start of the fade (-1 = no delay running). */
+  private introDelay: number = -1;
   /** Set by runContinue so the next board of a run gets the quick intro; startMatch consumes it. */
   private quickIntroNext: boolean = false;
   /** Last values pushed to BoardCamera (starts at the identity BoardCamera starts at, so the first tick sends the overview pose),
@@ -3219,6 +3222,7 @@ export class DcHud extends Component {
     this.introActive = false;
     this.introAge = 0;
     this.introFade = -1;
+    this.introDelay = -1;
     this.fadeThenFinish = false;
     this.viewModel.hudOpacity = 1;
     if (this.customUi !== null && this.match !== null) this.customUi.isVisible = true;
@@ -3227,6 +3231,11 @@ export class DcHud extends Component {
   /** DcGameComponent -> here: all tiles landed and the camera is back at the gameplay pose. */
   @subscribe(DcIntroDoneEvent, {execution: ExecuteOn.Everywhere})
   onIntroDone(): void {
+    if (this.introActive && (this.introDelay >= 0 || (this.introFade >= 0 && this.introFade < INTRO_HUD_FADE_S))) {
+      // Full intro: the camera has landed but the delayed fade has not finished; let it run to the end, input opens then.
+      this.fadeThenFinish = true;
+      return;
+    }
     if (this.introActive && this.introFade < 0 && this.customUi !== null && this.match !== null) {
       // Quick intro (no settle, so no DcIntroFadeEvent): fade in now, input opens when the fade ends.
       this.fadeThenFinish = true;
@@ -3241,13 +3250,13 @@ export class DcHud extends Component {
   /** DcGameComponent -> here: the camera is in its last INTRO_HUD_FADE_S; show the HUD at opacity 0 and fade it in. Input stays blocked until DcIntroDoneEvent. */
   @subscribe(DcIntroFadeEvent, {execution: ExecuteOn.Everywhere})
   onIntroFade(): void {
-    if (!this.introActive || this.introFade >= 0) return;
+    if (!this.introActive || this.introFade >= 0 || this.introDelay >= 0) return;
     if (this.customUi === null || this.match === null) {
       return;
     }
+    // Hidden (isVisible stays false) for INTRO_HUD_FADE_DELAY_S, then onTick starts the fade.
     this.viewModel.hudOpacity = 0;
-    this.introFade = 0;
-    this.customUi.isVisible = true;
+    this.introDelay = 0;
   }
 
   /** Runs a tap handler; a throw is logged, never propagated. */
@@ -3328,6 +3337,7 @@ export class DcHud extends Component {
     this.introActive = true;
     this.introAge = 0;
     this.introFade = -1;
+    this.introDelay = -1;
     this.fadeThenFinish = false;
     this.viewModel.hudOpacity = 1;
     if (this.customUi !== null) this.customUi.isVisible = false;
@@ -4127,6 +4137,10 @@ export class DcHud extends Component {
       }
     }
     if (s !== vm.zoomS) vm.zoomS = s;
+    // Card art (flat 2D overlay) fades out as the camera zooms in: smoothstep of the zoom progress, exactly 1 at the overview, 0 zoomed in.
+    const zp = Math.max(0, Math.min(1, (s - OVERVIEW_S) / (ZOOM_SCALE - OVERVIEW_S)));
+    const card = 1 - zp * zp * (3 - 2 * zp);
+    if (card !== vm.cardOpacity && (Math.abs(card - vm.cardOpacity) >= 0.01 || card === 0 || card === 1)) vm.cardOpacity = card;
     if (x !== vm.zoomX) vm.zoomX = x;
     if (y !== vm.zoomY) vm.zoomY = y;
     // Mask on whenever the pose or its target is not the identity (always, with the overview pose): no toggle on the settle frame.
@@ -4345,10 +4359,18 @@ export class DcHud extends Component {
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
     this.easeCamera(ev.deltaTime);
-    if (this.introFade >= 0) {
+    if (this.introDelay >= 0) {
+      this.introDelay += ev.deltaTime;
+      if (this.introDelay >= INTRO_HUD_FADE_DELAY_S && this.customUi !== null) {
+        this.introDelay = -1;
+        this.introFade = 0;
+        this.viewModel.hudOpacity = 0;
+        this.customUi.isVisible = true;
+      }
+    } else if (this.introFade >= 0) {
       this.introFade += ev.deltaTime;
-      // At the end of the fade hold at 1 until DcIntroDoneEvent (the camera landing) opens input; finishIntro resets the fade.
-      this.viewModel.hudOpacity = Math.min(1, this.introFade / INTRO_HUD_FADE_S);
+      // Clamped: the last step lands exactly on 1. Input opens when the fade ends if Done already arrived (fadeThenFinish), else on DcIntroDoneEvent.
+      this.viewModel.hudOpacity = Math.max(0, Math.min(1, this.introFade / INTRO_HUD_FADE_S));
       if (this.fadeThenFinish && this.introFade >= INTRO_HUD_FADE_S) this.finishIntro();
     }
     if (this.introActive) {
@@ -4637,6 +4659,7 @@ export class DcHud extends Component {
     this.introActive = false;
     this.abortIntro();
     this.introFade = -1;
+    this.introDelay = -1;
     this.fadeThenFinish = false;
     this.viewModel.hudOpacity = 1;
     if (this.customUi !== null) this.customUi.isVisible = false;
