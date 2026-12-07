@@ -101,7 +101,8 @@ test('chamberNameAt equals view.spaces[i].name on real matches and "chamber N" o
   assert.ok(checked > 500 && logged > 100, `checked ${checked}, logged ${logged}`);
 });
 
-test('XAML: 20 scrims 392 x 94 at y 4 (left cards x 54..446, right cards 0..392), vat zone uncovered, no stripes, scrim first in document order, name FontSize 28', () => {
+// 2026-12-06 (slab-4): owner saw a bright strip (the vat's inner wall) between the liquid and the overlay on device; the overlay now starts at the vat wall: scrim + Ot wrapper widened 392 -> 402 (left x 44..446, right 0..402), text kept in place by inner margins +10.
+test('XAML: 20 scrims 402 x 94 at y 4 (left cards x 44..446, right cards 0..402), vat wall covered, no stripes, scrim first in document order, name FontSize 28', () => {
   for (let s = 0; s < 20; s++) {
     const a = XAML.indexOf(`<!-- Space ${s} -->`);
     assert.ok(a >= 0, `Space ${s} block`);
@@ -110,13 +111,19 @@ test('XAML: 20 scrims 392 x 94 at y 4 (left cards x 54..446, right cards 0..392)
     const card = /<Grid Margin="([^"]*)" Width="(\d+)" Height="(\d+)"[^>]*>\s*<Image Source="\{Binding s\d+Card\}"/.exec(blk);
     assert.ok(card && Number(card[2]) === 446, `card ${s}`);
     const left = s < 10;
-    const pm = /<Grid Margin="(\d+),(\d+),0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top"[^>]*>\s*<Border Background="#99101018"/.exec(blk);
-    assert.ok(pm, `scrim 392x94 #99101018 on card ${s}`);
+    const pm = /<Grid Margin="(\d+),(\d+),0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top"[^>]*>\s*<Border Background="#99101018"/.exec(blk);
+    assert.ok(pm, `scrim 402x94 #99101018 on card ${s}`);
     const x0 = Number(pm[1]);
     assert.equal(Number(pm[2]), 4, `card ${s} scrim y`);
-    assert.deepEqual([x0, x0 + 392], left ? [54, 446] : [0, 392], `card ${s} scrim x range`);
-    // vat zone: the 54 units at the card's outer end stay uncovered (left cards: 0..54, right cards: 392..446)
-    assert.ok(left ? x0 >= 54 : x0 + 392 <= 392, `card ${s} scrim leaves the vat zone uncovered`);
+    assert.deepEqual([x0, x0 + 402], left ? [44, 446] : [0, 402], `card ${s} scrim x range`);
+    // vat zone: the outer 44 units stay uncovered (left cards: 0..44, right cards: 402..446)
+    assert.ok(left ? x0 >= 44 : x0 + 402 <= 402, `card ${s} scrim leaves the vat zone uncovered`);
+    // on-screen name/pill x unchanged: left = wrapper margin + inner left margin = 74; right = wrapper width - inner right margin = 372
+    const nm = new RegExp(`<TextBlock Margin="(\\d+),8,(\\d+),0"[^>]*Text="\\{Binding s${s}Name\\}"`).exec(blk);
+    const pill = /<StackPanel Orientation="Horizontal" Margin="(\d+),48,(\d+),0"/.exec(blk.slice(blk.indexOf(`s${s}Name}`)));
+    assert.ok(nm && pill, `card ${s} name and pill margins`);
+    if (left) { assert.equal(x0 + Number(nm[1]), 74, `card ${s} name x`); assert.equal(x0 + Number(pill[1]), 74, `card ${s} pill x`); }
+    else { assert.equal(402 - Number(nm[2]), 372, `card ${s} name right edge`); assert.equal(402 - Number(pill[2]), 372, `card ${s} pill right edge`); }
     assert.ok(!/Binding s\d+StripeColor/.test(blk) && !/Width="10" HorizontalAlignment="(Left|Right)" Background="\{Binding/.test(blk), `card ${s} has no stripe`);
     assert.ok(new RegExp(`Text="\{Binding s${s}Name\}" FontSize="28"`).test(blk), `name font ${s}`);
     assert.ok(left ? !/TextAlignment="Right"[^>]*Text="\{Binding s\d+Name/.test(blk) && !/Text="\{Binding s\d+Name\}"[^>]*TextAlignment="Right"/.test(blk) : new RegExp(`Text="\{Binding s${s}Name\}"[^>]*TextAlignment="Right"`).test(blk), `text alignment ${s}`);
@@ -131,14 +138,14 @@ test('XAML: 20 scrims 392 x 94 at y 4 (left cards x 54..446, right cards 0..392)
     assert.ok(frame > pos(`{Binding s${s}P3`) && !blk.slice(0, blk.indexOf('Ogre and castle icons') < 0 ? undefined : blk.indexOf('Ogre and castle icons')).includes(`{Binding s${s}Ogre`), `card ${s}: owner frame Grid follows the card Grid`);
     assert.ok(/<Grid Margin="\d+,\d+,0,0" Width="470" Height="116"/.test(blk.slice(blk.lastIndexOf('<Grid ', frame))), `card ${s}: frame Grid 470x116`);
   }
-  assert.equal((XAML.match(/Width="392" Height="94"/g) ?? []).length, 20);
+  assert.equal((XAML.match(/Width="402" Height="94"/g) ?? []).length, 20);
   assert.equal((XAML.match(/Width="270" Height="94"/g) ?? []).length, 0);
   assert.equal((XAML.match(/StripeColor/g) ?? []).length, 0, 'no StripeColor anywhere in XAML');
 });
 
 test('DcHud.ts: no StripeColor bindings, fields or assignments remain; tag assignment kept; stamp plate-2', () => {
   assert.ok(!/StripeColor|stripeHex/.test(HUD), 'StripeColor/stripeHex still in DcHud.ts');
-  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-slab-3'"));
+  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-slab-4'"));
   assert.ok(HUD.includes('vm.s1L2 = k.tag;') && HUD.includes('vm.s1TagShow = k.tag !== \'\';'));
 });
 

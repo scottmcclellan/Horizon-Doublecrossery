@@ -16,8 +16,8 @@ const exists = (rel) => fs.existsSync(new URL('../' + rel, import.meta.url));
 const COLORS = ['#F49D37', '#3A86FF', '#9B5DE5', '#06A77D'];
 const NAMES = ['Orange', 'Blue', 'Purple', 'Green'];
 
-test('stamp is slab-3', () => {
-  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-slab-3'"));
+test('stamp is slab-4', () => {
+  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-slab-4'"));
 });
 
 test('GAME_DATA.playerColors is orange, blue, purple, green', () => {
