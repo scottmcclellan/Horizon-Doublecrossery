@@ -346,7 +346,8 @@ test('applyMap locked-ahead walk pops once per iteration, and its sets match an 
 
 test('a missing texture changes nothing in the view derivation; copy strings are the ones DcHud.ts and the XAML carry', () => {
   // dcTexture returns null for keys not in DcAssets.ts: the icon key is the only texture-dependent field here, state logic never reads it.
-  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-06-slab-5'"));
+  // 2026-12-07: stamp moved to intro-2 (intro-1 with) the board intro (the source spells it without a space before the =).
+  assert.ok(/BUILD_STAMP\s*=\s*'2026-12-07-intro-2'/.test(SRC));
   assert.ok(SRC.includes("vm.mapPrimaryText = 'Enter dungeon'"));
   // no board-length wording or block row anywhere on the map
   assert.ok(!/runmap_ui_block_on|mapUiBlock|short board|full board|long board|boardSize/.test(SRC.slice(SRC.indexOf('private applyMap'), SRC.indexOf('private openMap'))));

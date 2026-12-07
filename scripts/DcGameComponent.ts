@@ -2,18 +2,40 @@
  * DcGameComponent: the client-side game script for Doublecrossery,
  * attached to the GameRoot entity. Add the game rules here.
  */
-import {hudPxPerMeter, hudPxToTable} from './Board/BoardCamera';
-import {DcBoardLenEvent, DcTileKeysEvent, DcTileOwnersEvent} from './DcMenu';
-import type {DcBoardLenPayload, DcTileKeysPayload, DcTileOwnersPayload} from './DcMenu';
+import {gameplayCameraPose, hudPxPerMeter, hudPxToTable} from './Board/BoardCamera';
+import {
+  CREATURE_DELAY_S,
+  DcBoardCamPoseEvent,
+  DcBoardLenEvent,
+  DcIntroAbortEvent,
+  DcIntroDoneEvent,
+  DcIntroStartEvent,
+  DcTileKeysEvent,
+  DcTileOwnersEvent,
+  DROP_TIME_S,
+  BOUNCE_TIME_S,
+  INTRO_MAX_S,
+  LEAD_IN_S,
+  INTRO_ORDER,
+  SETTLE_S,
+  SLIDE_S,
+  STAGGER_S,
+  introDropStartS,
+  tileDropHeight,
+} from './DcMenu';
+import type {DcBoardLenPayload, DcIntroStartPayload, DcTileKeysPayload, DcTileOwnersPayload} from './DcMenu';
 import {slotCell, slotToSpace} from './DcHud';
 import {
   CameraService,
   Component,
   component,
+  EventService,
   ExecuteOn,
   NetworkingService,
   NetworkMode,
   OnEntityStartEvent,
+  OnWorldUpdateEvent,
+  OnWorldUpdateEventPayload,
   Quaternion,
   subscribe,
   TemplateAsset,
@@ -143,6 +165,29 @@ const SLOT_COUNT = 20;
 const TILE_Y = 0;
 // Unused slots' tiles wait here, far off to the side of the table (the camera never sees it).
 const PARK_X = 5000;
+// Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
+const CAM_HEIGHT_M = 3.4;
+const CAM_BACK_M = 3.4;
+
+function smoothstep01(u: number): number {
+  const c = Math.max(0, Math.min(1, u));
+  return c * c * (3 - 2 * c);
+}
+
+/** Board intro in progress (see DcIntroStartEvent). dropAt/contactAt are intro-clock seconds per slot (-1 = not yet). */
+interface IntroState {
+  full: boolean;
+  t: number;
+  keysIn: boolean;
+  dropAt: number[];
+  contactAt: number[];
+  creatureDone: boolean[];
+  done: boolean[];
+  landed: number;
+  snapped: boolean; // max time hit: tiles were snapped to their slots
+  doneAt: number; // intro-clock time all tiles were done (-1 = not yet)
+  lastPose: {cam: number[]; target: number[]} | null;
+}
 
 // Temporary pattern until tiles are chosen from the dealt board: slots alternate in pairs
 // (0,1 Toll Gate; 2,3 Glowcap Den; 4,5 Toll Gate; ...). Same as the old space pattern on a 20 space board.
@@ -197,6 +242,217 @@ export class DcGameComponent extends Component {
   private syncing = false;
   private again = false;
   private logged = false;
+  private intro: IntroState | null = null;
+  // True while a DcBoardCamPoseEvent active=true is outstanding (no active=false sent since).
+  private poseActive = false;
+  // Slot whose last spawn failed (treated as landed by the intro).
+  private spawnFailed: boolean[] = [];
+
+  /** HUD: a new board is starting. Parks every tile and slab (no old map, no placeholders) and starts the intro clock. */
+  @subscribe(DcIntroStartEvent, {execution: ExecuteOn.Everywhere})
+  onIntroStart(payload: DcIntroStartPayload): void {
+    if (NetworkingService.get().isServerContext() || !TILE_BOARD_MOCK) return;
+    const aspect0 = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
+    if (this.intro !== null) this.stopIntro(aspect0, ' (replaced)', false);
+    this.releasePose();
+    this.spawnFailed = [];
+    console.log(`[DcTiles] intro start full=${payload.full}`);
+    for (let slot = 0; slot < SLOT_COUNT; slot++) {
+      this.releaseSlot(slot);
+      this.releaseSlab(slot);
+    }
+    this.keysSig = ''; // the keys for this board must trigger a sync even when unchanged
+    this.spaceKeys = [];
+    this.intro = {
+      full: payload.full,
+      t: 0,
+      keysIn: false,
+      dropAt: new Array<number>(SLOT_COUNT).fill(-1),
+      contactAt: new Array<number>(SLOT_COUNT).fill(-1),
+      creatureDone: new Array<boolean>(SLOT_COUNT).fill(false),
+      done: new Array<boolean>(SLOT_COUNT).fill(false),
+      landed: 0,
+      snapped: false,
+      doneAt: -1,
+      lastPose: null,
+    };
+    this.requestTileSync(); // fresh pass (sets `again` when one is in flight) so no tile is left visible at its slot
+  }
+
+  /** The HUD menu / watchdog aborts the intro: tiles to their slots, camera released, no DcIntroDoneEvent. */
+  @subscribe(DcIntroAbortEvent, {execution: ExecuteOn.Everywhere})
+  onIntroAbort(): void {
+    if (NetworkingService.get().isServerContext()) return;
+    const aspect = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
+    if (this.intro !== null) this.stopIntro(aspect, ' (aborted)', false);
+    this.releasePose();
+  }
+
+  /** Hook for the later thud and dust: called once at each tile's FIRST contact with its slot (before the bounce). Does nothing yet. */
+  private introTileLandedHook(slot: number, worldPos: Vec3): void {
+    void slot;
+    void worldPos;
+  }
+
+  /** Hook for the later creature drops: called CREATURE_DELAY_S after a tile's first contact. Does nothing yet. */
+  private introCreatureDropHook(slot: number, worldPos: Vec3): void {
+    void slot;
+    void worldPos;
+  }
+
+  /** Camera focus point (tile floor centre) at fractional drop-order position f within a column (base 0 = left 0..9, base 10 = right 10..19). */
+  private focusAt(aspect: number, base: number, f: number): {x: number; z: number} {
+    const fl = Math.max(0, Math.min(9, f));
+    const i = Math.min(Math.floor(fl), 8);
+    const k = fl - i;
+    const a = tileSlotTransform(aspect, INTRO_ORDER[base + i]!);
+    const b = tileSlotTransform(aspect, INTRO_ORDER[base + i + 1]!);
+    return {x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k};
+  }
+
+  /** Full-intro camera pose at intro time t before the settle: left pass, slide, right pass (always facing -Z, up the screen; the camera sits on the bottom-of-screen side of the focus tile). */
+  private introPose(aspect: number, t: number): {cam: number[]; target: number[]} {
+    const tl = t - LEAD_IN_S;
+    const slideStart = 9 * STAGGER_S + DROP_TIME_S / 2;
+    const slideEnd = slideStart + SLIDE_S;
+    let fx: number;
+    let fz: number;
+    if (tl < slideStart) {
+      const p = this.focusAt(aspect, 0, (tl - DROP_TIME_S / 2) / STAGGER_S);
+      fx = p.x;
+      fz = p.z;
+    } else if (tl < slideEnd) {
+      const a = this.focusAt(aspect, 0, 9);
+      const b = this.focusAt(aspect, 10, 0);
+      const s = smoothstep01((tl - slideStart) / SLIDE_S);
+      fx = a.x + (b.x - a.x) * s;
+      fz = a.z + (b.z - a.z) * s;
+    } else {
+      const p = this.focusAt(aspect, 10, (tl - slideEnd) / STAGGER_S);
+      fx = p.x;
+      fz = p.z;
+    }
+    return {cam: [fx, TILE_Y + CAM_HEIGHT_M, fz + CAM_BACK_M], target: [fx, TILE_Y, fz]};
+  }
+
+  private sendPose(cam: number[], target: number[], active: boolean): void {
+    this.poseActive = active;
+    EventService.sendLocally(DcBoardCamPoseEvent, {
+      px: cam[0]!, py: cam[1]!, pz: cam[2]!,
+      tx: target[0]!, ty: target[1]!, tz: target[2]!,
+      active,
+    });
+  }
+
+  /** Hands the camera back to BoardCamera if any active pose is outstanding (independent of full/quick). */
+  private releasePose(): void {
+    if (this.poseActive) this.sendPose([0, 0, 0], [0, 0, 1], false);
+  }
+
+  private snapTiles(aspect: number): void {
+    for (let slot = 0; slot < SLOT_COUNT; slot++) {
+      const tile = this.tiles[slot];
+      if (tile === undefined) continue;
+      const tf = tile.entity.getComponent(TransformComponent);
+      const p = tileSlotTransform(aspect, slot);
+      if (tf) tf.worldPosition = new Vec3(p.x, TILE_Y, p.z);
+    }
+  }
+
+  private endIntro(aspect: number, why: string): void {
+    this.stopIntro(aspect, why, true);
+  }
+
+  /** Ends the running intro: tiles snapped to their slots, camera released, optionally DcIntroDoneEvent. */
+  private stopIntro(aspect: number, why: string, done: boolean): void {
+    const intro = this.intro;
+    if (intro === null) return;
+    this.intro = null;
+    this.snapTiles(aspect);
+    this.releasePose();
+    console.log(`[DcTiles] intro done t=${intro.t.toFixed(2)} landed=${intro.landed}${intro.snapped ? ' (max time, snapped)' : ''}${why}`);
+    if (done) EventService.sendLocally(DcIntroDoneEvent, {});
+    this.requestTileSync(); // slabs and any late spawns, now at their slots
+  }
+
+  @subscribe(OnWorldUpdateEvent, {execution: ExecuteOn.Everywhere})
+  onUpdate(ev: OnWorldUpdateEventPayload): void {
+    const intro = this.intro;
+    if (intro === null) return;
+    intro.t += Math.min(ev.deltaTime, 0.1);
+    const t = intro.t;
+    const aspect = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
+    if (intro.doneAt < 0) {
+      let allDone = true;
+      for (let order = 0; order < INTRO_ORDER.length; order++) {
+        const slot = INTRO_ORDER[order]!;
+        if (intro.done[slot]) continue;
+        if (this.wantedKey(this.boardLen, slot) === undefined && this.tiles[slot] === undefined) {
+          if (intro.keysIn) intro.done[slot] = true; // unused slot: nothing to drop
+          else allDone = false;
+          continue;
+        }
+        const tile = this.tiles[slot];
+        if (tile === undefined && this.spawnFailed[slot] === true) {
+          intro.done[slot] = true; // failed spawn counts as landed so it cannot hold the intro
+          intro.landed++;
+          continue;
+        }
+        allDone = false;
+        if (tile === undefined || t < introDropStartS(order, intro.full)) continue; // spawn not finished or not its turn: stays parked
+        const tf = tile.entity.getComponent(TransformComponent);
+        if (!tf) continue;
+        if (intro.dropAt[slot]! < 0) intro.dropAt[slot] = t; // starts now (late spawns drop as soon as ready)
+        const local = t - intro.dropAt[slot]!;
+        const p = tileSlotTransform(aspect, slot);
+        tf.worldPosition = new Vec3(p.x, TILE_Y + tileDropHeight(local), p.z);
+        if (local >= DROP_TIME_S && intro.contactAt[slot]! < 0) {
+          intro.contactAt[slot] = t;
+          intro.landed++;
+          this.introTileLandedHook(slot, new Vec3(p.x, TILE_Y, p.z));
+        }
+        if (intro.contactAt[slot]! >= 0 && !intro.creatureDone[slot] && t - intro.contactAt[slot]! >= CREATURE_DELAY_S) {
+          intro.creatureDone[slot] = true;
+          this.introCreatureDropHook(slot, new Vec3(p.x, TILE_Y, p.z));
+        }
+        if (local >= DROP_TIME_S + BOUNCE_TIME_S) {
+          tf.worldPosition = new Vec3(p.x, TILE_Y, p.z);
+          intro.done[slot] = true;
+        }
+      }
+      if (allDone && intro.keysIn) intro.doneAt = t;
+      else if (t >= INTRO_MAX_S) {
+        // Max time: snap every tile to its slot, then still run the normal settle (full) or finish (quick).
+        intro.snapped = true;
+        intro.doneAt = t;
+        this.snapTiles(aspect);
+      }
+    }
+    if (!intro.full) {
+      if (intro.doneAt >= 0) this.endIntro(aspect, '');
+      return;
+    }
+    // Camera: planned flight while tiles drop, then the settle to the gameplay pose
+    let pose = this.introPose(aspect, intro.doneAt < 0 ? t : Math.min(t, intro.doneAt));
+    if (t < LEAD_IN_S) {
+      // lead-in: ease from the gameplay pose to the first fly-over pose
+      const g0 = gameplayCameraPose(aspect);
+      const k = smoothstep01(t / LEAD_IN_S);
+      const mix = (a: number[], b: number[]): number[] => [0, 1, 2].map((i) => a[i]! + (b[i]! - a[i]!) * k);
+      pose = {cam: mix(g0.pos, pose.cam), target: mix(g0.target, pose.target)};
+    }
+    if (intro.doneAt < 0) {
+      intro.lastPose = pose;
+      this.sendPose(pose.cam, pose.target, true);
+      return;
+    }
+    const from = intro.lastPose ?? pose;
+    const g = gameplayCameraPose(aspect);
+    const s = smoothstep01((t - intro.doneAt) / SETTLE_S);
+    const lerp = (a: number[], b: number[]): number[] => [0, 1, 2].map((i) => a[i]! + (b[i]! - a[i]!) * s);
+    this.sendPose(lerp(from.cam, g.pos), lerp(from.target, g.target), true);
+    if (t - intro.doneAt >= SETTLE_S) this.endIntro(aspect, '');
+  }
 
   @subscribe(OnEntityStartEvent, {execution: ExecuteOn.Everywhere})
   onStart(): void {
@@ -217,6 +473,7 @@ export class DcGameComponent extends Component {
     if (NetworkingService.get().isServerContext()) return;
     if (!TILE_BOARD_MOCK || !REAL_TILES_ENABLED || payload.keys === this.keysSig) return;
     this.keysSig = payload.keys;
+    if (this.intro !== null) this.intro.keysIn = true;
     this.spaceKeys = payload.keys.split(',');
     this.requestTileSync();
   }
@@ -240,6 +497,7 @@ export class DcGameComponent extends Component {
   private wantedKey(boardLen: number, slot: number): {key: string; real: boolean} | undefined {
     const space = slotToSpace(boardLen, slot);
     if (space < 0) return undefined;
+    if (this.intro !== null && !this.intro.keysIn) return undefined; // intro: no placeholder tiles before the real keys arrive
     const k = REAL_TILES_ENABLED ? (this.spaceKeys[space] ?? '') : '';
     if (k !== '' && TEMPLATES[k] !== undefined) return {key: k, real: true};
     return {key: mockTileFor(slot), real: false};
@@ -277,7 +535,7 @@ export class DcGameComponent extends Component {
       if (this.again) return owned; // the board changed mid-pass: start over
       try {
         const space = slotToSpace(boardLen, slot);
-        const color = space < 0 || this.tiles[slot] === undefined ? -1 : (this.spaceOwners[space] ?? -1);
+        const color = space < 0 || this.tiles[slot] === undefined || this.intro !== null ? -1 : (this.spaceOwners[space] ?? -1);
         const template = LIQUID_TEMPLATES[color];
         const cur = this.slabs[slot];
         if (cur !== undefined && (template === undefined || cur.color !== color)) this.releaseSlab(slot);
@@ -376,7 +634,10 @@ export class DcGameComponent extends Component {
         const cur = this.tiles[slot];
         if (cur !== undefined && (want === undefined || cur.key !== want.key)) this.releaseSlot(slot);
         if (want === undefined) continue;
+        const parkX = this.intro !== null ? PARK_X : slotPos.x; // intro: new tiles wait parked until their drop begins
+        const parkZ = this.intro !== null ? 0 : slotPos.z;
         if (this.tiles[slot] !== undefined) {
+          if (this.intro !== null) continue; // the intro timeline owns tile positions
           const tf = this.tiles[slot]!.entity.getComponent(TransformComponent);
           if (tf) tf.worldPosition = new Vec3(slotPos.x, TILE_Y, slotPos.z);
           else console.log(`[DcTile] no transform on tile slot=${slot}`);
@@ -386,7 +647,7 @@ export class DcGameComponent extends Component {
         if (pooled !== undefined) {
           const tf = pooled.getComponent(TransformComponent);
           if (tf) {
-            tf.worldPosition = new Vec3(slotPos.x, TILE_Y, slotPos.z);
+            tf.worldPosition = new Vec3(parkX, TILE_Y, parkZ);
             tf.worldRotation = rot;
             this.tiles[slot] = {entity: pooled, key: want.key};
             reused++;
@@ -399,15 +660,25 @@ export class DcGameComponent extends Component {
         const entity = await WorldService.get().spawnTemplate({
           templateAsset: template,
           networkMode: NetworkMode.LocalOnly,
-          position: new Vec3(slotPos.x, TILE_Y, slotPos.z),
+          position: new Vec3(parkX, TILE_Y, parkZ),
           rotation: slotPos.flipped ? rot : null,
           scale: null,
         });
         if (entity.valid) {
+          this.spawnFailed[slot] = false;
           this.tiles[slot] = {entity, key: want.key};
           spawned++;
-        } else console.log(`[DcTile] spawn failed slot=${slot}: entity not valid`);
+          if (this.intro !== null) {
+            // the intro may have started during the await: re-park (the position above was computed before it)
+            const tfNew = entity.getComponent(TransformComponent);
+            if (tfNew) tfNew.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+          }
+        } else {
+          this.spawnFailed[slot] = true;
+          console.log(`[DcTile] spawn failed slot=${slot}: entity not valid`);
+        }
       } catch (error: unknown) {
+        this.spawnFailed[slot] = true;
         console.log(`[DcTile] spawn failed slot=${slot}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }

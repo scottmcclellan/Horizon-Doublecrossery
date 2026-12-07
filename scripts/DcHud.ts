@@ -23,7 +23,7 @@ import {
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {DcBoardZoomEvent} from './Board/BoardCamera';
 import {dcTexture} from './DcAssets';
-import {DcBoardLenEvent, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroStartEvent, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
 import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, stepLessonRival} from './core/runData';
@@ -74,7 +74,9 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
-const BUILD_STAMP = '2026-12-06-slab-5';
+/** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
+const INTRO_HUD_TIMEOUT_S = 12;
+const BUILD_STAMP = '2026-12-07-intro-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -3136,6 +3138,11 @@ export class DcHud extends Component {
   private sentBoardLen: number = 0;
   private sentTileKeys: string = '';
   private sentTileOwners: string = '';
+  /** Board intro (DcGameComponent): while true the HUD is hidden and match progress is held (onTick returns before any AI step, timer or popup). */
+  private introActive: boolean = false;
+  private introAge: number = 0;
+  /** Set by runContinue so the next board of a run gets the quick intro; startMatch consumes it. */
+  private quickIntroNext: boolean = false;
   /** Last values pushed to BoardCamera (starts at the identity BoardCamera starts at, so the first tick sends the overview pose),
    *  ticks left on which the pose is sent regardless, and whether the zoom-in log line is currently "open" (one log per transition). */
   private sentZoom: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
@@ -3192,6 +3199,26 @@ export class DcHud extends Component {
     } catch (e) {
       console.log(`[DcMatch] ERROR ${e instanceof Error ? e.message : String(e)}`);
     }
+  }
+
+  /** Watchdog / menu: hands the camera back to its normal pose and tells the game component to stop the intro, whatever state it is in. */
+  private abortIntro(): void {
+    EventService.sendLocally(DcBoardCamPoseEvent, {px: 0, py: 0, pz: 0, tx: 0, ty: 0, tz: 1, active: false});
+    EventService.sendLocally(DcIntroAbortEvent, {});
+  }
+
+  /** The intro is over (or timed out): show the HUD and let the match proceed. */
+  private finishIntro(): void {
+    if (!this.introActive) return;
+    this.introActive = false;
+    this.introAge = 0;
+    if (this.customUi !== null && this.match !== null) this.customUi.isVisible = true;
+  }
+
+  /** DcGameComponent -> here: all tiles landed and the camera is back at the gameplay pose. */
+  @subscribe(DcIntroDoneEvent, {execution: ExecuteOn.Everywhere})
+  onIntroDone(): void {
+    this.finishIntro();
   }
 
   /** Runs a tap handler; a throw is logged, never propagated. */
@@ -3266,6 +3293,13 @@ export class DcHud extends Component {
     this.elapsed = 0;
     this.bribeKey = -1;
     this.resendTicks = CAMERA_RESEND_TICKS;
+    // New board: hide the HUD and hold the match until the tiles have fallen in (DcIntroDoneEvent, or the safety timeout in onTick). Sent before render() sends the tile keys.
+    const full = !this.quickIntroNext;
+    this.quickIntroNext = false;
+    this.introActive = true;
+    this.introAge = 0;
+    if (this.customUi !== null) this.customUi.isVisible = false;
+    EventService.sendLocally(DcIntroStartEvent, {full});
     this.render();
     console.log(`[DcMatch] started seed=${this.seed} players=${players}`);
   }
@@ -3273,7 +3307,7 @@ export class DcHud extends Component {
   /** True while the person must decide: their turn, nothing blocking, match running. */
   private deciding(): boolean {
     const match = this.match;
-    if (match === null || this.ended || this.halted || this.popups.length > 0 || this.overlayCard !== null || this.anim !== null) return false;
+    if (match === null || this.introActive || this.ended || this.halted || this.popups.length > 0 || this.overlayCard !== null || this.anim !== null) return false;
     if (this.tut !== null) return this.tut.awaiting() === 'human';
     const a = whoActs(match);
     return a !== null && a.human;
@@ -4279,6 +4313,16 @@ export class DcHud extends Component {
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
     this.easeCamera(ev.deltaTime);
+    if (this.introActive) {
+      // Match progress is held: nothing below (AI steps, timers, popups) runs until the intro ends.
+      this.introAge += ev.deltaTime;
+      if (this.introAge >= INTRO_HUD_TIMEOUT_S) {
+        console.log('[DcHud] intro timeout');
+        this.abortIntro();
+        this.finishIntro();
+      }
+      return;
+    }
     this.tickMove(ev.deltaTime);
     // fast pace: a scrimmage popup dismisses itself (never in the tutorial, which waits on its own reads)
     if (this.lessonLineLeft > 0 && this.popups.length === 0 && this.anim === null) {
@@ -4493,6 +4537,7 @@ export class DcHud extends Component {
     this.run = s;
     this.logRunNode(s);
     console.log(`[DcRun] board=${s.boardIndex} of ${RUN_BOARD_COUNT} spaces=${setup.config.boardLen ?? 'default'} players=${setup.players} powerups=${s.ownedPowerUpIds.join(',') || 'none'}`);
+    this.quickIntroNext = true; // later boards of a run: quick tile drop, camera stays
     this.startMatch(setup.players, variant);
   }
 
@@ -4551,6 +4596,8 @@ export class DcHud extends Component {
     this.leaveOpen = false;
     this.viewModel.showLeave = false;
     this.viewModel.showEnd = false;
+    this.introActive = false;
+    this.abortIntro();
     if (this.customUi !== null) this.customUi.isVisible = false;
     EventService.sendLocally(DcShowMenuEvent, {});
   }
@@ -4594,7 +4641,7 @@ export class DcHud extends Component {
       this.hideMap();
       const opponents = Math.min(3, Math.max(1, Math.floor(p.opponents)));
       this.startMatch(opponents + 1);
-      this.customUi.isVisible = true;
+      this.customUi.isVisible = !this.introActive;
     } catch (e) {
       console.log(`[DcMenu] ERROR ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -4615,7 +4662,7 @@ export class DcHud extends Component {
       }
       const board = boardOneVariant(this.run);
       this.startMatch(board.players, board);
-      this.customUi.isVisible = true;
+      this.customUi.isVisible = !this.introActive;
     } catch (e) {
       console.log(`[DcMenu] ERROR ${e instanceof Error ? e.message : String(e)}`);
     }

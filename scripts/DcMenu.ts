@@ -74,6 +74,74 @@ export function tileTemplateKey(name: string): string {
   const k = name.toLowerCase().replace(/[^a-z]/g, '');
   return TILE_TEMPLATE_KEYS.indexOf(k) >= 0 ? k : '';
 }
+/** DcHud -> DcGameComponent: a new board is starting; the tiles fall in (full = the camera flies over the board too; false = quick drop, camera stays). Sent just before the tile keys. */
+@serializable()
+export class DcIntroStartPayload {
+  @property() readonly full: boolean = true;
+}
+export const DcIntroStartEvent = new LocalEvent('Dc-IntroStart', DcIntroStartPayload);
+/** DcGameComponent -> BoardCamera: camera position and look-at target during the intro; active=false hands the camera back to its normal pose. */
+@serializable()
+export class DcBoardCamPosePayload {
+  @property() readonly px: number = 0;
+  @property() readonly py: number = 0;
+  @property() readonly pz: number = 0;
+  @property() readonly tx: number = 0;
+  @property() readonly ty: number = 0;
+  @property() readonly tz: number = 0;
+  @property() readonly active: boolean = false;
+}
+export const DcBoardCamPoseEvent = new LocalEvent('Dc-BoardCamPose', DcBoardCamPosePayload);
+/** DcHud -> DcGameComponent: abort the running intro (menu shown or HUD watchdog fired): tiles snap to their slots, the camera is released, no DcIntroDoneEvent. */
+export const DcIntroAbortEvent = new LocalEvent('Dc-IntroAbort', DcMenuEmptyPayload);
+/** DcGameComponent -> DcHud: the intro finished (all tiles landed, camera back at the gameplay pose). */
+export const DcIntroDoneEvent = new LocalEvent('Dc-IntroDone', DcMenuEmptyPayload);
+
+// Intro timeline tuning (seconds, metres). Pure timeline math below so tests can import it without the SDK.
+export const DROP_HEIGHT_M = 4; // a tile starts this far above its slot
+export const DROP_TIME_S = 0.32; // fall time (ease-in quadratic)
+export const STAGGER_S = 0.26; // full intro: one tile every this long
+export const QUICK_STAGGER_S = 0.07; // quick intro stagger
+export const SLIDE_S = 0.7; // full intro: camera slide from the left column to the right
+export const SETTLE_S = 1.1; // full intro: camera eases to the gameplay pose
+export const INTRO_MAX_S = 10; // tiles are snapped to their slots after this long
+export const BOUNCE_HEIGHT_M = 0.18; // one bounce after first contact
+export const BOUNCE_TIME_S = 0.22; // bounce rise and settle
+export const LEAD_IN_S = 0.6; // full intro: camera eases from the gameplay pose to the first fly-over pose before the first drop
+export const CREATURE_DELAY_S = 0.15; // creature-drop hook fires this long after a tile's first contact
+
+/** Slots in drop order = board order: left column bottom to top (0..9), then right column top to bottom (10..19). */
+export const INTRO_ORDER: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+
+/** Seconds from intro start at which the tile at drop order index `order` (0..19) starts falling. The full intro waits SLIDE_S for the camera slide before the right column. */
+export function introDropStartS(order: number, full: boolean): number {
+  if (!full) return order * QUICK_STAGGER_S;
+  const base = LEAD_IN_S + (order < 10 ? order * STAGGER_S : 9 * STAGGER_S + SLIDE_S + (order - 10) * STAGGER_S);
+  return base;
+}
+
+/** Tile height above its slot `local` seconds after its drop began: quadratic fall, one bounce after first contact, then exactly 0. */
+export function tileDropHeight(local: number): number {
+  if (local <= 0) return DROP_HEIGHT_M;
+  if (local < DROP_TIME_S) {
+    const u = local / DROP_TIME_S;
+    return DROP_HEIGHT_M * (1 - u * u);
+  }
+  const b = (local - DROP_TIME_S) / BOUNCE_TIME_S;
+  if (b < 1) return BOUNCE_HEIGHT_M * 4 * b * (1 - b);
+  return 0;
+}
+
+/** Seconds from intro start until the last tile has landed and finished its bounce. */
+export function introTilesEndS(full: boolean): number {
+  return introDropStartS(19, full) + DROP_TIME_S + BOUNCE_TIME_S;
+}
+
+/** Total intro duration: tiles, plus the camera settle for the full intro. */
+export function introTotalS(full: boolean): number {
+  return introTilesEndS(full) + (full ? SETTLE_S : 0);
+}
+
 /** DcHud -> DcMenu: show the menu (the HUD hides itself). */
 export const DcShowMenuEvent = new LocalEvent('Dc-ShowMenu', DcMenuEmptyPayload);
 

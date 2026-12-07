@@ -1,0 +1,210 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+
+// 2026-12-07 (intro-1): board intro cinematic. DcMenu.ts imports meta/worlds (SDK) so it cannot be loaded; the pure timeline section is lifted and run.
+const read = (rel) => fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8').split('\r\n').join('\n');
+const MENU = read('scripts/DcMenu.ts');
+const HUD = read('scripts/DcHud.ts');
+const GC = read('scripts/DcGameComponent.ts');
+const CAM = read('scripts/Board/BoardCamera.ts');
+
+const a = MENU.indexOf('// Intro timeline tuning');
+const b = MENU.indexOf('/** DcHud -> DcMenu: show the menu');
+assert.ok(a > 0 && b > a, 'timeline section found');
+const names = [...MENU.slice(a, b).matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => m[1]);
+const T = new Function(stripTypeScriptTypes(MENU.slice(a, b).replace(/^export /gm, '')) + `\nreturn {${names.join(',')}};`)();
+const near = (x, y, e = 1e-9) => assert.ok(Math.abs(x - y) < e, `${x} vs ${y}`);
+
+test('INTRO_ORDER is exactly 0..19', () => {
+  assert.deepEqual([...T.INTRO_ORDER], Array.from({ length: 20 }, (_, i) => i));
+});
+
+test('drop start times: strictly increasing, stagger within a column, slide gap between columns, lead-in only for full', () => {
+  for (const full of [true, false]) {
+    const st = full ? T.STAGGER_S : T.QUICK_STAGGER_S;
+    let prev = -Infinity;
+    for (let o = 0; o < 20; o++) {
+      const t = T.introDropStartS(o, full);
+      assert.ok(t > prev, `order ${o} full=${full}`);
+      if (o > 0 && o !== 10) near(t - prev, st);
+      prev = t;
+    }
+    if (full) near(T.introDropStartS(10, true) - T.introDropStartS(9, true), T.SLIDE_S);
+  }
+  near(T.introDropStartS(0, true), T.LEAD_IN_S);
+  near(T.introDropStartS(0, false), 0);
+});
+
+test('tileDropHeight: starts at DROP_HEIGHT, falls monotonically to 0 at DROP_TIME_S, one bounce no higher than BOUNCE_HEIGHT, then exactly 0 forever, never negative', () => {
+  assert.equal(T.tileDropHeight(0), T.DROP_HEIGHT_M);
+  assert.equal(T.tileDropHeight(-1), T.DROP_HEIGHT_M);
+  let prev = T.DROP_HEIGHT_M;
+  for (let t = 0; t < T.DROP_TIME_S; t += 0.001) {
+    const h = T.tileDropHeight(t);
+    assert.ok(h <= prev + 1e-12 && h >= 0, `fall at ${t}`);
+    prev = h;
+  }
+  near(T.tileDropHeight(T.DROP_TIME_S), 0);
+  let max = 0, rose = false, peaked = false, last = 0;
+  const end = T.DROP_TIME_S + T.BOUNCE_TIME_S;
+  for (let t = T.DROP_TIME_S; t < end; t += 0.001) {
+    const h = T.tileDropHeight(t);
+    assert.ok(h >= 0 && h <= T.BOUNCE_HEIGHT_M + 1e-12, `bounce at ${t}`);
+    if (h > last + 1e-12) { assert.ok(!peaked, 'rises again after the peak: more than one bounce'); rose = true; }
+    if (h < last - 1e-12) peaked = true;
+    last = h; max = Math.max(max, h);
+  }
+  assert.ok(rose && peaked);
+  assert.ok(max > T.BOUNCE_HEIGHT_M * 0.99);
+  for (const t of [end, end + 1e-9, end + 0.5, 100]) assert.equal(T.tileDropHeight(t), 0);
+});
+
+test('durations: full 7.62 s, quick 1.87 s; under INTRO_MAX_S plus settle and under the HUD timeout', () => {
+  near(T.introTotalS(true), 7.62, 1e-9);
+  near(T.introTotalS(false), 1.87, 1e-9);
+  near(T.introTilesEndS(true) + T.SETTLE_S, T.introTotalS(true));
+  near(T.introTilesEndS(false), T.introTotalS(false));
+  assert.ok(T.introTilesEndS(true) < T.INTRO_MAX_S && T.introTilesEndS(false) < T.INTRO_MAX_S);
+  const hudTimeout = Number(HUD.match(/const INTRO_HUD_TIMEOUT_S = (\d+(?:\.\d+)?);/)[1]);
+  assert.equal(hudTimeout, 12);
+  assert.ok(T.introTotalS(true) < hudTimeout);
+  // worst case the game ends: max-time snap, then no settle (endIntro runs at once), so the HUD timeout is also past INTRO_MAX_S
+  assert.ok(T.INTRO_MAX_S < hudTimeout);
+});
+
+test('events: declared in DcMenu.ts, sent from the right file, subscribed in the right file', () => {
+  assert.match(MENU, /export const DcIntroStartEvent = new LocalEvent\('Dc-IntroStart', DcIntroStartPayload\);/);
+  assert.match(MENU, /class DcIntroStartPayload \{\s*@property\(\) readonly full: boolean = true;/);
+  assert.match(MENU, /export const DcBoardCamPoseEvent = new LocalEvent\('Dc-BoardCamPose', DcBoardCamPosePayload\);/);
+  for (const k of ['px', 'py', 'pz', 'tx', 'ty', 'tz']) assert.match(MENU, new RegExp(`@property\\(\\) readonly ${k}: number = 0;`));
+  assert.match(MENU, /@property\(\) readonly active: boolean = false;/);
+  assert.match(MENU, /export const DcIntroDoneEvent = new LocalEvent\('Dc-IntroDone', DcMenuEmptyPayload\);/);
+  // HUD sends start and subscribes done; game subscribes start, sends pose and done; camera subscribes pose
+  assert.match(HUD, /EventService\.sendLocally\(DcIntroStartEvent, \{full\}\)/);
+  assert.match(HUD, /@subscribe\(DcIntroDoneEvent, \{execution: ExecuteOn\.Everywhere\}\)\s*onIntroDone\(/);
+  assert.match(GC, /@subscribe\(DcIntroStartEvent, \{execution: ExecuteOn\.Everywhere\}\)\s*onIntroStart\(/);
+  assert.match(GC, /EventService\.sendLocally\(DcBoardCamPoseEvent, \{/);
+  assert.match(GC, /EventService\.sendLocally\(DcIntroDoneEvent, \{\}\)/);
+  assert.match(CAM, /@subscribe\(DcBoardCamPoseEvent, \{execution: ExecuteOn\.Everywhere\}\)\s*onCamPose\(/);
+  assert.ok(!/sendLocally\(DcIntroDoneEvent/.test(HUD) && !/sendLocally\(DcIntroStartEvent/.test(GC));
+});
+
+test('HUD sends the intro start before the tile keys (startMatch before render), consumes quickIntroNext, runContinue sets it', () => {
+  const sm = HUD.slice(HUD.indexOf('private startMatch('), HUD.indexOf('private deciding('));
+  assert.ok(sm.indexOf('sendLocally(DcIntroStartEvent') > 0 && sm.indexOf('sendLocally(DcIntroStartEvent') < sm.indexOf('this.render()'));
+  assert.ok(sm.includes('this.introActive = true;') && sm.includes('this.customUi.isVisible = false;'));
+  assert.ok(sm.includes('const full = !this.quickIntroNext;') && sm.includes('this.quickIntroNext = false;'));
+  assert.match(HUD, /this\.quickIntroNext = true;[^\n]*\n\s*this\.startMatch\(setup\.players, variant\);/);
+  assert.equal((HUD.match(/quickIntroNext = true/g) ?? []).length, 1);
+  // tutorial never starts an intro
+  const tut = HUD.slice(HUD.indexOf('private startTutorial('), HUD.indexOf('private tutorialAfter('));
+  assert.ok(!tut.includes('introActive') && !tut.includes('DcIntroStartEvent') && !tut.includes('startMatch'));
+});
+
+test('HUD gate: deciding() false and onTick returns before any step while introActive; timeout logs and finishes; goToMenu clears it', () => {
+  const dec = HUD.slice(HUD.indexOf('private deciding('), HUD.indexOf('private startTutorial('));
+  assert.ok(dec.includes('this.introActive'));
+  const tick = HUD.slice(HUD.indexOf('private onTick('), HUD.indexOf('private humanAct('));
+  const gate = tick.indexOf('if (this.introActive) {');
+  assert.ok(gate > 0);
+  assert.ok(gate < tick.indexOf('this.tickMove('), 'gate before tickMove');
+  assert.ok(gate < tick.indexOf('this.elapsed += ev.deltaTime'), 'gate before the AI timer');
+  assert.ok(gate < tick.indexOf('this.popupAge += '), 'gate before popups');
+  assert.ok(gate < tick.indexOf('this.lessonLineLeft -= '), 'gate before lesson prompt');
+  assert.ok(tick.indexOf('this.easeCamera(') < gate, 'camera still eases while held');
+  assert.ok(tick.includes("console.log('[DcHud] intro timeout');") && tick.includes('this.introAge >= INTRO_HUD_TIMEOUT_S'));
+  const gt = HUD.slice(HUD.indexOf('private goToMenu('), HUD.indexOf('private tapEndMenu('));
+  assert.ok(gt.includes('this.introActive = false;'));
+  const fin = HUD.slice(HUD.indexOf('private finishIntro('), HUD.indexOf('onIntroDone('));
+  assert.ok(fin.includes('this.introActive = false;') && fin.includes('isVisible = true'));
+  // every HUD show after a match start respects the intro
+  assert.equal((HUD.match(/this\.customUi\.isVisible = !this\.introActive;/g) ?? []).length, 2);
+});
+
+test('game: both hooks exist and are empty; the stale-tile and camera hand-back paths exist', () => {
+  assert.match(GC, /private introTileLandedHook\(slot: number, worldPos: Vec3\): void \{\s*void slot;\s*void worldPos;\s*\}/);
+  assert.match(GC, /private introCreatureDropHook\(slot: number, worldPos: Vec3\): void \{\s*void slot;\s*void worldPos;\s*\}/);
+  assert.match(GC, /this\.introTileLandedHook\(slot, /);
+  assert.match(GC, /this\.introCreatureDropHook\(slot, /);
+  // 2026-12-07 (intro-2): the end logic moved into stopIntro (snap, release pose, Done, resync); see the intro-2 tests
+  const end = GC.slice(GC.indexOf('private snapTiles('), GC.indexOf('@subscribe(OnWorldUpdateEvent'));
+  assert.ok(end.includes('tf.worldPosition = new Vec3(p.x, TILE_Y, p.z);'));
+  assert.ok(end.includes('sendLocally(DcIntroDoneEvent') && end.includes('this.requestTileSync();') && end.includes('this.releasePose();'));
+  // camera: zoom ignored while active, re-applied on active=false
+  assert.match(CAM, /if \(this\.introActive\) return;[^\n]*\n\s*const v = this\.apply\(true\);/);
+  assert.match(CAM, /if \(!p\.active\) \{\s*if \(!this\.introActive\) return;\s*this\.introActive = false;\s*this\.apply\(\);/);
+  assert.match(GC, /export function gameplayCameraPose|gameplayCameraPose/);
+  assert.match(CAM, /export function gameplayCameraPose\(aspect: number\)/);
+});
+
+test('game: placeholder tiles are suppressed only while an intro waits for real keys; no slabs during intro', () => {
+  assert.match(GC, /if \(this\.intro !== null && !this\.intro\.keysIn\) return undefined;/);
+  assert.match(GC, /this\.tiles\[slot\] === undefined \|\| this\.intro !== null \? -1/);
+});
+
+// 2026-12-07 (intro-2): fixes after review: pose release regardless of full, abort event, re-park after await, failed spawns, max-time settle.
+const body = (src, start, end) => { const i = src.indexOf(start); assert.ok(i >= 0, start); const j = src.indexOf(end, i + start.length); assert.ok(j > i, end); return src.slice(i, j); };
+
+test('intro-2: stamp; DcIntroAbortEvent declared in DcMenu, sent only by DcHud, subscribed only by the game', () => {
+  assert.match(HUD, /const BUILD_STAMP = '2026-12-07-intro-2';/);
+  assert.match(MENU, /export const DcIntroAbortEvent = new LocalEvent\('Dc-IntroAbort', DcMenuEmptyPayload\);/);
+  assert.match(HUD, /EventService\.sendLocally\(DcIntroAbortEvent, \{\}\)/);
+  assert.ok(!/sendLocally\(DcIntroAbortEvent/.test(GC));
+  assert.match(GC, /@subscribe\(DcIntroAbortEvent, \{execution: ExecuteOn\.Everywhere\}\)\s*onIntroAbort\(/);
+});
+
+test('intro-2 (1): poseActive tracks the outstanding active pose; releasePose ignores full; every end goes through stopIntro; a replaced intro sends no Done', () => {
+  assert.match(GC, /private poseActive = false;/);
+  assert.match(body(GC, 'private sendPose(', '\n  }\n'), /this\.poseActive = active;/);
+  const rel = body(GC, 'private releasePose(', '\n  }\n');
+  assert.ok(rel.includes('if (this.poseActive) this.sendPose([0, 0, 0], [0, 0, 1], false);') && !rel.includes('full'));
+  const stop = body(GC, 'private stopIntro(', '\n  }\n');
+  assert.ok(stop.includes('this.intro = null;') && stop.includes('this.releasePose();') && stop.includes('this.snapTiles(aspect);'));
+  assert.ok(stop.includes('if (done) EventService.sendLocally(DcIntroDoneEvent, {});'));
+  assert.ok(stop.indexOf('this.intro = null;') < stop.indexOf('sendLocally(DcIntroDoneEvent'), 'intro cleared before Done: exactly once');
+  assert.ok(!stop.includes('intro.full'));
+  assert.match(body(GC, 'private endIntro(', '\n  }\n'), /this\.stopIntro\(aspect, why, true\)/);
+  assert.equal((GC.match(/sendLocally\(DcIntroDoneEvent/g) ?? []).length, 1, 'one Done send site');
+  const start = body(GC, 'onIntroStart(payload', '\n  }\n');
+  assert.ok(start.includes("if (this.intro !== null) this.stopIntro(aspect0, ' (replaced)', false);"));
+  assert.ok(start.indexOf('stopIntro(') < start.indexOf('this.intro = {'));
+  assert.equal((GC.match(/this\.endIntro\(/g) ?? []).length, 2, 'normal ends: quick finish and end of settle only');
+});
+
+test('intro-2 (2): HUD abortIntro sends the camera release and the abort; used by the timeout and goToMenu; game abort snaps, releases, sends no Done and is safe with no intro', () => {
+  const ab = body(HUD, 'private abortIntro(', '\n  }\n');
+  assert.match(ab, /sendLocally\(DcBoardCamPoseEvent, \{[^}]*active: false\}\)/);
+  assert.ok(ab.includes('sendLocally(DcIntroAbortEvent, {})'));
+  assert.ok(body(HUD, 'private onTick(', 'this.tickMove(').match(/intro timeout'\);\s*this\.abortIntro\(\);\s*this\.finishIntro\(\);/));
+  assert.ok(body(HUD, 'private goToMenu(', 'DcShowMenuEvent').match(/this\.introActive = false;\s*this\.abortIntro\(\);/));
+  assert.equal((HUD.match(/this\.abortIntro\(\)/g) ?? []).length, 2);
+  const g = body(GC, 'onIntroAbort(', '\n  }\n');
+  assert.ok(g.includes("if (this.intro !== null) this.stopIntro(aspect, ' (aborted)', false);") && g.includes('this.releasePose();'));
+  assert.ok(!g.includes('DcIntroDoneEvent'));
+  // camera ignores a release when no intro pose is active
+  assert.match(CAM, /if \(!p\.active\) \{\s*if \(!this\.introActive\) return;/);
+});
+
+test('intro-2 (3): onIntroStart requests a fresh sync; syncOnce re-parks a spawn that finished during an intro; the drop loop still drops a tile whose time has passed', () => {
+  assert.ok(body(GC, 'onIntroStart(payload', '\n  }\n').includes('this.requestTileSync();'));
+  assert.match(GC, /if \(this\.intro !== null\) \{[^}]*const tfNew = entity\.getComponent\(TransformComponent\);\s*if \(tfNew\) tfNew\.worldPosition = new Vec3\(PARK_X, TILE_Y, 0\);/);
+  // a parked tile with no dropAt starts when ready: condition is only "its time has come", dropAt set on first sight
+  const up = body(GC, 'onUpdate(ev', '\n  @subscribe(OnEntityStartEvent');
+  assert.ok(up.includes('if (tile === undefined || t < introDropStartS(order, intro.full)) continue;'));
+  assert.ok(up.includes('if (intro.dropAt[slot]! < 0) intro.dropAt[slot] = t;'));
+});
+
+test('intro-2 (4): failed spawns are flagged, cleared on success, reset per intro, and count as landed; max time snaps and still settles', () => {
+  const sync = body(GC, 'private async syncOnce(', '\n  }\n');
+  assert.ok(sync.includes('this.spawnFailed[slot] = false;'));
+  assert.equal((sync.match(/this\.spawnFailed\[slot\] = true;/g) ?? []).length, 2, 'not-valid entity and thrown spawn');
+  assert.ok(body(GC, 'onIntroStart(payload', '\n  }\n').includes('this.spawnFailed = [];'));
+  const up = body(GC, 'onUpdate(ev', '\n  @subscribe(OnEntityStartEvent');
+  assert.match(up, /tile === undefined && this\.spawnFailed\[slot\] === true\) \{\s*intro\.done\[slot\] = true;[^}]*intro\.landed\+\+;\s*continue;/);
+  assert.match(up, /else if \(t >= INTRO_MAX_S\) \{[^}]*intro\.snapped = true;\s*intro\.doneAt = t;\s*this\.snapTiles\(aspect\);\s*\}/);
+  assert.ok(!/else if \(t >= INTRO_MAX_S\) \{[^}]*return;/.test(up), 'max time no longer returns before the settle');
+  // worst case: tiles snap at INTRO_MAX_S, settle follows; still inside the HUD timeout
+  assert.ok(T.INTRO_MAX_S + T.SETTLE_S < Number(HUD.match(/const INTRO_HUD_TIMEOUT_S = (\d+)/)[1]));
+});

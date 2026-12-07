@@ -34,8 +34,9 @@ const c = GAME_DATA.playerColors;
 const seatColor = (color) => FRAME_COLORS[c.indexOf(color)];
 
 // 2026-12-06 (slab-4): owner saw a bright strip (the vat's inner wall) between the liquid and the overlay on device; the scrim and Ot wrapper now starts at the vat wall (402 wide, see plate-verify), so the Ot border still directly follows the scrim inside it.
-test('stamp is slab-5', () => {
-  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-06-slab-5'"));
+test('stamp is intro-2', () => {
+  // 2026-12-07: stamp moved to intro-2 (intro-1 with) the board intro (the source spells it without a space before the =).
+  assert.ok(/BUILD_STAMP\s*=\s*'2026-12-07-intro-2'/.test(SRC));
 });
 
 test('hand-built: owned -> Ot 33 of the owner color, tab full alpha; bid -> transparent tint, tab, #99 frame, lone bid has its own caps', () => {

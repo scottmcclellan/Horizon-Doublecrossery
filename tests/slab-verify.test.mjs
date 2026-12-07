@@ -16,8 +16,9 @@ const exists = (rel) => fs.existsSync(new URL('../' + rel, import.meta.url));
 const COLORS = ['#F49D37', '#3A86FF', '#9B5DE5', '#06A77D'];
 const NAMES = ['Orange', 'Blue', 'Purple', 'Green'];
 
-test('stamp is slab-5', () => {
-  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-slab-5'"));
+test('stamp is intro-2', () => {
+  // 2026-12-07: stamp moved to intro-2 (intro-1 with) the board intro (the source spells it without a space before the =).
+  assert.ok(/BUILD_STAMP\s*=\s*'2026-12-07-intro-2'/.test(HUD));
 });
 
 test('GAME_DATA.playerColors is orange, blue, purple, green', () => {
@@ -137,6 +138,7 @@ function rig() {
   g.slabFailures = 0;
   g.slabError = '';
   g.again = false;
+  g.intro = null; // 2026-12-07 (intro-1): syncSlabs shows no slabs while this.intro is set; null = no intro running
   const fullTiles = () => { for (let i = 0; i < 20; i++) g.tiles[i] = { entity: {}, key: 'k' }; };
   return { g, spawned, fullTiles };
 }
@@ -270,4 +272,16 @@ test('syncSlabs: the again early-exit leaves no stale slab once the next pass ru
   assert.ok(g.slabs.every((s) => s !== undefined && s.color === 2));
   // syncTiles loops while again is set, so the early exit is always followed by another pass
   assert.match(GC, /do \{\n\s*this\.again = false;\n\s*await this\.syncOnce\(\);\n\s*\} while \(this\.again\);/);
+});
+
+// 2026-12-07 (intro-1): no slabs while the board intro runs (they are resynced at endIntro)
+test('syncSlabs: no slab while an intro is running; slabs appear once it ends', async () => {
+  const { g, fullTiles } = rig();
+  fullTiles();
+  g.spaceOwners = Array(20).fill(1);
+  g.intro = {};
+  assert.equal(await g.syncSlabs(1, 20), 0);
+  assert.equal(g.slabs.filter((x) => x !== undefined).length, 0);
+  g.intro = null;
+  assert.equal(await g.syncSlabs(1, 20), 20);
 });

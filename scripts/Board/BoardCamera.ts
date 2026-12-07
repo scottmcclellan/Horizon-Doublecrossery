@@ -22,6 +22,8 @@ import {
   serializable,
   subscribe,
 } from 'meta/worlds';
+import {DcBoardCamPoseEvent} from '../DcMenu';
+import type {DcBoardCamPosePayload} from '../DcMenu';
 
 const ZOOM_DEBUG = false; // temporary: log camera applications per zoom transition
 
@@ -135,6 +137,19 @@ function cameraFor(aspect: number): {cam: number[]; target: number[]; dist: numb
   return {cam: [0, dist * Math.sin(pitch), tz + dist * Math.cos(pitch)], target: [0, 0, tz], dist, pitch, tanV};
 }
 
+/** Puts the camera transform at pos looking at target (used by apply() and the intro pose). */
+function placeLookAt(tx: TransformComponent, pos: Vec3, target: Vec3): void {
+  const forward = target.sub(pos).normalize();
+  tx.worldPosition = pos;
+  tx.worldRotation = Quaternion.lookRotation(forward, Vec3.up);
+}
+
+/** Normal gameplay camera (identity zoom) as position and look-at target, for the intro's final ease. */
+export function gameplayCameraPose(aspect: number): {pos: number[]; target: number[]} {
+  const b = cameraFor(aspect);
+  return {pos: b.cam, target: b.target};
+}
+
 /** World point on the table plane (Y = 0) under HUD design px (hudX, hudY) for a camera at `cam`: inverse of the projection. */
 function rayToTable(cam: number[], pitch: number, tanV: number, aspect: number, hudX: number, hudY: number): {x: number; z: number} {
   const h = hudLayout(aspect);
@@ -216,7 +231,31 @@ export class BoardCamera extends Component {
   @subscribe(OnPlayerCreateEvent, {execution: ExecuteOn.Everywhere})
   onPlayerCreate(payload: OnPlayerCreateEventPayload): void {
     if (NetworkingService.get().isServerContext() || !payload.isLocal) return;
+    if (this.introActive) return;
     this.apply();
+  }
+
+  /** True while DcGameComponent's intro drives the camera (DcBoardCamPoseEvent active=true). */
+  private introActive: boolean = false;
+
+  @subscribe(DcBoardCamPoseEvent, {execution: ExecuteOn.Everywhere})
+  onCamPose(p: DcBoardCamPosePayload): void {
+    if (NetworkingService.get().isServerContext()) return;
+    if (!p.active) {
+      if (!this.introActive) return;
+      this.introActive = false;
+      this.apply();
+      return;
+    }
+    const cam = this.entity.getComponent(CameraComponent);
+    const tx = this.entity.getComponent(TransformComponent);
+    if (!cam || !tx) return;
+    this.introActive = true;
+    placeLookAt(tx, new Vec3(p.px, p.py, p.pz), new Vec3(p.tx, p.ty, p.tz));
+    if (!this.modeSet) {
+      CameraService.get().setCameraMode(CameraMode.Custom, {camera: cam, fov: FOV_DEG, duration: 0});
+      this.modeSet = true;
+    }
   }
 
   /** Current turn zoom (see DcBoardZoomEvent); re-applied with the camera. */
@@ -232,6 +271,7 @@ export class BoardCamera extends Component {
     this.zoomS = payload.scale;
     this.zoomTx = payload.tx;
     this.zoomTy = payload.ty;
+    if (this.introActive) return; // the intro owns the camera; the stored zoom applies when it ends
     const v = this.apply(true);
     if (ZOOM_DEBUG && payload.settled) {
       console.log(`[BoardCamera] zoom applied calls=${this.zoomCalls}`);
@@ -261,9 +301,7 @@ export class BoardCamera extends Component {
     const tgt = z.target;
     const target = new Vec3(tgt[0], 0, tgt[2]);
     const pos = new Vec3(z.cam[0], z.cam[1], z.cam[2]);
-    const forward = target.sub(pos).normalize();
-    tx.worldPosition = pos;
-    tx.worldRotation = Quaternion.lookRotation(forward, Vec3.up);
+    placeLookAt(tx, pos, target);
     cam.farClippingPlane = 2000;
     // Mode change only when it is not active yet (CameraManager does the same: mode once, then transform writes every frame).
     // Re-issuing it per zoom frame could restart a camera transition each time.
