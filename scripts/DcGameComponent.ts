@@ -73,9 +73,9 @@ const LIQUID_TEMPLATES: TemplateAsset[] = [
   new TemplateAsset('@Templates/Liquid/LiquidPurple.hstf'),
   new TemplateAsset('@Templates/Liquid/LiquidGreen.hstf'),
 ];
-// Vat liquid in tile-local metres: centre 1.955 m from the tile centre toward local -X, slab just above the liquid surface (0.58).
+// Vat liquid in tile-local metres: centre 1.955 m from the tile centre toward local -X. Every tile template lifts its model 0.0502 m (child <Tile>_Floor), so the liquid surface is at about 0.63 m, not 0.58; the 0.02 m slab centred at 0.66 spans 0.65-0.67, above the liquid and below the vat rim at about 0.70. (The old value put the slab under the liquid surface, invisible.)
 const VAT_OFFSET_X = -1.955;
-const VAT_OFFSET_Y = 0.595;
+const VAT_OFFSET_Y = 0.66;
 // Show the real template for the chamber dealt to each space (keys from DcHud); false = the mock pattern only, as before.
 const REAL_TILES_ENABLED = true;
 

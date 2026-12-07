@@ -16,8 +16,8 @@ const exists = (rel) => fs.existsSync(new URL('../' + rel, import.meta.url));
 const COLORS = ['#F49D37', '#3A86FF', '#9B5DE5', '#06A77D'];
 const NAMES = ['Orange', 'Blue', 'Purple', 'Green'];
 
-test('stamp is slab-1', () => {
-  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-slab-1'"));
+test('stamp is slab-2', () => {
+  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-slab-2'"));
 });
 
 test('GAME_DATA.playerColors is orange, blue, purple, green', () => {
@@ -33,9 +33,13 @@ test('LIQUID_TEMPLATES lists the four template files in seat color order and eac
   assert.ok(GAME_DATA.playerColors.every((_, i) => i >= 4 || NAMES[i] !== undefined));
 });
 
-test('slab offsets: VAT_OFFSET_X -1.955, VAT_OFFSET_Y 0.595', () => {
+test('slab offsets: VAT_OFFSET_X -1.955, VAT_OFFSET_Y 0.66', () => {
+  // 2026-12-06: every tile template lifts its model 0.0502 m (child <Tile>_Floor), so the liquid surface is near 0.63 m; the slab at 0.595 was hidden under it on device.
   assert.match(GC, /const VAT_OFFSET_X = -1\.955;/);
-  assert.match(GC, /const VAT_OFFSET_Y = 0\.595;/);
+  assert.match(GC, /const VAT_OFFSET_Y = 0\.66;/);
+  const LIFT = 0.0502, y = 0.66;
+  assert.ok(y - 0.01 > 0.58 + LIFT, 'slab bottom above liquid surface');
+  assert.ok(y + 0.01 < 0.65 + LIFT, 'slab top below upper bound');
 });
 
 test('flat liquid UI is gone: no Oc in XAML or DcHud.ts, Ot still bound 20 times, no OWNER_LIQUID_ALPHA / frameBits liquid', () => {
@@ -123,7 +127,7 @@ function rig() {
   const LIQUID_TEMPLATES = ['Orange', 'Blue', 'Purple', 'Green'].map((n) => ({ name: n }));
   const tileSlotTransform = (aspect, slot) => ({ x: slot * 10, z: slot * 2, flipped: slot < SLOT_ROWS });
   const G = new Function('Vec3', 'Quaternion', 'WorldService', 'TransformComponent', 'LIQUID_TEMPLATES', 'tileSlotTransform', 'slotToSpace', 'SLOT_COUNT', 'PARK_X', 'TILE_Y', 'VAT_OFFSET_X', 'VAT_OFFSET_Y', 'NetworkMode',
-    `${code}\nreturn G;`)(Vec3, Quaternion, WorldService, TransformComponent, LIQUID_TEMPLATES, tileSlotTransform, slotToSpace, 20, 5000, 0, -1.955, 0.595, { LocalOnly: 1 });
+    `${code}\nreturn G;`)(Vec3, Quaternion, WorldService, TransformComponent, LIQUID_TEMPLATES, tileSlotTransform, slotToSpace, 20, 5000, 0, -1.955, 0.66, { LocalOnly: 1 });
   const g = new G();
   g.tiles = [];
   g.slabs = [];
@@ -153,7 +157,7 @@ test('syncSlabs: owned slot gets a slab of its color at the vat offset; right co
   assert.equal(left.entity.template.name, 'Green');
   assert.ok(Math.abs(pos(right.entity).x - (120 - 1.955)) < 1e-9);
   assert.ok(Math.abs(pos(left.entity).x - (30 + 1.955)) < 1e-9);
-  assert.equal(pos(right.entity).y, 0.595);
+  assert.equal(pos(right.entity).y, 0.66);
   assert.equal(pos(right.entity).z, 24);
   assert.equal(right.entity.tf.worldRotation, null); // spawn passes null rotation for yaw 0
   assert.equal(left.entity.tf.worldRotation.angle, Math.PI);
