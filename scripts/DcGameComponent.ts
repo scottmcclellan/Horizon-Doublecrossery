@@ -166,8 +166,9 @@ const TILE_Y = 0;
 // Unused slots' tiles wait here, far off to the side of the table (the camera never sees it).
 const PARK_X = 5000;
 // Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
-const CAM_HEIGHT_M = 3.4;
-const CAM_BACK_M = 3.4;
+// 2026-12-07 owner found 3.4 too close (only the dark outer wall faces showed).
+const CAM_HEIGHT_M = 7.0;
+const CAM_BACK_M = 7.0;
 
 function smoothstep01(u: number): number {
   const c = Math.max(0, Math.min(1, u));

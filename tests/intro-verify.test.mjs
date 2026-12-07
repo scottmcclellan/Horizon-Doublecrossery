@@ -148,7 +148,8 @@ test('game: placeholder tiles are suppressed only while an intro waits for real 
 const body = (src, start, end) => { const i = src.indexOf(start); assert.ok(i >= 0, start); const j = src.indexOf(end, i + start.length); assert.ok(j > i, end); return src.slice(i, j); };
 
 test('intro-2: stamp; DcIntroAbortEvent declared in DcMenu, sent only by DcHud, subscribed only by the game', () => {
-  assert.match(HUD, /const BUILD_STAMP = '2026-12-07-intro-2';/);
+  // Stamp format only (2026-12-07): a specific stamp would need a test edit on every tuning push.
+  assert.match(HUD, /const BUILD_STAMP = '\d{4}-\d{2}-\d{2}-[a-z]+-\d+';/);
   assert.match(MENU, /export const DcIntroAbortEvent = new LocalEvent\('Dc-IntroAbort', DcMenuEmptyPayload\);/);
   assert.match(HUD, /EventService\.sendLocally\(DcIntroAbortEvent, \{\}\)/);
   assert.ok(!/sendLocally\(DcIntroAbortEvent/.test(GC));
@@ -207,4 +208,12 @@ test('intro-2 (4): failed spawns are flagged, cleared on success, reset per intr
   assert.ok(!/else if \(t >= INTRO_MAX_S\) \{[^}]*return;/.test(up), 'max time no longer returns before the settle');
   // worst case: tiles snap at INTRO_MAX_S, settle follows; still inside the HUD timeout
   assert.ok(T.INTRO_MAX_S + T.SETTLE_S < Number(HUD.match(/const INTRO_HUD_TIMEOUT_S = (\d+)/)[1]));
+});
+
+// 2026-12-07: owner found 3.4 too close (only the dark outer wall faces showed); assert shape, not a fixed value.
+test('intro camera: CAM_HEIGHT_M equals CAM_BACK_M (45 degrees) and is at least 6', () => {
+  const h = Number(/const CAM_HEIGHT_M = ([\d.]+);/.exec(GC)?.[1]);
+  const bk = Number(/const CAM_BACK_M = ([\d.]+);/.exec(GC)?.[1]);
+  assert.equal(h, bk);
+  assert.ok(h >= 6, `CAM_HEIGHT_M ${h}`);
 });

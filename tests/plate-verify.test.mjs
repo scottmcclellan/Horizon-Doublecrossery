@@ -146,7 +146,8 @@ test('XAML: 20 scrims 402 x 94 at y 4 (left cards x 44..446, right cards 0..402)
 test('DcHud.ts: no StripeColor bindings, fields or assignments remain; tag assignment kept; stamp plate-2', () => {
   assert.ok(!/StripeColor|stripeHex/.test(HUD), 'StripeColor/stripeHex still in DcHud.ts');
   // 2026-12-07: stamp moved to intro-2 (intro-1 with) the board intro (the source spells it without a space before the =).
-  assert.ok(/BUILD_STAMP\s*=\s*'2026-12-07-intro-2'/.test(HUD));
+  // Stamp format only (2026-12-07): a specific stamp would need a test edit on every tuning push.
+  assert.ok(/BUILD_STAMP\s*=\s*'\d{4}-\d{2}-\d{2}-[a-z]+-\d+'/.test(HUD));
   assert.ok(HUD.includes('vm.s1L2 = k.tag;') && HUD.includes('vm.s1TagShow = k.tag !== \'\';'));
 });
 

@@ -18,7 +18,8 @@ const NAMES = ['Orange', 'Blue', 'Purple', 'Green'];
 
 test('stamp is intro-2', () => {
   // 2026-12-07: stamp moved to intro-2 (intro-1 with) the board intro (the source spells it without a space before the =).
-  assert.ok(/BUILD_STAMP\s*=\s*'2026-12-07-intro-2'/.test(HUD));
+  // Stamp format only (2026-12-07): a specific stamp would need a test edit on every tuning push.
+  assert.ok(/BUILD_STAMP\s*=\s*'\d{4}-\d{2}-\d{2}-[a-z]+-\d+'/.test(HUD));
 });
 
 test('GAME_DATA.playerColors is orange, blue, purple, green', () => {
