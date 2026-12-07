@@ -230,8 +230,8 @@ test('intro-fx: the four SDK names are imported from meta/worlds; no module-leve
   const uses = [...GC.matchAll(/^(.*)new SoundAsset\(/gm)];
   assert.equal(uses.length, 1);
   assert.match(uses[0][1], /^\s{4,}/);
-  assert.ok(body(GC, 'private introTileLandedHook(', '\n  }\n').includes('new SoundAsset(THUD_SOUND_PATH)'));
-  assert.ok(body(GC, 'private async ensureDustPool(', '\n  }\n').match(/try \{\s*const dustTemplate = new TemplateAsset\(DUST_TEMPLATE_PATH\);/));
+  assert.ok(body(GC, 'private introTileLandedHook(', '\n  }\n').includes("new SoundAsset('@Audio/Intro/StoneThud.wav')"));
+  assert.ok(body(GC, 'private async ensureDustPool(', '\n  }\n').match(/try \{\s*const dustTemplate = new TemplateAsset\('@Templates\/Intro\/DustPuff\.hstf'\);/));
 });
 
 test('intro-fx: constants and asset paths; asset files exist on disk with exact-case names', () => {
@@ -240,8 +240,11 @@ test('intro-fx: constants and asset paths; asset files exist on disk with exact-
   assert.equal(num('DUST_Y_M'), 0.08);
   assert.equal(num('DUST_SPREAD_M'), 1.3);
   assert.equal(num('QUICK_THUD_EVERY'), 3);
-  assert.match(GC, /const THUD_SOUND_PATH = '@Audio\/Intro\/StoneThud\.wav';/);
-  assert.match(GC, /const DUST_TEMPLATE_PATH = '@Templates\/Intro\/DustPuff\.hstf';/);
+  // 2026-12-07: the Horizon Studio Assistant removed the THUD_SOUND_PATH / DUST_TEMPLATE_PATH constants to make the
+  // game build: asset constructors must receive a string LITERAL, not a constant or variable. Pin the literal form.
+  assert.ok(!/THUD_SOUND_PATH|DUST_TEMPLATE_PATH/.test(GC), 'no path constants');
+  assert.match(GC, /new SoundAsset\('@Audio\/Intro\/StoneThud\.wav'\)/);
+  assert.match(GC, /new TemplateAsset\('@Templates\/Intro\/DustPuff\.hstf'\)/);
   for (const [dir, f] of [['Audio/Intro', 'StoneThud.wav'], ['Templates/Intro', 'DustPuff.hstf']]) {
     assert.ok(fs.readdirSync(new URL('../' + dir, import.meta.url)).includes(f), `${dir}/${f} (case-exact)`);
   }
@@ -275,7 +278,7 @@ function makeFx({ failAudio = false } = {}) {
     const i = GC.indexOf(m); assert.ok(i >= 0, m);
     return GC.slice(i, GC.indexOf('\n  }\n', i) + 4);
   }).join('\n');
-  const src = `${['DUST_POOL_SIZE', 'DUST_Y_M', 'DUST_SPREAD_M', 'QUICK_THUD_EVERY', 'THUD_SOUND_PATH'].map((n) => GC.match(new RegExp(`^const ${n} = .*$`, 'm'))[0]).join('\n')}
+  const src = `${['DUST_POOL_SIZE', 'DUST_Y_M', 'DUST_SPREAD_M', 'QUICK_THUD_EVERY'].map((n) => GC.match(new RegExp(`^const ${n} = .*$`, 'm'))[0]).join('\n')}
 class Fx {
   intro = null; dust = []; dustNext = 0; fxFailLogged = false; quickLandings = 0; thudSound = null; thudFailed = false;
 ${methods}
@@ -357,4 +360,24 @@ test('intro-fx: empty pool and no active intro are silent no-ops', () => {
   fx.intro = { full: true }; fx.dust = [];
   fx.introTileLandedHook(0, new Vec3(0, 0, 0));
   assert.deepEqual(logs, []);
+});
+
+// 2026-12-07: Horizon Studio requires asset constructors to receive a string LITERAL (the Studio Assistant inlined
+// the intro paths for that reason). Guard every script under scripts/.
+test('asset constructors: every new TemplateAsset( / new SoundAsset( in scripts/ takes a quoted string literal', () => {
+  const ALLOWLIST = []; // 'relative/path.ts:line' entries for legitimate non-literal uses (none today)
+  const root = new URL('../scripts/', import.meta.url);
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(new URL(e.name + '/', dir)) : e.name.endsWith('.ts') ? [new URL(e.name, dir)] : []);
+  const bad = [];
+  for (const f of walk(root)) {
+    fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+      if (/^\s*(\/\/|\*)/.test(line)) return;
+      for (const m of line.matchAll(/new (?:TemplateAsset|SoundAsset)\(\s*(.?)/g)) {
+        const id = `${f.pathname.split('/scripts/')[1]}:${i + 1}`;
+        if (!/['"`]/.test(m[1]) && !ALLOWLIST.includes(id)) bad.push(id);
+      }
+    });
+  }
+  assert.deepEqual(bad, []);
 });

@@ -31,6 +31,10 @@ import {
   component,
   EventService,
   ExecuteOn,
+  AudioEmitterType,
+  AudioService,
+  SoundAsset,
+  VfxComponent,
   NetworkingService,
   NetworkMode,
   OnEntityStartEvent,
@@ -167,8 +171,19 @@ const TILE_Y = 0;
 const PARK_X = 5000;
 // Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
 // 2026-12-07 owner found 3.4 too close (only the dark outer wall faces showed).
-const CAM_HEIGHT_M = 7.0;
-const CAM_BACK_M = 7.0;
+// 2026-12-07 owner asked for another 20% out from 7.0.
+const CAM_HEIGHT_M = 8.4;
+const CAM_BACK_M = 8.4;
+
+// Built lazily inside try/catch (never at module load) so a bad SDK name cannot stop the component loading.
+// Dust puffs spawned once and reused round-robin (never spawned per landing, never destroyed). Tuning: raise if puffs cut each other off.
+const DUST_POOL_SIZE = 12;
+// Dust height above the tile floor (m).
+const DUST_Y_M = 0.08;
+// Full intro: two puffs per landing, this far either side of the tile centre along its long axis (world X) (m).
+const DUST_SPREAD_M = 1.3;
+// Quick intro: the thud plays only on every Nth landing so 20 fast landings are not a wall of noise.
+const QUICK_THUD_EVERY = 3;
 
 function smoothstep01(u: number): number {
   const c = Math.max(0, Math.min(1, u));
@@ -248,6 +263,14 @@ export class DcGameComponent extends Component {
   private poseActive = false;
   // Slot whose last spawn failed (treated as landed by the intro).
   private spawnFailed: boolean[] = [];
+  // Dust puff pool (filled once, lazily, at the first intro start), next puff index, and the log-once flag for fx failures.
+  private dust: SpawnedTile[] = [];
+  private dustSpawning = false;
+  private dustNext = 0;
+  private fxFailLogged = false;
+  private quickLandings = 0;
+  private thudSound: SoundAsset | null = null;
+  private thudFailed = false;
 
   /** HUD: a new board is starting. Parks every tile and slab (no old map, no placeholders) and starts the intro clock. */
   @subscribe(DcIntroStartEvent, {execution: ExecuteOn.Everywhere})
@@ -257,6 +280,8 @@ export class DcGameComponent extends Component {
     if (this.intro !== null) this.stopIntro(aspect0, ' (replaced)', false);
     this.releasePose();
     this.spawnFailed = [];
+    this.quickLandings = 0;
+    this.ensureDustPool().catch((error: unknown) => this.logFxFailure(error));
     console.log(`[DcTiles] intro start full=${payload.full}`);
     for (let slot = 0; slot < SLOT_COUNT; slot++) {
       this.releaseSlot(slot);
@@ -289,10 +314,92 @@ export class DcGameComponent extends Component {
     this.releasePose();
   }
 
-  /** Hook for the later thud and dust: called once at each tile's FIRST contact with its slot (before the bounce). Does nothing yet. */
+  /** Spawns the dust puffs once (parked off the table). Safe to call repeatedly; failures are logged once and leave the pool short. */
+  private async ensureDustPool(): Promise<void> {
+    if (this.dustSpawning || this.dust.length >= DUST_POOL_SIZE) return;
+    this.dustSpawning = true;
+    try {
+      const dustTemplate = new TemplateAsset('@Templates/Intro/DustPuff.hstf');
+      while (this.dust.length < DUST_POOL_SIZE) {
+        const entity = await WorldService.get().spawnTemplate({
+          templateAsset: dustTemplate,
+          networkMode: NetworkMode.LocalOnly,
+          position: new Vec3(PARK_X, TILE_Y, 0),
+          rotation: null,
+          scale: null,
+        });
+        if (!entity.valid) break;
+        this.dust.push(entity);
+      }
+    } catch (error: unknown) {
+      this.logFxFailure(error);
+    }
+    this.dustSpawning = false;
+  }
+
+  private logFxFailure(error: unknown): void {
+    if (this.fxFailLogged) return;
+    this.fxFailLogged = true;
+    console.log(`[DcTiles] intro fx failed ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  /** Moves the next pooled puff to pos and replays it; skips silently when the pool is not ready or the puff has no VfxComponent. */
+  private playDust(pos: Vec3): void {
+    if (this.dust.length === 0) return;
+    const puff = this.dust[this.dustNext % this.dust.length]!;
+    this.dustNext = (this.dustNext + 1) % this.dust.length;
+    const tf = puff.getComponent(TransformComponent);
+    const vfx = puff.getComponent(VfxComponent);
+    if (!tf || !vfx) return;
+    tf.worldPosition = pos;
+    vfx.play();
+  }
+
+  private parkDust(): void {
+    for (const puff of this.dust) {
+      const tf = puff.getComponent(TransformComponent);
+      if (tf) tf.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+    }
+  }
+
+  /** Thud and dust at each tile's FIRST contact with its slot (before the bounce). Never throws. */
   private introTileLandedHook(slot: number, worldPos: Vec3): void {
     void slot;
-    void worldPos;
+    const intro = this.intro;
+    if (intro === null) return;
+    try {
+      let thud = true;
+      if (!intro.full) {
+        thud = this.quickLandings % QUICK_THUD_EVERY === 0;
+        this.quickLandings++;
+      }
+      if (thud && !this.thudFailed) {
+        try {
+          if (this.thudSound === null) this.thudSound = new SoundAsset('@Audio/Intro/StoneThud.wav');
+          AudioService.get().playOneShotAsset({
+            soundAsset: this.thudSound,
+            emitterType: AudioEmitterType.Spatial,
+            position: worldPos,
+          });
+        } catch (error: unknown) {
+          this.thudFailed = true; // a failed sound never blocks the dust
+          this.logFxFailure(error);
+        }
+      }
+    } catch (error: unknown) {
+      this.logFxFailure(error);
+    }
+    try {
+      const y = worldPos.y + DUST_Y_M;
+      if (intro.full) {
+        this.playDust(new Vec3(worldPos.x - DUST_SPREAD_M, y, worldPos.z));
+        this.playDust(new Vec3(worldPos.x + DUST_SPREAD_M, y, worldPos.z));
+      } else {
+        this.playDust(new Vec3(worldPos.x, y, worldPos.z));
+      }
+    } catch (error: unknown) {
+      this.logFxFailure(error);
+    }
   }
 
   /** Hook for the later creature drops: called CREATURE_DELAY_S after a tile's first contact. Does nothing yet. */
@@ -369,6 +476,7 @@ export class DcGameComponent extends Component {
     const intro = this.intro;
     if (intro === null) return;
     this.intro = null;
+    this.parkDust();
     this.snapTiles(aspect);
     this.releasePose();
     console.log(`[DcTiles] intro done t=${intro.t.toFixed(2)} landed=${intro.landed}${intro.snapped ? ' (max time, snapped)' : ''}${why}`);
