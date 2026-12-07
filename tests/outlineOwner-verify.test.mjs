@@ -6,8 +6,8 @@ import { chooseIntent, createBotRng } from '../scripts/core/ai.ts';
 import { buildMatchView } from '../scripts/core/matchView.ts';
 import { GAME_DATA } from '../scripts/core/data.ts';
 
-const SRC = fs.readFileSync(new URL('../scripts/DcHud.ts', import.meta.url), 'utf8');
-const XAML = fs.readFileSync(new URL('../UI/DcHud.xaml', import.meta.url), 'utf8');
+const SRC = fs.readFileSync(new URL('../scripts/DcHud.ts', import.meta.url), 'utf8').split('\r\n').join('\n');
+const XAML = fs.readFileSync(new URL('../UI/DcHud.xaml', import.meta.url), 'utf8').split('\r\n').join('\n');
 
 // Lift colorIndex + outlineIndex from DcHud.ts text (strip the TS annotations) so the real source is what runs.
 const grab = (name) => {

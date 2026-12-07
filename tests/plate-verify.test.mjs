@@ -10,7 +10,7 @@ import { GAME_DATA } from '../scripts/core/data.ts';
 
 // DcHud.ts imports the Horizon SDK and cannot load in node, so its pieces are read from the real source text: cardBits (and its helpers) are
 // extracted, type-stripped and executed; the move-log line is extracted and executed; the XAML is parsed as text.
-const rd = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
+const rd = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8').split('\r\n').join('\n');
 const HUD = rd('../scripts/DcHud.ts');
 const XAML = rd('../UI/DcHud.xaml');
 
@@ -138,7 +138,7 @@ test('XAML: 20 scrims 392 x 94 at y 4 (left cards x 54..446, right cards 0..392)
 
 test('DcHud.ts: no StripeColor bindings, fields or assignments remain; tag assignment kept; stamp plate-2', () => {
   assert.ok(!/StripeColor|stripeHex/.test(HUD), 'StripeColor/stripeHex still in DcHud.ts');
-  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-liquid-2'"));
+  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-slab-1'"));
   assert.ok(HUD.includes('vm.s1L2 = k.tag;') && HUD.includes('vm.s1TagShow = k.tag !== \'\';'));
 });
 

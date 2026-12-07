@@ -51,6 +51,12 @@ export class DcTileKeysPayload {
   @property() readonly keys: string = '';
 }
 export const DcTileKeysEvent = new LocalEvent('Dc-TileKeys', DcTileKeysPayload);
+/** DcHud -> DcGameComponent: the owner of each space, one seat color index per space joined by ',' (-1 = unowned; bids do not count). Drives the 3D liquid slabs. */
+@serializable()
+export class DcTileOwnersPayload {
+  @property() readonly owners: string = '';
+}
+export const DcTileOwnersEvent = new LocalEvent('Dc-TileOwners', DcTileOwnersPayload);
 
 const TILE_TEMPLATE_KEYS: readonly string[] = [
   'tollgate', 'glowcapden', 'mazegate', 'bullshall', 'hornedthrone',

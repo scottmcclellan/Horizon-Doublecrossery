@@ -167,7 +167,6 @@
             <Image Source="{Binding s0Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s0Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="6,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s0Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="54,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s0Ot}" CornerRadius="8"/>
@@ -211,7 +210,6 @@
             <Image Source="{Binding s1Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s1Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="6,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s1Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="54,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s1Ot}" CornerRadius="8"/>
@@ -255,7 +253,6 @@
             <Image Source="{Binding s2Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s2Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="6,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s2Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="54,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s2Ot}" CornerRadius="8"/>
@@ -299,7 +296,6 @@
             <Image Source="{Binding s3Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s3Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="6,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s3Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="54,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s3Ot}" CornerRadius="8"/>
@@ -343,7 +339,6 @@
             <Image Source="{Binding s4Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s4Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="6,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s4Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="54,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s4Ot}" CornerRadius="8"/>
@@ -387,7 +382,6 @@
             <Image Source="{Binding s5Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s5Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="6,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s5Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="54,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s5Ot}" CornerRadius="8"/>
@@ -431,7 +425,6 @@
             <Image Source="{Binding s6Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s6Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="6,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s6Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="54,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s6Ot}" CornerRadius="8"/>
@@ -475,7 +468,6 @@
             <Image Source="{Binding s7Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s7Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="6,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s7Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="54,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s7Ot}" CornerRadius="8"/>
@@ -519,7 +511,6 @@
             <Image Source="{Binding s8Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s8Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="6,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s8Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="54,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s8Ot}" CornerRadius="8"/>
@@ -563,7 +554,6 @@
             <Image Source="{Binding s9Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s9Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="6,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s9Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="54,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s9Ot}" CornerRadius="8"/>
@@ -607,7 +597,6 @@
             <Image Source="{Binding s10Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s10Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="400,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s10Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="0,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s10Ot}" CornerRadius="8"/>
@@ -651,7 +640,6 @@
             <Image Source="{Binding s11Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s11Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="400,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s11Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="0,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s11Ot}" CornerRadius="8"/>
@@ -695,7 +683,6 @@
             <Image Source="{Binding s12Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s12Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="400,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s12Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="0,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s12Ot}" CornerRadius="8"/>
@@ -739,7 +726,6 @@
             <Image Source="{Binding s13Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s13Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="400,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s13Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="0,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s13Ot}" CornerRadius="8"/>
@@ -783,7 +769,6 @@
             <Image Source="{Binding s14Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s14Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="400,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s14Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="0,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s14Ot}" CornerRadius="8"/>
@@ -827,7 +812,6 @@
             <Image Source="{Binding s15Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s15Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="400,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s15Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="0,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s15Ot}" CornerRadius="8"/>
@@ -871,7 +855,6 @@
             <Image Source="{Binding s16Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s16Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="400,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s16Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="0,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s16Ot}" CornerRadius="8"/>
@@ -915,7 +898,6 @@
             <Image Source="{Binding s17Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s17Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="400,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s17Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="0,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s17Ot}" CornerRadius="8"/>
@@ -959,7 +941,6 @@
             <Image Source="{Binding s18Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s18Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="400,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s18Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="0,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s18Ot}" CornerRadius="8"/>
@@ -1003,7 +984,6 @@
             <Image Source="{Binding s19Card}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s19Here, Converter={StaticResource BoolToVis}}"/>
-            <Border Margin="400,6,0,0" Width="40" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding s19Oc}" CornerRadius="8" IsHitTestVisible="False"/>
             <Grid Margin="0,4,0,0" Width="392" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s19Ot}" CornerRadius="8"/>

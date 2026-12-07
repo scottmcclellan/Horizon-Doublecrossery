@@ -7,8 +7,8 @@ import { chooseIntent, createBotRng } from '../scripts/core/ai.ts';
 import { buildMatchView } from '../scripts/core/matchView.ts';
 import { GAME_DATA } from '../scripts/core/data.ts';
 
-const SRC = fs.readFileSync(new URL('../scripts/DcHud.ts', import.meta.url), 'utf8');
-const XAML = fs.readFileSync(new URL('../UI/DcHud.xaml', import.meta.url), 'utf8');
+const SRC = fs.readFileSync(new URL('../scripts/DcHud.ts', import.meta.url), 'utf8').split('\r\n').join('\n');
+const XAML = fs.readFileSync(new URL('../UI/DcHud.xaml', import.meta.url), 'utf8').split('\r\n').join('\n');
 
 // Lift the real grouping code from DcHud.ts as text, strip types, and evaluate.
 const fn = (name) => {
@@ -22,7 +22,7 @@ const line = (prefix) => {
   return SRC.slice(i, SRC.indexOf('\n', i));
 };
 const iface = SRC.slice(SRC.indexOf('interface FrameBits'), SRC.indexOf('\n}\n', SRC.indexOf('interface FrameBits')) + 3);
-const ts = [line('const SLOT_ROWS'), line('const FRAME_COLORS'), line('const FRAME_BID_ALPHA'), line('const OWNER_LIQUID_ALPHA'), line('const OWNER_TINT_ALPHA'), iface,
+const ts = [line('const SLOT_ROWS'), line('const FRAME_COLORS'), line('const FRAME_BID_ALPHA'), line('const OWNER_TINT_ALPHA'), iface,
   ...['boardRows', 'slotToSpace', 'slotCell', 'colorIndex', 'outlineIndex', 'frameGroupKey', 'slotNeighbor', 'frameBits'].map(fn)].join('\n');
 const { frameBits, slotCell, slotToSpace, slotNeighbor, FRAME_COLORS } = new Function('GAME_DATA',
   `${stripTypeScriptTypes(ts)}\nreturn {frameBits, slotCell, slotToSpace, slotNeighbor, FRAME_COLORS};`)(GAME_DATA);

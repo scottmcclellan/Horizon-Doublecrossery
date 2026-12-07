@@ -3,8 +3,8 @@
  * attached to the GameRoot entity. Add the game rules here.
  */
 import {hudPxPerMeter, hudPxToTable} from './Board/BoardCamera';
-import {DcBoardLenEvent, DcTileKeysEvent} from './DcMenu';
-import type {DcBoardLenPayload, DcTileKeysPayload} from './DcMenu';
+import {DcBoardLenEvent, DcTileKeysEvent, DcTileOwnersEvent} from './DcMenu';
+import type {DcBoardLenPayload, DcTileKeysPayload, DcTileOwnersPayload} from './DcMenu';
 import {slotCell, slotToSpace} from './DcHud';
 import {
   CameraService,
@@ -66,6 +66,16 @@ const SPORE_FIELD_TEMPLATE = new TemplateAsset('@Templates/Tiles/SporeField.hstf
 const STONE_GARDEN_TEMPLATE = new TemplateAsset('@Templates/Tiles/StoneGarden.hstf');
 const WEBBED_HALL_TEMPLATE = new TemplateAsset('@Templates/Tiles/WebbedHall.hstf');
 const WIZARDS_TOWER_TEMPLATE = new TemplateAsset('@Templates/Tiles/WizardsTower.hstf');
+// Owned-chamber liquid slabs, index = seat color index (orange, blue, purple, green; same order as DcHud colorIndex).
+const LIQUID_TEMPLATES: TemplateAsset[] = [
+  new TemplateAsset('@Templates/Liquid/LiquidOrange.hstf'),
+  new TemplateAsset('@Templates/Liquid/LiquidBlue.hstf'),
+  new TemplateAsset('@Templates/Liquid/LiquidPurple.hstf'),
+  new TemplateAsset('@Templates/Liquid/LiquidGreen.hstf'),
+];
+// Vat liquid in tile-local metres: centre 1.955 m from the tile centre toward local -X, slab just above the liquid surface (0.58).
+const VAT_OFFSET_X = -1.955;
+const VAT_OFFSET_Y = 0.595;
 // Show the real template for the chamber dealt to each space (keys from DcHud); false = the mock pattern only, as before.
 const REAL_TILES_ENABLED = true;
 
@@ -160,6 +170,11 @@ function tileSlotTransform(aspect: number, slot: number): {x: number; z: number;
   return {x: p.x, z: p.z, flipped: cell.left};
 }
 
+interface SlotSlab {
+  entity: SpawnedTile;
+  color: number;
+}
+
 @component()
 export class DcGameComponent extends Component {
   // Tile per HUD slot with the template key it shows (undefined while the slot has none).
@@ -171,6 +186,14 @@ export class DcGameComponent extends Component {
   private keysSig = '';
   // Board length of the match showing; the full board until DcHud says otherwise.
   private boardLen = SLOT_COUNT;
+  // Liquid slab per HUD slot (undefined while the slot is not owned) and parked slabs per seat color index.
+  private slabs: Array<SlotSlab | undefined> = [];
+  private slabPool: SpawnedTile[][] = [[], [], [], []];
+  // Owner seat color index per space from DcHud (-1 = unowned).
+  private spaceOwners: number[] = [];
+  private slabFailures = 0;
+  private slabError = '';
+  private ownersSig = '';
   private syncing = false;
   private again = false;
   private logged = false;
@@ -195,6 +218,15 @@ export class DcGameComponent extends Component {
     if (!TILE_BOARD_MOCK || !REAL_TILES_ENABLED || payload.keys === this.keysSig) return;
     this.keysSig = payload.keys;
     this.spaceKeys = payload.keys.split(',');
+    this.requestTileSync();
+  }
+
+  @subscribe(DcTileOwnersEvent, {execution: ExecuteOn.Everywhere})
+  onTileOwners(payload: DcTileOwnersPayload): void {
+    if (NetworkingService.get().isServerContext()) return;
+    if (!TILE_BOARD_MOCK || payload.owners === this.ownersSig) return;
+    this.ownersSig = payload.owners;
+    this.spaceOwners = payload.owners === '' ? [] : payload.owners.split(',').map((x) => Number(x));
     this.requestTileSync();
   }
 
@@ -223,6 +255,73 @@ export class DcGameComponent extends Component {
     const list = this.pool[cur.key] ?? [];
     list.push(cur.entity);
     this.pool[cur.key] = list;
+  }
+
+  /** Puts a slot's liquid slab back in the pool of its color, parked off the table. */
+  private releaseSlab(slot: number): void {
+    const cur = this.slabs[slot];
+    if (cur === undefined) return;
+    this.slabs[slot] = undefined;
+    const tf = cur.entity.getComponent(TransformComponent);
+    if (tf) tf.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+    const list = this.slabPool[cur.color] ?? [];
+    list.push(cur.entity);
+    this.slabPool[cur.color] = list;
+  }
+
+  /** Shows a liquid slab in the vat of every owned slot that has a 3D tile, parks the rest. Returns the owned count. */
+  private async syncSlabs(aspect: number, boardLen: number): Promise<number> {
+    let owned = 0;
+    this.slabFailures = 0;
+    for (let slot = 0; slot < SLOT_COUNT; slot++) {
+      if (this.again) return owned; // the board changed mid-pass: start over
+      try {
+        const space = slotToSpace(boardLen, slot);
+        const color = space < 0 || this.tiles[slot] === undefined ? -1 : (this.spaceOwners[space] ?? -1);
+        const template = LIQUID_TEMPLATES[color];
+        const cur = this.slabs[slot];
+        if (cur !== undefined && (template === undefined || cur.color !== color)) this.releaseSlab(slot);
+        if (template === undefined) continue;
+        owned++;
+        const slotPos = tileSlotTransform(aspect, slot);
+        const rot = Quaternion.fromAxisAngle(Vec3.up, slotPos.flipped ? Math.PI : 0);
+        // Tile-local offset rotated by the tile's yaw about Y: yaw 0 keeps -1.955, yaw PI gives +1.955 (z offset is 0).
+        const dx = slotPos.flipped ? -VAT_OFFSET_X : VAT_OFFSET_X;
+        const pos = new Vec3(slotPos.x + dx, TILE_Y + VAT_OFFSET_Y, slotPos.z);
+        const have = this.slabs[slot];
+        if (have !== undefined) {
+          const tf = have.entity.getComponent(TransformComponent);
+          if (tf) {
+            tf.worldPosition = pos;
+            tf.worldRotation = rot;
+          }
+          continue;
+        }
+        const pooled = (this.slabPool[color] ?? []).pop();
+        if (pooled !== undefined) {
+          const tf = pooled.getComponent(TransformComponent);
+          if (tf) {
+            tf.worldPosition = pos;
+            tf.worldRotation = rot;
+            this.slabs[slot] = {entity: pooled, color};
+            continue;
+          }
+        }
+        const entity = await WorldService.get().spawnTemplate({
+          templateAsset: template,
+          networkMode: NetworkMode.LocalOnly,
+          position: pos,
+          rotation: slotPos.flipped ? rot : null,
+          scale: null,
+        });
+        if (entity.valid) this.slabs[slot] = {entity, color};
+        else this.slabFailures++;
+      } catch (error: unknown) {
+        this.slabFailures++;
+        this.slabError = error instanceof Error ? error.message : String(error);
+      }
+    }
+    return owned;
   }
 
   /** Makes every slot in use show its wanted template (reusing pooled tiles, spawning only when the pool is empty) and parks the rest. */
@@ -312,6 +411,7 @@ export class DcGameComponent extends Component {
         console.log(`[DcTile] spawn failed slot=${slot}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
-    console.log(`[DcTiles] sync real=${real} mock=${mock} spawned=${spawned} reused=${reused}`);
+    const owned = await this.syncSlabs(aspect, boardLen);
+    console.log(`[DcTiles] sync real=${real} mock=${mock} spawned=${spawned} reused=${reused} [tiles] liquid slabs owned=${owned}${this.slabFailures > 0 ? ` failed=${this.slabFailures} ${this.slabError}` : ''}`);
   }
 }
