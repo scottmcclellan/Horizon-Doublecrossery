@@ -108,7 +108,7 @@ test('XAML: 20 scrims 402 x 94 at y 4 (left cards x 44..446, right cards 0..402)
     assert.ok(a >= 0, `Space ${s} block`);
     const b = XAML.indexOf('<!-- Space ', a + 5);
     const blk = XAML.slice(a, b < 0 ? undefined : b);
-    const card = /<Grid Margin="([^"]*)" Width="(\d+)" Height="(\d+)"[^>]*>\s*<Image Source="\{Binding s\d+Card\}"/.exec(blk);
+    const card = /<Grid Margin="([^"]*)" Width="(\d+)" Height="(\d+)"[^>]*>\s*<Image Width="402" HorizontalAlignment="(?:Right|Left)" Source="\{Binding s\d+Card\}"/.exec(blk);
     assert.ok(card && Number(card[2]) === 446, `card ${s}`);
     const left = s < 10;
     const pm = /<Grid Margin="(\d+),(\d+),0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top"[^>]*>\s*<Border Background="#99101018"/.exec(blk);

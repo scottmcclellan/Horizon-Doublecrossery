@@ -449,7 +449,7 @@ test('HUD fade (HUD side): every exit path leaves opacity exactly 1; input opens
   assert.match(fin, /this\.introFade = -1;\s+this\.introDelay = -1;/);
   assert.match(fin, /this\.fadeThenFinish = false;/);
   assert.match(fin, /this\.viewModel\.hudOpacity = 1;/);
-  const start = HUD.slice(HUD.indexOf('this.introActive = true;\n    this.introAge = 0;'));
+  const start = HUD.slice(HUD.indexOf('this.introActive = true;\n    this.manualZoom = null;\n    this.introAge = 0;'));
   assert.match(start.slice(0, 250), /introFade = -1;\s+this\.introDelay = -1;\s+this\.fadeThenFinish = false;\s+this\.viewModel\.hudOpacity = 1;/);
   const menu = fnBody(HUD, 'private goToMenu(');
   assert.match(menu, /this\.introFade = -1;\s+this\.introDelay = -1;[\s\S]*this\.viewModel\.hudOpacity = 1;/);
@@ -470,7 +470,7 @@ test('HUD fade (HUD side): every exit path leaves opacity exactly 1; input opens
   assert.match(done, /this\.fadeThenFinish = true;[\s\S]*return;[\s\S]*this\.fadeThenFinish = true;[\s\S]*return;[\s\S]*this\.finishIntro\(\);/);
   // the input gate is introActive
   assert.match(HUD, /if \(match === null \|\| this\.introActive \|\|/);
-  assert.match(HUD, /const BUILD_STAMP = '2026-12-07-cards-1';/);
+  assert.match(HUD, /const BUILD_STAMP = '\d{4}-\d{2}-\d{2}-[a-z]+-\d+';/);
 });
 
 test('dust: DUST_SCALE removed, puffs spawn with scale null', () => {
@@ -626,7 +626,7 @@ test('cardOpacity: easeCamera writes it every tick from the eased s (no early re
   assert.equal([...HUD.matchAll(/cardOpacity = /g)].length, 1, 'only the easeCamera write (field default is a declaration)');
   const tick = fnBody(HUD, 'private onTick(');
   assert.ok(tick.indexOf('this.easeCamera(') < tick.indexOf('if (this.introActive)'), 'eases (and updates cardOpacity) even while the intro holds the match');
-  assert.match(HUD, /const BUILD_STAMP = '2026-12-07-cards-1';/);
+  assert.match(HUD, /const BUILD_STAMP = '\d{4}-\d{2}-\d{2}-[a-z]+-\d+';/);
 });
 
 test('cards: all 20 s{N}Card are always the card texture (no 3D-mode null) and the XAML binds cardOpacity on exactly those Images', () => {
@@ -634,7 +634,7 @@ test('cards: all 20 s{N}Card are always the card texture (no 3D-mode null) and t
   for (let n = 0; n < 20; n++) assert.equal([...HUD.matchAll(new RegExp(`vm\\.s${n}Card = dcTexture\\(sp\\.cardKey\\);`, 'g'))].length, 1, `s${n}Card`);
   assert.doesNotMatch(HUD, /s\d+Card = null/, 'no card nulling anywhere else');
   assert.equal([...XAML.matchAll(/cardOpacity/g)].length, 20);
-  for (let n = 0; n < 20; n++) assert.equal([...XAML.matchAll(new RegExp(`<Image Source="\\{Binding s${n}Card\\}" Opacity="\\{Binding cardOpacity\\}" Stretch="UniformToFill"/>`, 'g'))].length, 1, `Image s${n}Card`);
+  for (let n = 0; n < 20; n++) assert.equal([...XAML.matchAll(new RegExp(`<Image Width="402" HorizontalAlignment="${n < 10 ? 'Right' : 'Left'}" Source="\\{Binding s${n}Card\\}" Opacity="\\{Binding cardOpacity\\}" Stretch="UniformToFill"/>`, 'g'))].length, 1, `Image s${n}Card`);
   assert.equal([...XAML.matchAll(/Opacity="\{Binding hudOpacity\}"/g)].length, 1);
   assert.doesNotMatch(XAML, /FontWeight|Storyboard|DataTrigger|EventTrigger/);
   // the dark card backing is the only 3D-mode switch and it is keyed on a flag, not on the card being null

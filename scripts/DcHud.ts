@@ -76,7 +76,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-07-cards-1';
+const BUILD_STAMP = '2026-12-07-zoom-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -197,6 +197,16 @@ const MAX_STEPS = 5000;
 /** Chooser rows per page (the XAML pool size). */
 const CHOOSER_ROWS = 8;
 
+const onZone0 = new UiEvent('DcHud-onZone0');
+const onZone1 = new UiEvent('DcHud-onZone1');
+const onZone2 = new UiEvent('DcHud-onZone2');
+const onZone3 = new UiEvent('DcHud-onZone3');
+const onZone4 = new UiEvent('DcHud-onZone4');
+const onZone5 = new UiEvent('DcHud-onZone5');
+const onZone6 = new UiEvent('DcHud-onZone6');
+const onZone7 = new UiEvent('DcHud-onZone7');
+const onZone8 = new UiEvent('DcHud-onZone8');
+const onZone9 = new UiEvent('DcHud-onZone9');
 const onAct0 = new UiEvent('DcHud-onAct0');
 const onAct1 = new UiEvent('DcHud-onAct1');
 const onAct2 = new UiEvent('DcHud-onAct2');
@@ -331,6 +341,8 @@ const CARDS_Y1 = BOARD_Y + WAIT_STRIP_BOTTOM;
 const CAMERA_RESEND_TICKS = 10;
 /** Zoom scale: about 6 rows of the 10 fill the board height, the pawn's column fills the width. */
 const ZOOM_SCALE = 1.9;
+/** Two zone taps within this many seconds make a double tap (manual zoom in/out). */
+const DOUBLE_TAP_S = 0.35;
 /** Zoom duration in seconds (one smoothstep progress for s, x and y). */
 const ZOOM_DURATION = 0.5;
 /** Temporary: log how many frames each zoom transition really took. */
@@ -1407,6 +1419,16 @@ export class DcHudViewModel extends UiViewModel {
   public c7Hl: boolean = false;
   /** Tap commands: XAML Buttons bind Command="{Binding events.onX}" (JungleSwing GameOverScreen pattern). */
   override readonly events = {
+    onZone0,
+    onZone1,
+    onZone2,
+    onZone3,
+    onZone4,
+    onZone5,
+    onZone6,
+    onZone7,
+    onZone8,
+    onZone9,
     onAct0,
     onAct1,
     onAct2,
@@ -3157,6 +3179,13 @@ export class DcHud extends Component {
   private sentZoom: {s: number; x: number; y: number} = {s: 1, x: 0, y: 0};
   private resendTicks: number = CAMERA_RESEND_TICKS;
   private zoomLogged: boolean = false;
+  /** Seconds since the HUD started ticking (advanced in onTick) and the tapClock time of the last zone tap. */
+  private tapClock: number = 0;
+  private lastZoneTap: number = -Infinity;
+  /** Manual zoom override: null = automatic. pose = target held (null = overview); auto = the automatic zoomIn value when it was set. */
+  private manualZoom: {pose: {s: number; x: number; y: number} | null; auto: boolean} | null = null;
+  /** The zoomIn value aimCamera last received. */
+  private zoomAuto: boolean = false;
   /** Ease state: pose when the target last changed, the target that pose is easing to, and progress 0..1. */
   private zoomFrom: {s: number; x: number; y: number} = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY};
   private zoomGoal: {s: number; x: number; y: number} = {s: OVERVIEW_S, x: OVERVIEW_TX, y: OVERVIEW_TY};
@@ -3335,6 +3364,7 @@ export class DcHud extends Component {
     const full = !this.quickIntroNext;
     this.quickIntroNext = false;
     this.introActive = true;
+    this.manualZoom = null;
     this.introAge = 0;
     this.introFade = -1;
     this.introDelay = -1;
@@ -4073,6 +4103,16 @@ export class DcHud extends Component {
    * stands on (the first space, bottom-left, when it is not on the board yet). Otherwise s = 1, t = 0.
    */
   private aimCamera(view: MatchView, humanSeat: Seat, zoomIn: boolean): void {
+    this.zoomAuto = zoomIn;
+    const man = this.manualZoom;
+    if (man !== null) {
+      if (man.auto !== zoomIn) {
+        this.manualZoom = null; // the automatic decision changed: resume automatic behaviour
+      } else {
+        this.zoomTarget = man.pose !== null ? {...man.pose} : {...this.overview};
+        return;
+      }
+    }
     if (!ZOOM_ENABLED || !zoomIn) {
       this.zoomTarget = {...this.overview};
       if (this.zoomLogged) {
@@ -4085,15 +4125,45 @@ export class DcHud extends Component {
     const cell = slotCell(spaceToSlot(view.spaces.length, here !== undefined ? here.index : 0)); // not on the board yet: the first space
     const cx = (cell.left ? CARD_X_LEFT : CARD_X_RIGHT) + CARD_W / 2;
     const cy = ROW0_Y + cell.row * ROW_PITCH + CARD_H / 2;
-    const s = ZOOM_SCALE;
-    const px = BOARD_X + cx; // focus card centre in design px
-    const py = BOARD_Y + cy;
-    const x = Math.min(BOARD_X * (1 - s), Math.max((BOARD_X + BOARD_W) * (1 - s), BOARD_X + BOARD_W / 2 - px * s));
-    const y = Math.min(BOARD_Y * (1 - s), Math.max((BOARD_Y + BOARD_H) * (1 - s), BOARD_Y + BOARD_H / 2 - py * s));
-    this.zoomTarget = {s, x, y};
+    const pose = this.focusPose(BOARD_X + cx, BOARD_Y + cy); // focus card centre in design px
+    this.zoomTarget = pose;
     if (!this.zoomLogged) {
       this.zoomLogged = true;
-      console.log(`[DcHud] zoom in space=${here !== undefined ? here.index : 0} s=${s.toFixed(2)} tx=${x.toFixed(1)} ty=${y.toFixed(1)}`);
+      console.log(`[DcHud] zoom in space=${here !== undefined ? here.index : 0} s=${pose.s.toFixed(2)} tx=${pose.x.toFixed(1)} ty=${pose.y.toFixed(1)}`);
+    }
+  }
+
+  /** Zoomed pose (s = ZOOM_SCALE) centring the design-px point (px, py) on the board rectangle, clamped so no empty band shows. */
+  private focusPose(px: number, py: number): {s: number; x: number; y: number} {
+    const s = ZOOM_SCALE;
+    const x = Math.min(BOARD_X * (1 - s), Math.max((BOARD_X + BOARD_W) * (1 - s), BOARD_X + BOARD_W / 2 - px * s));
+    const y = Math.min(BOARD_Y * (1 - s), Math.max((BOARD_Y + BOARD_H) * (1 - s), BOARD_Y + BOARD_H / 2 - py * s));
+    return {s, x, y};
+  }
+
+  /** A tap on tap zone n (row * 2 + column). Two within DOUBLE_TAP_S toggle a manual zoom; a single tap only records the time. Never touches game state. */
+  private tapZone(n: number): void {
+    const vm = this.viewModel;
+    if (!ZOOM_ENABLED || this.match === null || this.introActive || vm.hudOpacity < 1 || vm.showEnd) return;
+    const now = this.tapClock;
+    if (now - this.lastZoneTap > DOUBLE_TAP_S) {
+      this.lastZoneTap = now;
+      return;
+    }
+    this.lastZoneTap = -Infinity; // the pair is consumed
+    if (this.zoomTarget.s > this.overview.s + 1e-6) {
+      this.manualZoom = {pose: null, auto: this.zoomAuto};
+      this.zoomTarget = {...this.overview};
+      this.zoomLogged = false;
+      console.log('[DcHud] manual zoom out');
+    } else {
+      const col = n % 2;
+      const row = Math.floor(n / 2);
+      const pose = this.focusPose(BOARD_X + BOARD_W * (0.25 + 0.5 * col), BOARD_Y + (BOARD_H * (row + 0.5)) / 5);
+      this.manualZoom = {pose, auto: this.zoomAuto};
+      this.zoomTarget = {...pose};
+      this.zoomLogged = true;
+      console.log(`[DcHud] manual zoom in zone=${n}`);
     }
   }
 
@@ -4358,6 +4428,7 @@ export class DcHud extends Component {
 
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
+    this.tapClock += ev.deltaTime;
     this.easeCamera(ev.deltaTime);
     if (this.introDelay >= 0) {
       this.introDelay += ev.deltaTime;
@@ -4640,6 +4711,7 @@ export class DcHud extends Component {
     this.hideMap();
     this.clearMove();
     this.zoomLogged = false;
+    this.manualZoom = null;
     this.tut = null;
     this.lesson = null;
     this.lessonLine = '';
@@ -4870,6 +4942,56 @@ export class DcHud extends Component {
   @subscribe(onCard2, {execution: ExecuteOn.Everywhere})
   handleCard2(): void {
     this.guard(() => this.tapCard(2));
+  }
+
+  @subscribe(onZone0, {execution: ExecuteOn.Everywhere})
+  handleZone0(): void {
+    this.guard(() => this.tapZone(0));
+  }
+
+  @subscribe(onZone1, {execution: ExecuteOn.Everywhere})
+  handleZone1(): void {
+    this.guard(() => this.tapZone(1));
+  }
+
+  @subscribe(onZone2, {execution: ExecuteOn.Everywhere})
+  handleZone2(): void {
+    this.guard(() => this.tapZone(2));
+  }
+
+  @subscribe(onZone3, {execution: ExecuteOn.Everywhere})
+  handleZone3(): void {
+    this.guard(() => this.tapZone(3));
+  }
+
+  @subscribe(onZone4, {execution: ExecuteOn.Everywhere})
+  handleZone4(): void {
+    this.guard(() => this.tapZone(4));
+  }
+
+  @subscribe(onZone5, {execution: ExecuteOn.Everywhere})
+  handleZone5(): void {
+    this.guard(() => this.tapZone(5));
+  }
+
+  @subscribe(onZone6, {execution: ExecuteOn.Everywhere})
+  handleZone6(): void {
+    this.guard(() => this.tapZone(6));
+  }
+
+  @subscribe(onZone7, {execution: ExecuteOn.Everywhere})
+  handleZone7(): void {
+    this.guard(() => this.tapZone(7));
+  }
+
+  @subscribe(onZone8, {execution: ExecuteOn.Everywhere})
+  handleZone8(): void {
+    this.guard(() => this.tapZone(8));
+  }
+
+  @subscribe(onZone9, {execution: ExecuteOn.Everywhere})
+  handleZone9(): void {
+    this.guard(() => this.tapZone(9));
   }
 
   @subscribe(onAct0, {execution: ExecuteOn.Everywhere})
