@@ -73,8 +73,8 @@ const LIQUID_TEMPLATES: TemplateAsset[] = [
   new TemplateAsset('@Templates/Liquid/LiquidPurple.hstf'),
   new TemplateAsset('@Templates/Liquid/LiquidGreen.hstf'),
 ];
-// Vat liquid in tile-local metres: centre 1.955 m from the tile centre toward local -X. Every tile template lifts its model 0.0502 m (child <Tile>_Floor), so the liquid surface is at about 0.63 m, not 0.58; the 0.02 m slab centred at 0.66 spans 0.65-0.67, above the liquid and below the vat rim at about 0.70. (The old value put the slab under the liquid surface, invisible.)
-const VAT_OFFSET_X = -1.955;
+// Vat liquid in tile-local metres: centre 1.955 m from the tile centre toward local +X (verified on device 2026-12-06: the imported models have the vat at local +X). Every tile template lifts its model 0.0502 m (child <Tile>_Floor), so the liquid surface is at about 0.63 m, not 0.58; the 0.02 m slab centred at 0.66 spans 0.65-0.67, above the liquid and below the vat rim at about 0.70. (The old value put the slab under the liquid surface, invisible.)
+const VAT_OFFSET_X = 1.955;
 const VAT_OFFSET_Y = 0.66;
 // Show the real template for the chamber dealt to each space (keys from DcHud); false = the mock pattern only, as before.
 const REAL_TILES_ENABLED = true;
@@ -285,7 +285,7 @@ export class DcGameComponent extends Component {
         owned++;
         const slotPos = tileSlotTransform(aspect, slot);
         const rot = Quaternion.fromAxisAngle(Vec3.up, slotPos.flipped ? Math.PI : 0);
-        // Tile-local offset rotated by the tile's yaw about Y: yaw 0 keeps -1.955, yaw PI gives +1.955 (z offset is 0).
+        // Tile-local offset rotated by the tile's yaw about Y: yaw 0 (right column) gives +1.955, yaw PI (left column) gives -1.955 (z offset is 0).
         const dx = slotPos.flipped ? -VAT_OFFSET_X : VAT_OFFSET_X;
         const pos = new Vec3(slotPos.x + dx, TILE_Y + VAT_OFFSET_Y, slotPos.z);
         const have = this.slabs[slot];

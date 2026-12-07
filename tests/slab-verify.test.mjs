@@ -16,8 +16,8 @@ const exists = (rel) => fs.existsSync(new URL('../' + rel, import.meta.url));
 const COLORS = ['#F49D37', '#3A86FF', '#9B5DE5', '#06A77D'];
 const NAMES = ['Orange', 'Blue', 'Purple', 'Green'];
 
-test('stamp is slab-2', () => {
-  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-slab-2'"));
+test('stamp is slab-3', () => {
+  assert.ok(HUD.includes("BUILD_STAMP = '2026-12-06-slab-3'"));
 });
 
 test('GAME_DATA.playerColors is orange, blue, purple, green', () => {
@@ -33,9 +33,10 @@ test('LIQUID_TEMPLATES lists the four template files in seat color order and eac
   assert.ok(GAME_DATA.playerColors.every((_, i) => i >= 4 || NAMES[i] !== undefined));
 });
 
-test('slab offsets: VAT_OFFSET_X -1.955, VAT_OFFSET_Y 0.66', () => {
+test('slab offsets: VAT_OFFSET_X 1.955, VAT_OFFSET_Y 0.66', () => {
+  // 2026-12-06 (slab-3): owner saw on device that slabs sat at the inner end on both columns; the imported models have the vat at local +X, so VAT_OFFSET_X is +1.955 (yaw 0 right column -> world +1.955, yaw PI left column -> -1.955).
   // 2026-12-06: every tile template lifts its model 0.0502 m (child <Tile>_Floor), so the liquid surface is near 0.63 m; the slab at 0.595 was hidden under it on device.
-  assert.match(GC, /const VAT_OFFSET_X = -1\.955;/);
+  assert.match(GC, /const VAT_OFFSET_X = 1\.955;/);
   assert.match(GC, /const VAT_OFFSET_Y = 0\.66;/);
   const LIFT = 0.0502, y = 0.66;
   assert.ok(y - 0.01 > 0.58 + LIFT, 'slab bottom above liquid surface');
@@ -127,7 +128,7 @@ function rig() {
   const LIQUID_TEMPLATES = ['Orange', 'Blue', 'Purple', 'Green'].map((n) => ({ name: n }));
   const tileSlotTransform = (aspect, slot) => ({ x: slot * 10, z: slot * 2, flipped: slot < SLOT_ROWS });
   const G = new Function('Vec3', 'Quaternion', 'WorldService', 'TransformComponent', 'LIQUID_TEMPLATES', 'tileSlotTransform', 'slotToSpace', 'SLOT_COUNT', 'PARK_X', 'TILE_Y', 'VAT_OFFSET_X', 'VAT_OFFSET_Y', 'NetworkMode',
-    `${code}\nreturn G;`)(Vec3, Quaternion, WorldService, TransformComponent, LIQUID_TEMPLATES, tileSlotTransform, slotToSpace, 20, 5000, 0, -1.955, 0.66, { LocalOnly: 1 });
+    `${code}\nreturn G;`)(Vec3, Quaternion, WorldService, TransformComponent, LIQUID_TEMPLATES, tileSlotTransform, slotToSpace, 20, 5000, 0, 1.955, 0.66, { LocalOnly: 1 });
   const g = new G();
   g.tiles = [];
   g.slabs = [];
@@ -141,7 +142,7 @@ function rig() {
 }
 const pos = (e) => e.tf.worldPosition;
 
-test('syncSlabs: owned slot gets a slab of its color at the vat offset; right column yaw 0 at -1.955, left column yaw PI at +1.955', async () => {
+test('syncSlabs: owned slot gets a slab of its color at the vat offset; right column yaw 0 at +1.955, left column yaw PI at -1.955', async () => {
   const { g, spawned, fullTiles } = rig();
   fullTiles();
   g.spaceOwners = Array(20).fill(-1);
@@ -155,8 +156,8 @@ test('syncSlabs: owned slot gets a slab of its color at the vat offset; right co
   assert.equal(right.color, 1);
   assert.equal(right.entity.template.name, 'Blue');
   assert.equal(left.entity.template.name, 'Green');
-  assert.ok(Math.abs(pos(right.entity).x - (120 - 1.955)) < 1e-9);
-  assert.ok(Math.abs(pos(left.entity).x - (30 + 1.955)) < 1e-9);
+  assert.ok(Math.abs(pos(right.entity).x - (120 + 1.955)) < 1e-9);
+  assert.ok(Math.abs(pos(left.entity).x - (30 - 1.955)) < 1e-9);
   assert.equal(pos(right.entity).y, 0.66);
   assert.equal(pos(right.entity).z, 24);
   assert.equal(right.entity.tf.worldRotation, null); // spawn passes null rotation for yaw 0
@@ -185,7 +186,7 @@ test('syncSlabs: owner color change releases the old slab to its pool and places
   await g.syncSlabs(1, 20);
   assert.equal(spawned.length, 2, 'reused, not spawned');
   assert.equal(g.slabs[3].entity, orange);
-  assert.ok(Math.abs(pos(orange).x - 31.955) < 1e-9);
+  assert.ok(Math.abs(pos(orange).x - 28.045) < 1e-9);
   assert.equal(orange.tf.worldRotation.angle, Math.PI);
   assert.deepEqual(g.slabPool[0], []);
 });

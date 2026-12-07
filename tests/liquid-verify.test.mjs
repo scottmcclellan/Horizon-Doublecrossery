@@ -33,8 +33,8 @@ const TRANSPARENT = '#00000000';
 const c = GAME_DATA.playerColors;
 const seatColor = (color) => FRAME_COLORS[c.indexOf(color)];
 
-test('stamp is slab-2', () => {
-  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-06-slab-2'"));
+test('stamp is slab-3', () => {
+  assert.ok(SRC.includes("BUILD_STAMP = '2026-12-06-slab-3'"));
 });
 
 test('hand-built: owned -> Ot 33 of the owner color, tab full alpha; bid -> transparent tint, tab, #99 frame, lone bid has its own caps', () => {
