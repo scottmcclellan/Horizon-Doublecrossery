@@ -171,6 +171,11 @@ const SLOT_COUNT = 20;
 const TILE_Y = 0;
 // Unused slots' tiles wait here, far off to the side of the table (the camera never sees it).
 const PARK_X = 5000;
+// Tray (stone frame with the 20 compartments). MIRRORED and YAW are tuned by eye in Studio: the entrance door must sit
+// below slot 0, the left column's near-end chamber. Y is the table top.
+const TRAY_MIRRORED = false;
+const TRAY_YAW_DEG = 0;
+const TRAY_Y = 0;
 // Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
 // 2026-12-07 owner found 3.4 too close (only the dark outer wall faces showed).
 // 2026-12-07 owner asked for another 20% out from 7.0.
@@ -271,6 +276,10 @@ export class DcGameComponent extends Component {
   private dustSpawning = false;
   private dustNext = 0;
   private fxFailLogged = false;
+  // Tray entity (spawned once per session); trayTried makes a failure final (no retry loop).
+  private tray: SpawnedTile | null = null;
+  private traySpawning = false;
+  private trayTried = false;
   private quickLandings = 0;
   private thudSound: SoundAsset | null = null;
   private thudFailed = false;
@@ -284,6 +293,7 @@ export class DcGameComponent extends Component {
     this.releasePose();
     this.spawnFailed = [];
     this.quickLandings = 0;
+    this.ensureTray().catch(() => undefined);
     this.ensureDustPool().catch((error: unknown) => this.logFxFailure(error));
     console.log(`[DcTiles] intro start full=${payload.full}`);
     for (let slot = 0; slot < SLOT_COUNT; slot++) {
@@ -339,6 +349,33 @@ export class DcGameComponent extends Component {
       this.logFxFailure(error);
     }
     this.dustSpawning = false;
+  }
+
+  /** Spawns the stone tray (frame with 20 compartments) once per session at the world origin. Never retries, never throws. */
+  private async ensureTray(): Promise<void> {
+    if (this.tray !== null || this.traySpawning || this.trayTried) return;
+    this.traySpawning = true;
+    this.trayTried = true;
+    try {
+      // Literals at the constructor call sites: Studio rejects asset paths passed through constants.
+      const trayTemplate = TRAY_MIRRORED ? new TemplateAsset('@Templates/Board/TrayM.hstf') : new TemplateAsset('@Templates/Board/Tray.hstf');
+      const entity = await WorldService.get().spawnTemplate({
+        templateAsset: trayTemplate,
+        networkMode: NetworkMode.LocalOnly,
+        position: new Vec3(0, TRAY_Y, 0),
+        rotation: TRAY_YAW_DEG === 0 ? null : Quaternion.fromAxisAngle(Vec3.up, (TRAY_YAW_DEG * Math.PI) / 180),
+        scale: null,
+      });
+      if (!entity.valid) {
+        console.log('[DcTiles] tray failed invalid entity');
+      } else {
+        this.tray = entity;
+        console.log(`[DcTiles] tray spawned mirrored=${TRAY_MIRRORED} yaw=${TRAY_YAW_DEG}`);
+      }
+    } catch (error: unknown) {
+      console.log(`[DcTiles] tray failed ${error instanceof Error ? error.message : String(error)}`);
+    }
+    this.traySpawning = false;
   }
 
   private logFxFailure(error: unknown): void {
@@ -702,6 +739,7 @@ export class DcGameComponent extends Component {
 
   /** Makes every slot in use show its wanted template (reusing pooled tiles, spawning only when the pool is empty) and parks the rest. */
   private async syncTiles(): Promise<void> {
+    this.ensureTray().catch(() => undefined); // not awaited: never delays tiles
     if (this.syncing) {
       this.again = true;
       return;

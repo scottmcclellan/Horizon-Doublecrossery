@@ -149,7 +149,7 @@ test('zones: UiEvents onZone0..9 declared, exposed in events and subscribed thro
     assert.match(HUD, new RegExp(`override readonly events = \\{[\\s\\S]*?\\bonZone${n},`));
     assert.match(HUD, new RegExp(`@subscribe\\(onZone${n}, \\{execution: ExecuteOn\\.Everywhere\\}\\)\\s+handleZone${n}\\(\\): void \\{\\s+this\\.guard\\(\\(\\) => this\\.tapZone\\(${n}\\)\\);`));
   }
-  assert.match(HUD, /const BUILD_STAMP = '2026-12-07-zoom-1';/);
+  assert.match(HUD, /const BUILD_STAMP = '\d{4}-\d{2}-\d{2}-[a-z]+-\d+';/);
 });
 
 test('zones: tapZone never touches game state (no match/intent/render calls)', () => {

@@ -286,3 +286,87 @@ test('syncSlabs: no slab while an intro is running; slabs appear once it ends', 
   g.intro = null;
   assert.equal(await g.syncSlabs(1, 20), 20);
 });
+
+// --- 2026-12-07 (tray-1): stone tray template spawned once per session ---
+const traySrc = () => {
+  const i = GC.indexOf('  private async ensureTray(');
+  assert.ok(i >= 0, 'ensureTray');
+  return GC.slice(i, GC.indexOf('\n  }\n', i) + 5).replace('private ', '');
+};
+
+function trayRig({ mirrored = false, yaw = 0, fail = null, invalid = false } = {}) {
+  const spawned = [];
+  const logs = [];
+  class Vec3 { constructor(x, y, z) { this.x = x; this.y = y; this.z = z; } static up = new Vec3(0, 1, 0); }
+  class TemplateAsset { constructor(path) { this.path = path; } }
+  const Quaternion = { fromAxisAngle: (axis, angle) => ({ axis, angle }) };
+  const WorldService = { get: () => ({ spawnTemplate: async (o) => {
+    spawned.push(o);
+    if (fail) throw fail;
+    return { valid: !invalid };
+  } }) };
+  const code = stripTypeScriptTypes(`class G {\n${traySrc()}\n}`);
+  const G = new Function('Vec3', 'Quaternion', 'WorldService', 'TemplateAsset', 'NetworkMode', 'TRAY_MIRRORED', 'TRAY_YAW_DEG', 'TRAY_Y', 'console',
+    `${code}\nreturn G;`)(Vec3, Quaternion, WorldService, TemplateAsset, { LocalOnly: 1 }, mirrored, yaw, 0, { log: (m) => logs.push(m) });
+  const g = new G();
+  g.tray = null; g.traySpawning = false; g.trayTried = false;
+  return { g, spawned, logs };
+}
+
+test('tray source: constants, literal template paths, call sites, stamp', () => {
+  assert.match(GC, /const TRAY_MIRRORED = false;\nconst TRAY_YAW_DEG = 0;\nconst TRAY_Y = 0;/);
+  assert.match(GC, /TRAY_MIRRORED \? new TemplateAsset\('@Templates\/Board\/TrayM\.hstf'\) : new TemplateAsset\('@Templates\/Board\/Tray\.hstf'\)/);
+  // un-awaited and rejection-safe at both call sites; intro start calls it before the dust pool
+  assert.equal(GC.match(/this\.ensureTray\(\)\.catch\(\(\) => undefined\);/g).length, 2);
+  assert.ok(!/await this\.ensureTray\(/.test(GC));
+  assert.ok(GC.indexOf('this.ensureTray()') < GC.indexOf('this.ensureDustPool().catch'));
+  const sync = GC.slice(GC.indexOf('private async syncTiles('));
+  assert.match(sync.slice(0, 200), /this\.ensureTray\(\)\.catch/);
+  // every await in ensureTray sits inside the try block
+  const body = traySrc();
+  assert.ok(body.indexOf('await ') > body.indexOf('try {') && body.indexOf('await ') < body.indexOf('} catch'));
+  assert.match(HUD, /const BUILD_STAMP = '\d{4}-\d{2}-\d{2}-[a-z]+-\d+';/);
+});
+
+test('ensureTray: two concurrent calls and a later call spawn exactly once, LocalOnly at (0, TRAY_Y, 0), null rotation at yaw 0', async () => {
+  const { g, spawned, logs } = trayRig();
+  await Promise.all([g.ensureTray(), g.ensureTray()]);
+  await g.ensureTray();
+  assert.equal(spawned.length, 1);
+  assert.equal(spawned[0].templateAsset.path, '@Templates/Board/Tray.hstf');
+  assert.equal(spawned[0].networkMode, 1);
+  assert.deepEqual([spawned[0].position.x, spawned[0].position.y, spawned[0].position.z], [0, 0, 0]);
+  assert.equal(spawned[0].rotation, null);
+  assert.equal(spawned[0].scale, null);
+  assert.deepEqual(logs, ['[DcTiles] tray spawned mirrored=false yaw=0']);
+  assert.ok(g.tray !== null && g.traySpawning === false);
+});
+
+test('ensureTray: mirrored picks TrayM; yaw is converted from degrees to radians about Y', async () => {
+  const { g, spawned, logs } = trayRig({ mirrored: true, yaw: 90 });
+  await g.ensureTray();
+  assert.equal(spawned[0].templateAsset.path, '@Templates/Board/TrayM.hstf');
+  assert.equal(spawned[0].rotation.angle, Math.PI / 2);
+  assert.deepEqual([spawned[0].rotation.axis.x, spawned[0].rotation.axis.y, spawned[0].rotation.axis.z], [0, 1, 0]);
+  assert.deepEqual(logs, ['[DcTiles] tray spawned mirrored=true yaw=90']);
+});
+
+test('ensureTray: a spawn failure logs once, never throws and never retries', async () => {
+  const { g, spawned, logs } = trayRig({ fail: new Error('boom') });
+  await g.ensureTray();
+  await g.ensureTray();
+  await Promise.all([g.ensureTray(), g.ensureTray()]);
+  assert.equal(spawned.length, 1);
+  assert.deepEqual(logs, ['[DcTiles] tray failed boom']);
+  assert.equal(g.tray, null);
+  assert.equal(g.traySpawning, false);
+  // non-Error rejections and invalid entities are also contained
+  const b = trayRig({ fail: 'str' });
+  await b.g.ensureTray();
+  assert.deepEqual(b.logs, ['[DcTiles] tray failed str']);
+  const c = trayRig({ invalid: true });
+  await c.g.ensureTray();
+  await c.g.ensureTray();
+  assert.equal(c.spawned.length, 1);
+  assert.deepEqual(c.logs, ['[DcTiles] tray failed invalid entity']);
+});
