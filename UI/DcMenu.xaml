@@ -74,8 +74,8 @@
         </Style>
       </Grid.Resources>
 
-      <!-- Flat dark backdrop (make transparent later to show a 3D scene) -->
-      <Rectangle Fill="#FF0B1020" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+      <!-- See-through dark tint so the 3D chamber shows behind the menu; sub-screens add a heavier dim inside their own Grid -->
+      <Rectangle Fill="#590B1020" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
 
       <!-- Main screen: title, Play (largest), Scrimmage, Options (smallest) -->
       <Grid Visibility="{Binding showMain, Converter={StaticResource BoolToVis}}">
@@ -96,6 +96,7 @@
 
       <!-- Scrimmage setup screen -->
       <Grid Visibility="{Binding showScrimmage, Converter={StaticResource BoolToVis}}">
+        <Rectangle Fill="#D90B1020" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"/>
         <TextBlock Margin="40,300,0,0" Width="1000" Height="143" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Scrimmage" FontSize="110" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
         <TextBlock Margin="40,640,0,0" Width="1000" Height="78" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Players" FontSize="60" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
         <Border Margin="90,740,0,0" Width="900" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF0F1830" BorderBrush="#FFF49D37" BorderThickness="3" CornerRadius="28" IsHitTestVisible="False"/>
@@ -148,6 +149,7 @@
 
       <!-- Options screen (How to play only) -->
       <Grid Visibility="{Binding showOptions, Converter={StaticResource BoolToVis}}">
+        <Rectangle Fill="#D90B1020" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"/>
         <TextBlock Margin="40,300,0,0" Width="1000" Height="143" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Options" FontSize="110" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
         <Button Style="{StaticResource DcBtn}" Margin="90,640,0,0" Width="900" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onHowToPlay}">

@@ -11,6 +11,10 @@ import {
   DcIntroDoneEvent,
   DcIntroFadeEvent,
   DcIntroStartEvent,
+  DcShowMenuEvent,
+  DcStartDungeonRunEvent,
+  DcStartScrimmageEvent,
+  DcStartTutorialEvent,
   DcTileKeysEvent,
   DcTileOwnersEvent,
   DROP_TIME_S,
@@ -177,6 +181,16 @@ const TRAY_MIRRORED: boolean = false;
 // Studio's import puts the entrance door at -Z (far end), so the tray is turned 180 degrees to bring it to slot 0 (bottom-left).
 const TRAY_YAW_DEG: number = 180;
 const TRAY_Y: number = 0;
+// Main-menu backdrop: one chamber far off the board, seen from a low drifting camera. Wide types so Studio's TS2367 never fires.
+const MENU_TILE_KEY: string = 'tollgate';
+const MENU_TILE_POS: Vec3 = new Vec3(0, 0, 60);
+const MENU_CAM_DIST_M: number = 14;
+const MENU_CAM_PITCH_DEG: number = 22;
+const MENU_CAM_YAW_DEG: number = 20;
+const MENU_CAM_DRIFT_DEG: number = 6;
+const MENU_CAM_DRIFT_PERIOD_S: number = 24;
+const MENU_CAM_TARGET_Y: number = 0.25;
+const MENU_LIQUID_COLOR: number = 0;
 // Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
 // 2026-12-07 owner found 3.4 too close (only the dark outer wall faces showed).
 // 2026-12-07 owner asked for another 20% out from 7.0.
@@ -284,6 +298,109 @@ export class DcGameComponent extends Component {
   private quickLandings = 0;
   private thudSound: SoundAsset | null = null;
   private thudFailed = false;
+  // Menu backdrop: the menu shows first at launch, so this starts true; DcShowMenuEvent re-enters, run/scrimmage/tutorial/intro start leaves.
+  private menuShowing = true;
+  private menuT = 0;
+  private menuTile: SpawnedTile | null = null;
+  private menuLiquid: SpawnedTile | null = null;
+  private menuSpawning = false;
+  private menuTried = false;
+  private menuLogPending = true;
+
+  /** Menu entered (first launch is the field initialiser): show the backdrop tile. */
+  @subscribe(DcShowMenuEvent, {execution: ExecuteOn.Everywhere})
+  onMenuShown(): void {
+    if (NetworkingService.get().isServerContext()) return;
+    this.menuShowing = true;
+    this.menuT = 0;
+    this.menuLogPending = true;
+    this.placeMenuTile(true); // the per-frame update logs, spawns if needed, and sends the pose (after the HUD's active=false)
+  }
+
+  @subscribe(DcStartDungeonRunEvent, {execution: ExecuteOn.Everywhere})
+  onMenuLeaveRun(): void {
+    this.leaveMenu();
+  }
+
+  @subscribe(DcStartScrimmageEvent, {execution: ExecuteOn.Everywhere})
+  onMenuLeaveScrimmage(): void {
+    this.leaveMenu();
+  }
+
+  @subscribe(DcStartTutorialEvent, {execution: ExecuteOn.Everywhere})
+  onMenuLeaveTutorial(): void {
+    this.leaveMenu();
+  }
+
+  /** Stops the menu poses and parks the backdrop; the intro/gameplay camera owns the camera from here. */
+  private leaveMenu(): void {
+    if (NetworkingService.get().isServerContext() || !this.menuShowing) return;
+    this.menuShowing = false;
+    this.placeMenuTile(false);
+    this.releasePose();
+  }
+
+  /** Moves the backdrop tile and its liquid slab on stage or parks them off the table. */
+  private placeMenuTile(show: boolean): void {
+    const base = show ? MENU_TILE_POS : new Vec3(PARK_X, TILE_Y, 0);
+    const tileTf = this.menuTile?.getComponent(TransformComponent);
+    if (tileTf) tileTf.worldPosition = base;
+    const liquidTf = this.menuLiquid?.getComponent(TransformComponent);
+    if (liquidTf) liquidTf.worldPosition = new Vec3(base.x + VAT_OFFSET_X, base.y + VAT_OFFSET_Y, base.z);
+  }
+
+  /** Spawns the backdrop tile and its vat liquid once. A failure only logs and leaves the menu working. */
+  private async ensureMenuTile(): Promise<void> {
+    if (this.menuTile !== null || this.menuSpawning || this.menuTried) return;
+    this.menuSpawning = true;
+    this.menuTried = true;
+    try {
+      const template = TEMPLATES[MENU_TILE_KEY];
+      if (template === undefined) throw new Error(`no template for ${MENU_TILE_KEY}`);
+      const entity = await WorldService.get().spawnTemplate({
+        templateAsset: template,
+        networkMode: NetworkMode.LocalOnly,
+        position: this.menuShowing ? MENU_TILE_POS : new Vec3(PARK_X, TILE_Y, 0),
+        rotation: null,
+        scale: null,
+      });
+      if (!entity.valid) throw new Error('entity not valid');
+      this.menuTile = entity;
+      try {
+        const liquidTemplate = LIQUID_TEMPLATES[MENU_LIQUID_COLOR];
+        if (liquidTemplate !== undefined) {
+          const liquid = await WorldService.get().spawnTemplate({
+            templateAsset: liquidTemplate,
+            networkMode: NetworkMode.LocalOnly,
+            position: new Vec3(PARK_X, TILE_Y, 0),
+            rotation: null,
+            scale: null,
+          });
+          if (liquid.valid) this.menuLiquid = liquid;
+        }
+      } catch (error: unknown) {
+        console.log(`[DcMenuBg] liquid failed ${error instanceof Error ? error.message : String(error)}`);
+      }
+      this.placeMenuTile(this.menuShowing); // the menu may have been left during the awaits
+    } catch (error: unknown) {
+      console.log(`[DcMenuBg] tile failed ${error instanceof Error ? error.message : String(error)}`);
+    }
+    this.menuSpawning = false;
+  }
+
+  /** Per-frame menu camera: low angle on the backdrop tile with a slow sinusoidal yaw sway. */
+  private menuCamera(dt: number): void {
+    this.menuT += dt;
+    const deg = Math.PI / 180;
+    const yaw = (MENU_CAM_YAW_DEG + MENU_CAM_DRIFT_DEG * Math.sin((2 * Math.PI * this.menuT) / MENU_CAM_DRIFT_PERIOD_S)) * deg;
+    const pitch = MENU_CAM_PITCH_DEG * deg;
+    const tx = MENU_TILE_POS.x;
+    const ty = MENU_TILE_POS.y + MENU_CAM_TARGET_Y;
+    const tz = MENU_TILE_POS.z;
+    const horiz = MENU_CAM_DIST_M * Math.cos(pitch);
+    // Camera on the -X (vat-free, doorway) end, swung +Z by yaw off the long axis.
+    this.sendPose([tx - horiz * Math.cos(yaw), ty + MENU_CAM_DIST_M * Math.sin(pitch), tz + horiz * Math.sin(yaw)], [tx, ty, tz], true);
+  }
 
   /** HUD: a new board is starting. Parks every tile and slab (no old map, no placeholders) and starts the intro clock. */
   @subscribe(DcIntroStartEvent, {execution: ExecuteOn.Everywhere})
@@ -291,6 +408,7 @@ export class DcGameComponent extends Component {
     if (NetworkingService.get().isServerContext() || !TILE_BOARD_MOCK) return;
     const aspect0 = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
     if (this.intro !== null) this.stopIntro(aspect0, ' (replaced)', false);
+    this.leaveMenu();
     this.releasePose();
     this.spawnFailed = [];
     this.quickLandings = 0;
@@ -528,6 +646,14 @@ export class DcGameComponent extends Component {
 
   @subscribe(OnWorldUpdateEvent, {execution: ExecuteOn.Everywhere})
   onUpdate(ev: OnWorldUpdateEventPayload): void {
+    if (this.menuShowing && !NetworkingService.get().isServerContext()) {
+      if (this.menuLogPending) {
+        this.menuLogPending = false;
+        console.log(`[DcMenuBg] showing key=${MENU_TILE_KEY}`);
+      }
+      this.ensureMenuTile().catch(() => undefined);
+      this.menuCamera(Math.min(ev.deltaTime, 0.1));
+    }
     const intro = this.intro;
     if (intro === null) return;
     intro.t += Math.min(ev.deltaTime, 0.1);
