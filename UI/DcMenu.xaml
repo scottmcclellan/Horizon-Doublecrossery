@@ -79,7 +79,7 @@
 
       <!-- Main screen: title, Play (largest), Scrimmage, Options (smallest) -->
       <Grid Visibility="{Binding showMain, Converter={StaticResource BoolToVis}}">
-        <TextBlock Margin="40,420,0,0" Width="1000" Height="143" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Doublecrossery" FontSize="110" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
+        <Image Margin="120,60,0,0" Width="840" Height="430" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding titleLogo}" Stretch="Uniform" IsHitTestVisible="False"/>
         <Button Style="{StaticResource DcPlayBtn}" Margin="90,900,0,0" Width="900" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onDungeonRun}">
           <TextBlock Text="Play" FontSize="120" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>

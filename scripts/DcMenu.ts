@@ -7,6 +7,8 @@
  * to receive (LongJumpHud.ts:90). Panel show/hide: CustomUiComponent.isVisible (GameOverScreen.ts:457/466).
  * Both events live here because DcHud imports this file (and this file must not import DcHud).
  */
+import type {Maybe, TextureAsset} from 'meta/worlds';
+import {dcTexture} from './DcAssets';
 import {
   Component,
   CustomUiComponent,
@@ -225,6 +227,7 @@ export class DcMenuViewModel extends UiViewModel {
   public players4Sel: boolean = false;
   public modeNormalSel: boolean = true;
   public modeFastSel: boolean = false;
+  public titleLogo: Maybe<TextureAsset> = null;
   /** Tap commands: XAML Buttons bind Command="{Binding events.onX}" (same pattern as DcHud). */
   override readonly events = {
     onScrimmage,
@@ -257,6 +260,7 @@ export class DcMenu extends Component {
       this.customUi = this.entity.getComponent(CustomUiComponent);
       if (!this.customUi) throw new Error('DcMenu entity has no CustomUiComponent');
       this.viewModel = new DcMenuViewModel();
+      this.viewModel.titleLogo = dcTexture('title_logo');
       this.customUi.dataContext = this.viewModel;
       this.showMenu();
     } catch (e) {

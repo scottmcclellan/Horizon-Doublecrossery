@@ -166,6 +166,7 @@ export const DC_TEXTURES = {
   runmap_ui_pawn_sharp: new TextureAsset("trashbyrdsteam/runmap_ui_pawn_sharp_png_ea8c986d@runmap_ui_pawn_sharp.png"),
   runmap_ui_pawn_weak: new TextureAsset("trashbyrdsteam/runmap_ui_pawn_weak_png_d45b8b29@runmap_ui_pawn_weak.png"),
   runmap_ui_plaque: new TextureAsset("trashbyrdsteam/runmap_ui_plaque_png_b68c79b2@runmap_ui_plaque.png"),
+  title_logo: new TextureAsset("trashbyrdsteam/title_logo_png_42ff2dc1@title_logo.png"),
   steps: new TextureAsset("trashbyrdsteam/steps_png_09c31f71@steps.png"),
   wall_h_bond: new TextureAsset("trashbyrdsteam/wall_h_bond_png_2eaeb25d@wall_h_bond.png"),
   wall_h_bottom: new TextureAsset("trashbyrdsteam/wall_h_bottom_png_97287092@wall_h_bottom.png"),

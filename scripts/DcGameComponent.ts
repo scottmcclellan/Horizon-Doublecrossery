@@ -182,20 +182,27 @@ const TRAY_MIRRORED: boolean = false;
 const TRAY_YAW_DEG: number = 180;
 const TRAY_Y: number = 0;
 // Main-menu backdrop: one chamber far off the board, seen from a low drifting camera. Wide types so Studio's TS2367 never fires.
-const MENU_TILE_KEY: string = 'tollgate';
+const MENU_TILE_KEY: string = 'bullshall';
 const MENU_TILE_POS: Vec3 = new Vec3(0, 0, 60);
-const MENU_CAM_DIST_M: number = 14;
-const MENU_CAM_PITCH_DEG: number = 22;
-const MENU_CAM_YAW_DEG: number = 20;
-const MENU_CAM_DRIFT_DEG: number = 6;
-const MENU_CAM_DRIFT_PERIOD_S: number = 24;
+// Static camera beyond the vat (+X) end looking back down the chamber at the minotaur; yaw is off the long axis. Drift removed.
+const MENU_CAM_DIST_M: number = 6;
+const MENU_CAM_PITCH_DEG: number = 25;
+const MENU_CAM_YAW_DEG: number = 8;
+const MENU_CAM_TARGET_LOCAL_X: number = -0.2;
 const MENU_CAM_TARGET_Y: number = 0.25;
+// Minotaur on the creature pad (tile-local X, toward -X). Built facing is -X, so yaw 180 turns it toward the vat/camera. Model is about 0.5 m tall at scale 1.
+const MENU_CREATURE_LOCAL_X: number = -1.3;
+const MENU_CREATURE_YAW_DEG: number = 180;
+const MENU_CREATURE_SCALE: number = 1;
+const MENU_FLOOR_Y: number = 0.0502;
+const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurShapes.hstf');
 const MENU_LIQUID_COLOR: number = 0;
 // Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
 // 2026-12-07 owner found 3.4 too close (only the dark outer wall faces showed).
 // 2026-12-07 owner asked for another 20% out from 7.0.
-const CAM_HEIGHT_M = 11.0;
-const CAM_BACK_M = 11.0;
+// 2026-12-07 owner asked for another 10% out from 11.0.
+const CAM_HEIGHT_M = 12.1;
+const CAM_BACK_M = 12.1;
 
 // Built lazily inside try/catch (never at module load) so a bad SDK name cannot stop the component loading.
 // Dust puffs spawned once and reused round-robin (never spawned per landing, never destroyed). Tuning: raise if puffs cut each other off.
@@ -300,9 +307,9 @@ export class DcGameComponent extends Component {
   private thudFailed = false;
   // Menu backdrop: the menu shows first at launch, so this starts true; DcShowMenuEvent re-enters, run/scrimmage/tutorial/intro start leaves.
   private menuShowing = true;
-  private menuT = 0;
   private menuTile: SpawnedTile | null = null;
   private menuLiquid: SpawnedTile | null = null;
+  private menuCreature: SpawnedTile | null = null;
   private menuSpawning = false;
   private menuTried = false;
   private menuLogPending = true;
@@ -312,7 +319,6 @@ export class DcGameComponent extends Component {
   onMenuShown(): void {
     if (NetworkingService.get().isServerContext()) return;
     this.menuShowing = true;
-    this.menuT = 0;
     this.menuLogPending = true;
     this.placeMenuTile(true); // the per-frame update logs, spawns if needed, and sends the pose (after the HUD's active=false)
   }
@@ -347,6 +353,8 @@ export class DcGameComponent extends Component {
     if (tileTf) tileTf.worldPosition = base;
     const liquidTf = this.menuLiquid?.getComponent(TransformComponent);
     if (liquidTf) liquidTf.worldPosition = new Vec3(base.x + VAT_OFFSET_X, base.y + VAT_OFFSET_Y, base.z);
+    const creatureTf = this.menuCreature?.getComponent(TransformComponent);
+    if (creatureTf) creatureTf.worldPosition = new Vec3(base.x + MENU_CREATURE_LOCAL_X, base.y + MENU_FLOOR_Y, base.z);
   }
 
   /** Spawns the backdrop tile and its vat liquid once. A failure only logs and leaves the menu working. */
@@ -381,6 +389,21 @@ export class DcGameComponent extends Component {
       } catch (error: unknown) {
         console.log(`[DcMenuBg] liquid failed ${error instanceof Error ? error.message : String(error)}`);
       }
+      this.placeMenuTile(this.menuShowing);
+      try {
+        const creature = await WorldService.get().spawnTemplate({
+          templateAsset: MENU_CREATURE_TEMPLATE,
+          networkMode: NetworkMode.LocalOnly,
+          position: new Vec3(PARK_X, TILE_Y, 0),
+          rotation: Quaternion.fromAxisAngle(Vec3.up, (MENU_CREATURE_YAW_DEG * Math.PI) / 180),
+          scale: new Vec3(MENU_CREATURE_SCALE, MENU_CREATURE_SCALE, MENU_CREATURE_SCALE),
+        });
+        if (!creature.valid) throw new Error('entity not valid');
+        this.menuCreature = creature;
+        console.log('[DcMenuBg] creature spawned');
+      } catch (error: unknown) {
+        console.log(`[DcMenuBg] creature failed ${error instanceof Error ? error.message : String(error)}`);
+      }
       this.placeMenuTile(this.menuShowing); // the menu may have been left during the awaits
     } catch (error: unknown) {
       console.log(`[DcMenuBg] tile failed ${error instanceof Error ? error.message : String(error)}`);
@@ -388,18 +411,16 @@ export class DcGameComponent extends Component {
     this.menuSpawning = false;
   }
 
-  /** Per-frame menu camera: low angle on the backdrop tile with a slow sinusoidal yaw sway. */
-  private menuCamera(dt: number): void {
-    this.menuT += dt;
+  /** Per-frame menu camera: static pose beyond the vat end, looking back along the chamber at the minotaur. */
+  private menuCamera(_dt: number): void {
     const deg = Math.PI / 180;
-    const yaw = (MENU_CAM_YAW_DEG + MENU_CAM_DRIFT_DEG * Math.sin((2 * Math.PI * this.menuT) / MENU_CAM_DRIFT_PERIOD_S)) * deg;
+    const yaw = MENU_CAM_YAW_DEG * deg;
     const pitch = MENU_CAM_PITCH_DEG * deg;
-    const tx = MENU_TILE_POS.x;
+    const tx = MENU_TILE_POS.x + MENU_CAM_TARGET_LOCAL_X;
     const ty = MENU_TILE_POS.y + MENU_CAM_TARGET_Y;
     const tz = MENU_TILE_POS.z;
     const horiz = MENU_CAM_DIST_M * Math.cos(pitch);
-    // Camera on the -X (vat-free, doorway) end, swung +Z by yaw off the long axis.
-    this.sendPose([tx - horiz * Math.cos(yaw), ty + MENU_CAM_DIST_M * Math.sin(pitch), tz + horiz * Math.sin(yaw)], [tx, ty, tz], true);
+    this.sendPose([tx + horiz * Math.cos(yaw), ty + MENU_CAM_DIST_M * Math.sin(pitch), tz + horiz * Math.sin(yaw)], [tx, ty, tz], true);
   }
 
   /** HUD: a new board is starting. Parks every tile and slab (no old map, no placeholders) and starts the intro clock. */
