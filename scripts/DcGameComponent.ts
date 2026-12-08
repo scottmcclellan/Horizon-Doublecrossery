@@ -199,7 +199,7 @@ const MENU_CAM_TARGET_Y: number = 0.3;
 // Minotaur on the creature pad (tile-local X, toward -X). Built facing is -X, so tile yaw + 180 turns it toward the vat end. Model is about 0.5 m tall at scale 1.
 const MENU_CREATURE_LOCAL_X: number = -1.3;
 const MENU_CREATURE_YAW_DEG: number = 180;
-const MENU_CREATURE_SCALE: number = 1;
+const MENU_CREATURE_SCALE: number = 1.5; // creator asked for 1.5x the original size
 const MENU_FLOOR_Y: number = 0.0502;
 const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurShapes.hstf');
 // Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
