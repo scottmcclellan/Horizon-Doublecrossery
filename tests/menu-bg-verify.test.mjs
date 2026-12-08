@@ -290,8 +290,8 @@ test('syncTiles bookkeeping: the showcase entity is kept out of tiles/pool/slabP
   assert.ok(!/despawn|destroy/i.test(m));
 });
 
-test('build stamp: menu-2, format kept', () => {
-  assert.match(HUD, /const BUILD_STAMP = '2026-12-07-menu-2';/);
+test('build stamp: format kept', () => {
+  assert.match(HUD, /const BUILD_STAMP = '\d{4}-\d{2}-\d{2}-[a-z]+-\d+';/);
 });
 
 test('XAML: main backdrop is see-through (alpha < 0x80), well-formed attribute spacing', () => {

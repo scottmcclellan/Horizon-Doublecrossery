@@ -188,7 +188,7 @@ const MENU_TILE_POS: Vec3 = new Vec3(0, 0, 60);
 const MENU_CAM_DIST_M: number = 6;
 const MENU_CAM_PITCH_DEG: number = 25;
 const MENU_CAM_YAW_DEG: number = 8;
-const MENU_CAM_TARGET_LOCAL_X: number = -0.2;
+const MENU_CAM_TARGET_LOCAL_X: number = -0.45;
 const MENU_CAM_TARGET_Y: number = 0.25;
 // Minotaur on the creature pad (tile-local X, toward -X). Built facing is -X, so yaw 180 turns it toward the vat/camera. Model is about 0.5 m tall at scale 1.
 const MENU_CREATURE_LOCAL_X: number = -1.3;
