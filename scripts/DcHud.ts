@@ -26,14 +26,14 @@ import {dcTexture} from './DcAssets';
 import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
-import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, matchSkills, profileAfterRun, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
+import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, matchSkills, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
 import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchRewardBonus, buyItem, buyPawnSkin, buyPowerUp, chooseNode, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runMap, runNext, runNode, stopHeader, stopOffers, takePowerUp} from './core/runData';
+import {BOSS_RESTRICTIONS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchRewardBonus, buyItem, buyPawnSkin, buyPowerUp, chooseNode, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runMap, runNext, runNode, stopHeader, stopOffers, takePowerUp} from './core/runData';
 import type {BranchNode, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {Intent, LegalIntent, Seat} from './core/types';
@@ -76,7 +76,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-07-save-4';
+const BUILD_STAMP = '2026-12-07-store-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -90,6 +90,7 @@ const STOP_DIM_ON = '#B0101018';
 const STOP_DIM_OFF = '#00000000';
 const STOP_PRIMARY_ON = '#FF8A6A12';
 const STOP_PRIMARY_OFF = '#FF2A2A30';
+const STORE_BORDER_OWNED: string = '#FF3C7A4A';
 /** Off switch for the run map screen (plan p3-t5). false = the match-over Next board goes straight to the stop screen or the next board as before. */
 const MAP_SCREEN_ENABLED = true;
 /**
@@ -234,6 +235,18 @@ const onChooserBack = new UiEvent('DcHud-onChooserBack');
 const onPopupContinue = new UiEvent('DcHud-onPopupContinue');
 const onPlayAgain = new UiEvent('DcHud-onPlayAgain');
 const onEndMenu = new UiEvent('DcHud-onEndMenu');
+const onStoreOpen = new UiEvent('DcHud-onStoreOpen');
+const onStoreBack = new UiEvent('DcHud-onStoreBack');
+const onStoreBuy0 = new UiEvent('DcHud-onStoreBuy0');
+const onStoreBuy1 = new UiEvent('DcHud-onStoreBuy1');
+const onStoreBuy2 = new UiEvent('DcHud-onStoreBuy2');
+const onStoreBuy3 = new UiEvent('DcHud-onStoreBuy3');
+const onStoreBuy4 = new UiEvent('DcHud-onStoreBuy4');
+const onStoreBuy5 = new UiEvent('DcHud-onStoreBuy5');
+const onStoreBuy6 = new UiEvent('DcHud-onStoreBuy6');
+const onStoreBuy7 = new UiEvent('DcHud-onStoreBuy7');
+const onStoreBuy8 = new UiEvent('DcHud-onStoreBuy8');
+const onStoreBuy9 = new UiEvent('DcHud-onStoreBuy9');
 const onMenuOpen = new UiEvent('DcHud-onMenuOpen');
 const onLeaveConfirm = new UiEvent('DcHud-onLeaveConfirm');
 const onLeaveStay = new UiEvent('DcHud-onLeaveStay');
@@ -1106,6 +1119,78 @@ export class DcHudViewModel extends UiViewModel {
   public runEndLine: string = '';
   public runEndBoards: string = '';
   public runEndGems: string = '';
+  public storeShow: boolean = false;
+  public storeGems: string = '';
+  public store0Name: string = '';
+  public store0Desc: string = '';
+  public store0Price: string = '';
+  public store0Border: string = STOP_CARD_BORDER;
+  public store0Dim: string = STOP_DIM_OFF;
+  public store0Buy: boolean = false;
+  public store0Owned: boolean = false;
+  public store1Name: string = '';
+  public store1Desc: string = '';
+  public store1Price: string = '';
+  public store1Border: string = STOP_CARD_BORDER;
+  public store1Dim: string = STOP_DIM_OFF;
+  public store1Buy: boolean = false;
+  public store1Owned: boolean = false;
+  public store2Name: string = '';
+  public store2Desc: string = '';
+  public store2Price: string = '';
+  public store2Border: string = STOP_CARD_BORDER;
+  public store2Dim: string = STOP_DIM_OFF;
+  public store2Buy: boolean = false;
+  public store2Owned: boolean = false;
+  public store3Name: string = '';
+  public store3Desc: string = '';
+  public store3Price: string = '';
+  public store3Border: string = STOP_CARD_BORDER;
+  public store3Dim: string = STOP_DIM_OFF;
+  public store3Buy: boolean = false;
+  public store3Owned: boolean = false;
+  public store4Name: string = '';
+  public store4Desc: string = '';
+  public store4Price: string = '';
+  public store4Border: string = STOP_CARD_BORDER;
+  public store4Dim: string = STOP_DIM_OFF;
+  public store4Buy: boolean = false;
+  public store4Owned: boolean = false;
+  public store5Name: string = '';
+  public store5Desc: string = '';
+  public store5Price: string = '';
+  public store5Border: string = STOP_CARD_BORDER;
+  public store5Dim: string = STOP_DIM_OFF;
+  public store5Buy: boolean = false;
+  public store5Owned: boolean = false;
+  public store6Name: string = '';
+  public store6Desc: string = '';
+  public store6Price: string = '';
+  public store6Border: string = STOP_CARD_BORDER;
+  public store6Dim: string = STOP_DIM_OFF;
+  public store6Buy: boolean = false;
+  public store6Owned: boolean = false;
+  public store7Name: string = '';
+  public store7Desc: string = '';
+  public store7Price: string = '';
+  public store7Border: string = STOP_CARD_BORDER;
+  public store7Dim: string = STOP_DIM_OFF;
+  public store7Buy: boolean = false;
+  public store7Owned: boolean = false;
+  public store8Name: string = '';
+  public store8Desc: string = '';
+  public store8Price: string = '';
+  public store8Border: string = STOP_CARD_BORDER;
+  public store8Dim: string = STOP_DIM_OFF;
+  public store8Buy: boolean = false;
+  public store8Owned: boolean = false;
+  public store9Name: string = '';
+  public store9Desc: string = '';
+  public store9Price: string = '';
+  public store9Border: string = STOP_CARD_BORDER;
+  public store9Dim: string = STOP_DIM_OFF;
+  public store9Buy: boolean = false;
+  public store9Owned: boolean = false;
   public stopShow: boolean = false;
   public stopTitle: string = '';
   public stopSub: string = '';
@@ -1461,6 +1546,18 @@ export class DcHudViewModel extends UiViewModel {
     onPopupContinue,
     onPlayAgain,
     onEndMenu,
+    onStoreOpen,
+    onStoreBack,
+    onStoreBuy0,
+    onStoreBuy1,
+    onStoreBuy2,
+    onStoreBuy3,
+    onStoreBuy4,
+    onStoreBuy5,
+    onStoreBuy6,
+    onStoreBuy7,
+    onStoreBuy8,
+    onStoreBuy9,
     onMenuOpen,
     onLeaveConfirm,
     onLeaveStay,
@@ -3153,6 +3250,8 @@ export class DcHud extends Component {
   private lateMerged: boolean = false;
   /** A shop or power-up stop screen is up (the run sits at that stop); stopPicked = the selected offer id. */
   private stopOn: boolean = false;
+  /** The Gem Store is up over the run-end panel. */
+  private storeOn: boolean = false;
   private stopPicked: string | null = null;
   /** Set false after any stop screen error: later stops are auto-passed. */
   private stopScreensOk: boolean = true;
@@ -3353,6 +3452,8 @@ export class DcHud extends Component {
     this.liveSnap = null;
     this.stopOn = false;
     this.stopPicked = null;
+    this.storeOn = false;
+    this.viewModel.storeShow = false;
     this.viewModel.stopShow = false;
     this.viewModel.runEndShow = false;
     this.hideMap();
@@ -3749,7 +3850,7 @@ export class DcHud extends Component {
         ? `You defeated ${rivals.join(' and ')}`
         : result.winner === null ? `Nobody took board ${run.boardIndex} of ${total}` : `${winnerName} took board ${run.boardIndex} of ${total}`;
       vm.runEndBoards = `Boards cleared ${cleared} of ${total}`;
-      vm.runEndGems = `Gems earned ${run.gemsEarned}   Total ${run.gems}`;
+      vm.runEndGems = `Gems earned ${run.gemsEarned}   Total ${this.profile.gems}`;
     }
     if (endShown && result !== null) {
       const winnerName = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : '';
@@ -3764,6 +3865,84 @@ export class DcHud extends Component {
     vm.playAgainText = this.runCanAdvance && this.run !== null ? 'Next board' : 'Play again';
     this.applyStop();
     this.applyMap();
+    this.applyStore(runOver && endShown);
+  }
+
+  /** Fills the Gem Store rows from the profile: one row per permanent item (store0..store9). The store shows only while the run-end panel does. */
+  private applyStore(runEndUp: boolean): void {
+    const vm = this.viewModel;
+    if (!this.storeOn || !runEndUp) {
+      vm.storeShow = false;
+      return;
+    }
+    const gems = this.profile.gems;
+    vm.storeGems = `Gems ${gems}`;
+    const rows: Array<{name: string; desc: string; price: string; border: string; dim: string; buy: boolean; owned: boolean}> = [];
+    for (let i = 0; i < PERMANENT_ITEMS.length; i++) {
+      const it = PERMANENT_ITEMS[i]!;
+      const owned = this.profile.ownedItemIds.includes(it.id);
+      const buy = !owned && gems >= it.price;
+      rows.push({
+        name: plain(it.name),
+        desc: plain(it.effect),
+        price: owned ? '' : `${it.price} gems`,
+        border: owned ? STORE_BORDER_OWNED : buy ? STOP_CARD_BORDER_PICKED : STOP_CARD_BORDER,
+        dim: owned || buy ? STOP_DIM_OFF : STOP_DIM_ON,
+        buy,
+        owned,
+      });
+    }
+    vm.store0Name = rows[0]?.name ?? ''; vm.store0Desc = rows[0]?.desc ?? ''; vm.store0Price = rows[0]?.price ?? '';
+    vm.store0Border = rows[0]?.border ?? STOP_CARD_BORDER; vm.store0Dim = rows[0]?.dim ?? STOP_DIM_ON; vm.store0Buy = rows[0]?.buy ?? false; vm.store0Owned = rows[0]?.owned ?? false;
+    vm.store1Name = rows[1]?.name ?? ''; vm.store1Desc = rows[1]?.desc ?? ''; vm.store1Price = rows[1]?.price ?? '';
+    vm.store1Border = rows[1]?.border ?? STOP_CARD_BORDER; vm.store1Dim = rows[1]?.dim ?? STOP_DIM_ON; vm.store1Buy = rows[1]?.buy ?? false; vm.store1Owned = rows[1]?.owned ?? false;
+    vm.store2Name = rows[2]?.name ?? ''; vm.store2Desc = rows[2]?.desc ?? ''; vm.store2Price = rows[2]?.price ?? '';
+    vm.store2Border = rows[2]?.border ?? STOP_CARD_BORDER; vm.store2Dim = rows[2]?.dim ?? STOP_DIM_ON; vm.store2Buy = rows[2]?.buy ?? false; vm.store2Owned = rows[2]?.owned ?? false;
+    vm.store3Name = rows[3]?.name ?? ''; vm.store3Desc = rows[3]?.desc ?? ''; vm.store3Price = rows[3]?.price ?? '';
+    vm.store3Border = rows[3]?.border ?? STOP_CARD_BORDER; vm.store3Dim = rows[3]?.dim ?? STOP_DIM_ON; vm.store3Buy = rows[3]?.buy ?? false; vm.store3Owned = rows[3]?.owned ?? false;
+    vm.store4Name = rows[4]?.name ?? ''; vm.store4Desc = rows[4]?.desc ?? ''; vm.store4Price = rows[4]?.price ?? '';
+    vm.store4Border = rows[4]?.border ?? STOP_CARD_BORDER; vm.store4Dim = rows[4]?.dim ?? STOP_DIM_ON; vm.store4Buy = rows[4]?.buy ?? false; vm.store4Owned = rows[4]?.owned ?? false;
+    vm.store5Name = rows[5]?.name ?? ''; vm.store5Desc = rows[5]?.desc ?? ''; vm.store5Price = rows[5]?.price ?? '';
+    vm.store5Border = rows[5]?.border ?? STOP_CARD_BORDER; vm.store5Dim = rows[5]?.dim ?? STOP_DIM_ON; vm.store5Buy = rows[5]?.buy ?? false; vm.store5Owned = rows[5]?.owned ?? false;
+    vm.store6Name = rows[6]?.name ?? ''; vm.store6Desc = rows[6]?.desc ?? ''; vm.store6Price = rows[6]?.price ?? '';
+    vm.store6Border = rows[6]?.border ?? STOP_CARD_BORDER; vm.store6Dim = rows[6]?.dim ?? STOP_DIM_ON; vm.store6Buy = rows[6]?.buy ?? false; vm.store6Owned = rows[6]?.owned ?? false;
+    vm.store7Name = rows[7]?.name ?? ''; vm.store7Desc = rows[7]?.desc ?? ''; vm.store7Price = rows[7]?.price ?? '';
+    vm.store7Border = rows[7]?.border ?? STOP_CARD_BORDER; vm.store7Dim = rows[7]?.dim ?? STOP_DIM_ON; vm.store7Buy = rows[7]?.buy ?? false; vm.store7Owned = rows[7]?.owned ?? false;
+    vm.store8Name = rows[8]?.name ?? ''; vm.store8Desc = rows[8]?.desc ?? ''; vm.store8Price = rows[8]?.price ?? '';
+    vm.store8Border = rows[8]?.border ?? STOP_CARD_BORDER; vm.store8Dim = rows[8]?.dim ?? STOP_DIM_ON; vm.store8Buy = rows[8]?.buy ?? false; vm.store8Owned = rows[8]?.owned ?? false;
+    vm.store9Name = rows[9]?.name ?? ''; vm.store9Desc = rows[9]?.desc ?? ''; vm.store9Price = rows[9]?.price ?? '';
+    vm.store9Border = rows[9]?.border ?? STOP_CARD_BORDER; vm.store9Dim = rows[9]?.dim ?? STOP_DIM_ON; vm.store9Buy = rows[9]?.buy ?? false; vm.store9Owned = rows[9]?.owned ?? false;
+    vm.storeShow = true;
+  }
+
+  /** Opens the Gem Store from the run-end panel. */
+  private tapStoreOpen(): void {
+    if (!this.ended || this.stopOn || this.mapOn || this.storeOn) return;
+    const run = this.run;
+    if (run === null || this.variant === null || run.status === 'playing') return;
+    this.storeOn = true;
+    this.render();
+  }
+
+  /** Back to the run-end panel. */
+  private tapStoreBack(): void {
+    if (!this.storeOn) return;
+    this.storeOn = false;
+    this.render();
+  }
+
+  /** Buys permanent item i with gems from the profile and saves it. A tap on an owned or too-dear row (or a second tap on the same row) changes nothing. */
+  private tapStoreBuy(i: number): void {
+    if (!this.storeOn) return;
+    const it = PERMANENT_ITEMS[i];
+    if (it === undefined) return;
+    const next = profileBuyItem(this.profile, it.id);
+    if (next === null) return;
+    this.profile = next;
+    this.sessionEconomy = true;
+    console.log(`[DcStore] buy id=${it.id} gems=${next.gems}`);
+    this.writeSave(null, null);
+    this.render();
   }
 
   /** Fills the stop screen fields (shop / power-up) from the run state; while it is up the match-end panel, popups, coach and chooser are hidden. */
@@ -4798,6 +4977,8 @@ export class DcHud extends Component {
     this.halted = false;
     this.chooserOpen = false;
     this.leaveOpen = false;
+    this.storeOn = false;
+    this.viewModel.storeShow = false;
     this.viewModel.showLeave = false;
     this.viewModel.showEnd = false;
     this.viewModel.runEndShow = false;
@@ -5341,6 +5522,66 @@ export class DcHud extends Component {
   @subscribe(onEndMenu, {execution: ExecuteOn.Everywhere})
   handleEndMenu(): void {
     this.guardMenu(() => this.tapEndMenu());
+  }
+
+  @subscribe(onStoreOpen, {execution: ExecuteOn.Everywhere})
+  handleStoreOpen(): void {
+    this.guardMenu(() => this.tapStoreOpen());
+  }
+
+  @subscribe(onStoreBack, {execution: ExecuteOn.Everywhere})
+  handleStoreBack(): void {
+    this.guardMenu(() => this.tapStoreBack());
+  }
+
+  @subscribe(onStoreBuy0, {execution: ExecuteOn.Everywhere})
+  handleStoreBuy0(): void {
+    this.guardMenu(() => this.tapStoreBuy(0));
+  }
+
+  @subscribe(onStoreBuy1, {execution: ExecuteOn.Everywhere})
+  handleStoreBuy1(): void {
+    this.guardMenu(() => this.tapStoreBuy(1));
+  }
+
+  @subscribe(onStoreBuy2, {execution: ExecuteOn.Everywhere})
+  handleStoreBuy2(): void {
+    this.guardMenu(() => this.tapStoreBuy(2));
+  }
+
+  @subscribe(onStoreBuy3, {execution: ExecuteOn.Everywhere})
+  handleStoreBuy3(): void {
+    this.guardMenu(() => this.tapStoreBuy(3));
+  }
+
+  @subscribe(onStoreBuy4, {execution: ExecuteOn.Everywhere})
+  handleStoreBuy4(): void {
+    this.guardMenu(() => this.tapStoreBuy(4));
+  }
+
+  @subscribe(onStoreBuy5, {execution: ExecuteOn.Everywhere})
+  handleStoreBuy5(): void {
+    this.guardMenu(() => this.tapStoreBuy(5));
+  }
+
+  @subscribe(onStoreBuy6, {execution: ExecuteOn.Everywhere})
+  handleStoreBuy6(): void {
+    this.guardMenu(() => this.tapStoreBuy(6));
+  }
+
+  @subscribe(onStoreBuy7, {execution: ExecuteOn.Everywhere})
+  handleStoreBuy7(): void {
+    this.guardMenu(() => this.tapStoreBuy(7));
+  }
+
+  @subscribe(onStoreBuy8, {execution: ExecuteOn.Everywhere})
+  handleStoreBuy8(): void {
+    this.guardMenu(() => this.tapStoreBuy(8));
+  }
+
+  @subscribe(onStoreBuy9, {execution: ExecuteOn.Everywhere})
+  handleStoreBuy9(): void {
+    this.guardMenu(() => this.tapStoreBuy(9));
   }
 
   @subscribe(onMenuOpen, {execution: ExecuteOn.Everywhere})

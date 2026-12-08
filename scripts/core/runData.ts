@@ -1414,6 +1414,19 @@ export function profileAfterRun(profile: Profile, run: RunState): Profile {
   return p;
 }
 
+/**
+ * Gem Store: buys a permanent item straight from the profile (between runs). Returns the new profile, or null when the
+ * item is unknown, already owned, or the gems fall short (the caller keeps its profile). Pure; the input is not changed.
+ */
+export function profileBuyItem(profile: Profile, id: string): Profile | null {
+  const it = PERMANENT_ITEMS.find((x) => x.id === id);
+  if (it === undefined || profile.ownedItemIds.includes(id) || profile.gems < it.price) return null;
+  const p = copyProfile(profile);
+  p.gems -= it.price;
+  p.ownedItemIds.push(id);
+  return p;
+}
+
 /** A new run for this profile: owned items and the equipped skin flow in; the run starts with the profile's gems. */
 export function createRunFromProfile(seed: number, profile: Profile): RunState {
   const run = createRun(seed, { ownedItemIds: profile.ownedItemIds, pawnSkinId: profile.pawnSkinId, ownedPawnSkinIds: profile.ownedPawnSkinIds, runNo: profile.runsStarted });
