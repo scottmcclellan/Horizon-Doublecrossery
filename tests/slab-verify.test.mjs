@@ -315,9 +315,11 @@ function trayRig({ mirrored = false, yaw = 0, fail = null, invalid = false } = {
 
 test('tray source: constants, literal template paths, call sites, stamp', () => {
   // tuning constants: assert shape only, not the current values
-  assert.match(GC, /^const TRAY_MIRRORED = (true|false);$/m);
-  assert.match(GC, /^const TRAY_YAW_DEG = -?(0|90|180|270);$/m);
-  assert.match(GC, /^const TRAY_Y = -?\d+(\.\d+)?;$/m);
+  // The explicit annotations are REQUIRED: an unannotated `const TRAY_YAW_DEG = 180;` has literal
+  // type 180, so `TRAY_YAW_DEG === 0` fails Horizon Studio's compile with TS2367 (no overlap).
+  assert.match(GC, /^const TRAY_MIRRORED: boolean = (true|false);$/m);
+  assert.match(GC, /^const TRAY_YAW_DEG: number = -?(0|90|180|270);$/m);
+  assert.match(GC, /^const TRAY_Y: number = -?\d+(\.\d+)?;$/m);
   assert.match(GC, /TRAY_MIRRORED \? new TemplateAsset\('@Templates\/Board\/TrayM\.hstf'\) : new TemplateAsset\('@Templates\/Board\/Tray\.hstf'\)/);
   // un-awaited and rejection-safe at both call sites; intro start calls it before the dust pool
   assert.equal(GC.match(/this\.ensureTray\(\)\.catch\(\(\) => undefined\);/g).length, 2);

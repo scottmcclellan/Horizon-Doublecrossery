@@ -173,10 +173,10 @@ const TILE_Y = 0;
 const PARK_X = 5000;
 // Tray (stone frame with the 20 compartments). MIRRORED and YAW are tuned by eye in Studio: the entrance door must sit
 // below slot 0, the left column's near-end chamber. Y is the table top.
-const TRAY_MIRRORED = false;
+const TRAY_MIRRORED: boolean = false;
 // Studio's import puts the entrance door at -Z (far end), so the tray is turned 180 degrees to bring it to slot 0 (bottom-left).
-const TRAY_YAW_DEG = 180;
-const TRAY_Y = 0;
+const TRAY_YAW_DEG: number = 180;
+const TRAY_Y: number = 0;
 // Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
 // 2026-12-07 owner found 3.4 too close (only the dark outer wall faces showed).
 // 2026-12-07 owner asked for another 20% out from 7.0.
