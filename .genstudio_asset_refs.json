@@ -148,10 +148,10 @@
       "folderPath": "sprites",
       "packageName": "cards_gray_0_320_png_8b75b8ca",
       "packagedFileName": "cards_gray_0_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -162,10 +162,10 @@
       "folderPath": "sprites",
       "packageName": "cards_gray_0_640_png_5a6c7d37",
       "packagedFileName": "cards_gray_0_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -176,10 +176,10 @@
       "folderPath": "sprites",
       "packageName": "cards_gray_1_320_png_dfa48dc4",
       "packagedFileName": "cards_gray_1_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -190,10 +190,10 @@
       "folderPath": "sprites",
       "packageName": "cards_gray_1_640_png_64e0aa62",
       "packagedFileName": "cards_gray_1_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -204,10 +204,10 @@
       "folderPath": "sprites",
       "packageName": "cards_green_0_320_png_ad2010bd",
       "packagedFileName": "cards_green_0_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -218,10 +218,10 @@
       "folderPath": "sprites",
       "packageName": "cards_green_0_640_png_a515553b",
       "packagedFileName": "cards_green_0_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
