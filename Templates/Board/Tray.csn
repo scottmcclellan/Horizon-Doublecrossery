@@ -1,0 +1,7 @@
+CSN2
+V6
+E 3f6b2a91-7c44-4e1d-9a52-1b8e0c7d4a11|Tray
+C Tx|3|{}
+E 8d2e5c37-41a9-4f6b-b0c2-6e9a1f3d7b22|Tray_Model|3f6b2a91-7c44-4e1d-9a52-1b8e0c7d4a11
+ET "@s13004519975184320989/s7721469366486570816/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s3690143839560699008/s16915718763308572383"]}}}],"attributes":[]}]
