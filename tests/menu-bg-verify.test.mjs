@@ -594,12 +594,18 @@ test('build stamp: format kept', () => {
   assert.match(HUD, /const BUILD_STAMP = '\d{4}-\d{2}-\d{2}-[a-z]+-\d+';/);
 });
 
-test('XAML: main backdrop is see-through (alpha < 0x80), well-formed attribute spacing', () => {
-  const m = XAML.match(/<!-- See-through[^>]*-->\s*<Rectangle Fill="#([0-9A-F]{2})0B1020"(\s?)/);
+const BLEED = String.raw`Margin="(-\d+),(-?\d+),(-\d+),(-?\d+)"`;
+const assertBleed = (m, what) => {
+  assert.ok(Number(m[1]) <= -600 && Number(m[3]) <= -600, `${what} has full-bleed negative left/right margin (${m[1]}, ${m[3]})`);
+};
+
+test('XAML: main backdrop is see-through (alpha <= 0xB0), full-bleed, well-formed attribute spacing', () => {
+  const m = XAML.match(new RegExp(String.raw`<!-- See-through[^>]*-->\s*<Rectangle ${BLEED} Fill="#([0-9A-F]{2})0B1020"(\s?)`));
   assert.ok(m, 'backdrop rectangle found');
-  const a = parseInt(m[1], 16);
-  assert.ok(a > 0 && a < 0x80, 'alpha ' + m[1]);
-  assert.equal(m[2], ' ', 'whitespace between Fill and the next attribute (XML well-formedness)');
+  const a = parseInt(m[5], 16);
+  assert.ok(a > 0 && a <= 0xb0, 'alpha ' + m[5]);
+  assertBleed(m, 'backdrop');
+  assert.equal(m[6], ' ', 'whitespace between Fill and the next attribute (XML well-formedness)');
 });
 
 test('XAML: every attribute is separated from the previous one by whitespace (whole file)', () => {
@@ -607,13 +613,14 @@ test('XAML: every attribute is separated from the previous one by whitespace (wh
   assert.deepEqual(bad.map((x) => x[0]), []);
 });
 
-test('XAML: scrimmage and options dim rectangles are darker than the backdrop, first child of the Grid with the same visibility binding', () => {
-  const back = parseInt(XAML.match(/<!-- See-through[^>]*-->\s*<Rectangle Fill="#([0-9A-F]{2})/)[1], 16);
+test('XAML: scrimmage and options dim rectangles are darker than the backdrop, full-bleed, first child of the Grid with the same visibility binding', () => {
+  const back = parseInt(XAML.match(/<!-- See-through[^>]*-->\s*<Rectangle Margin="[^"]*" Fill="#([0-9A-F]{2})/)[1], 16);
   for (const name of ['showScrimmage', 'showOptions']) {
-    const m = XAML.match(new RegExp(`<Grid Visibility="\\{Binding ${name}, Converter=\\{StaticResource BoolToVis\\}\\}">\\s*<Rectangle Fill="#([0-9A-F]{2})0B1020" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"/>`));
+    const m = XAML.match(new RegExp(String.raw`<Grid Visibility="\{Binding ${name}, Converter=\{StaticResource BoolToVis\}\}">\s*<Rectangle ${BLEED} Fill="#([0-9A-F]{2})0B1020" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"/>`));
     assert.ok(m, name + ' dim rectangle is the first child of its Grid');
-    const a = parseInt(m[1], 16);
-    assert.ok(a > back && a <= 0xff, `${name} alpha ${m[1]} > backdrop`);
+    const a = parseInt(m[5], 16);
+    assert.ok(a > back && a <= 0xff, `${name} alpha ${m[5]} > backdrop`);
+    assertBleed(m, name + ' dim');
   }
   const mainGrid = XAML.match(/<Grid Visibility="\{Binding showMain, Converter=\{StaticResource BoolToVis\}\}">\s*<(\w+)/);
   assert.notEqual(mainGrid[1], 'Rectangle', 'main screen has no extra dim');
