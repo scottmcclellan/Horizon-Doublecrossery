@@ -184,9 +184,10 @@
             <TextBlock Text="Own every card of a color to hold a set. Rivals who land there pay you a toll." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap" Margin="0,0,0,12"/>
             <TextBlock Text="Ogre (4 gold): +2 attack and defense for a set." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap" Margin="0,0,0,12"/>
             <TextBlock Text="Castle (3 gold): +1 toll on its card and +1 defense, but it cannot attack." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap" Margin="0,0,0,12"/>
+            <TextBlock Text="Each time your pawn passes or lands on your own castle, it pays you 1 gold." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap" Margin="0,0,0,12"/>
             <TextBlock Text="Siege a rival set for a 1 gold fee: one die each plus bonuses. Ties go to the defender." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap" Margin="0,0,0,12"/>
             <TextBlock Text="Run out of gold and you are knocked out." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap" Margin="0,0,0,12"/>
-            <TextBlock Text="Win as the last one standing, or by sudden death: hold 5 sets at the end of your turn." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap"/>
+            <TextBlock Text="Win as the last one standing, or hold the most wealth (gold plus the value of your sets) when the rounds run out." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap"/>
           </StackPanel>
         </Grid>
         <Button Style="{StaticResource DcBtn}" Margin="170,1600,0,0" Width="740" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"

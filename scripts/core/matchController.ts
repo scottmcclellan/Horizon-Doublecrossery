@@ -74,14 +74,15 @@ export interface Acting {
 }
 
 /**
- * Optional rules the live web game turns on for a normal match: castles, Swing Across, sudden death.
- * Web source: platform/games/doublecrossery/src/host.ts:190-194 (absent room settings default ON) and
- * game.json:38-56 (lobby defaults true). Caller-supplied `opts.config` fields override these.
+ * Optional rules a normal match turns on: castles (which pay their owner each pass), Swing Across. Sudden death is
+ * removed from this version (games end by knockout or the round cap). Caller-supplied `opts.config` fields override these.
  */
+export const CASTLE_PASS_INCOME: number = 1;
 export const LIVE_MATCH_CONFIG: NonNullable<CreateGameOptions['config']> = {
   castles: true,
   swingAcross: true,
-  suddenDeath: true,
+  suddenDeath: false,
+  castlePassIncome: CASTLE_PASS_INCOME,
 };
 
 export function createMatch(opts: MatchOptions): Match {

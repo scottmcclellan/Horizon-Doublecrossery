@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createMatch, whoActs, humanOptions, applyHuman, stepAi, matchResult, drainEvents, saveMatch, loadMatch, LIVE_MATCH_CONFIG,
+  createMatch, whoActs, humanOptions, applyHuman, stepAi, matchResult, drainEvents, saveMatch, loadMatch, LIVE_MATCH_CONFIG, CASTLE_PASS_INCOME,
 } from '../scripts/core/matchController.ts';
 import { chooseIntent, playBotGame } from '../scripts/core/ai.ts';
 import { createRng } from '../scripts/core/rng.ts';
@@ -271,9 +271,18 @@ test('createMatch defaults to the live rules; an explicit opts.config overrides 
   const m = createMatch({ seed: 1, players: 3 });
   assert.equal(m.game.config.castles, true);
   assert.equal(m.game.config.swingAcross, true);
-  assert.equal(m.game.config.suddenDeath, true);
+  assert.equal(m.game.config.suddenDeath, false, 'sudden death is removed from this version');
+  assert.equal(m.game.config.castlePassIncome, 1);
   const o = createMatch({ seed: 1, players: 3, config: { castles: false } });
   assert.equal(o.game.config.castles, false);
   assert.equal(o.game.config.swingAcross, true);
-  assert.equal(o.game.config.suddenDeath, true);
+  assert.equal(o.game.config.suddenDeath, false);
+  assert.equal(o.game.config.castlePassIncome, 1, 'an override of another field keeps the castle income');
+  const p = createMatch({ seed: 1, players: 3, config: { castlePassIncome: 0 } });
+  assert.equal(p.game.config.castlePassIncome, 0, 'the income can be turned off by an override');
+});
+
+test('LIVE_MATCH_CONFIG pins the live rule set (the web rules know nothing of castlePassIncome, so web parity runs on its own config)', () => {
+  assert.deepEqual({ ...LIVE_MATCH_CONFIG }, { castles: true, swingAcross: true, suddenDeath: false, castlePassIncome: CASTLE_PASS_INCOME });
+  assert.equal(CASTLE_PASS_INCOME, 1);
 });

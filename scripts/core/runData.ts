@@ -1,6 +1,6 @@
 // Roguelike run content as data (plan task p3-t1). Pure TypeScript: no SDK imports, no engine imports (type only).
 // EVERY NUMBER HERE IS A PROPOSAL for the owner to approve; none is decided.
-import { applyHuman, commit, createMatch, loadMatch, saveMatch, stepAi, whoActs } from './matchController';
+import { CASTLE_PASS_INCOME, applyHuman, commit, createMatch, loadMatch, saveMatch, stepAi, whoActs } from './matchController';
 import type { Match, MatchEvent } from './matchController';
 import { applyIntent, legalIntents, siegeOptions } from './rules';
 import type { GameEvent, GameState, Intent, Seat } from './types';
@@ -8,8 +8,7 @@ import { DEFAULTS } from './data';
 import type { Defaults, RivalSkill, SeatMods } from './data';
 
 /** Config fields a ladder board or boss restriction may set (all exist in Defaults). */
-export type RunConfig = Partial<Defaults>;
-
+export type RunConfig = Partial<Defaults> & { castlePassIncome?: number };
 export interface LadderBoard {
   /** 1-based board number within a run. */
   board: number;
@@ -27,7 +26,7 @@ export interface LadderBoard {
   reasoning: string;
 }
 
-const OFF = { castles: false, suddenDeath: false, swingAcross: false } as const;
+const OFF = { castles: false, suddenDeath: false, swingAcross: false, castlePassIncome: 0 } as const;
 /** Round cap of board one (the scripted lesson match; LESSON_DICE covers exactly this many rounds). */
 export const LESSON_MAX_ROUNDS = 8;
 
@@ -36,7 +35,7 @@ export const LADDER: readonly LadderBoard[] = [
     board: 1, players: 3, rivals: ['cautious', 'cautious'], lesson: true,
     newIdea: 'Buy sets, guard them, take a set',
     config: { ...OFF, boardLen: 20, siege: true, sideCards: ['tough'], layaway: true, refund: true, favor: true, houses: true, maxRounds: LESSON_MAX_ROUNDS, bailout: true },
-    reasoning: 'Full 20-chamber board, three seats (the person and two weak cautious rivals), sieges on, castles off. Core rules plus the tough trap (a chamber that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed deal and dice, see LESSON_DICE): the person buys a set, adds an ogre and takes a rival set by siege, then wins on rounds. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
+    reasoning: 'Full 20-chamber board, three seats (the person and two weak cautious rivals), sieges on, castles off. Core rules plus the tough trap (a chamber that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed deal and dice, see LESSON_DICE): the person buys a set, adds an ogre and takes a rival set by siege, then wins by elimination: both rivals run out of gold paying tolls on the person\'s sets. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
   },
   {
     board: 2, players: 3, rivals: ['cautious', 'balanced'], lesson: false,
@@ -70,14 +69,14 @@ export const LADDER: readonly LadderBoard[] = [
   },
   {
     board: 7, players: 4, rivals: ['bold', 'careful', 'warlord'], lesson: false,
-    newIdea: 'Sudden death: first to five sets wins',
-    config: { ...OFF, boardLen: 20, siege: true, sideCards: 'all', castles: true, suddenDeath: true, swingAcross: true, maxRounds: 24, bailout: false },
-    reasoning: 'Tougher personas: bold, careful, and a warlord (leaderBias 1, sieges at 30 percent odds) as a preview of the boss. Sudden death ends the match early so the cap of 24 is rarely reached.',
+    newIdea: 'Swing Across: hop straight over the board',
+    config: { ...OFF, boardLen: 20, siege: true, sideCards: 'all', castles: true, swingAcross: true, maxRounds: 24, bailout: false },
+    reasoning: 'Tougher personas: bold, careful, and a warlord (leaderBias 1, sieges at 30 percent odds) as a preview of the boss. Swing chambers may hop straight across the board; cap 24.',
   },
   {
     board: 8, players: 3, rivals: ['warlord', 'bold'], lesson: false,
     newIdea: 'The boss and a restriction',
-    config: { ...OFF, boardLen: 20, siege: true, sideCards: 'all', castles: true, suddenDeath: true, swingAcross: true, maxRounds: 30, bailout: false },
+    config: { ...OFF, boardLen: 20, siege: true, sideCards: 'all', castles: true, swingAcross: true, maxRounds: 30, bailout: false },
     reasoning: 'Boss: a warlord plus bold backing. Three seats rather than four keeps it a duel plus a wild card; full 30-round default cap. Boss restrictions are applied on top (see BOSS_RESTRICTIONS).',
   },
 ];
@@ -97,6 +96,7 @@ export function ladderConfig(boardIndex: number, restrictionIds: readonly string
   const b = LADDER[boardIndex - 1];
   if (!b) throw new Error(`no ladder board ${boardIndex}`);
   let config: RunConfig = { ...b.config };
+  if (config.castles === true) config.castlePassIncome = CASTLE_PASS_INCOME;
   for (const id of restrictionIds) {
     const r = BOSS_RESTRICTIONS.find((x) => x.id === id);
     if (!r) throw new Error(`unknown boss restriction ${id}`);
@@ -174,11 +174,13 @@ export const PERMANENT_ITEMS: readonly RunItem[] = [
   { id: 'cheaper-sieges', name: 'Cheaper Sieges', effect: 'Your siege fee drops by 1.', changes: [], seat: { siegeFeeDelta: -1 }, price: 8, scope: 'person' },
   { id: 'sure-footing', name: 'Sure Footing', effect: 'Staying on a move chamber costs you 1 less.', changes: [], seat: { moveCostDelta: -1 }, price: 8, scope: 'person' },
   { id: 'wide-roads', name: 'Wide Roads', effect: 'Swing chambers can hop straight across the board.', changes: [{ field: 'swingAcross', op: 'set', value: true }], price: 10, scope: 'table' },
-  { id: 'sudden-victory', name: 'Sudden Victory', effect: 'Own enough sets and you win on the spot, on any board.', changes: [{ field: 'suddenDeath', op: 'set', value: true }], price: 14, scope: 'table' },
   { id: 'sharper-revenge', name: 'Sharper Revenge', effect: 'Taking back a captured set pays 1 more.', changes: [], seat: { revengeBonus: 1 }, price: 10, scope: 'person' },
   { id: 'castle-deal', name: 'Castle Deal', effect: 'Your castles cost 1 less.', changes: [], seat: { castlePriceDelta: -1 }, price: 12, scope: 'person' },
   { id: 'thief-bounty', name: 'Thief Bounty', effect: 'Your thief steals 1 more coin.', changes: [], seat: { thiefStealBonus: 1 }, price: 12, scope: 'person' },
 ];
+
+/** Permanent items that no longer exist, with the gems they cost; a save that owns one drops it and is refunded once on load. */
+export const RETIRED_ITEM_PRICES: Readonly<Record<string, number>> = { 'sudden-victory': 14 };
 
 /** Adds up per-seat bonuses of several items (stacked copies add). */
 export function sumSeatMods(items: readonly RunItem[]): SeatMods {
@@ -279,27 +281,31 @@ export const BOSS_RESTRICTIONS: readonly BossRestriction[] = [
  * a fixed dice queue that covers EVERY die of the match (all three seats, movement and siege rolls, in the order drawDie
  * consumes them). The only tilt toward the player is the dice (owner decision 2026-12-01): no extra gold, no per-seat bonuses,
  * no rule changes. The beats come first (roll, bid, roll again, settle, ogre, siege, capture, toll); then the match plays on
- * with the same dice until the round cap, and the person ends clearly ahead.
+ * with the same dice and ends by ELIMINATION (owner decision 2026-12-07): both rivals run out of gold paying tolls on the person's
+ * sets and the person wins by knockout in round 6, before the person has any free choice left. The round cap (LESSON_MAX_ROUNDS)
+ * is only a fail-safe.
  *
  * The scripted rivals decide nothing by chance while the lesson runs: they roll, bid the price plus LESSON_RIVAL_OVERBID on
- * their first bribe prompt only, and pass on every other prompt (never buy, never add an ogre, never siege). Their landings
- * depend only on the dice, so every person policy sees the same ones.
+ * their first LESSON_RIVAL_BIDS bribe prompts (so they start the main phase poor), and pass on every other prompt (never buy,
+ * never add an ogre, never siege). Their landings depend only on the dice, so every person policy sees the same ones.
  *
  * THE SCRIPT lives in LESSON_SEED / LESSON_DICE (found by simulation, not by hand; tests/lesson.test.mjs pins it): the person bids on the first set they land on, skips a second bribe prompt, laps and settles on
  * their own set (ogre offer), later attacks the rival set next to it with the ogre (the scripted siege dice win), and then a
  * rival lands on the person's set and pays the toll. A castle is not taught on board one.
  */
 /** The fixed deal (a seed of createMatch; see the header). */
-export const LESSON_SEED = 8;
+export const LESSON_SEED = 14;
 /**
  * The whole match's dice in the order drawDie consumes them (movement: two per roll; a siege: attacker die, then defender die).
  * Past the end of the queue the dice rng takes over.
  */
 export const LESSON_DICE: readonly number[] = [
-  4, 3, 2, 5, 1, 3, 6, 2, 1, 6, 3, 2, 4, 1, 6, 5, 5, 3, 2, 5, 4, 6, 2, 5, 6, 5, 3, 2, 6, 1, 3, 6, 2, 5, 6, 3, 2, 6, 1, 3, 2, 5, 5, 3, 4, 5, 2, 5, 6, 5, 2, 4, 4, 6, 4, 6,
+  4, 4, 3, 1, 3, 6, 2, 5, 5, 6, 4, 1, 4, 4, 2, 1, 3, 1, 6, 6, 2, 4, 5, 6, 2, 4, 6, 5, 6, 2, 1, 2, 2, 5, 6, 6, 1, 6, 3, 1, 2, 1, 2, 4, 1, 3, 1, 4, 6, 4, 4, 4, 5, 3, 6, 6, 6, 1, 4, 5,
 ];
 /** The scripted rival overbids the price by this much on its first bribe (a weak rival wastes gold). */
 export const LESSON_RIVAL_OVERBID = 2;
+/** The scripted rival bids on up to this many different chambers during the bribe phase (a weak rival spends its gold on bribes and starts the main phase poor). */
+export const LESSON_RIVAL_BIDS = 3;
 /** Fail-soft: the toll beat ends by itself after the person rolled this many times without a rival paying a toll. */
 export const LESSON_TOLL_PATIENCE = 4;
 
@@ -412,8 +418,8 @@ export class Lesson {
     const pr = game.prompt;
     if (game.step !== 'prompt' || pr === null) return null;
     if (pr.kind === 'bribe') {
-      const bid = Object.keys(game.bribes).some((g) => game.bribes[g].who === game.turn);
-      return bid ? { type: 'pass' } : { type: 'bribe', amount: Math.min(pr.max, pr.min + LESSON_RIVAL_OVERBID) };
+      const held = Object.keys(game.bribes).filter((g) => game.bribes[g].who === game.turn).length;
+      return held >= LESSON_RIVAL_BIDS ? { type: 'pass' } : { type: 'bribe', amount: Math.min(pr.max, pr.min + LESSON_RIVAL_OVERBID) };
     }
     return pr.kind === 'buy' || pr.kind === 'reinforce' ? { type: 'pass' } : null;
   }
@@ -1197,7 +1203,8 @@ function keepKnown(ids: string[], known: ReadonlySet<string>): string[] {
 
 function decodeProfile(x: unknown): Profile {
   const a = arrOf(x, 8, 'profile');
-  const items = keepKnown(strList(a[1], 'profile.items'), new Set(PERMANENT_ITEMS.map((i) => i.id)));
+  const rawItems = strList(a[1], 'profile.items');
+  const items = keepKnown(rawItems, new Set(PERMANENT_ITEMS.map((i) => i.id)));
   const skins = keepKnown(strList(a[2], 'profile.skins'), new Set(PAWN_SKINS.map((i) => i.id)));
   const skin = strOf(a[3], 'profile.pawnSkinId');
   return {
@@ -1210,6 +1217,12 @@ function decodeProfile(x: unknown): Profile {
     runsWon: numIn(a[6], 0, COUNT_MAX, 'profile.runsWon'),
     settledRun: strOf(a[7], 'profile.settledRun'),
   };
+}
+
+/** Retired item ids found in a raw item list (profile or run), each once. */
+function retiredIn(list: unknown, out: Set<string>): void {
+  if (!Array.isArray(list)) return;
+  for (const id of list) if (typeof id === 'string' && RETIRED_ITEM_PRICES[id] !== undefined) out.add(id);
 }
 
 const HIST_TYPE: Record<string, RunHistoryEntry['type']> = { m: 'match', s: 'stop', b: 'buy', t: 'take', l: 'leave' };
@@ -1235,7 +1248,7 @@ function decodeRun(x: unknown): RunState {
   const gold = numIn(a[6], 0, GOLD_MAX, 'run.gold', false);
   const gems = numIn(a[7], 0, GEMS_MAX, 'run.gems');
   const powerUps = strList(a[8], 'run.powerUps');
-  const items = strList(a[9], 'run.items');
+  const items = keepKnown(strList(a[9], 'run.items'), new Set(PERMANENT_ITEMS.map((i) => i.id)));
   const pawn = strOf(a[10], 'run.pawnSkinId');
   const bailoutUsed = flag(a[11], 'run.bailoutUsed');
   const status = STATUS_BY_CODE[strOf(a[12], 'run.status')];
@@ -1262,7 +1275,6 @@ function decodeRun(x: unknown): RunState {
   const nodeIds = new Set<string>(STOP_AFTER_BOARDS.map((b) => `s${b}`));
 
   for (const id of powerUps) if (!POWER_UPS.some((i) => i.id === id)) drop(`unknown power-up ${id}`);
-  for (const id of items) if (!PERMANENT_ITEMS.some((i) => i.id === id)) drop(`unknown item ${id}`);
   if (!PAWN_SKINS.some((i) => i.id === pawn)) drop(`unknown pawn skin ${pawn}`);
   for (const id of skins) if (!PAWN_SKINS.some((i) => i.id === id)) drop(`unknown pawn skin ${id}`);
   if (!skins.includes(pawn) || new Set(skins).size !== skins.length) drop('pawn skins owned do not fit');
@@ -1281,7 +1293,7 @@ function decodeRun(x: unknown): RunState {
       if (m[3] !== undefined || m[4] === undefined) bad(`run.history: bad token ${t}`);
       e.ref = m[4];
       if ((type === 'stop' || type === 'leave') && !nodeIds.has(e.ref)) drop(`unknown stop ${e.ref}`);
-      if ((type === 'buy' || type === 'take') && !known.has(e.ref)) drop(`unknown item ${e.ref}`);
+      if ((type === 'buy' || type === 'take') && !known.has(e.ref) && RETIRED_ITEM_PRICES[e.ref] === undefined) drop(`unknown item ${e.ref}`);
     }
     return e;
   });
@@ -1374,6 +1386,15 @@ export function decodeSave(text: string): DecodeResult {
       } catch (e) {
         notes.push(`match dropped: ${e instanceof Error ? e.message : 'unreadable'}`);
       }
+    }
+    const retired = new Set<string>();
+    if (Array.isArray(raw.p)) retiredIn(raw.p[1], retired);
+    if (run && Array.isArray(raw.r)) retiredIn(raw.r[9], retired);
+    let refund = 0;
+    for (const id of retired) refund += RETIRED_ITEM_PRICES[id] ?? 0;
+    if (refund > 0) {
+      profile.gems = Math.min(GEMS_MAX, profile.gems + refund);
+      if (run) run.gems = Math.min(GEMS_MAX, run.gems + refund);
     }
     if (raw.d === 1 && run) notes.push('match was too large to save; resume at the start of the board');
     return { ok: true, data: { v: 2, profile, run, match }, notes };

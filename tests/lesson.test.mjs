@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyHuman, humanOptions, matchResult, stepAi, whoActs } from '../scripts/core/matchController.ts';
-import { Lesson, LESSON_DICE, LESSON_MAX_ROUNDS, LESSON_SEED, LESSON_TEXT, LESSON_TOLL_PATIENCE, createLessonMatch, stepLessonRival } from '../scripts/core/runData.ts';
+import { Lesson, LESSON_DICE, LESSON_MAX_ROUNDS, LESSON_RIVAL_BIDS, LESSON_SEED, LESSON_TEXT, LESSON_TOLL_PATIENCE, createLessonMatch, stepLessonRival } from '../scripts/core/runData.ts';
 import { legalIntents, netWorth, siegeOptions } from '../scripts/core/rules.ts';
 import { runConfig } from '../scripts/core/runData.ts';
 import { createRng } from '../scripts/core/rng.ts';
@@ -115,7 +115,11 @@ test('board one lesson config: full 20 spaces, three seats (the person and two c
   assert.equal(m.humanSeat, 2, 'the person moves last in a round, so the lap that ends the bribe phase is theirs');
   assert.equal(m.game.turn, 0);
   assert.deepEqual(createLessonMatch().game.spaces, m.game.spaces, 'the deal is fixed');
-  assert.equal(LESSON_SEED, 8);
+  assert.equal(LESSON_SEED, 14);
+  assert.equal(LESSON_RIVAL_BIDS, 3);
+  assert.equal(LESSON_DICE.length, 60);
+  assert.deepEqual(m.game.spaces.map((c, i) => (c.t === 'tough' ? i : -1)).filter((i) => i >= 0), [14], 'one tough trap on chamber 14');
+  assert.ok(!m.game.config.castlePassIncome, 'board one has no castles, so no castle income');
 });
 
 test('scripted dice produce the landings that teach the beats, in order', () => {
@@ -126,15 +130,15 @@ test('scripted dice produce the landings that teach the beats, in order', () => 
   const landings = [];
   for (const e of log) for (const ev of e.events) if (ev.type === 'moved') landings.push({ seat: ev.seat, to: ev.to });
   const mine = landings.filter((l) => l.seat === h);
-  // the person: olive (bid), sand (pass), orange (pass), olive again (lap, settle, ogre), then the siege turn's roll to lblue
-  assert.deepEqual(mine.slice(0, 4).map((l) => sp[l.to].g), ['olive', 'sand', 'orange', 'olive']);
-  assert.equal(mine[3].to, 3);
-  assert.equal(at.settled.owners.olive, h);
+  // the person: lblue (bid), green (pass), sand (pass), lblue again (lap, settle, ogre), then the siege turn, then a roll to green
+  assert.deepEqual(mine.slice(0, 4).map((l) => sp[l.to].g), ['lblue', 'green', 'sand', 'lblue']);
+  assert.equal(mine[3].to, 8);
+  assert.equal(at.settled.owners.lblue, h);
   assert.equal(at.ogre.reinforced.length, 1);
-  assert.deepEqual(at.ogre.reinforced, [3]);
+  assert.deepEqual(at.ogre.reinforced, [8]);
   assert.equal(at.siege.seat, h);
-  assert.equal(sp[at.siege.from === 'olive' ? 3 : 0].g, 'olive');
-  assert.equal(at.siege.to, 'orange');
+  assert.equal(at.siege.from, 'lblue');
+  assert.equal(at.siege.to, 'gray');
   assert.equal(at.siege.win, true);
   assert.equal(at.siege.captured, true);
   assert.equal(at.toll.owner, h);
@@ -154,10 +158,10 @@ test('each beat reaches its expected state and the person ends the scripted part
   assert.equal(g.phase, 'main');
   assert.equal(at.settled.prompt.kind, 'reinforce', 'the settling landing offers the ogre');
   // the ogre stands on the person's own set; the person then attacks the neighbor and wins it
-  assert.ok(g.reinforced.includes(3));
-  assert.equal(g.spaces[3].g, 'olive');
-  assert.equal(g.owners.olive, h);
-  assert.equal(g.owners.orange, h, 'the siege took the rival set');
+  assert.ok(g.reinforced.includes(8));
+  assert.equal(g.spaces[8].g, 'lblue');
+  assert.equal(g.owners.lblue, h);
+  assert.equal(g.owners.gray, h, 'the siege took the rival set');
   assert.equal(g.stats.sieges, 1);
   assert.equal(g.stats.siegeLog[0].win, true);
   assert.equal(g.stats.siegeLog[0].captured, true);
@@ -175,7 +179,12 @@ test('each beat reaches its expected state and the person ends the scripted part
   }
   // nobody is knocked out or bailed out in the scripted part, nobody gets a double cross, the person never lands on the trap or pays a toll
   const all = log.flatMap((s) => s.events);
-  assert.ok(all.every((e) => e.type !== 'doublecross' && e.type !== 'knocked_out' && e.type !== 'bailout'));
+  assert.ok(all.every((e) => e.type !== 'doublecross' && !(e.type === 'knocked_out' && e.seat === h) && e.type !== 'bailout'));
+  // the scripted part closes on the toll that knocks the first rival out (round 6, turn 0); the second rival falls on the next step (checked by the full-match tests)
+  const outs = all.filter((e) => e.type === 'knocked_out');
+  assert.deepEqual(outs.map((e) => e.seat), [0]);
+  assert.ok(outs.every((e) => e.cause === 'toll' && e.creditor === h));
+  assert.equal(g.round, 6);
   assert.ok(all.every((e) => !(e.type === 'tough' && e.seat === h) && !(e.type === 'toll_paid' && e.seat === h)));
   assert.ok(g.round <= 6, 'the scripted part is over by round 6');
 });
@@ -191,7 +200,7 @@ test('the lesson allows exactly one control per beat and everything else is refu
   const bid = stepLessonRival(match, lesson);
   lesson.observe(bid.map((m) => m.event));
   assert.equal(bid[0].event.type, 'bribed');
-  assert.equal(bid[0].event.amount, 4, 'the weak rival overbids the 2 gold price by 2');
+  assert.equal(bid[0].event.amount, 5, 'the weak rival overbids the 3 gold price by 2');
   assert.equal(bid[0].event.amount, match.game.bribes[bid[0].event.set].amount);
   // play the second rival, then the person's first roll
   while (match.game.turn !== match.humanSeat) {
@@ -239,7 +248,7 @@ test('siege beat: only the attack is offered; the capture and toll beats read fr
   assert.equal(lesson.view(false, g).text, 'Tap Siege to attack with your ogre');
   const opts = siegeOptions(g, h);
   assert.equal(opts.length, 1);
-  assert.equal(opts[0].to, 'orange');
+  assert.equal(opts[0].to, 'gray');
   assert.equal(opts[0].att, 1);
   assert.equal(opts[0].def, 0);
   assert.equal(lesson.allows({ type: 'siege', from: opts[0].from, to: opts[0].to }, g), true);
@@ -257,6 +266,23 @@ test('siege beat: only the attack is offered; the capture and toll beats read fr
   assert.equal(lesson.view(false, match.game).text, '', 'no capture line without the popup');
   assert.equal(lesson.advanceOnPopup(false), false, 'the capture popup does not end the lesson');
   assert.equal(lesson.view(false, match.game).id, 'toll');
+});
+
+test('the closing flow: the first rival falls on the toll popup, the lesson ends with those popups, the second rival falls and the match ends by knockout with its own toll popups', () => {
+  const { match, lesson, log } = playScript();
+  const h = match.humanSeat;
+  assert.equal(lesson.isDone, true);
+  const last = log[log.length - 1];
+  assert.deepEqual(last.types, ['rolled', 'moved', 'toll_paid', 'knocked_out', 'turn_ended'], 'the scripted part ends on the first rival toll and knockout');
+  assert.equal(match.game.step === 'over', false, 'the match is not over yet: the second rival has not moved');
+  assert.equal(matchResult(match), null);
+  // the person sees two popups for that step (toll, knocked out); the lesson ends when the last is dismissed
+  const second = stepAi(match);
+  assert.deepEqual(second.map((m) => m.kind), ['rolled', 'moved', 'toll_paid', 'knocked_out', 'turn_ended', 'game_over']);
+  assert.deepEqual(second.filter((m) => popupFor(match, m)).map((m) => m.kind), ['toll_paid', 'knocked_out'], 'game_over has no popup; the end panel follows the popups');
+  const res = matchResult(match);
+  assert.deepEqual({ ...res }, { winner: h, reason: 'knockout', humanWon: true });
+  assert.equal(match.game.round, 6);
 });
 
 test('coach lines are short American English', () => {
@@ -347,7 +373,9 @@ function assertHumanWins(out, label) {
   const g = out.match.game;
   const h = out.match.humanSeat;
   assert.equal(res.humanWon, true, `${label}: the human wins`);
-  assert.equal(res.reason, 'rounds', `${label}: on rounds`);
+  assert.equal(res.reason, 'knockout', `${label}: by knockout`);
+  assert.equal(g.round, 6, `${label}: both rivals are out in round 6`);
+  assert.equal(g.players.filter((p) => p.seat !== h && !p.out).length, 0, `${label}: every rival is out`);
   assert.equal(out.humanKo, false, `${label}: the human is never knocked out`);
   assert.equal(out.bailouts, 0, `${label}: no bailout`);
   assert.equal(out.humanTough, 0, `${label}: the human never lands on the trap`);
@@ -355,7 +383,7 @@ function assertHumanWins(out, label) {
   for (const p of g.players) if (p.seat !== h) assert.ok(netWorth(g, h) - netWorth(g, p.seat) >= 8, `${label}: clearly ahead of seat ${p.seat} (${netWorth(g, h)} vs ${netWorth(g, p.seat)})`);
 }
 
-test('always-buy and never-buy players both win on rounds, clearly ahead, no trap, no bailout, queue never runs dry', () => {
+test('always-buy and never-buy players both win by knockout, clearly ahead, no trap, no bailout, queue never runs dry', () => {
   for (const policy of ['buy', 'never']) {
     const out = playFull(policy, 1);
     assertHumanWins(out, policy);
@@ -381,9 +409,10 @@ test('the scripted dice cover the whole match, look natural, and never give the 
   for (const policy of ['never', 'buy']) assert.ok(playFull(policy, 3).humanRolls.every(([a, b]) => a !== b), policy);
 });
 
-test('the board holds only set tiles: this deal has no tough trap, so nothing can cost the person gold but a toll', () => {
+test('the board holds set tiles and one tough trap (chamber 14) that the scripted dice never send the person to', () => {
   const m = createLessonMatch();
-  assert.deepEqual([...new Set(m.game.spaces.map((c) => c.t))].sort(), ['prop']);
+  assert.deepEqual([...new Set(m.game.spaces.map((c) => c.t))].sort(), ['prop', 'tough']);
+  assert.equal(m.game.spaces.filter((c) => c.t === 'tough').length, 1);
   assert.equal(m.game.spaces.length, 20);
 });
 

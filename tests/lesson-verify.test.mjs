@@ -138,9 +138,9 @@ test('end-of-script state: complete set + ogre, one siege won and a set taken, a
   }
   const g = m.game, h = m.humanSeat;
   assert.ok(Object.entries(g.owners).filter(([, o]) => o === h).length >= 2, 'the player owns the bought set and the one taken by siege');
-  assert.equal(g.owners.olive, h);
-  assert.equal(g.owners.orange, h);
-  assert.deepEqual(g.reinforced, [3]);
+  assert.equal(g.owners.lblue, h);
+  assert.equal(g.owners.gray, h);
+  assert.deepEqual(g.reinforced, [8]);
   assert.equal(g.stats.sieges, 1);
   assert.equal(g.stats.siegeLog[0].captured, true);
   for (const p of g.players) if (p.seat !== h) {

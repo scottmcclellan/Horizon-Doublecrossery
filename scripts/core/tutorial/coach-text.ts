@@ -7,9 +7,8 @@
  * src/ui/words.ts; scripts/core has no ui layer, so the few of those this file needs are inlined below (edition, fmt,
  * aOrAn, cap, and the subset of words() the tokens use). Their bodies are copies.
  */
-import { GAME_DATA, suddenDeathTarget } from '../data';
+import { GAME_DATA } from '../data';
 import type { EditionId } from '../data';
-import { setsOwned } from '../rules';
 import type { GameState } from '../types';
 
 export type Theme = EditionId;
@@ -51,9 +50,10 @@ export const COACH_TEMPLATES: Readonly<Record<string, string>> = {
   'tut.c3.8': 'A rival rolled doubles on its own set with no {unit} or {castle}, so it lost the whole set.',
   'tut.c3.9a': 'Roll the dice. Doubles on your own set is a double cross.',
   'tut.c3.9': 'You rolled doubles on your own set: a double cross. With {unitA} there, you lose just one {unit}.',
-  'tut.c4.1': 'Own {n:sd} sets when your turn ends and you win. You hold {n:have}: one to go.',
+  'tut.c4.1': 'Rival A is almost out of {money}. A {toll} it cannot pay knocks it out.',
   'tut.c4.2a': 'Roll the dice. Land on a set nobody owns to buy it.',
-  'tut.c4.2': 'Buy the last set now.',
+  'tut.c4.2': 'Buy this set. More sets mean more {tolls} for rivals to pay.',
+  'tut.c4.5': 'Rival A landed on your {castle} and could not pay the {toll}, so it is out. The last player standing wins: you.',
   'tut.c4.3': 'Normal: events pop up and wait for your tap. Fast: pop-ups go away on their own, so turns move faster. Change it in the menu.',
   'tut.c4.4': 'Ready for a real match?',
 };
@@ -83,7 +83,7 @@ export interface CoachContext {
   state?: GameState | null;
   /** The live bribe minimum (from the prompt, or the scripted amount when no prompt is open yet). */
   minBid?: number;
-  /** The local seat, for {n:have}. */
+  /** The local seat. */
   seat?: number;
 }
 
@@ -173,14 +173,6 @@ export function resolveText(template: string, ctx: CoachContext): string {
     if (raw.startsWith('amt:')) return fmt(ctx.theme, dataNumber(raw.slice(4)));
     if (raw.startsWith('n:')) {
       const key = raw.slice(2);
-      if (key === 'sd') {
-        if (!ctx.state) throw new Error('coach text: {n:sd} needs a state');
-        return String(suddenDeathTarget(ctx.state.spaces.length));
-      }
-      if (key === 'have') {
-        if (!ctx.state || ctx.seat === undefined) throw new Error('coach text: {n:have} needs a state and seat');
-        return String(setsOwned(ctx.state, ctx.seat));
-      }
       return String(dataNumber(key));
     }
     if (raw in map) return map[raw];

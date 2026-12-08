@@ -46,7 +46,10 @@ const countStrings = (v, str) => (typeof v === 'string' ? (v === str ? 1 : 0)
 const SEEDS = 24;
 const COUNTS = [2, 3, 4, 5, 6];
 const LIVE = { castles: true, swingAcross: true, suddenDeath: true };
-const CONFIGS = [['bare', undefined], ['live', LIVE]];
+// 'live' keeps the web's old default (sudden death on) so that rule stays covered; 'live-2026-12-07' is the Horizon game's live rules
+// minus castlePassIncome, which the web rules do not know (see castleIncome.test.mjs and matchController.test.mjs for that option).
+const LIVE_NO_SD = { castles: true, swingAcross: true, suddenDeath: false };
+const CONFIGS = [['bare', undefined], ['live', LIVE], ['live-2026-12-07', LIVE_NO_SD]];
 /** Rule-exercise tallies for a live-config run. */
 const newTally = () => ({ suddenDeath: 0, castles: 0, swings: 0, across: 0 });
 function tally(t, st) {
@@ -59,7 +62,8 @@ const mkPlayers = (n, seed, personas) => Array.from({ length: n }, (_, i) => ({
 }));
 
 function assertExercised(t, label) {
-  assert.ok(t.suddenDeath > 0, `${label}: no game ended by sudden death`);
+  if (label.includes('no-sd')) assert.equal(t.suddenDeath, 0, `${label}: sudden death is off`);
+  else assert.ok(t.suddenDeath > 0, `${label}: no game ended by sudden death`);
   assert.ok(t.castles > 0, `${label}: no castle was built`);
   assert.ok(t.swings > 0, `${label}: no swing prompt occurred`);
 }
@@ -107,7 +111,7 @@ for (const [cfgName, cfg] of CONFIGS) test(`rules parity (${cfgName} config): le
   const expectedLens = new Set(Object.values(PD.GAME_DATA.boardLenByPlayers));
   assert.deepStrictEqual([...boardLens].sort(), [...expectedLens].sort(), 'every board length covered');
   assert.ok(ended > 0 && ended === games, `games ended ${ended}/${games}`);
-  if (cfg) assertExercised(tl, 'rules parity');
+  if (cfg) assertExercised(tl, cfg.suddenDeath === false ? 'rules parity no-sd' : 'rules parity');
   console.log(`# rules parity ${cfgName} ${JSON.stringify(tl)}: ${games} games, ${ended} ended, ${steps} steps, boardLens ${[...boardLens].sort()}, players ${[...counts]}`);
 });
 
@@ -152,7 +156,7 @@ for (const [cfgName, cfg] of CONFIGS) test(`AI parity (${cfgName} config): choos
   assert.deepStrictEqual([...chosen].sort(), [...personas].sort(), 'all personas drove decisions');
   const expectedLens = new Set(Object.values(PD.GAME_DATA.boardLenByPlayers));
   assert.deepStrictEqual([...boardLens].sort(), [...expectedLens].sort(), 'every board length covered');
-  if (cfg) assertExercised(tl, 'AI parity');
+  if (cfg) assertExercised(tl, cfg.suddenDeath === false ? 'AI parity no-sd' : 'AI parity');
   console.log(`# AI parity ${cfgName} ${JSON.stringify(tl)}: ${games} games, ${finished} finished, ${steps} steps, personas ${[...chosen].sort()}, boardLens ${[...boardLens].sort()}, players ${[...counts]}`);
 });
 

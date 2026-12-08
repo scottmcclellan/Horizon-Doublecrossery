@@ -6,7 +6,7 @@
 import type { Config, GameEvent, Intent, SetId, Space } from '../types';
 
 export const TUTORIAL_SEED = 204;
-export const TUTORIAL_CONFIG: Partial<Config> = { castles: true, swingAcross: true, suddenDeath: true };
+export const TUTORIAL_CONFIG: Partial<Config> = { castles: true, swingAcross: true };
 export const TUTORIAL_PLAYERS = [
   { id: 'you', name: 'You' },
   { id: 'ra', name: 'Rival A', isAi: true },
@@ -14,10 +14,10 @@ export const TUTORIAL_PLAYERS = [
 ];
 export const HUMAN_ID = 'you';
 
-/** The 56 dice in consumption order (two per roll, [attacker, defender] for the one siege). */
+/** The 58 dice in consumption order (two per roll, [attacker, defender] for the one siege). The last pair, 1 and 2, is Rival A's finishing roll. */
 export const TUTORIAL_DICE: readonly number[] = [
   3, 5, 2, 4, 1, 3, 2, 3, 1, 3, 2, 4, 4, 5, 5, 6, 5, 6, 2, 3, 6, 6, 1, 3, 1, 3, 1, 1, 2, 3, 1, 2, 3, 5, 2, 4, 3, 5, 2, 2, 1, 3, 3,
-  5, 4, 2, 4, 6, 1, 1, 5, 5, 1, 1, 2, 3,
+  5, 4, 2, 4, 6, 1, 1, 5, 5, 1, 1, 2, 3, 1, 2,
 ];
 
 /** Expected board for seed 204 with starterBoard (spec section 1): space type and set id per tile. */
@@ -112,7 +112,10 @@ export const TUTORIAL_STEPS: readonly TutorialStep[] = [
 
   { n: 42, id: 'c4.1', chapter: 4, actor: 'ra', intent: roll, dice: 2, events: [moved(1, 19), ended], gold: [8, 3, null], pos: [12, 19, 4] },
   { n: 43, id: 'c4.2', chapter: 4, actor: 'you', intent: roll, dice: 2, events: [moved(0, 17)], gold: [8, 3, null], pos: [17, 19, 4] },
-  { n: 44, id: 'c4.2', chapter: 4, actor: 'you', intent: { type: 'buy' }, dice: 0, events: [{ type: 'bought', seat: 0, set: 'lblue' }, ended, { type: 'game_over', winner: 0, reason: 'suddenDeath' }], gold: [6, 3, null], pos: [17, 19, 4] },
+  { n: 44, id: 'c4.2', chapter: 4, actor: 'you', intent: { type: 'buy' }, dice: 0, events: [{ type: 'bought', seat: 0, set: 'lblue' }, ended], gold: [6, 3, null], pos: [17, 19, 4] },
+  // Finale: Rival A (3 coins left) rolls 1+2 from 19, wraps past Start onto chamber 2 (the person's castle, toll 4), cannot pay and is out.
+  // Rival B was already knocked out at step 20, so Rival A going broke leaves only the person: last player standing.
+  { n: 45, id: 'c4.5', chapter: 4, actor: 'ra', intent: roll, dice: 2, events: [moved(1, 2), toll(1, 0, 4), { type: 'knocked_out', seat: 1, cause: 'toll', creditor: 0 }, ended, { type: 'game_over', winner: 0, reason: 'knockout' }], gold: [9, null, null], pos: [17, 2, 4] },
 ];
 
 /** Step number of each chapter's first step (chapter 1 starts at step 1). */

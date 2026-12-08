@@ -171,7 +171,7 @@ function encodeSaveObj(run, profile = defaultProfile()) {
   return unseal(encodeSave(saveFromRun(profile, run, null)));
 }
 
-test('unknown ids: profile ids dropped, run with unknown ids dropped, profile kept', () => {
+test('unknown ids: profile ids dropped, run with unknown item ids stripped, other unknown ids drop the run, profile kept', () => {
   const o = encodeSaveObj(createRun(5));
   o.p[0] = 9; o.p[1] = ['gone', PERMANENT_ITEMS[0].id, PERMANENT_ITEMS[0].id]; o.p[2] = ['nope']; o.p[3] = 'nope';
   let r = decodeSave(seal(o));
@@ -182,7 +182,15 @@ test('unknown ids: profile ids dropped, run with unknown ids dropped, profile ke
   assert.equal(r.data.profile.gems, 9);
   assert.notEqual(r.data.run, null);
 
-  const bads = [[8, ['ghost']], [9, ['ghost']], [10, 'ghost'], [13, ['b1:ghost']], [13, ['s1:ghost']]];
+  // unknown permanent-item ids no longer drop the run: they are stripped and the run is kept
+  const kept = rt(o); kept.r[9] = ['ghost', PERMANENT_ITEMS[1].id, 'ghost'];
+  r = decodeSave(seal(kept));
+  assert.equal(r.ok, true);
+  assert.notEqual(r.data.run, null, 'a run holding an unknown item id is kept');
+  assert.deepEqual(r.data.run.ownedItemIds, [PERMANENT_ITEMS[1].id], 'the unknown id is stripped');
+  assert.equal(matchSetup(r.data.run).players >= 2, true, 'a stripped run still sets up its match');
+
+  const bads = [[8, ['ghost']], [10, 'ghost'], [13, ['b1:ghost']], [13, ['s1:ghost']]];
   for (const [i, v] of bads) {
     const p = rt(o); p.r[i] = v;
     r = decodeSave(seal(p));

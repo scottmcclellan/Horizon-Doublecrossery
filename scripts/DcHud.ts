@@ -76,7 +76,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-07-store-1';
+const BUILD_STAMP = '2026-12-07-rules-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -1191,6 +1191,7 @@ export class DcHudViewModel extends UiViewModel {
   public store9Dim: string = STOP_DIM_OFF;
   public store9Buy: boolean = false;
   public store9Owned: boolean = false;
+  public store9Show: boolean = false;
   public stopShow: boolean = false;
   public stopTitle: string = '';
   public stopSub: string = '';
@@ -1787,6 +1788,8 @@ function describeEvent(match: Match, m: MatchEvent): string {
       return 'Game over';
     case 'bailout':
       return 'The dungeon pays your debt. Once.';
+    case 'castle_income':
+      return you(e.seat) ? `+${e.amount} gold from your castle` : `${n(e.seat)} collects ${e.amount} from a castle`;
     default:
       return '';
   }
@@ -2737,7 +2740,7 @@ const EVENT_TITLES: Record<string, string> = {
 };
 
 /** The human's own routine actions go to the ticker; everything else that involves the human blocks with a popup. */
-const OWN_QUIET = new Set<string>(['rolled', 'moved', 'bribed', 'bribe_raised', 'bought', 'reinforced']);
+const OWN_QUIET = new Set<string>(['rolled', 'moved', 'bribed', 'bribe_raised', 'bought', 'reinforced', 'castle_income']);
 
 function popupFor(match: Match, m: MatchEvent, text: string): Popup | null {
   if (!m.involvesHuman || m.kind === 'game_over' || text === '') return null;
@@ -2751,7 +2754,6 @@ function popupFor(match: Match, m: MatchEvent, text: string): Popup | null {
 const END_REASONS: Record<string, string> = {
   knockout: 'knockout',
   rounds: 'the round limit',
-  suddenDeath: 'sudden death',
 };
 
 function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
@@ -3912,6 +3914,7 @@ export class DcHud extends Component {
     vm.store8Border = rows[8]?.border ?? STOP_CARD_BORDER; vm.store8Dim = rows[8]?.dim ?? STOP_DIM_ON; vm.store8Buy = rows[8]?.buy ?? false; vm.store8Owned = rows[8]?.owned ?? false;
     vm.store9Name = rows[9]?.name ?? ''; vm.store9Desc = rows[9]?.desc ?? ''; vm.store9Price = rows[9]?.price ?? '';
     vm.store9Border = rows[9]?.border ?? STOP_CARD_BORDER; vm.store9Dim = rows[9]?.dim ?? STOP_DIM_ON; vm.store9Buy = rows[9]?.buy ?? false; vm.store9Owned = rows[9]?.owned ?? false;
+    vm.store9Show = rows.length > 9;
     vm.storeShow = true;
   }
 

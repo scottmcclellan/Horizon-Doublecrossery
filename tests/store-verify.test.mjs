@@ -27,12 +27,13 @@ test('profileBuyItem: null for unknown, owned, too expensive', () => {
   assert.equal(profileBuyItem(n, 'deep-pockets'), null);
 });
 
-test('profileBuyItem: all ten, round trip, effects reach the run', () => {
+test('profileBuyItem: all nine, round trip, effects reach the run', () => {
   const total = PERMANENT_ITEMS.reduce((a, i) => a + i.price, 0);
   let p = rich(total + 3);
   for (const it of PERMANENT_ITEMS) { p = profileBuyItem(p, it.id); assert.ok(p, it.id); }
   assert.equal(p.gems, 3);
-  assert.equal(p.ownedItemIds.length, 10);
+  assert.equal(PERMANENT_ITEMS.length, 9);
+  assert.equal(p.ownedItemIds.length, 9);
   const back = decodeSave(encodeSave(saveFromRun(p, null, null)));
   assert.ok(back.ok);
   assert.deepEqual(back.data.profile.ownedItemIds, p.ownedItemIds);
@@ -46,8 +47,8 @@ test('profileBuyItem: all ten, round trip, effects reach the run', () => {
   assert.equal(full.config.seatMods[0].housePriceDelta, -1);
   assert.equal(full.config.seatMods[0].siegeFeeDelta, -1);
   assert.equal(full.config.swingAcross, true);
-  assert.equal(full.config.suddenDeath, true);
-  assert.notEqual(plain.config.suddenDeath, true);
+  assert.ok(!full.config.suddenDeath, 'no item turns sudden death on any more');
+  assert.ok(!plain.config.suddenDeath);
 });
 
 test('each single item changes the config versus none', () => {
@@ -59,6 +60,10 @@ test('each single item changes the config versus none', () => {
 
 test('store wiring: every store binding exists, no FontWeight', () => {
   const hud = read('scripts/DcHud.ts');
+  // the HUD still has ten store rows; a ninth item list leaves the tenth row hidden through store9Show
+  assert.ok(hud.includes('public store9Show:'));
+  assert.ok(XAML.includes('Binding store9Show'));
+  assert.ok(hud.includes('vm.store9Show = rows.length > 9;'));
   for (let i = 0; i < 10; i++) {
     for (const f of ['Name', 'Desc', 'Price', 'Border', 'Dim', 'Buy', 'Owned']) {
       assert.ok(hud.includes(`public store${i}${f}:`), `store${i}${f}`);

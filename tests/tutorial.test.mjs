@@ -16,7 +16,7 @@ const webUrl = (f) => pathToFileURL(join(webSrc, f)).href;
 
 const { startTutorialSession, resumeCard, clearProgress } = await import(coreUrl('tutorial/session.ts'));
 const { memoryStorage, PROGRESS_KEY, COMPLETED_KEY, BEATS } = await import(coreUrl('tutorial/controller.ts'));
-const { TUTORIAL_STEPS } = await import(coreUrl('tutorial/script-data.ts'));
+const { TUTORIAL_STEPS, TUTORIAL_DICE, TUTORIAL_CONFIG } = await import(coreUrl('tutorial/script-data.ts'));
 const { COACH_TEMPLATES, HINT_TEMPLATES, confirmSkipCard: coachConfirmSkipCard } = await import(coreUrl('tutorial/coach-text.ts'));
 const sessionMod = await import(coreUrl('tutorial/session.ts'));
 const confirmSkipCard = sessionMod.confirmSkipCard || coachConfirmSkipCard;
@@ -75,14 +75,14 @@ function playTo(t, id) {
 
 const base = playThrough();
 
-test('full playthrough finishes, human wins by sudden death, 4 chapters in order, completion flag written', () => {
+test('full playthrough finishes, human wins by knockout (Rival A out on a toll), 4 chapters in order, completion flag written', () => {
   const { s, storage, rec, events } = base;
   assert.ok(s.view().finished);
   assert.equal(s.awaiting(), 'screen');
   const res = s.result();
   assert.ok(res, 'result present');
   assert.equal(res.humanWon, true);
-  assert.equal(res.reason, 'suddenDeath');
+  assert.equal(res.reason, 'knockout');
   assert.equal(res.winner, s.humanSeat);
   assert.equal(s.game.step, 'over');
   assert.equal(storage.get(COMPLETED_KEY), '1');
@@ -101,6 +101,8 @@ test('full playthrough finishes, human wins by sudden death, 4 chapters in order
 
 // Intentional rewordings of the port against the web text (template key -> reason). Anything else differing fails.
 const ALLOWED_REWORDINGS = {
+  'tut.c4.1': 'owner decision 2026-12-07: sudden death is removed; the old "own N sets" line becomes the knockout setup line',
+  'tut.c4.2': 'owner decision 2026-12-07: "Buy the last set now" (a sudden-death win) becomes a plain buy line',
   'tut.c3.2': 'web adds "or wait" to the pop-up line; the port has no timers, so a pop-up is dismissed by tap only',
   'hint.next': 'web hint is worded for the web UI; the port says it for the Horizon HUD',
 };
@@ -137,22 +139,32 @@ test('web parity: same beats, identical GameState at every step, only allow-list
     else if (v.kind === 'pace') ctl.choosePace('normal');
   }
   const ported = base.rec;
-  assert.equal(web.length, ported.length, 'beat count');
+  // Owner decision 2026-12-07: the port's tutorial ends on a knockout, not sudden death. The web game has 65 beats, the port 67;
+  // beats 0..PARITY_LAST (the buy of the last set) are the same beats and the same GameState, except the config's suddenDeath flag.
+  const PARITY_LAST = ported.findIndex((r) => r.id === 'c4.2');
+  assert.equal(PARITY_LAST, 62, 'the last beat before the web ending diverges is c4.2');
+  assert.equal(web.length, 65, 'web beat count');
+  assert.equal(ported.length, 67, 'port beat count');
+  // The port's queue carries two more dice at its end (Rival A's finishing roll, 1 and 2): compare the queues up to the web's length.
+  const noSd = (g, n) => { const o = JSON.parse(g); delete o.config.suddenDeath; o.diceQueue = o.diceQueue.slice(0, o.diceQueue.length - n); return j(o); };
+  assert.deepEqual(JSON.parse(ported[0].game).diceQueue.slice(-2), [1, 2]);
   const textDiffs = [];
-  for (let i = 0; i < web.length; i++) {
+  for (let i = 0; i <= PARITY_LAST; i++) {
     assert.equal(ported[i].kind, web[i].kind, `kind @${i} (${ported[i].id})`);
-    assert.equal(ported[i].game, web[i].game, `GameState differs @${i} (${ported[i].id})`);
+    assert.equal(noSd(ported[i].game, 2), noSd(web[i].game, 0), `GameState differs @${i} (${ported[i].id})`);
     if (ported[i].coach !== web[i].coach) textDiffs.push(ported[i].id);
   }
-  assert.equal(base.final, j(state), 'final state');
+  assert.equal(JSON.parse(web[0].game).config.suddenDeath, true, 'the web tutorial runs with sudden death');
+  assert.ok(!JSON.parse(ported[0].game).config.suddenDeath, 'the port tutorial runs without it');
+  assert.deepEqual(web.slice(PARITY_LAST + 1).map((w) => w.kind), ['pace', 'finish'], 'the web tail');
 
-  // Template-level allow-list (also covers hints, which the walk does not show).
+  // Template-level allow-list (also covers hints, which the walk does not show). The port's new key tut.c4.5 has no web twin.
   const diffKeys = [];
   for (const k of new Set([...Object.keys(wt.COACH_TEMPLATES), ...Object.keys(COACH_TEMPLATES)])) if (wt.COACH_TEMPLATES[k] !== COACH_TEMPLATES[k]) diffKeys.push(k);
   for (const k of new Set([...Object.keys(wt.HINT_TEMPLATES), ...Object.keys(HINT_TEMPLATES)])) if (wt.HINT_TEMPLATES[k] !== HINT_TEMPLATES[k]) diffKeys.push(k);
-  assert.deepEqual(diffKeys.sort(), Object.keys(ALLOWED_REWORDINGS).sort(), 'text templates differing from web must be exactly the allow-list');
-  // Rendered coach text may differ only on the beat that uses an allow-listed coach template (tut.c3.2 -> c3.2 popup beat).
-  for (const id of textDiffs) assert.equal(id, 'c3.2', `rendered coach text differs on non-allow-listed beat ${id}`);
+  assert.deepEqual(diffKeys.sort(), [...Object.keys(ALLOWED_REWORDINGS), 'tut.c4.5'].sort(), 'text templates differing from web must be exactly the allow-list');
+  // Rendered coach text may differ only on the beats that use an allow-listed coach template (tut.c3.2, tut.c4.1, tut.c4.2).
+  for (const id of textDiffs) assert.ok(['c3.2', 'c4.1', 'c4.2'].includes(id), `rendered coach text differs on non-allow-listed beat ${id}`);
 });
 
 test('gating: wrong actions are rejected with a hint and leave the game unchanged', () => {
@@ -261,7 +273,7 @@ test('restartChapter returns to the chapter start; restartAll returns to the ver
   assert.equal(j(t.game), base.final);
 });
 
-const BANNED = [/colour/i, /defence/i, /centre/i, /Press /, /mouse/i, /keyboard/i, /lobby/i, /the page/i];
+const BANNED = [/sudden/i, /colour/i, /defence/i, /centre/i, /Press /, /mouse/i, /keyboard/i, /lobby/i, /the page/i];
 
 test('text hygiene: coach, hint and card text is non-empty, resolved and in house style', () => {
   const texts = [];
@@ -313,4 +325,54 @@ test('determinism: two independent playthroughs are identical', () => {
   assert.deepEqual(again.rec.map((r) => [r.id, r.coach, r.hint, r.game]), base.rec.map((r) => [r.id, r.coach, r.hint, r.game]));
   assert.equal(again.final, base.final);
   assert.deepEqual(again.events, base.events);
+});
+
+// ---------- the ending (owner decisions 2026-12-07): sudden death is gone, the lesson ends by eliminating the rivals ----------
+
+test('script data: 45 steps, 67 beats, 58 dice, no sudden death anywhere', () => {
+  assert.equal(TUTORIAL_STEPS.length, 45);
+  assert.equal(BEATS.length, 67);
+  assert.equal(TUTORIAL_DICE.length, 58);
+  assert.ok(TUTORIAL_DICE.every((d) => Number.isInteger(d) && d >= 1 && d <= 6));
+  assert.ok(!TUTORIAL_CONFIG.suddenDeath, 'the tutorial config has sudden death off');
+  assert.ok(!TUTORIAL_CONFIG.castlePassIncome, 'the tutorial keeps castle income off so it stays the web game');
+  assert.ok(!JSON.stringify(TUTORIAL_STEPS).includes('suddenDeath'), 'no step expects a sudden-death ending');
+  for (const [k, t] of [...Object.entries(COACH_TEMPLATES), ...Object.entries(HINT_TEMPLATES)]) assert.ok(!/sudden/i.test(t), `${k} mentions sudden death`);
+  for (const r of base.rec) assert.ok(!/sudden/i.test(`${r.coach} ${r.hint ?? ''}`), `${r.id} coach text mentions sudden death`);
+  assert.deepEqual(BEATS.slice(-7).map((b) => (b.kind === 'player' || b.kind === 'coach' ? b.key : b.kind + (b.step !== undefined ? ':' + (b.step + 1) : ''))),
+    ['tut.c4.1', 'tut.c4.2a', 'tut.c4.2', 'auto:45', 'tut.c4.5', 'pace', 'finish']);
+});
+
+test('the ending: step 45 is Rival A rolling onto the person\'s castle in round 12, it cannot pay the toll and is knocked out', () => {
+  const t = startTutorialSession({ storage: memoryStorage() });
+  const seen = [];
+  let guard = 0;
+  while (!t.view().finished && guard++ < MAX_STEPS) {
+    const v = t.view();
+    const aw = t.awaiting();
+    if (aw === 'human') { const r = t.applyHuman(v.expected); assert.ok(r.ok); seen.push(...r.events); }
+    else if (aw === 'rivals') { const round = t.game.round; const ev = t.stepAi(); if (v.stepN === 45) assert.equal(round, 12, 'the finisher is in round 12'); seen.push(...ev); }
+    else stepOnce(t);
+    if (v.stepN === 44 && aw === 'human') assert.equal(t.game.step === 'over', false, 'the match is not over after the last buy');
+  }
+  const kinds = seen.map((m) => m.kind);
+  const koIdx = kinds.lastIndexOf('knocked_out');
+  assert.ok(koIdx >= 0 && seen[koIdx].event.cause === 'toll' && seen[koIdx].event.seat === 1 && seen[koIdx].event.creditor === t.humanSeat);
+  assert.deepEqual(kinds.slice(koIdx - 3), ['rolled', 'moved', 'toll_paid', 'knocked_out', 'turn_ended', 'game_over']);
+  const toll = seen[koIdx - 1].event;
+  assert.equal(toll.type, 'toll_paid');
+  assert.equal(toll.owner, t.humanSeat);
+  assert.equal(toll.seat, 1);
+  assert.equal(t.game.spaces[toll.tile].g, t.game.spaces[2].g, 'the toll is on chamber 2');
+  assert.ok(t.game.castles.includes(toll.tile) && t.game.owners[t.game.spaces[toll.tile].g] === t.humanSeat, 'chamber 2 is the person\'s castle');
+  assert.equal(seen[seen.length - 1].kind, 'game_over');
+  const over = seen[seen.length - 1].event;
+  assert.equal(over.reason, 'knockout');
+  assert.equal(over.winner, t.humanSeat);
+  assert.equal(t.game.round, 12);
+  assert.ok(t.game.players.filter((p) => p.seat !== t.humanSeat).every((p) => p.out), 'both rivals are out');
+  assert.equal(t.result().reason, 'knockout');
+  assert.equal(t.result().humanWon, true);
+  assert.equal(TUTORIAL_STEPS.length, 45);
+  assert.equal(t.game.diceQueue.length, 0, 'the 58 scripted dice are all used, none left over and no rng fallback needed');
 });

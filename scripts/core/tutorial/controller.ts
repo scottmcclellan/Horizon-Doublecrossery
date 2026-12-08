@@ -1,5 +1,5 @@
 /**
- * Tutorial controller (pure TS, no DOM, no timers). Drives the 44 scripted engine steps (script-data.ts) plus the coach-only
+ * Tutorial controller (pure TS, no DOM, no timers). Drives the 45 scripted engine steps (script-data.ts) plus the coach-only
  * beats around them (web design-docs/tutorial-script.md), sits in front of the match (every human intent is gated by
  * allowed()), and exposes one observable view object for the screen layer to render.
  *
@@ -138,7 +138,7 @@ const player = (key: string, ...steps: number[]): Beat[] =>
   steps.map((n) => ({ kind: 'player', chapter: chapterOfStep(n), key: `tut.${key}`, step: n - 1, highlights: highlightsFor(TUTORIAL_STEPS[n - 1]) }));
 const auto = (...steps: number[]): Beat[] => steps.map((n) => ({ kind: 'auto', chapter: chapterOfStep(n), step: n - 1 }));
 
-/** The whole lesson in order: every one of the 44 engine steps appears exactly once. */
+/** The whole lesson in order: every one of the 45 engine steps appears exactly once. */
 export const BEATS: readonly Beat[] = [
   // A player step that needs a roll first has two beats: the roll ("what to do", key suffix a) and the action. A line that
   // explains an outcome is its own coach beat after the step, shown only once the result is on screen.
@@ -197,9 +197,11 @@ export const BEATS: readonly Beat[] = [
   { kind: 'chapterEnd', chapter: 3 },
   // Chapter 4
   ...auto(42),
-  coach(4, 'c4.1', ['sets-badge']),
+  coach(4, 'c4.1'),
   ...player('c4.2a', 43),
   ...player('c4.2', 44),
+  ...auto(45),
+  coach(4, 'c4.5'),
   { kind: 'pace', chapter: 4, key: 'tut.c4.3', highlights: ['pace-buttons'] },
   { kind: 'finish', chapter: 4, key: 'tut.c4.4', highlights: [] },
 ];
@@ -274,7 +276,7 @@ export interface TutorialViewState {
   /** 'coach' and 'pace' wait for Next / a choice, 'player' for the one expected intent, 'auto' for the rivals, 'chapterEnd' and 'finish' for a card choice. */
   kind: Beat['kind'];
   advancedBy: AdvancedBy;
-  /** Script step number (1-44) the beat is waiting on or playing, else null. */
+  /** Script step number (1-45) the beat is waiting on or playing, else null. */
   stepN: number | null;
   coachKey: string | null;
   coachText: string;

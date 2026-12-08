@@ -413,10 +413,17 @@ export function createGame(opts: CreateGameOptions): GameState {
 
 /* ---------- movement ---------- */
 
-function advance(s: GameState, seat: Seat, steps: number): { path: number[]; lapped: boolean } {
+/**
+ * Forward movement. Crossing the start space (prev === L-1) clears `seat`'s castle-pass marks. With `pay` set (roll
+ * movement only) and `castlePassIncome` on, entering a space holding a castle of a set `seat` owns pays that castle's
+ * income once per lap; each payout is returned so the caller can emit it after the `moved` event.
+ */
+function advance(s: GameState, seat: Seat, steps: number, pay = false): { path: number[]; lapped: boolean; income: { tile: number; amount: number }[] } {
   const p = s.players[seat];
   const L = s.spaces.length;
   const path: number[] = [];
+  const income: { tile: number; amount: number }[] = [];
+  const n = pay ? s.config.castlePassIncome : undefined;
   let lapped = false;
   for (let k = 0; k < steps; k++) {
     const prev = p.pos;
@@ -425,9 +432,19 @@ function advance(s: GameState, seat: Seat, steps: number): { path: number[]; lap
     if (prev === L - 1) {
       p.laps += 1;
       lapped = true;
+      if (s.castlePaid && s.castlePaid[seat]) s.castlePaid[seat] = [];
+    }
+    if (n && n > 0 && s.castles && s.castles.includes(p.pos) && s.owners[s.spaces[p.pos].g as SetId] === seat) {
+      const paid = s.castlePaid ?? (s.castlePaid = []);
+      for (let i = paid.length; i <= seat; i++) paid.push([]);
+      if (!paid[seat].includes(p.pos)) {
+        paid[seat].push(p.pos);
+        p.coins += n;
+        income.push({ tile: p.pos, amount: n });
+      }
     }
   }
-  return { path, lapped };
+  return { path, lapped, income };
 }
 
 /** One step ahead (may complete a lap) or back (passing back over the start line undoes a lap). */
@@ -1015,8 +1032,9 @@ export function applyIntent(state: GameState, seat: Seat, intent: Intent): Apply
       const total = dice.reduce((a, b) => a + b, 0);
       ctx.ev.push({ type: 'rolled', seat, dice, total });
       const from = p.pos;
-      const mv = advance(s, seat, total);
+      const mv = advance(s, seat, total, true);
       ctx.ev.push({ type: 'moved', seat, via: 'roll', from, to: p.pos, path: mv.path, lapped: mv.lapped, laps: p.laps });
+      for (const c of mv.income) ctx.ev.push({ type: 'castle_income', seat, space: c.tile, amount: c.amount });
       conclude(ctx, seat, land(ctx, seat, dice));
       break;
     }

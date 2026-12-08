@@ -134,7 +134,7 @@ test('1. config: 3 players, 20 spaces, siege on; start node of all 3 maps = 2 we
 });
 
 // ---------------------------------------------------------------- 2. beats in order
-test('2. following every prompt: beats in the stated order, set + ogre, siege capture, toll, win at the round-8 cap', () => {
+test('2. following every prompt: beats in the stated order, set + ogre, siege capture, toll, win by knocking both rivals out in round 6', () => {
   const { match, lesson, beats, intents, keyEvents } = runLesson({ stopAt: 'end' });
   const g = match.game;
   const h = match.humanSeat;
@@ -149,14 +149,16 @@ test('2. following every prompt: beats in the stated order, set + ogre, siege ca
   assert.ok(iSettle >= 0 && iOgre > iSettle && iSiege > iOgre && iToll > iSiege, `order settle<ogre<siege<toll: ${[iSettle, iOgre, iSiege, iToll]}`);
   assert.equal(lesson.isDone, true);
   const sets = Object.entries(g.owners).filter(([, o]) => o === h).map(([k]) => k);
-  assert.ok(sets.includes('olive') && sets.includes('orange'), `owns ${sets}`);
+  assert.ok(sets.includes('lblue') && sets.includes('gray'), `owns ${sets}`);
   assert.equal(g.reinforced.length >= 1, true);
   assert.ok(g.stats.sieges >= 1); assert.equal(g.stats.siegeLog[0].captured, true); assert.equal(g.stats.siegeLog[0].att, h); // (later sieges come from this driver's post-lesson allowed[0] pick)
   assert.ok(g.stats.tollGot[h] >= 1);
   const res = matchResult(match);
   assert.equal(res.humanWon, true);
-  assert.equal(res.reason, 'rounds');
-  assert.equal(g.round, LESSON_MAX_ROUNDS);
+  assert.equal(res.reason, 'knockout');
+  assert.equal(g.round, 6);
+  assert.ok(g.round < LESSON_MAX_ROUNDS, 'the round cap is only a fail-safe');
+  assert.equal(g.players.filter((p) => p.seat !== h && !p.out).length, 0, 'both rivals knocked out');
   const margins = g.players.filter((p) => p.seat !== h).map((p) => netWorth(g, h) - netWorth(g, p.seat));
   console.log(`2: final net worth ${g.players.map((p) => netWorth(g, p.seat)).join('/')} (human seat ${h}); margins over rivals ${margins.join(', ')}; coins ${g.players.map((p) => p.coins).join('/')}`);
   assert.ok(Math.min(...margins) > 0);
@@ -194,7 +196,7 @@ test('3. dice: queue valid, covers every roll to the last beat, no rng draw befo
   // human doubles and out-of-range dice over the whole match (following, then plain 'roll or pass')
   const full = runLesson({ stopAt: 'end', onHuman: (allowed) => allowed.find((o) => o.type === 'roll') ?? allowed[0] });
   const humanRolls = full.keyEvents.filter((e) => e.kind === 'rolled' && e.seat === full.match.humanSeat).map((e) => e.dice);
-  assert.ok(humanRolls.length >= 8);
+  assert.equal(humanRolls.length, 5, "the person rolls in rounds 1 to 5; the match ends in round 6 before their turn");
   for (const d of humanRolls) { assert.notEqual(d[0], d[1], `human double ${d}`); assert.ok(d.every((x) => x >= 1 && x <= 6)); }
   const scriptedRolls = full.keyEvents.filter((e) => e.kind === 'rolled').map((e) => e.dice);
   for (const d of scriptedRolls) assert.ok(d.every((x) => x >= 1 && x <= 6));

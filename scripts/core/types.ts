@@ -1,6 +1,9 @@
 import type { Defaults } from './data';
 
-export type Config = Defaults;
+export type Config = Defaults & {
+  /** Optional rule: gold paid when a roll moves a player's pawn onto or past a castle they own, once per castle per lap. Absent or 0 = off. */
+  castlePassIncome?: number;
+};
 /** Set id, e.g. "brown", "s1". */
 export type SetId = string;
 /** Seat index (turn-order position after the shuffle). */
@@ -211,6 +214,8 @@ export interface GameState {
   reinforced: number[];
   /** Tile indices holding a castle, ascending. Present only when `config.castles` is on. */
   castles?: number[];
+  /** Castle-pass income on only, created on the first payout: per seat, castle tiles that already paid since that seat last crossed the start. */
+  castlePaid?: number[][];
   captured: Record<SetId, CaptureRecord>;
   prompt: Prompt | null;
   winner: Seat | null;
@@ -283,6 +288,8 @@ export type GameEvent =
       /** A swing that hopped straight across the board (no lap gained or lost). Omitted otherwise. */
       across?: true;
     }
+  /** Castle-pass income on only: `seat` was paid `amount` gold for passing or landing on their castle at `space` (follows the roll's `moved`). */
+  | { type: 'castle_income'; seat: Seat; space: number; amount: number }
   | { type: 'phase_ended'; at: 'landing' | 'turn_end'; settled: SettledSet[] }
   | { type: 'bribed'; seat: Seat; set: SetId; amount: number; surcharge: number }
   | {

@@ -1663,7 +1663,7 @@
             <Border Background="{Binding store8Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,1630,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,1630,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding store9Show, Converter={StaticResource BoolToVis}}"
                 Command="{Binding events.onStoreBuy9}">
           <Grid Width="1000" Height="140">
             <Border Background="{Binding store9Border}" CornerRadius="16" IsHitTestVisible="False"/>

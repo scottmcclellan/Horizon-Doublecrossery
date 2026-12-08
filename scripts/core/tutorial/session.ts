@@ -156,7 +156,7 @@ export class TutorialSession {
     return r.events;
   }
 
-  /** Null while running, else the outcome (the scripted game ends with the human winning by sudden death). */
+  /** Null while running, else the outcome (the scripted game ends with Rival A knocked out by a toll, the person last standing). */
   result(): MatchResult | null {
     const g = this.match.game;
     if (g.step !== 'over' || g.endReason === null) return null;
