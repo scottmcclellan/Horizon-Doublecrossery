@@ -4,10 +4,11 @@
  * The model faces +X and its left side is -Z, so limbs swing about the side-to-side (Z) axis:
  * +Z swings a hanging part's far end forward (+X).
  *
- * Background scenery: motion is deliberately very subtle.
+ * Background scenery: motion is gentle but noticeable.
  * posture "stand" (default): the rest pose as built, hooves on the floor.
  * posture "sit": seated on a throne; the underside of the thighs rests at seatHeight (metres above the origin).
- * mode "idle" (default): slow breathing plus, every 6-10 s, one small head turn or axe-arm shift. No leg motion.
+ * mode "idle" (default): slow breathing, the head turning slowly from side to side, and both arms and the axe
+ * swaying gently, readable from the title-screen camera. No leg motion.
  * mode "walk": slow walk in place (kept but unused).
  * Game code can change either at any time: setPosture('stand' | 'sit'), setMode('idle' | 'walk'), or the properties.
  */
@@ -31,11 +32,20 @@ const BREATH_PERIOD_S = 4; // one breath
 const BREATH_TORSO_RISE_M = 0.003; // torso rise at full breath
 const BREATH_HEAD_RISE_M = 0.004; // head rise at full breath (world, includes the torso's)
 const BREATH_HEAD_LAG_S = 0.35; // head rise follows the torso this much later
-const GESTURE_GAP_MIN_S = 6; // a small extra move every 6-10 s
-const GESTURE_GAP_MAX_S = 10;
-const GESTURE_DURATION_S = 3; // out and back
-const HEAD_TURN_MAX_DEG = 8;
-const AXE_ARM_SHIFT_MAX_DEG = 3;
+// Head looks slowly left and right (yaw), with a slight tilt into the turn
+const HEAD_SWAY_PERIOD_S = 7; // one full left-right-left look
+const HEAD_SWAY_DEG = 16; // yaw either side of centre
+const HEAD_TILT_DEG = 3; // roll that follows the turn
+const HEAD_NOD_DEG = 2; // small nod with each breath
+// Arms and axe sway forward/back about the shoulder, elbow and grip
+const ARM_SWAY_PERIOD_S = 5;
+const AXE_ARM_SWAY_DEG = 6; // left upper arm (holds the axe)
+const AXE_FOREARM_SWAY_DEG = 4; // left forearm, lagging the upper arm
+const AXE_SWAY_DEG = 3; // axe rocks in the grip, lagging the forearm
+const FREE_ARM_SWAY_DEG = 5; // right upper arm, opposite phase
+const FREE_FOREARM_SWAY_DEG = 4;
+const ARM_LAG_RAD = 0.6; // each joint trails the one above it
+const SEATED_FREE_ARM_SCALE = 0.3; // right arm rests on the thigh when seated, so it barely moves
 const TORSO_TILT_MAX_DEG = 2; // waist is a rigid seam: never bend the torso against the pelvis more than this
 
 // Sit pose tuning
@@ -94,12 +104,6 @@ export class MinotaurShapeAnimator extends Component {
   private ready = false;
   private pieces = 0;
 
-  // Idle gesture state
-  private nextGestureAt = 0;
-  private gestureStart = -100;
-  private gestureKind = 0; // 0 head turn, 1 axe-arm shift
-  private gestureAmount = 0;
-
   @subscribe(OnEntityStartEvent, {execution: ExecuteOn.Everywhere})
   onStart(): void {
     this.collect(this.entity);
@@ -107,7 +111,6 @@ export class MinotaurShapeAnimator extends Component {
     this.ready = found > 0;
     this.walkBlend = this.mode === 'walk' ? 1 : 0;
     this.sitBlend = this.posture === 'sit' ? 1 : 0;
-    this.nextGestureAt = this.randomGap();
     const missing = PIVOTS.filter(n => this.parts[n] === undefined);
     console.log(`[rig] MinotaurShapes pivots ${found}/${PIVOTS.length} pieces ${this.pieces}/${PIECE_COUNT} mode=${this.mode} posture=${this.posture}` +
       (missing.length ? ` missing=${missing.join(',')}` : ''));
@@ -122,10 +125,6 @@ export class MinotaurShapeAnimator extends Component {
   setPosture(posture: 'stand' | 'sit', seatHeight?: number): void {
     this.posture = posture;
     if (seatHeight !== undefined) this.seatHeight = seatHeight;
-  }
-
-  private randomGap(): number {
-    return GESTURE_GAP_MIN_S + Math.random() * (GESTURE_GAP_MAX_S - GESTURE_GAP_MIN_S);
   }
 
   private collect(e: Entity): void {
@@ -158,19 +157,21 @@ export class MinotaurShapeAnimator extends Component {
     const torsoRise = BREATH_TORSO_RISE_M * breathT;
     const headRise = BREATH_HEAD_RISE_M * breathH - torsoRise; // local to the torso
 
-    // --- Idle: one small gesture every 6-10 s ---
-    if (t >= this.nextGestureAt) {
-      this.gestureStart = t;
-      this.gestureKind = Math.random() < 0.5 ? 0 : 1;
-      const sign = Math.random() < 0.5 ? -1 : 1;
-      this.gestureAmount = sign * (0.6 + 0.4 * Math.random()) *
-        (this.gestureKind === 0 ? HEAD_TURN_MAX_DEG : AXE_ARM_SHIFT_MAX_DEG);
-      this.nextGestureAt = t + GESTURE_DURATION_S + this.randomGap();
-    }
-    const gu = (t - this.gestureStart) / GESTURE_DURATION_S;
-    const gesture = gu >= 0 && gu <= 1 ? 0.5 - 0.5 * Math.cos(2 * Math.PI * gu) : 0; // 0 -> 1 -> 0, eased
-    const headTurn = this.gestureKind === 0 ? this.gestureAmount * gesture * (1 - w) : 0;
-    const axeShift = this.gestureKind === 1 ? this.gestureAmount * gesture * (1 - w) : 0;
+    // --- Idle: head looks side to side, arms and axe sway (faded out while walking) ---
+    const idle = 1 - w;
+    const headPh = (2 * Math.PI * t) / HEAD_SWAY_PERIOD_S;
+    // Eased sine that lingers a little at each side, like looking around.
+    const look = Math.sin(headPh) * (1.15 - 0.15 * Math.sin(headPh) * Math.sin(headPh));
+    const headYaw = HEAD_SWAY_DEG * look * idle;
+    const headRoll = HEAD_TILT_DEG * Math.sin(headPh - 0.4) * idle;
+    const headNod = HEAD_NOD_DEG * (breathH - 0.5) * idle;
+    const armPh = (2 * Math.PI * t) / ARM_SWAY_PERIOD_S;
+    const axeArm = AXE_ARM_SWAY_DEG * Math.sin(armPh) * idle;
+    const axeFore = AXE_FOREARM_SWAY_DEG * Math.sin(armPh - ARM_LAG_RAD) * idle;
+    const axeRock = AXE_SWAY_DEG * Math.sin(armPh - 2 * ARM_LAG_RAD) * idle;
+    const freeScale = idle * (1 - (1 - SEATED_FREE_ARM_SCALE) * st);
+    const freeArm = -FREE_ARM_SWAY_DEG * Math.sin(armPh + 0.5) * freeScale;
+    const freeFore = -FREE_FOREARM_SWAY_DEG * Math.sin(armPh + 0.5 - ARM_LAG_RAD) * freeScale;
 
     // --- Walk (unused mode) ---
     const ph = (2 * Math.PI * t) / STRIDE_PERIOD_S;
@@ -186,7 +187,7 @@ export class MinotaurShapeAnimator extends Component {
     this.setPos('torso', new Vec3(0, torsoRise, 0));
     this.setRot('torso', 0, clamp(-1.5 * ws * s, TORSO_TILT_MAX_DEG), clamp(1.0 * ws, TORSO_TILT_MAX_DEG));
     this.setPos('head', new Vec3(0, headRise, 0));
-    this.setRot('head', 0, headTurn, -1.0 * ws * Math.cos(2 * ph));
+    this.setRot('head', headRoll, headYaw, headNod - 1.0 * ws * Math.cos(2 * ph));
 
     // --- Legs: seated pose, plus the walk swing ---
     const thighL = SIT_THIGH_DEG * st + THIGH_SWING_DEG * ws * s;
@@ -203,14 +204,15 @@ export class MinotaurShapeAnimator extends Component {
 
     // --- Arms ---
     const armSwing = ARM_SWING_DEG * ws * s;
-    // Left arm holds the axe upright; the idle shift swings it a few degrees forward or back.
-    this.setRot('upperarm_L', 0, 0, -armSwing + axeShift);
-    this.setRot('forearm_L', 0, 0, ELBOW_BEND_DEG * ws * Math.max(0, -s));
+    // Left arm holds the axe upright; the idle sway rocks arm, forearm and axe forward and back in turn.
+    this.setRot('upperarm_L', 0, 0, -armSwing + axeArm);
+    this.setRot('forearm_L', 0, 0, ELBOW_BEND_DEG * ws * Math.max(0, -s) + axeFore);
     this.setPos('axe', new Vec3(0, -SIT_AXE_SLIDE_M * st, 0));
+    this.setRot('axe', 0, 0, axeRock);
     // Right arm rests on the right thigh when seated.
-    this.setRot('upperarm_R', SIT_UPPERARM_R.x * st, SIT_UPPERARM_R.y * st, SIT_UPPERARM_R.z * st + armSwing);
+    this.setRot('upperarm_R', SIT_UPPERARM_R.x * st, SIT_UPPERARM_R.y * st, SIT_UPPERARM_R.z * st + armSwing + freeArm);
     this.setRot('forearm_R', SIT_FOREARM_R.x * st, SIT_FOREARM_R.y * st,
-      SIT_FOREARM_R.z * st + ELBOW_BEND_DEG * ws * Math.max(0, s));
+      SIT_FOREARM_R.z * st + ELBOW_BEND_DEG * ws * Math.max(0, s) + freeFore);
   }
 
   private setPos(name: string, offset: Vec3): void {

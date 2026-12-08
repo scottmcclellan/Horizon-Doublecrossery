@@ -260,10 +260,10 @@
       "folderPath": "sprites",
       "packageName": "cards_green_2_320_png_282610f5",
       "packagedFileName": "cards_green_2_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -274,10 +274,10 @@
       "folderPath": "sprites",
       "packageName": "cards_green_2_640_png_832b70c8",
       "packagedFileName": "cards_green_2_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -288,10 +288,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lblue_0_320_png_116d8231",
       "packagedFileName": "cards_lblue_0_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -302,10 +302,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lblue_0_640_png_eb512d1c",
       "packagedFileName": "cards_lblue_0_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -316,10 +316,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lblue_1_320_png_19d2c172",
       "packagedFileName": "cards_lblue_1_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -330,10 +330,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lblue_1_640_png_e45bac18",
       "packagedFileName": "cards_lblue_1_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -344,10 +344,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lblue_2_320_png_bbef0b2d",
       "packagedFileName": "cards_lblue_2_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -358,10 +358,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lblue_2_640_png_7f4e2666",
       "packagedFileName": "cards_lblue_2_640.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -372,10 +372,10 @@
       "folderPath": "sprites",
       "packageName": "cards_lime_0_320_png_a179dd45",
       "packagedFileName": "cards_lime_0_320.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1828,10 +1828,10 @@
       "folderPath": "Tiles/BullsHall",
       "packageName": "bulls-hall_wall_far_crumbled_fbx_349cb07e",
       "packagedFileName": "bulls-hall_wall_far_crumbled.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1842,10 +1842,10 @@
       "folderPath": "Tiles/BullsHall",
       "packageName": "bulls-hall_wall_far_crumbled_fbx_349cb07e",
       "packagedFileName": "bulls-hall_basecolor_flow.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1856,10 +1856,10 @@
       "folderPath": "Tiles/BullsHall",
       "packageName": "bulls-hall_wall_far_whole_fbx_298c8804",
       "packagedFileName": "bulls-hall_wall_far_whole.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1870,10 +1870,10 @@
       "folderPath": "Tiles/BullsHall",
       "packageName": "bulls-hall_wall_far_whole_fbx_298c8804",
       "packagedFileName": "bulls-hall_basecolor_flow.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1884,10 +1884,10 @@
       "folderPath": "Tiles/BullsHall",
       "packageName": "bulls-hall_wall_near_crumbled_fbx_15a14aff",
       "packagedFileName": "bulls-hall_wall_near_crumbled.fbx",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -1898,10 +1898,10 @@
       "folderPath": "Tiles/BullsHall",
       "packageName": "bulls-hall_wall_near_crumbled_fbx_15a14aff",
       "packagedFileName": "bulls-hall_basecolor_flow.png",
-      "pending": false,
+      "pending": true,
       "provisional": false,
       "republishFrom": "",
-      "stage": "",
+      "stage": "security_checks",
       "version": "0.0.1"
     },
     {
@@ -5062,10 +5062,10 @@
       "folderPath": "sprites",
       "packageName": "menu_btn_play_png_e9d8f44c",
       "packagedFileName": "menu_btn_play.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "loading",
+      "stage": "",
       "version": "0.0.1"
     },
     {
@@ -5076,10 +5076,10 @@
       "folderPath": "sprites",
       "packageName": "menu_btn_scrimmage_png_bdc6a618",
       "packagedFileName": "menu_btn_scrimmage.png",
-      "pending": true,
+      "pending": false,
       "provisional": false,
       "republishFrom": "",
-      "stage": "loading",
+      "stage": "",
       "version": "0.0.1"
     }
   ],
