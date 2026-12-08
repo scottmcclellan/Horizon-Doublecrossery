@@ -112,6 +112,10 @@
                 Command="{Binding events.onOptions}">
           <Image Width="540" Height="130" Source="{Binding optionsBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
         </Button>
+        <!-- FONT TEST: remove after checking in Studio -->
+        <TextBlock Margin="40,2150,0,0" Width="1000" Height="80" HorizontalAlignment="Left" VerticalAlignment="Top" Text="CINZEL FONT TEST 12 gems" FontFamily="Fonts/#Cinzel Black" FontSize="48" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
+        <TextBlock Margin="40,2065,0,0" Width="1000" Height="80" HorizontalAlignment="Left" VerticalAlignment="Top" Text="MERRIWEATHER TEST 12 gems" FontFamily="Merriweather" FontSize="48" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
+        <TextBlock Margin="40,2235,0,0" Width="1000" Height="80" HorizontalAlignment="Left" VerticalAlignment="Top" Text="PLAYFAIR TEST 12 gems" FontFamily="PlayfairDisplay" FontSize="48" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
       </Grid>
 
       <!-- Scrimmage setup screen -->
