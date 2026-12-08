@@ -10,6 +10,9 @@ import {
   DcIntroAbortEvent,
   DcIntroDoneEvent,
   DcIntroFadeEvent,
+  DcSaveLoadedEvent,
+  DcSaveRequestEvent,
+  DcSaveWriteEvent,
   DcIntroStartEvent,
   DcShowMenuEvent,
   DcStartDungeonRunEvent,
@@ -29,7 +32,7 @@ import {
   introDropStartS,
   tileDropHeight,
 } from './DcMenu';
-import type {DcBoardLenPayload, DcIntroStartPayload, DcTileKeysPayload, DcTileOwnersPayload} from './DcMenu';
+import type {DcBoardLenPayload, DcIntroStartPayload, DcSaveWritePayload, DcTileKeysPayload, DcTileOwnersPayload} from './DcMenu';
 import {slotCell, slotToSpace} from './DcHud';
 import {
   CameraService,
@@ -37,6 +40,13 @@ import {
   component,
   EventService,
   ExecuteOn,
+  NetworkEvent,
+  OnPlayerCreateEvent,
+  OnPlayerDestroyEvent,
+  PlayerService,
+  PlayerVariablesService,
+  property,
+  serializable,
   AudioEmitterType,
   AudioService,
   SoundAsset,
@@ -53,6 +63,86 @@ import {
   Vec3,
   WorldService,
 } from 'meta/worlds';
+import type {Entity, Maybe, OnPlayerCreateEventPayload, OnPlayerDestroyEventPayload} from 'meta/worlds';
+
+// ---- Run save (one string in a player variable) ----
+// PlayerVariablesService is server only and takes numbers or JSON objects, never raw strings, so the string is stored as {v: 1, d: string}.
+// HUD side (this client): the local events DcSaveLoadedEvent / DcSaveWriteEvent / DcSaveRequestEvent live in DcMenu.ts (DcHud cannot import this file: cycle). Client <-> server: the Net events below.
+
+/** Client -> server: store this string for the player. */
+@serializable()
+export class DcSaveNetWritePayload {
+  @property() public readonly player: Maybe<Entity> = null;
+  @property() public readonly json: string = '';
+  constructor(player: Maybe<Entity> = null, json: string = '') {
+    this.player = player;
+    this.json = json;
+  }
+}
+export const DcSaveNetWriteEvent = new NetworkEvent('DcSaveNetWrite', DcSaveNetWritePayload);
+/** Client -> server: send the loaded saves again. */
+@serializable()
+export class DcSaveNetResendPayload {
+  @property() public readonly variableName: string = '';
+  constructor(variableName: string = '') {
+    this.variableName = variableName;
+  }
+}
+export const DcSaveNetResendEvent = new NetworkEvent('DcSaveNetResend', DcSaveNetResendPayload);
+/** Server -> clients: a player's saved string (each client keeps only its own player's). */
+@serializable()
+export class DcSaveNetLoadedPayload {
+  @property() public readonly player: Maybe<Entity> = null;
+  @property() public readonly json: string = '';
+  constructor(player: Maybe<Entity> = null, json: string = '') {
+    this.player = player;
+    this.json = json;
+  }
+}
+export const DcSaveNetLoadedEvent = new NetworkEvent('DcSaveNetLoaded', DcSaveNetLoadedPayload);
+
+/** The player variable that holds the save (created by the backend on first write). Renaming it starts every player from nothing. */
+const DC_SAVE_VAR: string = 'dc_save_v1';
+/** A player variable holds a number or a JSON object of at most this many characters (SavedPlayerNumber.ts header). */
+const DC_SAVE_MAX_CHARS: number = 10000;
+/** Fewest seconds between two writes sent to the server. */
+const DC_SAVE_MIN_WRITE_S: number = 2;
+/** How many times a failed save load is retried before giving up. */
+const DC_SAVE_LOAD_RETRIES: number = 5;
+/** Seconds between save load retries. */
+const DC_SAVE_LOAD_RETRY_S: number = 5;
+
+/** True when the save object for `json` fits the player variable limit (the string is JSON-escaped inside the object). */
+function dcSaveFits(json: string): boolean {
+  return JSON.stringify({v: 1, d: json}).length <= DC_SAVE_MAX_CHARS;
+}
+
+function dcSaveMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** The string inside a stored save object, or '' for nothing saved or anything malformed. */
+function dcSaveUnwrap(raw: unknown): string {
+  if (typeof raw !== 'object' || raw === null) return '';
+  const o = raw as {v?: unknown; d?: unknown};
+  return o.v === 1 && typeof o.d === 'string' ? o.d : '';
+}
+
+/** Server-side state of one player's save. */
+class DcSaveSlot {
+  public loaded = false;
+  public json = '';
+  public writing = false;
+  public pending: string | null = null;
+  /** A fetch is in flight. */
+  public fetching = false;
+  /** Load attempts that have failed so far. */
+  public failures = 0;
+  /** Seconds until the next retry; null when no retry is scheduled. */
+  public retryIn: number | null = null;
+  /** The write-before-load log line has been printed for this session. */
+  public dropLogged = false;
+}
 
 // Temporary full-board mock: spawns a tile for every HUD slot in use (Toll Gate and Glowcap Den alternating in pairs).
 const TILE_BOARD_MOCK = true;
@@ -318,6 +408,12 @@ export class DcGameComponent extends Component {
   private menuCreaturePlaced = false;
   private menuOrbitT = 0;
   private menuLogPending = true;
+  // Save: client side (the HUD's string, coalesced writes) and server side (one slot per tracked player).
+  private saveLoaded = false;
+  private saveJson = '';
+  private saveQueued: string | null = null;
+  private saveLastSentMs = 0;
+  private readonly saveSlots = new Map<Entity, DcSaveSlot>();
 
   /** Menu entered (first launch is the field initialiser): rebuild the menu board from scratch (no stale match tiles) and restart the orbit. */
   @subscribe(DcShowMenuEvent, {execution: ExecuteOn.Everywhere})
@@ -756,8 +852,210 @@ export class DcGameComponent extends Component {
 
   @subscribe(OnEntityStartEvent, {execution: ExecuteOn.Everywhere})
   onStart(): void {
+    this.saveStart();
     if (NetworkingService.get().isServerContext()) return;
     if (TILE_BOARD_MOCK) this.requestTileSync();
+  }
+
+  // ---- Run save ----
+
+  private saveStart(): void {
+    try {
+      if (NetworkingService.get().isServerContext()) {
+        for (const player of PlayerService.get().getAllPlayers()) this.saveLoad(player);
+      } else {
+        this.saveAskResend();
+      }
+    } catch (error: unknown) {
+      console.log(`[DcSave] load failed ${dcSaveMessage(error)}`);
+    }
+  }
+
+  @subscribe(OnPlayerCreateEvent, {execution: ExecuteOn.Everywhere})
+  onSavePlayerCreate(payload: OnPlayerCreateEventPayload): void {
+    try {
+      if (payload.entity == null) return;
+      if (NetworkingService.get().isServerContext()) this.saveLoad(payload.entity);
+      else if (payload.isLocal) this.saveAskResend();
+    } catch (error: unknown) {
+      console.log(`[DcSave] load failed ${dcSaveMessage(error)}`);
+    }
+  }
+
+  @subscribe(OnPlayerDestroyEvent, {execution: ExecuteOn.Everywhere})
+  onSavePlayerDestroy(payload: OnPlayerDestroyEventPayload): void {
+    if (payload.entity == null || !NetworkingService.get().isServerContext()) return;
+    const slot = this.saveSlots.get(payload.entity);
+    if (slot !== undefined && !slot.writing) this.saveSlots.delete(payload.entity);
+  }
+
+  private saveAskResend(): void {
+    EventService.sendGlobally(DcSaveNetResendEvent, new DcSaveNetResendPayload(DC_SAVE_VAR));
+  }
+
+  /** Client: the server sent a player's string; keep the local player's and hand it to the HUD. */
+  @subscribe(DcSaveNetLoadedEvent, {execution: ExecuteOn.Everywhere})
+  onSaveNetLoaded(payload: DcSaveNetLoadedPayload): void {
+    if (NetworkingService.get().isServerContext()) return;
+    const playerService = PlayerService.get();
+    // Entities in a network payload are new references, so compare with isLocalPlayer, not ===.
+    if (playerService.getLocalPlayer() == null || !playerService.isLocalPlayer(payload.player)) return;
+    this.saveLoaded = true;
+    this.saveJson = payload.json;
+    EventService.sendLocally(DcSaveLoadedEvent, {json: this.saveJson});
+  }
+
+  /** Client: the HUD asks for the loaded string again. Before the first load arrives the server is asked; its reply is the answer. */
+  @subscribe(DcSaveRequestEvent, {execution: ExecuteOn.Everywhere})
+  onSaveRequest(): void {
+    if (NetworkingService.get().isServerContext()) return;
+    if (this.saveLoaded) EventService.sendLocally(DcSaveLoadedEvent, {json: this.saveJson});
+    else this.saveAskResend();
+  }
+
+  /** Client: the HUD wants this string saved. Keep only the latest; onSaveUpdate sends it when the interval allows. */
+  @subscribe(DcSaveWriteEvent, {execution: ExecuteOn.Everywhere})
+  onSaveWrite(payload: DcSaveWritePayload): void {
+    if (NetworkingService.get().isServerContext()) return;
+    if (!dcSaveFits(payload.json)) {
+      console.log(`[DcSave] too large bytes=${payload.json.length}`);
+      return;
+    }
+    this.saveQueued = payload.json;
+    this.saveFlush();
+  }
+
+  @subscribe(OnWorldUpdateEvent, {execution: ExecuteOn.Everywhere})
+  onSaveUpdate(ev: OnWorldUpdateEventPayload): void {
+    if (NetworkingService.get().isServerContext()) {
+      for (const [player, slot] of this.saveSlots) {
+        if (slot.retryIn === null) continue;
+        slot.retryIn -= ev.deltaTime;
+        if (slot.retryIn > 0) continue;
+        slot.retryIn = null;
+        this.saveFetch(player, slot);
+      }
+      return;
+    }
+    if (this.saveQueued !== null) this.saveFlush();
+  }
+
+  private saveFlush(): void {
+    const queued = this.saveQueued;
+    if (queued === null || NetworkingService.get().isServerContext()) return;
+    const now = Date.now();
+    if (now - this.saveLastSentMs < DC_SAVE_MIN_WRITE_S * 1000) return;
+    try {
+      const local = PlayerService.get().getLocalPlayer();
+      if (local == null) return;
+      this.saveQueued = null;
+      this.saveLastSentMs = now;
+      EventService.sendGlobally(DcSaveNetWriteEvent, new DcSaveNetWritePayload(local, queued));
+    } catch (error: unknown) {
+      console.log(`[DcSave] write failed ${dcSaveMessage(error)}`);
+    }
+  }
+
+  /** Server: a client asks for the loaded strings again. */
+  @subscribe(DcSaveNetResendEvent, {execution: ExecuteOn.Everywhere})
+  onSaveNetResend(payload: DcSaveNetResendPayload): void {
+    if (!NetworkingService.get().isServerContext() || payload.variableName !== DC_SAVE_VAR) return;
+    for (const [player, slot] of this.saveSlots) {
+      if (slot.loaded) EventService.sendGlobally(DcSaveNetLoadedEvent, new DcSaveNetLoadedPayload(player, slot.json));
+    }
+  }
+
+  /** Server: store a client's string. The sender is matched to a tracked player by reference or name; an unmatched sender is dropped. */
+  @subscribe(DcSaveNetWriteEvent, {execution: ExecuteOn.Everywhere})
+  onSaveNetWrite(payload: DcSaveNetWritePayload): void {
+    try {
+      if (!NetworkingService.get().isServerContext() || payload.player == null) return;
+      if (!dcSaveFits(payload.json)) {
+        console.log(`[DcSave] too large bytes=${payload.json.length}`);
+        return;
+      }
+      const sender = payload.player;
+      let found: Entity | null = null;
+      for (const player of this.saveSlots.keys()) {
+        const name: unknown = sender.name;
+        const pname: unknown = player.name;
+        if (player === sender || (typeof name === 'string' && name !== '' && pname === name)) {
+          found = player;
+          break;
+        }
+      }
+      if (found === null) {
+        console.log('[DcSave] write from unknown player dropped');
+        return;
+      }
+      const slot = this.saveSlots.get(found);
+      if (slot === undefined) return;
+      // Refused until the load has finished: dropped (not queued) until a load has succeeded, so a stored save is never overwritten by a session that has not read it; the HUD sends a fresh save after the load.
+      if (!slot.loaded) {
+        if (!slot.dropLogged) {
+          slot.dropLogged = true;
+          console.log('[DcSave] write before load dropped');
+        }
+        return;
+      }
+      slot.pending = payload.json;
+      this.saveWriteNext(found, slot);
+    } catch (error: unknown) {
+      console.log(`[DcSave] write failed ${dcSaveMessage(error)}`);
+    }
+  }
+
+  private saveLoad(player: Entity): void {
+    if (this.saveSlots.has(player)) return;
+    const slot = new DcSaveSlot();
+    this.saveSlots.set(player, slot);
+    this.saveFetch(player, slot);
+  }
+
+  private saveFetch(player: Entity, slot: DcSaveSlot): void {
+    if (slot.fetching || slot.loaded) return;
+    slot.fetching = true;
+    PlayerVariablesService.get()
+      .fetchVariable<number>(player, DC_SAVE_VAR)
+      .then((saved) => {
+        const raw: unknown = saved;
+        slot.fetching = false;
+        slot.json = dcSaveUnwrap(raw);
+        slot.loaded = true;
+        console.log(`[DcSave] loaded bytes=${slot.json.length}`);
+        EventService.sendGlobally(DcSaveNetLoadedEvent, new DcSaveNetLoadedPayload(player, slot.json));
+      })
+      .catch((error: unknown) => {
+        slot.fetching = false;
+        slot.failures += 1;
+        console.log(`[DcSave] load failed ${dcSaveMessage(error)}`);
+        // Session only until a retry succeeds: nothing is written after a failed load (it could overwrite real progress).
+        // Nothing goes to the client on a failure; writes stay refused until a retry succeeds (and for the whole session if none does).
+        if (slot.failures < DC_SAVE_LOAD_RETRIES) slot.retryIn = DC_SAVE_LOAD_RETRY_S;
+        else console.log(`[DcSave] load gave up after ${slot.failures} tries`);
+      });
+  }
+
+  private saveWriteNext(player: Entity, slot: DcSaveSlot): void {
+    const json = slot.pending;
+    if (json === null || slot.writing) return;
+    slot.pending = null;
+    slot.writing = true;
+    // The PVar accepts a number or a JSON object; the cast keeps the compile independent of the SDK's declared parameter type.
+    const wire = {v: 1, d: json} as unknown as number;
+    PlayerVariablesService.get()
+      .setVariable(player, DC_SAVE_VAR, wire)
+      .then(() => {
+        slot.writing = false;
+        slot.json = json;
+        console.log(json === '' ? '[DcSave] cleared' : `[DcSave] wrote bytes=${json.length}`);
+        this.saveWriteNext(player, slot);
+      })
+      .catch((error: unknown) => {
+        slot.writing = false;
+        console.log(`[DcSave] write failed ${dcSaveMessage(error)}`);
+        this.saveWriteNext(player, slot);
+      });
   }
 
   @subscribe(DcBoardLenEvent, {execution: ExecuteOn.Everywhere})

@@ -94,6 +94,22 @@ export class DcBoardCamPosePayload {
   @property() readonly active: boolean = false;
 }
 export const DcBoardCamPoseEvent = new LocalEvent('Dc-BoardCamPose', DcBoardCamPosePayload);
+/** DcGameComponent -> DcHud: the saved string (empty = nothing saved or the load failed). Sent on load and again on DcSaveRequestEvent. */
+@serializable()
+export class DcSaveLoadedPayload {
+  @property() readonly json: string = '';
+}
+export const DcSaveLoadedEvent = new LocalEvent('Dc-SaveLoaded', DcSaveLoadedPayload);
+/** DcHud -> DcGameComponent: store this string (empty clears the save). Writes are coalesced to one per DC_SAVE_MIN_WRITE_S. */
+@serializable()
+export class DcSaveWritePayload {
+  @property() readonly json: string = '';
+}
+export const DcSaveWriteEvent = new LocalEvent('Dc-SaveWrite', DcSaveWritePayload);
+/** DcHud -> DcGameComponent: send DcSaveLoadedEvent again (the HUD may start after the first send). */
+@serializable()
+export class DcSaveRequestPayload {}
+export const DcSaveRequestEvent = new LocalEvent('Dc-SaveRequest', DcSaveRequestPayload);
 /** DcHud -> DcGameComponent: abort the running intro (menu shown or HUD watchdog fired): tiles snap to their slots, the camera is released, no DcIntroDoneEvent. */
 export const DcIntroAbortEvent = new LocalEvent('Dc-IntroAbort', DcMenuEmptyPayload);
 /** DcGameComponent -> DcHud: the intro finished (all tiles landed, camera back at the gameplay pose). */

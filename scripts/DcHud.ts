@@ -23,18 +23,18 @@ import {
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {DcBoardZoomEvent} from './Board/BoardCamera';
 import {dcTexture} from './DcAssets';
-import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
-import type {DcStartScrimmagePayload} from './DcMenu';
+import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
-import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, stepLessonRival} from './core/runData';
+import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, matchSkills, profileAfterRun, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
 import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchRewardBonus, buyItem, buyPawnSkin, buyPowerUp, chooseNode, createRun, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runMap, runNext, runNode, stopHeader, stopOffers, takePowerUp} from './core/runData';
-import type {BranchNode, OfferEntry, RunConfig, RunState, StopOffer} from './core/runData';
+import {BOSS_RESTRICTIONS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchRewardBonus, buyItem, buyPawnSkin, buyPowerUp, chooseNode, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runMap, runNext, runNode, stopHeader, stopOffers, takePowerUp} from './core/runData';
+import type {BranchNode, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {Intent, LegalIntent, Seat} from './core/types';
 import {confirmSkipCard} from './core/tutorial/coach-text';
@@ -76,7 +76,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-07-runend-1';
+const BUILD_STAMP = '2026-12-07-save-4';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -163,6 +163,10 @@ function runBoardTotal(run: RunState): number {
 }
 /** true = the lesson plays on every Dungeon Run start (testing; persistence is session-only for now). false = only until it was completed once. */
 export const LESSON_EVERY_TIME = true;
+/** true = a board in progress is saved after every applied step and a resumed run continues at the same turn; false = only the run is saved and resume restarts the board. (Measured: a 20-space 3-4 seat late-game save is about 3.8k-5.5k characters wrapped, limit 10,000.) */
+const SAVE_SNAPSHOT_ENABLED: boolean = true;
+/** A save whose stored form {v:1,d:text} is longer than this is written without the board snapshot (the storage limit is 10,000 characters, quotes inside the text count double). */
+const SAVE_WRAPPED_MAX_CHARS: number = 9500;
 /** Seconds a closing or double-cross line stays up (Normal pace; Fast pace uses the shorter one). */
 const LESSON_LINE_SECONDS = 4.5;
 const LESSON_LINE_SECONDS_FAST = 2.5;
@@ -3128,10 +3132,25 @@ export class DcHud extends Component {
   private matchesStarted: number = 0;
   /** The Dungeon Run in progress (null for scrimmage, tutorial, or after a run error). */
   private run: RunState | null = null;
+  /** The saved profile: new runs start from it (gems, permanent items, pawn skins) and a finished run settles into it. */
+  private profile: Profile = defaultProfile();
+  /** A run still in progress that came from the save or was left through the menu: the Dungeon Run button continues it. */
+  private pendingRun: RunState | null = null;
+  /** Snapshot of the pending run's board in progress (null = the board restarts from its start). */
+  private pendingMatch: MatchSnapshot | null = null;
+  /** Snapshot of the run board being played, taken after each applied step (null = none). */
+  private liveSnap: MatchSnapshot | null = null;
+  /** The first DcSaveLoadedEvent was handled (later ones are ignored). */
+  private saveHandled: boolean = false;
+  /** A new run was started this session / gems were earned or spent this session: a late save load must not overwrite it. */
+  private sessionRunStarted: boolean = false;
+  private sessionEconomy: boolean = false;
   /** True when the run match just won and the run continues: the first end-panel button advances to the next board. */
   private runCanAdvance: boolean = false;
   /** Siege wins by the person on the run board being played; reset at each board start and paid out by runOnEnd. */
   private boardSiegeWins: number = 0;
+  /** A late load was merged into this session already (at most once). */
+  private lateMerged: boolean = false;
   /** A shop or power-up stop screen is up (the run sits at that stop); stopPicked = the selected offer id. */
   private stopOn: boolean = false;
   private stopPicked: string | null = null;
@@ -3241,6 +3260,7 @@ export class DcHud extends Component {
       // the menu shows first: no match runs and the HUD stays hidden until Scrimmage is tapped
       customUi.isVisible = false;
       this.subscribe(OnWorldUpdateEvent, (ev: OnWorldUpdateEventPayload) => this.onTick(ev));
+      EventService.sendLocally(DcSaveRequestEvent, {});
     } catch (e) {
       console.log(`[DcMatch] ERROR ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -3314,7 +3334,7 @@ export class DcHud extends Component {
   }
 
   /** Starts a match: the first one of the session uses its fixed opening, later ones a counter-based seed. */
-  private startMatch(players: number, variant: MatchVariant | null = null): void {
+  private startMatch(players: number, variant: MatchVariant | null = null, restored: Match | null = null): void {
     let diceQueue: readonly number[] | undefined;
     const opening = this.matchesStarted === 0 && variant === null ? SCRIMMAGE_OPENINGS.find((o) => o.players === players) : undefined;
     if (opening !== undefined) {
@@ -3330,6 +3350,7 @@ export class DcHud extends Component {
     this.variant = variant;
     this.runCanAdvance = false;
     this.boardSiegeWins = 0;
+    this.liveSnap = null;
     this.stopOn = false;
     this.stopPicked = null;
     this.viewModel.stopShow = false;
@@ -3352,10 +3373,11 @@ export class DcHud extends Component {
       if (Object.keys(lessonSkills).length > 0) this.match.skills = lessonSkills;
       this.lesson = new Lesson(this.match.humanSeat);
       this.seed = LESSON_SEED;
-    } else if (variant !== null) {
+    } else if (variant !== null && restored === null) {
       this.match = createMatch({seed: this.seed, players, personas: [...variant.personas], skills: [...variant.skills], config: variant.config});
     } else {
-      this.match = diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players});
+      // a resumed board (restored) or a plain scrimmage
+      this.match = restored ?? (diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players}));
     }
     console.log(`[DcMenu] start ${variant !== null ? variant.label : 'scrimmage'} players=${players} seed=${this.seed}`);
     this.ticker = 'Match starting';
@@ -3852,12 +3874,15 @@ export class DcHud extends Component {
       if (e === null || !stopEntrySelectable(e, offer)) return;
       if (offer.kind === 'powerup') {
         this.run = takePowerUp(run, e.id);
+        this.sessionEconomy = true;
         console.log(`[DcRun] stop take id=${e.id}`);
         this.stopLeave();
         return;
       }
       const next = e.kind === 'powerup' ? buyPowerUp(run, e.id) : e.kind === 'item' ? buyItem(run, e.id) : buyPawnSkin(run, e.id);
       this.run = next;
+      this.sessionEconomy = true;
+      this.saveRun();
       this.stopPicked = null;
       console.log(`[DcRun] stop buy id=${e.id} gold=${next.gold} gems=${next.gems}`);
       this.render();
@@ -3878,6 +3903,7 @@ export class DcHud extends Component {
       if (run === null) return;
       console.log('[DcRun] stop leave');
       this.run = leaveStop(run);
+      this.saveRun();
       this.stopOn = false;
       this.stopPicked = null;
       this.viewModel.stopShow = false;
@@ -4448,6 +4474,7 @@ export class DcHud extends Component {
       console.log(`[DcMatch] ended winner=${winner} reason=${result.reason} steps=${match.step}`);
       this.runOnEnd(result.humanWon);
     }
+    if (!this.ended) this.saveStep(match);
     this.render();
   }
 
@@ -4600,9 +4627,12 @@ export class DcHud extends Component {
     } else if (this.run !== null && this.variant !== null) {
       // the run is over (lost or won the boss): Play again starts a fresh run from board one
       try {
-        this.run = createRun(newRunSeed());
+        const seed = newRunSeed();
+        this.run = createRunFromProfile(seed, this.profile); // carrying the saved gems, items and skins
+        this.sessionRunStarted = true;
         console.log(`[DcRun] start seed=${this.run.seed} map=${this.run.mapId}`);
         this.logRunNode(this.run);
+        this.saveRun();
         const board = boardOneVariant(this.run);
         this.startMatch(board.players, board);
         return;
@@ -4626,6 +4656,15 @@ export class DcHud extends Component {
       this.run = runMatchResult(run, {won: humanWon, siegeWins: this.boardSiegeWins, goldEarned: goldForWin(run, humanCoins, humanWon)});
       console.log(`[DcRun] result board=${board} won=${humanWon} gems=${this.run.gems} status=${this.run.status}`);
       this.runCanAdvance = humanWon && this.run.status === 'playing';
+      this.liveSnap = null;
+      this.sessionEconomy = true;
+      if (this.run.status === 'playing') {
+        this.saveRun();
+      } else {
+        // the run is over: its gems and purchases move into the profile and the saved run is cleared
+        this.profile = profileAfterRun(this.profile, this.run);
+        this.writeSave(null, null);
+      }
     } catch (e) {
       console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
       this.run = null;
@@ -4693,6 +4732,7 @@ export class DcHud extends Component {
     this.run = s;
     this.logRunNode(s);
     console.log(`[DcRun] board=${s.boardIndex} of ${RUN_BOARD_COUNT} spaces=${setup.config.boardLen ?? 'default'} players=${setup.players} powerups=${s.ownedPowerUpIds.join(',') || 'none'}`);
+    this.saveRun();
     this.quickIntroNext = true; // later boards of a run: quick tile drop, camera stays
     this.startMatch(setup.players, variant);
   }
@@ -4730,6 +4770,13 @@ export class DcHud extends Component {
 
   /** Hides the HUD and shows the menu; the running match (if any) is discarded. */
   private goToMenu(): void {
+    const left = this.run;
+    if (left !== null && left.status === 'playing' && this.variant !== null && this.tut === null) {
+      // leaving a run in progress keeps it: the Dungeon Run button continues it (the stored save already holds this state)
+      this.pendingRun = left;
+      this.pendingMatch = this.liveSnap;
+    }
+    this.liveSnap = null;
     this.match = null;
     this.run = null;
     this.runCanAdvance = false;
@@ -4793,6 +4840,159 @@ export class DcHud extends Component {
     if (this.match !== null) this.render();
   }
 
+  // ---- Run save (the string is built by core/runData encodeSave; DcGameComponent stores it) ----
+
+  /** Sends the save: the profile plus the run in play (and its board snapshot). A snapshot that would not fit the storage limit is left out. */
+  private writeSave(run: RunState | null, snap: MatchSnapshot | null): void {
+    try {
+      let text = encodeSave(saveFromRun(this.profile, run, snap));
+      if (snap !== null && JSON.stringify({v: 1, d: text}).length > SAVE_WRAPPED_MAX_CHARS) text = encodeSave(saveFromRun(this.profile, run, null));
+      EventService.sendLocally(DcSaveWriteEvent, {json: text});
+    } catch (e) {
+      console.log(`[DcSave] hud write failed ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  /** Saves the run in play at its position (no board snapshot). Scrimmage and tutorial have no run, so they never save. */
+  private saveRun(): void {
+    const run = this.run;
+    if (run === null || run.status !== 'playing' || this.tut !== null) return;
+    this.writeSave(run, null);
+  }
+
+  /** After an applied step of a run board: snapshot the match and save it with the run. The lesson board is scripted and is not snapshotted. */
+  private saveStep(match: Match): void {
+    const run = this.run;
+    if (run === null || this.variant === null || this.tut !== null || this.lesson !== null || run.status !== 'playing' || run.position.phase !== 'match') return;
+    let snap: MatchSnapshot | null = null;
+    if (SAVE_SNAPSHOT_ENABLED) {
+      try {
+        snap = snapshotMatch(match);
+      } catch (e) {
+        console.log(`[DcSave] hud snapshot failed ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+    this.liveSnap = snap;
+    this.writeSave(run, snap);
+  }
+
+  /** DcGameComponent -> here: the stored save string. Only the first one is used. */
+  @subscribe(DcSaveLoadedEvent, {execution: ExecuteOn.Everywhere})
+  onSaveLoaded(p: DcSaveLoadedPayload): void {
+    if (this.saveHandled) return;
+    this.saveHandled = true;
+    try {
+      if (p.json.trim() === '') {
+        console.log('[DcSave] hud ignored empty');
+        // Nothing stored, and early writes were dropped: store the live run now.
+        if (this.run !== null) this.saveAfterLateLoad();
+        return;
+      }
+      const res = decodeSave(p.json);
+      if (!res.ok) {
+        console.log(`[DcSave] hud ignored ${res.reason}`);
+        return;
+      }
+      if (this.sessionRunStarted && this.sessionEconomy) {
+        console.log('[DcSave] hud ignored late load (this session already earned or spent)');
+        this.mergeLateLoad(res.data.profile);
+        return;
+      }
+      const profile = res.data.profile;
+      this.profile = profile;
+      const live = this.run;
+      if (this.sessionRunStarted) {
+        // late load, nothing earned or spent yet: the profile applies to the run already started, its own parts are dropped
+        if (live !== null) {
+          const skins = ['basic', ...profile.ownedPawnSkinIds.filter((id) => id !== 'basic')];
+          this.run = {...live, gems: profile.gems, ownedItemIds: [...profile.ownedItemIds], ownedPawnSkinIds: skins, pawnSkinId: profile.pawnSkinId, runNo: profile.runsStarted};
+        }
+        console.log(`[DcSave] hud restored gems=${profile.gems} items=${profile.ownedItemIds.length} run=none`);
+        // Early writes were dropped by the server, so store the live state now.
+        if (this.run !== null) this.saveAfterLateLoad();
+        return;
+      }
+      const run = res.data.run;
+      const resumable = run !== null && run.status === 'playing' && run.position.phase !== 'done' ? run : null;
+      this.pendingRun = resumable;
+      this.pendingMatch = resumable !== null && resumable.position.phase === 'match' ? res.data.match : null;
+      console.log(`[DcSave] hud restored gems=${profile.gems} items=${profile.ownedItemIds.length} run=${resumable === null ? 'none' : `board ${resumable.boardIndex}`}`);
+    } catch (e) {
+      console.log(`[DcSave] hud ignored ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  /** A load that arrived after this session earned or spent: add its gems once and union its owned items and skins (the loaded run is not taken). */
+  private mergeLateLoad(loaded: Profile): void {
+    if (this.lateMerged) return;
+    this.lateMerged = true;
+    const items = [...this.profile.ownedItemIds];
+    for (const id of loaded.ownedItemIds) if (!items.includes(id)) items.push(id);
+    const skins = [...this.profile.ownedPawnSkinIds];
+    for (const id of loaded.ownedPawnSkinIds) if (!skins.includes(id)) skins.push(id);
+    this.profile = {...this.profile, gems: this.profile.gems + loaded.gems, ownedItemIds: items, ownedPawnSkinIds: skins};
+    const live = this.run;
+    if (live !== null) {
+      const runItems = [...live.ownedItemIds];
+      for (const id of loaded.ownedItemIds) if (!runItems.includes(id)) runItems.push(id);
+      const runSkins = [...live.ownedPawnSkinIds];
+      for (const id of loaded.ownedPawnSkinIds) if (id !== 'basic' && !runSkins.includes(id)) runSkins.push(id);
+      this.run = {...live, gems: live.gems + loaded.gems, ownedItemIds: runItems, ownedPawnSkinIds: runSkins};
+    }
+    console.log(`[DcSave] hud merged late load gems=${loaded.gems} items=${loaded.ownedItemIds.length}`);
+    this.saveAfterLateLoad();
+  }
+
+  /** Stores the state after a late load: a run still playing is saved with the profile; no run, or one already over, saves the profile alone (as runOnEnd does). */
+  private saveAfterLateLoad(): void {
+    const run = this.run;
+    if (run !== null && run.status === 'playing') this.saveRun();
+    else this.writeSave(null, null);
+  }
+
+  /** Continues a saved run at its position: the board (from its snapshot when there is one), the stop screen or the map. Returns false (nothing changed on screen) on error. */
+  private resumeRun(run: RunState, snap: MatchSnapshot | null): boolean {
+    try {
+      this.run = run;
+      this.sessionRunStarted = true;
+      this.runCanAdvance = false;
+      if (run.position.phase === 'match') {
+        const setup = matchSetup(run, 0);
+        const restored = snap !== null ? restoreMatch(snap, matchSkills(run)) : null;
+        const variant: MatchVariant = {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, skills: setup.skills ?? [], lessonBoard: restored === null && run.boardIndex === 1};
+        this.logRunNode(run);
+        console.log(`[DcSave] hud resume board=${run.boardIndex} snapshot=${restored !== null ? 'yes' : 'no'}`);
+        this.startMatch(setup.players, variant, restored);
+        this.liveSnap = restored !== null ? snap : null;
+        const game = this.match !== null ? this.match.game : null;
+        const human = this.match !== null ? this.match.humanSeat : 0;
+        if (restored !== null && game !== null) this.boardSiegeWins = game.stats.siegeLog.filter((e) => e.att === human && e.win).length;
+      } else {
+        // between boards: the map or stop screen opens over a finished placeholder board
+        console.log(`[DcSave] hud resume board=${run.boardIndex} phase=${run.position.phase}`);
+        this.match =
+          createMatch({seed: LATER_SEED_BASE, players: 2});
+        this.players = 2;
+        this.variant = null;
+        this.tut = null;
+        this.lesson = null;
+        this.popups = [];
+        this.ended = true;
+        this.halted = false;
+        this.introActive = false;
+        this.sentTileOwners = '';
+        this.sentTileKeys = '';
+        this.resendTicks = CAMERA_RESEND_TICKS;
+        this.runContinue(true);
+      }
+      return true;
+    } catch (e) {
+      console.log(`[DcSave] hud resume failed ${e instanceof Error ? e.message : String(e)}`);
+      this.run = null;
+      return false;
+    }
+  }
+
   /** DcMenu -> here: Scrimmage tapped. players = opponents + 1. */
   @subscribe(DcStartScrimmageEvent, {execution: ExecuteOn.Everywhere})
   onStartScrimmage(p: DcStartScrimmagePayload): void {
@@ -4815,15 +5015,23 @@ export class DcHud extends Component {
     if (this.customUi === null) return;
     try {
       this.run = null;
-      try {
-        this.run = createRun(newRunSeed());
-        console.log(`[DcRun] start seed=${this.run.seed} map=${this.run.mapId}`);
-        this.logRunNode(this.run);
-      } catch (e) {
-        console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
+      const pending = this.pendingRun;
+      const snap = this.pendingMatch;
+      this.pendingRun = null;
+      this.pendingMatch = null;
+      if (pending === null || !this.resumeRun(pending, snap)) {
+        try {
+          this.run = createRunFromProfile(newRunSeed(), this.profile);
+          this.sessionRunStarted = true;
+          console.log(`[DcRun] start seed=${this.run.seed} map=${this.run.mapId}`);
+          this.logRunNode(this.run);
+          this.saveRun();
+        } catch (e) {
+          console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
+        }
+        const board = boardOneVariant(this.run);
+        this.startMatch(board.players, board);
       }
-      const board = boardOneVariant(this.run);
-      this.startMatch(board.players, board);
       this.customUi.isVisible = !this.introActive;
     } catch (e) {
       console.log(`[DcMenu] ERROR ${e instanceof Error ? e.message : String(e)}`);

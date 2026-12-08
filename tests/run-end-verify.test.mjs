@@ -210,7 +210,9 @@ test('run-end overlay wiring: render swaps the panels, startMatch/goToMenu clear
   assert.ok(!/FontWeight/.test(body));
   // tapPlayAgain on a finished run creates a fresh run (a leftover lost/won status cannot reopen the panel after it)
   const tp = HUD.slice(HUD.indexOf('private tapPlayAgain('), HUD.indexOf('private runOnEnd('));
-  assert.match(tp, /this\.run = createRun\(newRunSeed\(\)\);/);
+  // behavior, not shape: the fresh run comes from the profile (createRunFromProfile), with a fresh seed, and is not saved twice-created
+  assert.match(tp, /this\.run = createRunFromProfile\(/);
+  assert.match(tp, /newRunSeed\(\)/);
   assert.match(tp, /this\.startMatch\(board\.players, board\);/);
   // a scrimmage / tutorial never has a run
   assert.ok(HUD.includes('this.run = null;\n    this.runCanAdvance = false;\n    this.hideMap();'), 'goToMenu clears run');
