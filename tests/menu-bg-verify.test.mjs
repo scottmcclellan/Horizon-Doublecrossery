@@ -655,8 +655,49 @@ test('XAML: title is an Image bound to titleLogo (no leftover text title), clear
   assert.ok(m, 'logo image found');
   assert.ok(!/Text="Doublecrossery"/.test(XAML), 'old text title removed');
   const bottom = +m[2] + +m[4];
-  const play = main.match(/DcPlayBtn\}" Margin="(\d+),(\d+),0,0" Width="(\d+)" Height="(\d+)"/);
+  const play = main.match(/<Button[^>]*Margin="(\d+),(\d+),0,0" Width="(\d+)" Height="(\d+)"[^>]*\s+Command="\{Binding events\.onDungeonRun\}"/);
   assert.ok(play, 'play button found');
   assert.ok(bottom <= +play[2], `logo bottom ${bottom} above play top ${play[2]}`);
   assert.ok(+m[1] + +m[3] <= 1080, 'logo within the 1080 wide canvas');
+});
+
+const MAIN_BTNS = [['events.onDungeonRun', 'playBtnImg', 'menu_btn_play'], ['events.onScrimmage', 'scrimmageBtnImg', 'menu_btn_scrimmage'], ['events.onOptions', 'optionsBtnImg', 'menu_btn_options']];
+const mainButtons = () => [...between(XAML, '<!-- Main screen', '</Grid>').matchAll(/<Button(?=[\s>])[^>]*>[\s\S]*?<\/Button>/g)].map((m) => m[0]);
+
+test('XAML: the three main buttons use DcImgBtn, keep their Command, hold a bound Image and no TextBlock', () => {
+  const btns = mainButtons();
+  assert.equal(btns.length, 3);
+  for (const [cmd, field] of MAIN_BTNS) {
+    const b = btns.find((x) => x.includes(`Command="{Binding ${cmd}}"`));
+    assert.ok(b, `button for ${cmd}`);
+    assert.match(b, /Style="\{StaticResource DcImgBtn\}"/);
+    assert.match(b, new RegExp(String.raw`<Image [^>]*Source="\{Binding ${field}\}"`));
+    assert.ok(!/<TextBlock/.test(b), `${cmd} has no TextBlock`);
+  }
+});
+
+test('XAML: DcImgBtn has a transparent hit Grid, a press ScaleTransform trigger and no Border', () => {
+  const st = between(XAML, '<Style x:Key="DcImgBtn"', '</Style>');
+  assert.match(st, /<Grid x:Name="Root" Background="#01000000"/);
+  assert.match(st, /<ScaleTransform x:Name="Scale"/);
+  assert.match(st, /<Trigger Property="IsPressed" Value="True">/);
+  assert.match(st, /TargetName="Scale" Property="ScaleX"/);
+  assert.match(st, /TargetName="Scale" Property="ScaleY"/);
+  assert.ok(!/<Border/.test(st), 'no Border');
+});
+
+test('DcAssets: menu button textures match the format and .genstudio_asset_refs.json', () => {
+  const refs = JSON.parse(fs.readFileSync(new URL('../.genstudio_asset_refs.json', import.meta.url), 'utf8')).entries;
+  for (const [, , name] of MAIN_BTNS) {
+    const m = ASSETS.match(new RegExp(String.raw`^  ${name}: new TextureAsset\("trashbyrdsteam/(${name}_png_[0-9a-f]{8})@${name}\.png"\),$`, 'm'));
+    assert.ok(m, `${name} registry entry`);
+    assert.ok(refs.some((e) => e.packageName === m[1] && e.packagedFileName === `${name}.png` && e.assetType === 'texture'), `${name} in refs`);
+  }
+});
+
+test('DcMenu.ts: playBtnImg / scrimmageBtnImg / optionsBtnImg declared and assigned via dcTexture', () => {
+  for (const [, field, name] of MAIN_BTNS) {
+    assert.ok(MENU_TS.includes(`public ${field}: Maybe<TextureAsset> = null;`), `${field} declared`);
+    assert.ok(MENU_TS.includes(`this.viewModel.${field} = dcTexture('${name}');`), `${field} assigned`);
+  }
 });

@@ -228,6 +228,9 @@ export class DcMenuViewModel extends UiViewModel {
   public modeNormalSel: boolean = true;
   public modeFastSel: boolean = false;
   public titleLogo: Maybe<TextureAsset> = null;
+  public playBtnImg: Maybe<TextureAsset> = null;
+  public scrimmageBtnImg: Maybe<TextureAsset> = null;
+  public optionsBtnImg: Maybe<TextureAsset> = null;
   /** Tap commands: XAML Buttons bind Command="{Binding events.onX}" (same pattern as DcHud). */
   override readonly events = {
     onScrimmage,
@@ -261,6 +264,9 @@ export class DcMenu extends Component {
       if (!this.customUi) throw new Error('DcMenu entity has no CustomUiComponent');
       this.viewModel = new DcMenuViewModel();
       this.viewModel.titleLogo = dcTexture('title_logo');
+      this.viewModel.playBtnImg = dcTexture('menu_btn_play');
+      this.viewModel.scrimmageBtnImg = dcTexture('menu_btn_scrimmage');
+      this.viewModel.optionsBtnImg = dcTexture('menu_btn_options');
       this.customUi.dataContext = this.viewModel;
       this.showMenu();
     } catch (e) {

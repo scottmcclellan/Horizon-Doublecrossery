@@ -61,6 +61,26 @@
             </Setter.Value>
           </Setter>
         </Style>
+        <Style x:Key="DcImgBtn" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000" RenderTransformOrigin="0.5,0.5">
+                  <Grid.RenderTransform>
+                    <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
+                  </Grid.RenderTransform>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Scale" Property="ScaleX" Value="0.96"/>
+                    <Setter TargetName="Scale" Property="ScaleY" Value="0.96"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
         <Style x:Key="DcSeg" TargetType="Button">
           <Setter Property="Template">
             <Setter.Value>
@@ -80,17 +100,17 @@
       <!-- Main screen: title, Play (largest), Scrimmage, Options (smallest) -->
       <Grid Visibility="{Binding showMain, Converter={StaticResource BoolToVis}}">
         <Image Margin="120,60,0,0" Width="840" Height="430" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding titleLogo}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcPlayBtn}" Margin="90,1350,0,0" Width="900" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcImgBtn}" Margin="90,1350,0,0" Width="900" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onDungeonRun}">
-          <TextBlock Text="Play" FontSize="120" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Image Width="900" Height="260" Source="{Binding playBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="170,1680,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcImgBtn}" Margin="170,1680,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onScrimmage}">
-          <TextBlock Text="Scrimmage" FontSize="68" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Image Width="740" Height="170" Source="{Binding scrimmageBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="270,1920,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcImgBtn}" Margin="270,1920,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onOptions}">
-          <TextBlock Text="Options" FontSize="52" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Image Width="540" Height="130" Source="{Binding optionsBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
         </Button>
       </Grid>
 
