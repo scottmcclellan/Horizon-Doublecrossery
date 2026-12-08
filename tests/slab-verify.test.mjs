@@ -139,6 +139,7 @@ function rig() {
   g.slabFailures = 0;
   g.slabError = '';
   g.again = false;
+  g.menuShowing = false; // 2026-12-07 (menu-4): the menu board branch of syncSlabs stays off in these match tests
   g.intro = null; // 2026-12-07 (intro-1): syncSlabs shows no slabs while this.intro is set; null = no intro running
   const fullTiles = () => { for (let i = 0; i < 20; i++) g.tiles[i] = { entity: {}, key: 'k' }; };
   return { g, spawned, fullTiles };

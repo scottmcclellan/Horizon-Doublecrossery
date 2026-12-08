@@ -181,22 +181,27 @@ const TRAY_MIRRORED: boolean = false;
 // Studio's import puts the entrance door at -Z (far end), so the tray is turned 180 degrees to bring it to slot 0 (bottom-left).
 const TRAY_YAW_DEG: number = 180;
 const TRAY_Y: number = 0;
-// Main-menu backdrop: one chamber far off the board, seen from a low drifting camera. Wide types so Studio's TS2367 never fires.
-const MENU_TILE_KEY: string = 'bullshall';
-const MENU_TILE_POS: Vec3 = new Vec3(0, 0, 60);
-// Static camera beyond the vat (+X) end looking back down the chamber at the minotaur; yaw is off the long axis. Drift removed.
-const MENU_CAM_DIST_M: number = 6;
-const MENU_CAM_PITCH_DEG: number = 25;
-const MENU_CAM_YAW_DEG: number = 8;
-const MENU_CAM_TARGET_LOCAL_X: number = -0.45;
-const MENU_CAM_TARGET_Y: number = 0.25;
-// Minotaur on the creature pad (tile-local X, toward -X). Built facing is -X, so yaw 180 turns it toward the vat/camera. Model is about 0.5 m tall at scale 1.
+// Main-menu backdrop: the real board (tray plus 20 chambers) with Bull's Hall in a left-column slot, a minotaur on its pad, and a slow orbiting camera.
+// Wide types so Studio's TS2367 never fires. MENU_TILE_KEYS[slot] is the chamber shown in each slot (index MENU_MINOTAUR_SLOT is Bull's Hall).
+const MENU_MINOTAUR_SLOT: number = 5;
+const MENU_TILE_KEYS: string[] = [
+  'tollgate', 'mazegate', 'goblinpit', 'mudtunnels', 'junkheap',
+  'bullshall', 'hornedthrone', 'hoardchamber', 'warroom', 'fightingpit',
+  'messhall', 'candlenave', 'ritualcircle', 'forgottenshrine', 'bloodfountain',
+  'cryptstairs', 'ossuary', 'bonestacks', 'coffinhall', 'soulvault',
+];
+// Camera orbits the minotaur: distance, pitch, seconds per full turn, start angle (degrees about +X toward +Z) and target height (m).
+const MENU_CAM_DIST_M: number = 8;
+const MENU_CAM_PITCH_DEG: number = 30;
+const MENU_ORBIT_PERIOD_S: number = 80;
+const MENU_ORBIT_START_DEG: number = 20;
+const MENU_CAM_TARGET_Y: number = 0.3;
+// Minotaur on the creature pad (tile-local X, toward -X). Built facing is -X, so tile yaw + 180 turns it toward the vat end. Model is about 0.5 m tall at scale 1.
 const MENU_CREATURE_LOCAL_X: number = -1.3;
 const MENU_CREATURE_YAW_DEG: number = 180;
 const MENU_CREATURE_SCALE: number = 1;
 const MENU_FLOOR_Y: number = 0.0502;
 const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurShapes.hstf');
-const MENU_LIQUID_COLOR: number = 0;
 // Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
 // 2026-12-07 owner found 3.4 too close (only the dark outer wall faces showed).
 // 2026-12-07 owner asked for another 20% out from 7.0.
@@ -307,20 +312,28 @@ export class DcGameComponent extends Component {
   private thudFailed = false;
   // Menu backdrop: the menu shows first at launch, so this starts true; DcShowMenuEvent re-enters, run/scrimmage/tutorial/intro start leaves.
   private menuShowing = true;
-  private menuTile: SpawnedTile | null = null;
-  private menuLiquid: SpawnedTile | null = null;
   private menuCreature: SpawnedTile | null = null;
-  private menuSpawning = false;
-  private menuTried = false;
+  private menuCreatureSpawning = false;
+  private menuCreatureTried = false;
+  private menuCreaturePlaced = false;
+  private menuOrbitT = 0;
   private menuLogPending = true;
 
-  /** Menu entered (first launch is the field initialiser): show the backdrop tile. */
+  /** Menu entered (first launch is the field initialiser): rebuild the menu board from scratch (no stale match tiles) and restart the orbit. */
   @subscribe(DcShowMenuEvent, {execution: ExecuteOn.Everywhere})
   onMenuShown(): void {
     if (NetworkingService.get().isServerContext()) return;
+    if (this.intro !== null) this.stopIntro(Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46)), ' (menu)', false);
     this.menuShowing = true;
     this.menuLogPending = true;
-    this.placeMenuTile(true); // the per-frame update logs, spawns if needed, and sends the pose (after the HUD's active=false)
+    this.menuCreaturePlaced = false;
+    this.menuOrbitT = 0;
+    this.spawnFailed = [];
+    for (let slot = 0; slot < SLOT_COUNT; slot++) {
+      this.releaseSlot(slot);
+      this.releaseSlab(slot);
+    }
+    this.requestTileSync(); // wantedKey / syncSlabs now give the menu keys and the block-cycled vat colors; the per-frame update sends the pose
   }
 
   @subscribe(DcStartDungeonRunEvent, {execution: ExecuteOn.Everywhere})
@@ -338,89 +351,77 @@ export class DcGameComponent extends Component {
     this.leaveMenu();
   }
 
-  /** Stops the menu poses and parks the backdrop; the intro/gameplay camera owns the camera from here. */
-  private leaveMenu(): void {
+  /** Stops the menu poses and returns every menu tile and slab to the pool; the intro/gameplay camera owns the camera from here. */
+  private leaveMenu(resync: boolean = true): void {
     if (NetworkingService.get().isServerContext() || !this.menuShowing) return;
     this.menuShowing = false;
-    this.placeMenuTile(false);
+    this.parkMenuCreature();
+    for (let slot = 0; slot < SLOT_COUNT; slot++) {
+      this.releaseSlot(slot);
+      this.releaseSlab(slot);
+    }
+    this.keysSig = ''; // the next tile-keys event must not be skipped as unchanged
+    if (this.syncing) this.again = true; // a menu pass in flight stops at its next slot check
+    if (resync && this.intro === null) this.requestTileSync(); // rebuild from the current match keys (tutorial start has no intro)
     this.releasePose();
   }
 
-  /** Moves the backdrop tile and its liquid slab on stage or parks them off the table. */
-  private placeMenuTile(show: boolean): void {
-    const base = show ? MENU_TILE_POS : new Vec3(PARK_X, TILE_Y, 0);
-    const tileTf = this.menuTile?.getComponent(TransformComponent);
-    if (tileTf) tileTf.worldPosition = base;
-    const liquidTf = this.menuLiquid?.getComponent(TransformComponent);
-    if (liquidTf) liquidTf.worldPosition = new Vec3(base.x + VAT_OFFSET_X, base.y + VAT_OFFSET_Y, base.z);
-    const creatureTf = this.menuCreature?.getComponent(TransformComponent);
-    if (creatureTf) creatureTf.worldPosition = new Vec3(base.x + MENU_CREATURE_LOCAL_X, base.y + MENU_FLOOR_Y, base.z);
+  private parkMenuCreature(): void {
+    const tf = this.menuCreature?.getComponent(TransformComponent);
+    if (tf) tf.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+    this.menuCreaturePlaced = false;
   }
 
-  /** Spawns the backdrop tile and its vat liquid once. A failure only logs and leaves the menu working. */
-  private async ensureMenuTile(): Promise<void> {
-    if (this.menuTile !== null || this.menuSpawning || this.menuTried) return;
-    this.menuSpawning = true;
-    this.menuTried = true;
+  /** World spot and tile yaw of the minotaur on Bull's Hall's creature pad (tile-local X rotated by the slot's yaw). */
+  private menuMinotaur(): {x: number; z: number; yaw: number} {
+    const aspect = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
+    const p = tileSlotTransform(aspect, MENU_MINOTAUR_SLOT);
+    const yaw = p.flipped ? Math.PI : 0;
+    return {x: p.x + MENU_CREATURE_LOCAL_X * Math.cos(yaw), z: p.z - MENU_CREATURE_LOCAL_X * Math.sin(yaw), yaw};
+  }
+
+  /** Spawns the minotaur once, parked. A failure only logs. */
+  private async ensureMenuCreature(): Promise<void> {
+    if (this.menuCreature !== null || this.menuCreatureSpawning || this.menuCreatureTried) return;
+    this.menuCreatureSpawning = true;
+    this.menuCreatureTried = true;
     try {
-      const template = TEMPLATES[MENU_TILE_KEY];
-      if (template === undefined) throw new Error(`no template for ${MENU_TILE_KEY}`);
-      const entity = await WorldService.get().spawnTemplate({
-        templateAsset: template,
+      const creature = await WorldService.get().spawnTemplate({
+        templateAsset: MENU_CREATURE_TEMPLATE,
         networkMode: NetworkMode.LocalOnly,
-        position: this.menuShowing ? MENU_TILE_POS : new Vec3(PARK_X, TILE_Y, 0),
+        position: new Vec3(PARK_X, TILE_Y, 0),
         rotation: null,
-        scale: null,
+        scale: new Vec3(MENU_CREATURE_SCALE, MENU_CREATURE_SCALE, MENU_CREATURE_SCALE),
       });
-      if (!entity.valid) throw new Error('entity not valid');
-      this.menuTile = entity;
-      try {
-        const liquidTemplate = LIQUID_TEMPLATES[MENU_LIQUID_COLOR];
-        if (liquidTemplate !== undefined) {
-          const liquid = await WorldService.get().spawnTemplate({
-            templateAsset: liquidTemplate,
-            networkMode: NetworkMode.LocalOnly,
-            position: new Vec3(PARK_X, TILE_Y, 0),
-            rotation: null,
-            scale: null,
-          });
-          if (liquid.valid) this.menuLiquid = liquid;
-        }
-      } catch (error: unknown) {
-        console.log(`[DcMenuBg] liquid failed ${error instanceof Error ? error.message : String(error)}`);
-      }
-      this.placeMenuTile(this.menuShowing);
-      try {
-        const creature = await WorldService.get().spawnTemplate({
-          templateAsset: MENU_CREATURE_TEMPLATE,
-          networkMode: NetworkMode.LocalOnly,
-          position: new Vec3(PARK_X, TILE_Y, 0),
-          rotation: Quaternion.fromAxisAngle(Vec3.up, (MENU_CREATURE_YAW_DEG * Math.PI) / 180),
-          scale: new Vec3(MENU_CREATURE_SCALE, MENU_CREATURE_SCALE, MENU_CREATURE_SCALE),
-        });
-        if (!creature.valid) throw new Error('entity not valid');
-        this.menuCreature = creature;
-        console.log('[DcMenuBg] creature spawned');
-      } catch (error: unknown) {
-        console.log(`[DcMenuBg] creature failed ${error instanceof Error ? error.message : String(error)}`);
-      }
-      this.placeMenuTile(this.menuShowing); // the menu may have been left during the awaits
+      if (!creature.valid) throw new Error('entity not valid');
+      this.menuCreature = creature;
+      console.log('[DcMenuBg] creature spawned');
     } catch (error: unknown) {
-      console.log(`[DcMenuBg] tile failed ${error instanceof Error ? error.message : String(error)}`);
+      console.log(`[DcMenuBg] creature failed ${error instanceof Error ? error.message : String(error)}`);
     }
-    this.menuSpawning = false;
+    this.menuCreatureSpawning = false;
   }
 
-  /** Per-frame menu camera: static pose beyond the vat end, looking back along the chamber at the minotaur. */
-  private menuCamera(_dt: number): void {
+  /** Per-frame menu camera: slow orbit around the minotaur (also places the minotaur once it exists). */
+  private menuCamera(dt: number): void {
+    this.menuOrbitT += dt;
+    const m = this.menuMinotaur();
+    const tf = this.menuCreature?.getComponent(TransformComponent);
+    if (tf) {
+      if (this.tiles[MENU_MINOTAUR_SLOT] !== undefined) {
+        // re-placed every frame so an aspect change follows; the tile must exist first
+        this.menuCreaturePlaced = true;
+        tf.worldPosition = new Vec3(m.x, TILE_Y + MENU_FLOOR_Y, m.z);
+        tf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, m.yaw + (MENU_CREATURE_YAW_DEG * Math.PI) / 180);
+      } else if (this.menuCreaturePlaced) {
+        this.parkMenuCreature();
+      }
+    }
     const deg = Math.PI / 180;
-    const yaw = MENU_CAM_YAW_DEG * deg;
+    const a = (MENU_ORBIT_START_DEG + (360 * this.menuOrbitT) / MENU_ORBIT_PERIOD_S) * deg;
     const pitch = MENU_CAM_PITCH_DEG * deg;
-    const tx = MENU_TILE_POS.x + MENU_CAM_TARGET_LOCAL_X;
-    const ty = MENU_TILE_POS.y + MENU_CAM_TARGET_Y;
-    const tz = MENU_TILE_POS.z;
     const horiz = MENU_CAM_DIST_M * Math.cos(pitch);
-    this.sendPose([tx + horiz * Math.cos(yaw), ty + MENU_CAM_DIST_M * Math.sin(pitch), tz + horiz * Math.sin(yaw)], [tx, ty, tz], true);
+    this.sendPose([m.x + horiz * Math.cos(a), MENU_CAM_TARGET_Y + MENU_CAM_DIST_M * Math.sin(pitch), m.z + horiz * Math.sin(a)], [m.x, MENU_CAM_TARGET_Y, m.z], true);
   }
 
   /** HUD: a new board is starting. Parks every tile and slab (no old map, no placeholders) and starts the intro clock. */
@@ -429,7 +430,7 @@ export class DcGameComponent extends Component {
     if (NetworkingService.get().isServerContext() || !TILE_BOARD_MOCK) return;
     const aspect0 = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
     if (this.intro !== null) this.stopIntro(aspect0, ' (replaced)', false);
-    this.leaveMenu();
+    this.leaveMenu(false); // no resync here: the intro below releases, resets and requests its own pass
     this.releasePose();
     this.spawnFailed = [];
     this.quickLandings = 0;
@@ -668,11 +669,7 @@ export class DcGameComponent extends Component {
   @subscribe(OnWorldUpdateEvent, {execution: ExecuteOn.Everywhere})
   onUpdate(ev: OnWorldUpdateEventPayload): void {
     if (this.menuShowing && !NetworkingService.get().isServerContext()) {
-      if (this.menuLogPending) {
-        this.menuLogPending = false;
-        console.log(`[DcMenuBg] showing key=${MENU_TILE_KEY}`);
-      }
-      this.ensureMenuTile().catch(() => undefined);
+      this.ensureMenuCreature().catch(() => undefined);
       this.menuCamera(Math.min(ev.deltaTime, 0.1));
     }
     const intro = this.intro;
@@ -798,6 +795,7 @@ export class DcGameComponent extends Component {
 
   /** Template key a slot should show: the real one for its space when known, else the mock pattern; undefined when the slot is unused. */
   private wantedKey(boardLen: number, slot: number): {key: string; real: boolean} | undefined {
+    if (this.menuShowing) return {key: MENU_TILE_KEYS[slot] ?? '', real: false}; // menu board: all 20 slots, fixed chambers
     const space = slotToSpace(boardLen, slot);
     if (space < 0) return undefined;
     if (this.intro !== null && !this.intro.keysIn) return undefined; // intro: no placeholder tiles before the real keys arrive
@@ -838,7 +836,9 @@ export class DcGameComponent extends Component {
       if (this.again) return owned; // the board changed mid-pass: start over
       try {
         const space = slotToSpace(boardLen, slot);
-        const color = space < 0 || this.tiles[slot] === undefined || this.intro !== null ? -1 : (this.spaceOwners[space] ?? -1);
+        const color = this.menuShowing
+          ? (this.tiles[slot] === undefined ? -1 : Math.floor(slot / 5) % 4) // menu: vats glow in blocks of five slots
+          : space < 0 || this.tiles[slot] === undefined || this.intro !== null ? -1 : (this.spaceOwners[space] ?? -1);
         const template = LIQUID_TEMPLATES[color];
         const cur = this.slabs[slot];
         if (cur !== undefined && (template === undefined || cur.color !== color)) this.releaseSlab(slot);
@@ -968,7 +968,17 @@ export class DcGameComponent extends Component {
           rotation: slotPos.flipped ? rot : null,
           scale: null,
         });
-        if (entity.valid) {
+        const stale = this.again || this.tiles[slot] !== undefined || this.wantedKey(boardLen, slot)?.key !== want.key;
+        if (stale) {
+          // superseded during the await (leaveMenu / key change / restart): pool it parked, never write it into the slot
+          if (entity.valid) {
+            const tfStale = entity.getComponent(TransformComponent);
+            if (tfStale) tfStale.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+            const staleList = this.pool[want.key] ?? [];
+            staleList.push(entity);
+            this.pool[want.key] = staleList;
+          }
+        } else if (entity.valid) {
           this.spawnFailed[slot] = false;
           this.tiles[slot] = {entity, key: want.key};
           spawned++;
@@ -980,13 +990,19 @@ export class DcGameComponent extends Component {
         } else {
           this.spawnFailed[slot] = true;
           console.log(`[DcTile] spawn failed slot=${slot}: entity not valid`);
+          if (this.menuShowing) console.log(`[DcMenuBg] tile failed ${want.key} entity not valid`);
         }
       } catch (error: unknown) {
-        this.spawnFailed[slot] = true;
+        if (!this.again && this.wantedKey(boardLen, slot)?.key === want?.key) this.spawnFailed[slot] = true;
         console.log(`[DcTile] spawn failed slot=${slot}: ${error instanceof Error ? error.message : String(error)}`);
+        if (this.menuShowing) console.log(`[DcMenuBg] tile failed ${want?.key ?? '?'} ${error instanceof Error ? error.message : String(error)}`);
       }
     }
     const owned = await this.syncSlabs(aspect, boardLen);
+    if (this.menuShowing && this.menuLogPending && !this.again) {
+      this.menuLogPending = false;
+      console.log(`[DcMenuBg] showing tiles=${this.tiles.filter((t) => t !== undefined).length}`);
+    }
     console.log(`[DcTiles] sync real=${real} mock=${mock} spawned=${spawned} reused=${reused} [tiles] liquid slabs owned=${owned}${this.slabFailures > 0 ? ` failed=${this.slabFailures} ${this.slabError}` : ''}`);
   }
 }
