@@ -618,6 +618,8 @@ export interface RunState {
   boardIndex: number;
   gold: number;
   gems: number;
+  /** Gems awarded by boards won in this run (shop spending does not reduce it). */
+  gemsEarned: number;
   ownedPowerUpIds: string[];
   ownedItemIds: string[];
   pawnSkinId: string;
@@ -655,6 +657,7 @@ export function createRun(seed: number, opts: CreateRunOptions = {}): RunState {
     boardIndex: 1,
     gold: RUN_START_GOLD,
     gems: 0,
+    gemsEarned: 0,
     ownedPowerUpIds: [],
     ownedItemIds: [...(opts.ownedItemIds ?? [])],
     pawnSkinId,
@@ -726,7 +729,9 @@ export function matchResult(s: RunState, r: { won: boolean; siegeWins?: number; 
   const boss = runNode(s).boss;
   const siegeWins = Number.isFinite(r.siegeWins) ? Math.floor(Math.max(0, r.siegeWins as number)) : 0;
   const goldEarned = Number.isFinite(r.goldEarned) ? Math.max(0, r.goldEarned as number) : 0;
-  n.gems += GEM_REWARDS.matchWin + siegeWins * GEM_REWARDS.siegeWin + (boss ? GEM_REWARDS.boss : 0);
+  const award = GEM_REWARDS.matchWin + siegeWins * GEM_REWARDS.siegeWin + (boss ? GEM_REWARDS.boss : 0);
+  n.gems += award;
+  n.gemsEarned += award;
   n.gold = (GOLD_CARRIES_BETWEEN_BOARDS ? n.gold : 0) + goldEarned;
   if (boss) {
     n.status = 'won';
@@ -1101,7 +1106,7 @@ function encodeRun(r: RunState): unknown[] {
   if (r.boardIndex !== r.visited.length) throw new Error('encodeSave: the run path does not fit its board index');
   return [
     r.seed, r.mapId, r.visited, PHASE_CODE[r.position.phase], r.position.phase === 'stop' ? r.position.nodeId : '', r.position.picks,
-    r.gold, r.gems, r.ownedPowerUpIds, r.ownedItemIds, r.pawnSkinId, r.bailoutUsed ? 1 : 0, STATUS_CODE[r.status], r.history.map(encodeHistory), r.ownedPawnSkinIds, r.runNo,
+    r.gold, r.gems, r.ownedPowerUpIds, r.ownedItemIds, r.pawnSkinId, r.bailoutUsed ? 1 : 0, STATUS_CODE[r.status], r.history.map(encodeHistory), r.ownedPawnSkinIds, r.runNo, r.gemsEarned,
   ];
 }
 
@@ -1219,7 +1224,8 @@ function drop(reason: string): never {
 }
 
 function decodeRun(x: unknown): RunState {
-  const a = arrOf(x, 16, 'run');
+  if (Array.isArray(x) && x.length === 16) x = [...x, 0];
+  const a = arrOf(x, 17, 'run');
   const seed = numIn(a[0], 0, 4294967295, 'run.seed');
   const mapId = strOf(a[1], 'run.mapId');
   const visited = strList(a[2], 'run.visited');
@@ -1239,6 +1245,7 @@ function decodeRun(x: unknown): RunState {
   const tokens = a[13].map((t, i) => strOf(t, `run.history[${i}]`));
   const skins = strList(a[14], 'run.pawnSkins');
   const runNo = numIn(a[15], 0, COUNT_MAX, 'run.runNo');
+  const gemsEarned = numIn(a[16], 0, GEMS_MAX, 'run.gemsEarned');
 
   if (!(BRANCH_MAP_IDS as readonly string[]).includes(mapId)) drop(`unknown map ${mapId}`);
   const map = generateBranchMap(mapId as BranchMapId, seed);
@@ -1292,7 +1299,7 @@ function decodeRun(x: unknown): RunState {
   else if (status === 'won' && !last.boss) drop('a won run must end on the boss');
 
   return {
-    seed, mapId: mapId as BranchMapId, visited, position: { phase, nodeId, picks }, boardIndex, gold, gems,
+    seed, mapId: mapId as BranchMapId, visited, position: { phase, nodeId, picks }, boardIndex, gold, gems, gemsEarned,
     ownedPowerUpIds: powerUps, ownedItemIds: items, pawnSkinId: pawn, ownedPawnSkinIds: skins, runNo, bailoutUsed, status, history,
   };
 }

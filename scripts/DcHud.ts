@@ -76,7 +76,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-07-menu-6';
+const BUILD_STAMP = '2026-12-07-runend-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -1097,6 +1097,11 @@ export class DcHudViewModel extends UiViewModel {
   public k2Pri: boolean = false;
   public paceText: string = 'Pace: Normal';
   public playAgainText: string = 'Play again';
+  public runEndShow: boolean = false;
+  public runEndTitle: string = '';
+  public runEndLine: string = '';
+  public runEndBoards: string = '';
+  public runEndGems: string = '';
   public stopShow: boolean = false;
   public stopTitle: string = '';
   public stopSub: string = '';
@@ -3125,6 +3130,8 @@ export class DcHud extends Component {
   private run: RunState | null = null;
   /** True when the run match just won and the run continues: the first end-panel button advances to the next board. */
   private runCanAdvance: boolean = false;
+  /** Siege wins by the person on the run board being played; reset at each board start and paid out by runOnEnd. */
+  private boardSiegeWins: number = 0;
   /** A shop or power-up stop screen is up (the run sits at that stop); stopPicked = the selected offer id. */
   private stopOn: boolean = false;
   private stopPicked: string | null = null;
@@ -3322,9 +3329,11 @@ export class DcHud extends Component {
     this.players = players;
     this.variant = variant;
     this.runCanAdvance = false;
+    this.boardSiegeWins = 0;
     this.stopOn = false;
     this.stopPicked = null;
     this.viewModel.stopShow = false;
+    this.viewModel.runEndShow = false;
     this.hideMap();
     this.tut = null;
     this.lesson = null;
@@ -3704,7 +3713,22 @@ export class DcHud extends Component {
     // match-end panel (after any popups are dismissed)
     const result = this.tut !== null ? null : matchResult(match);
     const endShown = this.ended && result !== null && this.popups.length === 0 && this.anim === null;
-    vm.showEnd = endShown;
+    const runOver = this.run !== null && this.variant !== null && this.run.status !== 'playing';
+    vm.showEnd = endShown && !runOver;
+    vm.runEndShow = endShown && runOver;
+    if (endShown && result !== null && runOver && this.run !== null) {
+      const run = this.run;
+      const total = runBoardTotal(run);
+      const cleared = run.history.filter((h) => h.type === 'match' && h.won === true).length;
+      const winnerName = result.winner !== null ? plain(match.game.players[result.winner]?.name ?? '?') : '';
+      const rivals = match.game.players.filter((_p, i) => i !== match.humanSeat).map((p) => plain(p.name));
+      vm.runEndTitle = run.status === 'won' ? 'Dungeon cleared!' : 'The dungeon claims you';
+      vm.runEndLine = run.status === 'won'
+        ? `You defeated ${rivals.join(' and ')}`
+        : result.winner === null ? `Nobody took board ${run.boardIndex} of ${total}` : `${winnerName} took board ${run.boardIndex} of ${total}`;
+      vm.runEndBoards = `Boards cleared ${cleared} of ${total}`;
+      vm.runEndGems = `Gems earned ${run.gemsEarned}   Total ${run.gems}`;
+    }
     if (endShown && result !== null) {
       const winnerName = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : '';
       vm.endTitle = result.winner === null ? 'No winner' : result.humanWon ? 'You win!' : `${winnerName} wins`;
@@ -4144,7 +4168,7 @@ export class DcHud extends Component {
   /** A tap on tap zone n (row * 2 + column). Two within DOUBLE_TAP_S toggle a manual zoom; a single tap only records the time. Never touches game state. */
   private tapZone(n: number): void {
     const vm = this.viewModel;
-    if (!ZOOM_ENABLED || this.match === null || this.introActive || vm.hudOpacity < 1 || vm.showEnd) return;
+    if (!ZOOM_ENABLED || this.match === null || this.introActive || vm.hudOpacity < 1 || vm.showEnd || vm.runEndShow) return;
     const now = this.tapClock;
     if (now - this.lastZoneTap > DOUBLE_TAP_S) {
       this.lastZoneTap = now;
@@ -4404,6 +4428,7 @@ export class DcHud extends Component {
         this.lastDice = [...m.event.dice];
         if (m.event.dice.length > 1) this.tickerSub = `${m.event.dice.join(' + ')} = ${m.event.total}`;
       }
+      if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) this.boardSiegeWins += 1;
       const p = popupFor(match, m, text);
       if (p !== null) this.popups.push(p);
     }
@@ -4598,7 +4623,7 @@ export class DcHud extends Component {
       const board = run.boardIndex;
       const match = this.match;
       const humanCoins = match !== null ? (match.game.players[match.humanSeat]?.coins ?? 0) : 0;
-      this.run = runMatchResult(run, {won: humanWon, siegeWins: 0, goldEarned: goldForWin(run, humanCoins, humanWon)});
+      this.run = runMatchResult(run, {won: humanWon, siegeWins: this.boardSiegeWins, goldEarned: goldForWin(run, humanCoins, humanWon)});
       console.log(`[DcRun] result board=${board} won=${humanWon} gems=${this.run.gems} status=${this.run.status}`);
       this.runCanAdvance = humanWon && this.run.status === 'playing';
     } catch (e) {
@@ -4728,6 +4753,7 @@ export class DcHud extends Component {
     this.leaveOpen = false;
     this.viewModel.showLeave = false;
     this.viewModel.showEnd = false;
+    this.viewModel.runEndShow = false;
     this.introActive = false;
     this.abortIntro();
     this.introFade = -1;

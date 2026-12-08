@@ -1509,6 +1509,24 @@
         </Button>
       </Grid>
 
+      <!-- Run-end screen: one full-screen opaque panel shown while runEndShow (run won or lost). Same look as the stop screens; the buttons reuse the end-panel commands (New run = onPlayAgain, Menu = onEndMenu). -->
+      <Grid Visibility="{Binding runEndShow, Converter={StaticResource BoolToVis}}">
+        <Rectangle Fill="#FF0A0A10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <Border Margin="40,420,0,0" Width="1000" Height="1180" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF101018" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="20" IsHitTestVisible="False"/>
+        <TextBlock Margin="70,500,0,0" Width="940" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndTitle}" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="70,640,0,0" Width="940" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndLine}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="70,840,0,0" Width="940" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndBoards}" FontSize="48" Foreground="#E0E0E0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="70,950,0,0" Width="940" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndGems}" FontSize="44" Foreground="#5FE3F0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcBtn}" Margin="90,1260,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPlayAgain}">
+          <TextBlock Text="New run" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+        <Button Style="{StaticResource DcBtn}" Margin="570,1260,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onEndMenu}">
+          <TextBlock Text="Menu" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+      </Grid>
+
       <!-- Leave match? confirm (scrim blocks the board; Leave discards the match) -->
       <Grid Visibility="{Binding showLeave, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#D0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
