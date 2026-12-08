@@ -314,7 +314,10 @@ function trayRig({ mirrored = false, yaw = 0, fail = null, invalid = false } = {
 }
 
 test('tray source: constants, literal template paths, call sites, stamp', () => {
-  assert.match(GC, /const TRAY_MIRRORED = false;\nconst TRAY_YAW_DEG = 0;\nconst TRAY_Y = 0;/);
+  // tuning constants: assert shape only, not the current values
+  assert.match(GC, /^const TRAY_MIRRORED = (true|false);$/m);
+  assert.match(GC, /^const TRAY_YAW_DEG = -?(0|90|180|270);$/m);
+  assert.match(GC, /^const TRAY_Y = -?\d+(\.\d+)?;$/m);
   assert.match(GC, /TRAY_MIRRORED \? new TemplateAsset\('@Templates\/Board\/TrayM\.hstf'\) : new TemplateAsset\('@Templates\/Board\/Tray\.hstf'\)/);
   // un-awaited and rejection-safe at both call sites; intro start calls it before the dust pool
   assert.equal(GC.match(/this\.ensureTray\(\)\.catch\(\(\) => undefined\);/g).length, 2);
@@ -340,6 +343,15 @@ test('ensureTray: two concurrent calls and a later call spawn exactly once, Loca
   assert.equal(spawned[0].scale, null);
   assert.deepEqual(logs, ['[DcTiles] tray spawned mirrored=false yaw=0']);
   assert.ok(g.tray !== null && g.traySpawning === false);
+});
+
+test('ensureTray: nonzero yaw passes Quaternion.fromAxisAngle(Vec3.up, yaw*PI/180)', async () => {
+  const { g, spawned, logs } = trayRig({ yaw: 180 });
+  await g.ensureTray();
+  assert.equal(spawned.length, 1);
+  assert.deepEqual([spawned[0].rotation.axis.x, spawned[0].rotation.axis.y, spawned[0].rotation.axis.z], [0, 1, 0]);
+  assert.equal(spawned[0].rotation.angle, Math.PI);
+  assert.deepEqual(logs, ['[DcTiles] tray spawned mirrored=false yaw=180']);
 });
 
 test('ensureTray: mirrored picks TrayM; yaw is converted from degrees to radians about Y', async () => {
