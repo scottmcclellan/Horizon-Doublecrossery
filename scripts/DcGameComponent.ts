@@ -180,8 +180,8 @@ const TRAY_Y: number = 0;
 // Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
 // 2026-12-07 owner found 3.4 too close (only the dark outer wall faces showed).
 // 2026-12-07 owner asked for another 20% out from 7.0.
-const CAM_HEIGHT_M = 10.0;
-const CAM_BACK_M = 10.0;
+const CAM_HEIGHT_M = 11.0;
+const CAM_BACK_M = 11.0;
 
 // Built lazily inside try/catch (never at module load) so a bad SDK name cannot stop the component loading.
 // Dust puffs spawned once and reused round-robin (never spawned per landing, never destroyed). Tuning: raise if puffs cut each other off.
