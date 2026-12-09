@@ -254,6 +254,8 @@ export interface DcFeedbackOptions {
   position?: Vec3;
   /** false plays the haptic only (the sound already played or is thinned out). */
   sound?: boolean;
+  /** false plays the sound only (the haptic fires separately, e.g. at the tile's actual contact). */
+  haptic?: boolean;
 }
 
 /**
@@ -262,7 +264,7 @@ export interface DcFeedbackOptions {
 export function dcFeedback(name: string, options?: DcFeedbackOptions): void {
   if (!Object.prototype.hasOwnProperty.call(HAPTICS, name)) return;
   const key = name as DcFeedbackName;
-  if (isFxOn('haptics')) {
+  if (options?.haptic !== false && isFxOn('haptics')) {
     try {
       HapticsService.get().playOneShot(HapticLocation.BothHands, HAPTICS[key]);
     } catch (error: unknown) {

@@ -307,6 +307,9 @@ const DUST_Y_M = 0.08;
 const DUST_SPREAD_M = 1.3;
 // Quick intro: the thud plays only on every Nth landing so 20 fast landings are not a wall of noise.
 const QUICK_THUD_EVERY = 3;
+// The tile-drop recording (stone-thud) reaches its impact about this long after it starts, so its sound is
+// started this many seconds BEFORE each tile's predicted first contact; the haptic and dust still fire at contact.
+const THUD_SOUND_LEAD_S = 0.25;
 
 function smoothstep01(u: number): number {
   const c = Math.max(0, Math.min(1, u));
@@ -320,6 +323,7 @@ interface IntroState {
   keysIn: boolean;
   dropAt: number[];
   contactAt: number[];
+  thudSent: boolean[]; // the early-started thud sound for this slot has been played
   creatureDone: boolean[];
   done: boolean[];
   landed: number;
@@ -555,6 +559,7 @@ export class DcGameComponent extends Component {
       keysIn: false,
       dropAt: new Array<number>(SLOT_COUNT).fill(-1),
       contactAt: new Array<number>(SLOT_COUNT).fill(-1),
+      thudSent: new Array<boolean>(SLOT_COUNT).fill(false),
       creatureDone: new Array<boolean>(SLOT_COUNT).fill(false),
       done: new Array<boolean>(SLOT_COUNT).fill(false),
       landed: 0,
@@ -661,8 +666,8 @@ export class DcGameComponent extends Component {
         thud = this.quickLandings % QUICK_THUD_EVERY === 0;
         this.quickLandings++;
       }
-      // StoneThud and the thud haptic through the shared feedback helper (it honours the Options toggles and never throws).
-      if (thud) dcFeedback('introTileLanded', {position: worldPos});
+      // The thud haptic at contact; its sound was started early (introThudSound) so the recording's impact lands here too.
+      if (thud) dcFeedback('introTileLanded', {position: worldPos, sound: false});
     } catch (error: unknown) {
       this.logFxFailure(error);
     }
@@ -674,6 +679,18 @@ export class DcGameComponent extends Component {
       } else {
         this.playDust(new Vec3(worldPos.x, y, worldPos.z));
       }
+    } catch (error: unknown) {
+      this.logFxFailure(error);
+    }
+  }
+
+  /** Starts the tile-drop recording THUD_SOUND_LEAD_S before the tile at drop order `order` lands, once per tile (quick intro: every Nth). Never throws. */
+  private introThudSound(order: number, worldPos: Vec3): void {
+    const intro = this.intro;
+    if (intro === null) return;
+    if (!intro.full && order % QUICK_THUD_EVERY !== 0) return;
+    try {
+      dcFeedback('introTileLanded', {position: worldPos, haptic: false});
     } catch (error: unknown) {
       this.logFxFailure(error);
     }
@@ -790,6 +807,15 @@ export class DcGameComponent extends Component {
           continue;
         }
         allDone = false;
+        if (tile !== undefined && !intro.thudSent[slot]) {
+          // Contact is predictable (drop start + fall time), so the recording is started early enough for its impact to land on it.
+          const dropStart = intro.dropAt[slot]! >= 0 ? intro.dropAt[slot]! : introDropStartS(order, intro.full);
+          if (t >= dropStart + DROP_TIME_S - THUD_SOUND_LEAD_S) {
+            intro.thudSent[slot] = true;
+            const ps = tileSlotTransform(aspect, slot);
+            this.introThudSound(order, new Vec3(ps.x, TILE_Y, ps.z));
+          }
+        }
         if (tile === undefined || t < introDropStartS(order, intro.full)) continue; // spawn not finished or not its turn: stays parked
         const tf = tile.entity.getComponent(TransformComponent);
         if (!tf) continue;
