@@ -377,10 +377,10 @@ export class DcMenu extends Component {
       if (!this.customUi) throw new Error('DcMenu entity has no CustomUiComponent');
       this.viewModel = new DcMenuViewModel();
       this.viewModel.titleLogo = dcTexture('uia_title_logo');
-      this.viewModel.playBtnImg = dcTexture('uia_btn_play');
+      this.viewModel.playBtnImg = dcTexture('uia_btn_play_b');
       this.viewModel.scrimmageBtnImg = dcTexture('uia_btn_scrimmage');
       this.viewModel.optionsBtnImg = dcTexture('uia_btn_options');
-      this.viewModel.playBtnPressedImg = dcTexture('uia_btn_play_pressed');
+      this.viewModel.playBtnPressedImg = dcTexture('uia_btn_play_pressed_b');
       this.viewModel.scrimmageBtnPressedImg = dcTexture('uia_btn_scrimmage_pressed');
       this.viewModel.optionsBtnPressedImg = dcTexture('uia_btn_options_pressed');
       this.viewModel.startBtnImg = dcTexture('uia_btn_start');

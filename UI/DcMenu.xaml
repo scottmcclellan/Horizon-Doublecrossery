@@ -328,8 +328,6 @@
                 Command="{Binding events.onOptions}"/>
         <Button Style="{StaticResource DcPaintAch}" Margin="300,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showAchievements, Converter={StaticResource BoolToVis}}"/>
         <Button Style="{StaticResource DcPaintLb}" Margin="560,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showLeaderboard, Converter={StaticResource BoolToVis}}"/>
-        <!-- FONT TEST: remove after checking in Studio -->
-        <TextBlock Margin="40,2235,0,0" Width="1000" Height="80" HorizontalAlignment="Left" VerticalAlignment="Top" Text="PLAYFAIR TEST 12 gems" FontFamily="PlayfairDisplay" FontSize="48" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
       </Grid>
 
       <!-- Scrimmage setup screen -->

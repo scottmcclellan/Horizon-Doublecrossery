@@ -184,6 +184,8 @@ export const DC_TEXTURES = {
   uia_btn_options_pressed: new TextureAsset("trashbyrdsteam/uia_btn_options_pressed_png_ed2fa0a7@uia_btn_options_pressed.png"),
   uia_btn_play: new TextureAsset("trashbyrdsteam/uia_btn_play_png_1e39c4f6@uia_btn_play.png"),
   uia_btn_play_pressed: new TextureAsset("trashbyrdsteam/uia_btn_play_pressed_png_64b0eb66@uia_btn_play_pressed.png"),
+  uia_btn_play_b: new TextureAsset("trashbyrdsteam/uia_btn_play_b_png_437522e4@uia_btn_play_b.png"),
+  uia_btn_play_pressed_b: new TextureAsset("trashbyrdsteam/uia_btn_play_pressed_b_png_e654c6d5@uia_btn_play_pressed_b.png"),
   uia_btn_scrimmage: new TextureAsset("trashbyrdsteam/uia_btn_scrimmage_png_f719f43b@uia_btn_scrimmage.png"),
   uia_btn_scrimmage_pressed: new TextureAsset("trashbyrdsteam/uia_btn_scrimmage_pressed_png_52b27bfb@uia_btn_scrimmage_pressed.png"),
   uia_btn_start: new TextureAsset("trashbyrdsteam/uia_btn_start_png_72eb2fc1@uia_btn_start.png"),

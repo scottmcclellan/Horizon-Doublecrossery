@@ -661,7 +661,7 @@ test('XAML: title is an Image bound to titleLogo (no leftover text title), clear
   assert.ok(+m[1] + +m[3] <= 1080, 'logo within the 1080 wide canvas');
 });
 
-const MAIN_TEX = { playBtnImg: 'uia_btn_play', scrimmageBtnImg: 'uia_btn_scrimmage', optionsBtnImg: 'uia_btn_options' };
+const MAIN_TEX = { playBtnImg: 'uia_btn_play_b', scrimmageBtnImg: 'uia_btn_scrimmage', optionsBtnImg: 'uia_btn_options' };
 const MAIN_BTNS = [['events.onDungeonRun', 'playBtnImg', 'menu_btn_play'], ['events.onScrimmage', 'scrimmageBtnImg', 'menu_btn_scrimmage'], ['events.onOptions', 'optionsBtnImg', 'menu_btn_options']];
 const mainButtons = () => [...between(XAML, '<!-- Main screen', '</Grid>').matchAll(/<Button(?=[\s>])[^>]*\/>|<Button(?=[\s>])[^>]*[^\/]>[\s\S]*?<\/Button>/g)].map((m) => m[0]);
 
@@ -711,5 +711,6 @@ test('DcMenu.ts: playBtnImg / scrimmageBtnImg / optionsBtnImg declared and assig
     const name = MAIN_TEX[field];
     assert.ok(MENU_TS.includes(`public ${field}: Maybe<TextureAsset> = null;`), `${field} declared`);
     assert.ok(MENU_TS.includes(`this.viewModel.${field} = dcTexture('${name}');`), `${field} assigned`);
+    assert.ok(new RegExp(`^  ${name}: new TextureAsset\\(`, 'm').test(ASSETS), `${name} key exists in DcAssets`);
   }
 });
