@@ -80,7 +80,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-art-3';
+const BUILD_STAMP = '2026-12-09-art-4';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -229,7 +229,7 @@ const ROLL_SETTLE_AT = 0.82;
 const ROLL_FLIPS = [6, 5];
 /** Roll button outline pulse: period in seconds, opacity range, update rate (Hz) and the smallest change worth writing to the view model. */
 const ROLL_PULSE_PERIOD_S = 1.2;
-const ROLL_PULSE_MIN = 0.25;
+const ROLL_PULSE_MIN = 0;
 const ROLL_PULSE_MAX = 1;
 const ROLL_PULSE_HZ = 15;
 const ROLL_PULSE_EPS = 0.02;
@@ -3371,6 +3371,7 @@ export class DcHud extends Component {
   /** Seconds since the HUD started ticking (advanced in onTick) and the tapClock time of the last zone tap. */
   private tapClock: number = 0;
   private rollPulseAcc: number = 0;
+  private rollPulseLogged: boolean = false;
   private lastZoneTap: number = -Infinity;
   /** Manual zoom override: null = automatic. pose = target held (null = overview); auto = the automatic zoomIn value when it was set. */
   private manualZoom: {pose: {s: number; x: number; y: number} | null; auto: boolean} | null = null;
@@ -4843,6 +4844,10 @@ export class DcHud extends Component {
       this.rollPulseAcc = 0;
       if (vm.rollPulseOpacity !== 0) vm.rollPulseOpacity = 0;
       return;
+    }
+    if (!this.rollPulseLogged) {
+      this.rollPulseLogged = true;
+      console.log('[DcHud] roll pulse on');
     }
     this.rollPulseAcc += dt;
     if (this.rollPulseAcc < 1 / ROLL_PULSE_HZ) return;
