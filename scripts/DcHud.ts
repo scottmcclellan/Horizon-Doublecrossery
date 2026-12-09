@@ -30,7 +30,7 @@ import {dcTexture} from './DcAssets';
 import {buildDice3D} from './DcDice3D';
 import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
-import {GAME_DATA, feeOf} from './core/data';
+import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {seatMod, unitBonus} from './core/rules';
 import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, matchSkills, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
@@ -82,7 +82,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-siege-2';
+const BUILD_STAMP = '2026-12-09-siege-3';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -3859,6 +3859,7 @@ export class DcHud extends Component {
   private popups: Popup[] = [];
   private slots: Array<Entry | null> = [null, null, null, null];
   private rows: Entry[] = [];
+  private lastTurnLog = '';
   private chooserOpen: boolean = false;
   private chooserPage: number = 0;
   /** True while the siege picker was opened from the mixed 'Choose an option' list (Cancel then returns to that list). */
@@ -4477,6 +4478,22 @@ export class DcHud extends Component {
     const deciding = this.deciding();
     const legalAll = !deciding ? [] : this.tut !== null ? this.tut.humanOptions() : humanOptions(match);
     const choices = deciding ? buildChoices(match, view, legalAll) : EMPTY_CHOICES;
+    if (deciding) {
+      // diagnostic: one line per change of the human's decision state (why was/wasn't a siege offered)
+      const g = match.game;
+      const counts: Record<string, number> = {};
+      for (const l of legalAll) counts[l.type] = (counts[l.type] ?? 0) + 1;
+      const legalTxt = Object.keys(counts).map((t) => (counts[t]! > 1 ? `${t} x${counts[t]}` : t)).join(',');
+      let ogreSets = 0;
+      for (const k of Object.keys(g.owners)) {
+        if (g.owners[k] === match.humanSeat && g.reinforced.some((j) => g.spaces[j]?.g === k)) ogreSets++;
+      }
+      const line = `[DcHud] turn r=${g.round} phase=${g.phase}/${g.step} gold=${g.players[match.humanSeat]?.coins ?? '?'} fee=${siegeFeeFor(match)} minLeft=${minLeft()} attacked=${g.attacked} legal=${legalTxt} ogreSets=${ogreSets}`;
+      if (line !== this.lastTurnLog) {
+        this.lastTurnLog = line;
+        console.log(line);
+      }
+    }
     this.rows = choices.rows;
     if (!deciding || this.rows.length === 0) this.chooserOpen = false;
     const chooserShown = deciding && this.chooserOpen;
