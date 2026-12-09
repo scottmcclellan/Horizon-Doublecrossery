@@ -22,6 +22,8 @@ import {
 } from 'meta/worlds';
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {DcBoardZoomEvent} from './Board/BoardCamera';
+import {dcFeedback, dcMatchEventFeedback} from './DcFeedback';
+import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
 import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
@@ -3282,6 +3284,9 @@ export class DcHud extends Component {
     this.fadeThenFinish = false;
     this.viewModel.hudOpacity = 1;
     if (this.customUi !== null && this.match !== null) this.customUi.isVisible = true;
+    // Re-render now: the action buttons were built while the intro blocked input, and when the person moves first
+    // nothing else redraws them, so the board would sit on 'Match starting' with no Roll button.
+    if (this.match !== null) this.render();
   }
 
   /** DcGameComponent -> here: all tiles landed and the camera is back at the gameplay pose. */
@@ -4455,6 +4460,7 @@ export class DcHud extends Component {
         if (m.event.dice.length > 1) this.tickerSub = `${m.event.dice.join(' + ')} = ${m.event.total}`;
       }
       if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) this.boardSiegeWins += 1;
+      dcMatchEventFeedback(m.event as DcFeedbackMatchEvent, match.humanSeat); // siege won/lost, set bought, doublecrossery
       const p = popupFor(match, m, text);
       if (p !== null) this.popups.push(p);
     }
@@ -4733,7 +4739,7 @@ export class DcHud extends Component {
     this.logRunNode(s);
     console.log(`[DcRun] board=${s.boardIndex} of ${RUN_BOARD_COUNT} spaces=${setup.config.boardLen ?? 'default'} players=${setup.players} powerups=${s.ownedPowerUpIds.join(',') || 'none'}`);
     this.saveRun();
-    this.quickIntroNext = true; // later boards of a run: quick tile drop, camera stays
+    this.quickIntroNext = false; // every board of a run plays the full falling-tile intro, like board one
     this.startMatch(setup.players, variant);
   }
 
@@ -5055,306 +5061,367 @@ export class DcHud extends Component {
 
   @subscribe(onStopCard0, {execution: ExecuteOn.Everywhere})
   handleStopCard0(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapStopCard(0));
   }
 
   @subscribe(onStopCard1, {execution: ExecuteOn.Everywhere})
   handleStopCard1(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapStopCard(1));
   }
 
   @subscribe(onStopCard2, {execution: ExecuteOn.Everywhere})
   handleStopCard2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapStopCard(2));
   }
 
   @subscribe(onStopCard3, {execution: ExecuteOn.Everywhere})
   handleStopCard3(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapStopCard(3));
   }
 
   @subscribe(onStopPrimary, {execution: ExecuteOn.Everywhere})
   handleStopPrimary(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapStopPrimary());
   }
 
   @subscribe(onStopSecondary, {execution: ExecuteOn.Everywhere})
   handleStopSecondary(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapStopSecondary());
   }
 
   @subscribe(onMapPrimary, {execution: ExecuteOn.Everywhere})
   handleMapPrimary(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapPrimary());
   }
 
   @subscribe(onMapN0, {execution: ExecuteOn.Everywhere})
   handleMapN0(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(0));
   }
 
   @subscribe(onMapN1, {execution: ExecuteOn.Everywhere})
   handleMapN1(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(1));
   }
 
   @subscribe(onMapN2, {execution: ExecuteOn.Everywhere})
   handleMapN2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(2));
   }
 
   @subscribe(onMapN3, {execution: ExecuteOn.Everywhere})
   handleMapN3(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(3));
   }
 
   @subscribe(onMapN4, {execution: ExecuteOn.Everywhere})
   handleMapN4(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(4));
   }
 
   @subscribe(onMapN5, {execution: ExecuteOn.Everywhere})
   handleMapN5(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(5));
   }
 
   @subscribe(onMapN6, {execution: ExecuteOn.Everywhere})
   handleMapN6(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(6));
   }
 
   @subscribe(onMapN7, {execution: ExecuteOn.Everywhere})
   handleMapN7(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(7));
   }
 
   @subscribe(onMapN8, {execution: ExecuteOn.Everywhere})
   handleMapN8(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(8));
   }
 
   @subscribe(onMapN9, {execution: ExecuteOn.Everywhere})
   handleMapN9(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(9));
   }
 
   @subscribe(onMapN10, {execution: ExecuteOn.Everywhere})
   handleMapN10(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(10));
   }
 
   @subscribe(onMapN11, {execution: ExecuteOn.Everywhere})
   handleMapN11(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(11));
   }
 
   @subscribe(onPaceToggle, {execution: ExecuteOn.Everywhere})
   handlePaceToggle(): void {
+    dcFeedback('buttonTap');
     this.guard(() => setPace(getPace() === 'fast' ? 'normal' : 'fast'));
   }
 
   @subscribe(onCoachNext, {execution: ExecuteOn.Everywhere})
   handleCoachNext(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapCoachNext());
   }
 
   @subscribe(onCoachSkip, {execution: ExecuteOn.Everywhere})
   handleCoachSkip(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapCoachSkip());
   }
 
   @subscribe(onCard0, {execution: ExecuteOn.Everywhere})
   handleCard0(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapCard(0));
   }
 
   @subscribe(onCard1, {execution: ExecuteOn.Everywhere})
   handleCard1(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapCard(1));
   }
 
   @subscribe(onCard2, {execution: ExecuteOn.Everywhere})
   handleCard2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapCard(2));
   }
 
   @subscribe(onZone0, {execution: ExecuteOn.Everywhere})
   handleZone0(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(0));
   }
 
   @subscribe(onZone1, {execution: ExecuteOn.Everywhere})
   handleZone1(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(1));
   }
 
   @subscribe(onZone2, {execution: ExecuteOn.Everywhere})
   handleZone2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(2));
   }
 
   @subscribe(onZone3, {execution: ExecuteOn.Everywhere})
   handleZone3(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(3));
   }
 
   @subscribe(onZone4, {execution: ExecuteOn.Everywhere})
   handleZone4(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(4));
   }
 
   @subscribe(onZone5, {execution: ExecuteOn.Everywhere})
   handleZone5(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(5));
   }
 
   @subscribe(onZone6, {execution: ExecuteOn.Everywhere})
   handleZone6(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(6));
   }
 
   @subscribe(onZone7, {execution: ExecuteOn.Everywhere})
   handleZone7(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(7));
   }
 
   @subscribe(onZone8, {execution: ExecuteOn.Everywhere})
   handleZone8(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(8));
   }
 
   @subscribe(onZone9, {execution: ExecuteOn.Everywhere})
   handleZone9(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(9));
   }
 
   @subscribe(onAct0, {execution: ExecuteOn.Everywhere})
   handleAct0(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(0));
   }
 
   @subscribe(onAct1, {execution: ExecuteOn.Everywhere})
   handleAct1(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(1));
   }
 
   @subscribe(onAct2, {execution: ExecuteOn.Everywhere})
   handleAct2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(2));
   }
 
   @subscribe(onAct3, {execution: ExecuteOn.Everywhere})
   handleAct3(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(3));
   }
 
   @subscribe(onAct4, {execution: ExecuteOn.Everywhere})
   handleAct4(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(4));
   }
 
   @subscribe(onAct5, {execution: ExecuteOn.Everywhere})
   handleAct5(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(5));
   }
 
   @subscribe(onAct6, {execution: ExecuteOn.Everywhere})
   handleAct6(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(6));
   }
 
   @subscribe(onBribeMinus, {execution: ExecuteOn.Everywhere})
   handleBribeMinus(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapBribe(-1));
   }
 
   @subscribe(onBribePlus, {execution: ExecuteOn.Everywhere})
   handleBribePlus(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapBribe(1));
   }
 
   @subscribe(onBribeAmount, {execution: ExecuteOn.Everywhere})
   handleBribeAmount(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapBribeAmount());
   }
 
   @subscribe(onChoose0, {execution: ExecuteOn.Everywhere})
   handleChoose0(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(0));
   }
 
   @subscribe(onChoose1, {execution: ExecuteOn.Everywhere})
   handleChoose1(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(1));
   }
 
   @subscribe(onChoose2, {execution: ExecuteOn.Everywhere})
   handleChoose2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(2));
   }
 
   @subscribe(onChoose3, {execution: ExecuteOn.Everywhere})
   handleChoose3(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(3));
   }
 
   @subscribe(onChoose4, {execution: ExecuteOn.Everywhere})
   handleChoose4(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(4));
   }
 
   @subscribe(onChoose5, {execution: ExecuteOn.Everywhere})
   handleChoose5(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(5));
   }
 
   @subscribe(onChoose6, {execution: ExecuteOn.Everywhere})
   handleChoose6(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(6));
   }
 
   @subscribe(onChoose7, {execution: ExecuteOn.Everywhere})
   handleChoose7(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(7));
   }
 
   @subscribe(onChooserMore, {execution: ExecuteOn.Everywhere})
   handleChooserMore(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChooserMore());
   }
 
   @subscribe(onChooserBack, {execution: ExecuteOn.Everywhere})
   handleChooserBack(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChooserBack());
   }
 
   @subscribe(onPopupContinue, {execution: ExecuteOn.Everywhere})
   handlePopupContinue(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapPopup());
   }
 
   @subscribe(onPlayAgain, {execution: ExecuteOn.Everywhere})
   handlePlayAgain(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapPlayAgain());
   }
 
   @subscribe(onEndMenu, {execution: ExecuteOn.Everywhere})
   handleEndMenu(): void {
+    dcFeedback('buttonTap');
     this.guardMenu(() => this.tapEndMenu());
   }
 
   @subscribe(onMenuOpen, {execution: ExecuteOn.Everywhere})
   handleMenuOpen(): void {
+    dcFeedback('buttonTap');
     this.guardMenu(() => this.tapMenuOpen());
   }
 
   @subscribe(onLeaveConfirm, {execution: ExecuteOn.Everywhere})
   handleLeaveConfirm(): void {
+    dcFeedback('buttonTap');
     this.guardMenu(() => this.tapLeaveConfirm());
   }
 
   @subscribe(onLeaveStay, {execution: ExecuteOn.Everywhere})
   handleLeaveStay(): void {
+    dcFeedback('buttonTap');
     this.guardMenu(() => this.tapLeaveStay());
   }
 }

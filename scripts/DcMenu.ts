@@ -9,6 +9,7 @@
  */
 import type {Maybe, TextureAsset} from 'meta/worlds';
 import {dcTexture} from './DcAssets';
+import {dcFeedback, fxLabel, fxLevel, onFxChanged, setFxLevel, toggleFx} from './DcFeedback';
 import {
   Component,
   CustomUiComponent,
@@ -231,6 +232,14 @@ const onPlayers3 = new UiEvent('DcMenu-onPlayers3');
 const onPlayers4 = new UiEvent('DcMenu-onPlayers4');
 const onModeNormal = new UiEvent('DcMenu-onModeNormal');
 const onModeFast = new UiEvent('DcMenu-onModeFast');
+/** Slider level payload: the Slider's Value (0..10) as text (a bound double is not passed as a number). */
+@serializable()
+class DcLevelPayload {
+  readonly parameter: string = '';
+}
+const onMusicLevel = new UiEvent('DcMenu-onMusicLevel', DcLevelPayload);
+const onSfxLevel = new UiEvent('DcMenu-onSfxLevel', DcLevelPayload);
+const onToggleHaptics = new UiEvent('DcMenu-onToggleHaptics');
 
 @uiViewModel()
 export class DcMenuViewModel extends UiViewModel {
@@ -243,6 +252,13 @@ export class DcMenuViewModel extends UiViewModel {
   public players4Sel: boolean = false;
   public modeNormalSel: boolean = true;
   public modeFastSel: boolean = false;
+  /** Options settings (DcFeedback): Music and Sound slider levels 0..10 with labels like 'Music: 70%', Haptics toggle. */
+  public showToggles: boolean = true;
+  public musicLevel: number = 7;
+  public sfxLevel: number = 10;
+  public musicLabel: string = 'Music: 70%';
+  public sfxLabel: string = 'Sound: 100%';
+  public hapticsLabel: string = 'Haptics: On';
   public titleLogo: Maybe<TextureAsset> = null;
   public playBtnImg: Maybe<TextureAsset> = null;
   public scrimmageBtnImg: Maybe<TextureAsset> = null;
@@ -261,6 +277,9 @@ export class DcMenuViewModel extends UiViewModel {
     onPlayers4,
     onModeNormal,
     onModeFast,
+    onMusicLevel,
+    onSfxLevel,
+    onToggleHaptics,
   };
 }
 
@@ -284,6 +303,8 @@ export class DcMenu extends Component {
       this.viewModel.scrimmageBtnImg = dcTexture('menu_btn_scrimmage');
       this.viewModel.optionsBtnImg = dcTexture('menu_btn_options');
       this.customUi.dataContext = this.viewModel;
+      this.refreshFxLabels();
+      onFxChanged(() => this.refreshFxLabels());
       this.showMenu();
     } catch (e) {
       this.logError(e);
@@ -337,6 +358,7 @@ export class DcMenu extends Component {
   /** Scrimmage button: opens the setup screen (does not start a match). */
   @subscribe(onScrimmage, {execution: ExecuteOn.Everywhere})
   handleScrimmage(): void {
+    dcFeedback('buttonTap');
     this.guard(() => {
       if (this.customUi === null) return;
       this.setMode(getPace());
@@ -348,6 +370,7 @@ export class DcMenu extends Component {
   /** Start on the scrimmage screen: Players = total seats (rivals = players - 1), Mode drives the existing pace setting. */
   @subscribe(onStart, {execution: ExecuteOn.Everywhere})
   handleStart(): void {
+    dcFeedback('buttonTap');
     this.guard(() => {
       if (this.customUi === null || !this.viewModel.showScrimmage) return;
       console.log(`[DcMenu] scrimmage start players=${this.players} mode=${this.mode}`);
@@ -360,22 +383,26 @@ export class DcMenu extends Component {
 
   @subscribe(onBack, {execution: ExecuteOn.Everywhere})
   handleBack(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.showScreen(true, false, false));
   }
 
   @subscribe(onOptions, {execution: ExecuteOn.Everywhere})
   handleOptions(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.showScreen(false, false, true));
   }
 
   @subscribe(onOptionsBack, {execution: ExecuteOn.Everywhere})
   handleOptionsBack(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.showScreen(true, false, false));
   }
 
   /** Play: the roguelike Dungeon Run, no tutorial offer, straight onto board one (DcHud plays the lesson the first time). */
   @subscribe(onDungeonRun, {execution: ExecuteOn.Everywhere})
   handleDungeonRun(): void {
+    dcFeedback('buttonTap');
     this.guard(() => {
       if (this.customUi === null) return;
       setPace('normal'); // the run is always played at normal pace, even after a Fast scrimmage
@@ -385,35 +412,68 @@ export class DcMenu extends Component {
     });
   }
 
+  private refreshFxLabels(): void {
+    this.viewModel.musicLevel = fxLevel('music');
+    this.viewModel.sfxLevel = fxLevel('sfx');
+    this.viewModel.musicLabel = fxLabel('music');
+    this.viewModel.sfxLabel = fxLabel('sfx');
+    this.viewModel.hapticsLabel = fxLabel('haptics');
+  }
+
+  @subscribe(onMusicLevel, {execution: ExecuteOn.Everywhere})
+  handleMusicLevel(payload: DcLevelPayload): void {
+    this.guard(() => setFxLevel('music', parseFloat(payload.parameter)));
+  }
+
+  @subscribe(onSfxLevel, {execution: ExecuteOn.Everywhere})
+  handleSfxLevel(payload: DcLevelPayload): void {
+    const before = fxLevel('sfx');
+    this.guard(() => setFxLevel('sfx', parseFloat(payload.parameter)));
+    if (fxLevel('sfx') !== before) dcFeedback('buttonTap', {}); // a click at the new level, so the player hears it
+  }
+
+  @subscribe(onToggleHaptics, {execution: ExecuteOn.Everywhere})
+  handleToggleHaptics(): void {
+    this.guard(() => toggleFx('haptics'));
+    dcFeedback('buttonTap'); // after the toggle, so turning haptics on answers with the click and turning them off is silent to the touch
+  }
+
   @subscribe(onHowToPlay, {execution: ExecuteOn.Everywhere})
   handleHowToPlay(): void {
+    dcFeedback('buttonTap');
     this.guard(() => {
       this.viewModel.showHow = !this.viewModel.showHow;
+      this.viewModel.showToggles = !this.viewModel.showHow;
     });
   }
 
   @subscribe(onPlayers2, {execution: ExecuteOn.Everywhere})
   handlePlayers2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.setPlayers(2));
   }
 
   @subscribe(onPlayers3, {execution: ExecuteOn.Everywhere})
   handlePlayers3(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.setPlayers(3));
   }
 
   @subscribe(onPlayers4, {execution: ExecuteOn.Everywhere})
   handlePlayers4(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.setPlayers(4));
   }
 
   @subscribe(onModeNormal, {execution: ExecuteOn.Everywhere})
   handleModeNormal(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.setMode('normal'));
   }
 
   @subscribe(onModeFast, {execution: ExecuteOn.Everywhere})
   handleModeFast(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.setMode('fast'));
   }
 }

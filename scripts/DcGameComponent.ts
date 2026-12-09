@@ -34,6 +34,7 @@ import {
 } from './DcMenu';
 import type {DcBoardLenPayload, DcIntroStartPayload, DcSaveWritePayload, DcTileKeysPayload, DcTileOwnersPayload} from './DcMenu';
 import {slotCell, slotToSpace} from './DcHud';
+import {dcFeedback} from './DcFeedback';
 import {
   CameraService,
   Component,
@@ -47,9 +48,6 @@ import {
   PlayerVariablesService,
   property,
   serializable,
-  AudioEmitterType,
-  AudioService,
-  SoundAsset,
   VfxComponent,
   NetworkingService,
   NetworkMode,
@@ -398,8 +396,6 @@ export class DcGameComponent extends Component {
   private traySpawning = false;
   private trayTried = false;
   private quickLandings = 0;
-  private thudSound: SoundAsset | null = null;
-  private thudFailed = false;
   // Menu backdrop: the menu shows first at launch, so this starts true; DcShowMenuEvent re-enters, run/scrimmage/tutorial/intro start leaves.
   private menuShowing = true;
   private menuCreature: SpawnedTile | null = null;
@@ -651,19 +647,8 @@ export class DcGameComponent extends Component {
         thud = this.quickLandings % QUICK_THUD_EVERY === 0;
         this.quickLandings++;
       }
-      if (thud && !this.thudFailed) {
-        try {
-          if (this.thudSound === null) this.thudSound = new SoundAsset('@Audio/Intro/StoneThud.wav');
-          AudioService.get().playOneShotAsset({
-            soundAsset: this.thudSound,
-            emitterType: AudioEmitterType.Spatial,
-            position: worldPos,
-          });
-        } catch (error: unknown) {
-          this.thudFailed = true; // a failed sound never blocks the dust
-          this.logFxFailure(error);
-        }
-      }
+      // StoneThud and the thud haptic through the shared feedback helper (it honours the Options toggles and never throws).
+      if (thud) dcFeedback('introTileLanded', {position: worldPos});
     } catch (error: unknown) {
       this.logFxFailure(error);
     }
