@@ -1,0 +1,173 @@
+{
+  "entries": [
+    {
+      "files": [
+        {
+          "contentHash": "83cb9b46cd1e6671",
+          "ingestionId": "6818126128231764400",
+          "path": "materialMap.json"
+        },
+        {
+          "contentHash": "289fdfdb3d8ca647",
+          "ingestionId": "4438413843078633196",
+          "path": "whimsy_and_wonder_QZAAJ1900488.wav"
+        }
+      ],
+      "ingestionIds": [
+        "4438413843078633196",
+        "6818126128231764400"
+      ],
+      "listingId": "1924877038174401",
+      "name": "whimsy_and_wonder_QZAAJ1900488",
+      "path": "Audio/Music/meta/meta/whimsy_and_wonder_QZAAJ1900488"
+    },
+    {
+      "files": [
+        {
+          "contentHash": "83cb9b46cd1e6671",
+          "ingestionId": "16688281306638323997",
+          "path": "materialMap.json"
+        },
+        {
+          "contentHash": "868a0ed2cd4ca33b",
+          "ingestionId": "13048144932183408564",
+          "path": "scale_QZAAJ2203934.wav"
+        }
+      ],
+      "ingestionIds": [
+        "13048144932183408564",
+        "16688281306638323997"
+      ],
+      "listingId": "1717623632988134",
+      "name": "scale_QZAAJ2203934",
+      "path": "Audio/Music/meta/scale_QZAAJ2203934"
+    },
+    {
+      "files": [
+        {
+          "contentHash": "1507acf595d1889b",
+          "ingestionId": "14377031680957046344",
+          "path": "FBsfx_UI_Click_Warm.wav"
+        },
+        {
+          "contentHash": "83cb9b46cd1e6671",
+          "ingestionId": "13479105563813659383",
+          "path": "materialMap.json"
+        }
+      ],
+      "ingestionIds": [
+        "13479105563813659383",
+        "14377031680957046344"
+      ],
+      "listingId": "26279033568437311",
+      "name": "FBsfx_UI_Click_Warm",
+      "path": "Audio/Sfx/Click/meta/FBsfx_UI_Click_Warm"
+    },
+    {
+      "author": "meta",
+      "files": [
+        {
+          "contentHash": "cee182eab780923c",
+          "ingestionId": "13998887172861309854",
+          "path": "FBsfx_Dice_ShakeCup.wav"
+        },
+        {
+          "contentHash": "83cb9b46cd1e6671",
+          "ingestionId": "15099625861382017990",
+          "path": "materialMap.json"
+        }
+      ],
+      "ingestionIds": [
+        "13998887172861309854",
+        "15099625861382017990"
+      ],
+      "listingId": "1545171607136643",
+      "name": "FBsfx_Dice_ShakeCup",
+      "packageName": "FBsfx_Dice_ShakeCup",
+      "path": "Audio/Sfx/DiceRoll/meta/FBsfx_Dice_ShakeCup",
+      "version": "0.0.1"
+    },
+    {
+      "author": "meta",
+      "files": [
+        {
+          "contentHash": "83cb9b46cd1e6671",
+          "ingestionId": "8242498316192324653",
+          "path": "materialMap.json"
+        },
+        {
+          "contentHash": "7d5bd970527735b4",
+          "ingestionId": "318591478325503462",
+          "path": "sfxlib_rck_PebbleHit_01.wav"
+        }
+      ],
+      "ingestionIds": [
+        "318591478325503462",
+        "8242498316192324653"
+      ],
+      "listingId": "1933959234154783",
+      "name": "sfxlib_rck_PebbleHit_01",
+      "packageName": "sfxlib_rck_PebbleHit_01",
+      "path": "Audio/Sfx/PawnStep/meta/sfxlib_rck_PebbleHit_01",
+      "version": "0.0.1"
+    },
+    {
+      "files": [
+        {
+          "contentHash": "3a216798044e9208",
+          "ingestionId": "584964475484035290",
+          "path": "materialMap.json"
+        },
+        {
+          "contentHash": "49402a769a9d02dc",
+          "ingestionId": "2604508747737610960",
+          "path": "popcornfx/Library/PopcornFXCore/Materials/DefaultTextures/Black.dds"
+        },
+        {
+          "contentHash": "cfbf95b9445e50f9",
+          "ingestionId": "18105146888646301509",
+          "path": "popcornfx/Library/PopcornFXCore/Materials/DefaultTextures/Default_AlphaMap.dds"
+        },
+        {
+          "contentHash": "d3edab132fe7fb15",
+          "ingestionId": "16209324840315706014",
+          "path": "popcornfx/Library/PopcornFXCore/Materials/DefaultTextures/Distort.dds"
+        },
+        {
+          "contentHash": "970d7fa20f420668",
+          "ingestionId": "14835191831285204556",
+          "path": "popcornfx/Library/PopcornFXCore/Materials/DefaultTextures/NMap_Flat.dds"
+        },
+        {
+          "contentHash": "75e8b8a86ebb8647",
+          "ingestionId": "6739184582259416707",
+          "path": "popcornfx/Library/PopcornFXCore/Materials/DefaultTextures/White.dds"
+        },
+        {
+          "contentHash": "e54868cc3643e681",
+          "ingestionId": "17250602799105652929",
+          "path": "popcornfx/Textures/sprite_atlas/ash_explode_00001_.png"
+        },
+        {
+          "contentHash": "416ffad6cc553dcf",
+          "ingestionId": "2389884032166324331",
+          "path": "popcornfx/dust_burst.pkfx"
+        }
+      ],
+      "ingestionIds": [
+        "14835191831285204556",
+        "16209324840315706014",
+        "17250602799105652929",
+        "18105146888646301509",
+        "2389884032166324331",
+        "2604508747737610960",
+        "584964475484035290",
+        "6739184582259416707"
+      ],
+      "listingId": "1608147190428733",
+      "name": "dust_burst",
+      "path": "VFX/Intro/DustBurst/meta/dust_burst"
+    }
+  ],
+  "schemaVersion": 1
+}

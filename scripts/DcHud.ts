@@ -21,8 +21,12 @@ import {
   uiViewModel,
 } from 'meta/worlds';
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
+import {DrawingCommandData} from 'meta/worlds';
 import {DcBoardZoomEvent} from './Board/BoardCamera';
+import {dcFeedback, dcMatchEventFeedback} from './DcFeedback';
+import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
+import {buildDice3D} from './DcDice3D';
 import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA} from './core/data';
@@ -193,8 +197,36 @@ export const SHOW_3D_TILES = true;
 export const MOVE_STEPS_ENABLED = true;
 /** Shortest zoom ease while following a pawn (seconds); the follow ease is one hop long otherwise. */
 const MOVE_ZOOM_MIN = 0.12;
+/** Shows face v (1-6, 0 for none) on die k of the HUD's two dice. */
+function setDiePips(vm: DcHudViewModel, k: number, v: number): void {
+  const pips = [v > 1, v > 3, v === 6, v % 2 === 1, v === 6, v > 3, v > 1];
+  if (k === 0) {
+    vm.d0a = pips[0]!;
+    vm.d0b = pips[1]!;
+    vm.d0c = pips[2]!;
+    vm.d0d = pips[3]!;
+    vm.d0e = pips[4]!;
+    vm.d0f = pips[5]!;
+    vm.d0g = pips[6]!;
+  } else {
+    vm.d1a = pips[0]!;
+    vm.d1b = pips[1]!;
+    vm.d1c = pips[2]!;
+    vm.d1d = pips[3]!;
+    vm.d1e = pips[4]!;
+    vm.d1f = pips[5]!;
+    vm.d1g = pips[6]!;
+  }
+}
+
 /** Seconds between AI actions. */
 const STEP_SECONDS = 0.6;
+/** Die roll: seconds the dice tumble (rattle sound playing) before the result is shown and applied. */
+const ROLL_ANIM_S = 0.85;
+/** Share of the tumble after which the dice settle on the real faces. */
+const ROLL_SETTLE_AT = 0.82;
+/** Quarter-turn flips each die makes over its edges during the tumble (die 1, die 2). */
+const ROLL_FLIPS = [6, 5];
 /** Fast pace: seconds a scrimmage event popup stays before it dismisses itself. */
 const FAST_POPUP_SECONDS = 1.2;
 /** Safety stop: a match never needs this many intents. */
@@ -405,6 +437,19 @@ export class DcHudViewModel extends UiViewModel {
   public wt3: boolean = false;
   public dShow: boolean = false;
   public d1Show: boolean = false;
+  /** Dice tumble: rotation (degrees) of each die and their bounce offset (px) while a roll plays. */
+  public dRot0: number = 0;
+  public dRot1: number = 0;
+  public dLift: number = 0;
+  /** Dice tumble: vertical foreshortening of each die as it flips over its edge (1 = face-on). */
+  public dSq0: number = 1;
+  public dSq1: number = 1;
+  /** Dice tumble: darkening of each die while its face turns away from the light. */
+  public dShade0: number = 0;
+  public dShade1: number = 0;
+  /** Dice tumble: the two dice drawn as rotating 3D cubes (shown instead of the flat dice while a roll plays). */
+  public dRolling: boolean = false;
+  public dice3d: DrawingCommandData = new DrawingCommandData();
   public d0a: boolean = false;
   public d0b: boolean = false;
   public d0c: boolean = false;
@@ -3322,6 +3367,8 @@ export class DcHud extends Component {
   /** The move being replayed (null = none), the view from before it (what it is replayed over), the hops last drawn, and the
    *  ticker line of the events after the landing, held back until the pawn arrives. */
   private anim: MoveAnimator | null = null;
+  /** A roll waiting on its tumble: the applied step's events are held and shown only when the tumble ends. */
+  private rollHold: {match: Match; events: MatchEvent[]; before: MatchView | null; t: number; dice: number[]; faces: number[]; seqs: number[][]} | null = null;
   private animBase: MatchView | null = null;
   private animLastShown: number = 0;
   private heldTicker: {ticker: string; sub: string} | null = null;
@@ -3383,6 +3430,9 @@ export class DcHud extends Component {
     this.fadeThenFinish = false;
     this.viewModel.hudOpacity = 1;
     if (this.customUi !== null && this.match !== null) this.customUi.isVisible = true;
+    // Re-render now: the action buttons were built while the intro blocked input, and when the person moves first
+    // nothing else redraws them, so the board would sit on 'Match starting' with no Roll button.
+    if (this.match !== null) this.render();
   }
 
   /** DcGameComponent -> here: all tiles landed and the camera is back at the gameplay pose. */
@@ -3486,6 +3536,7 @@ export class DcHud extends Component {
     this.ticker = 'Match starting';
     this.tickerSub = '';
     this.lastDice = null;
+    this.rollHold = null;
     this.popups = [];
     this.ended = false;
     this.halted = false;
@@ -3513,7 +3564,7 @@ export class DcHud extends Component {
   /** True while the person must decide: their turn, nothing blocking, match running. */
   private deciding(): boolean {
     const match = this.match;
-    if (match === null || this.introActive || this.ended || this.halted || this.popups.length > 0 || this.overlayCard !== null || this.anim !== null) return false;
+    if (match === null || this.introActive || this.ended || this.halted || this.popups.length > 0 || this.overlayCard !== null || this.anim !== null || this.rollHold !== null) return false;
     if (this.tut !== null) return this.tut.awaiting() === 'human';
     const a = whoActs(match);
     return a !== null && a.human;
@@ -3537,6 +3588,7 @@ export class DcHud extends Component {
     this.ticker = 'Tutorial';
     this.tickerSub = '';
     this.lastDice = null;
+    this.rollHold = null;
     this.popups = [];
     this.ended = false;
     this.halted = false;
@@ -3701,6 +3753,7 @@ export class DcHud extends Component {
       if (a.done) this.finishMove();
       else if (a.shown !== this.animLastShown) {
         this.animLastShown = a.shown;
+        dcFeedback('pawnStep'); // a soft stone tap on every hop from tile to tile
         this.render();
       }
     } catch (e) {
@@ -3729,9 +3782,92 @@ export class DcHud extends Component {
     this.render();
   }
 
+  /** An applied step: a roll first tumbles the dice with its rattle (ROLL_ANIM_S), then its events show; anything else shows at once. */
+  private stepDone(match: Match, events: MatchEvent[], before: MatchView | null): void {
+    let dice: number[] | null = null;
+    for (const m of events) {
+      if (m.event.type === 'rolled') {
+        dice = [...m.event.dice];
+        break;
+      }
+    }
+    if (dice === null || dice.length === 0 || ROLL_ANIM_S <= 0) {
+      this.afterStep(match, events, before);
+      return;
+    }
+    // each die gets a run of faces, one per quarter-turn flip, ending on its real number
+    const seqs = dice.map((d, k) => {
+      const flips = ROLL_FLIPS[k % ROLL_FLIPS.length]!;
+      const seq: number[] = [];
+      for (let i = 0; i < flips; i++) {
+        let n = 1 + Math.floor(Math.random() * 6);
+        const prev = seq.length > 0 ? seq[seq.length - 1]! : 0;
+        if (n === prev || n === 7 - prev) n = (n % 6) + 1; // a flip never shows the same or opposite face
+        seq.push(n);
+      }
+      seq.push(d);
+      return seq;
+    });
+    this.rollHold = {match, events, before, t: 0, dice, faces: seqs.map((q) => q[0]!), seqs};
+    dcFeedback('dieRoll');
+    console.log(`[DcHud] roll tumble dice=${dice.join(',')}`);
+    this.pushRollDice(0);
+  }
+
+  /** Advances the dice tumble; when it ends the held roll is shown and applied on screen. */
+  private tickRoll(dt: number): void {
+    const h = this.rollHold;
+    if (h === null) return;
+    if (this.match !== h.match) {
+      this.rollHold = null;
+      return;
+    }
+    h.t += dt;
+    const p = Math.min(1, h.t / ROLL_ANIM_S);
+    if (p < 1) {
+      this.pushRollDice(p);
+      return;
+    }
+    this.rollHold = null;
+    const vm = this.viewModel;
+    vm.dRolling = false;
+    vm.dRot0 = 0;
+    vm.dRot1 = 0;
+    vm.dLift = 0;
+    vm.dSq0 = 1;
+    vm.dSq1 = 1;
+    vm.dShade0 = 0;
+    vm.dShade1 = 0;
+    console.log(`[DcHud] roll settled dice=${h.dice.join(',')}`);
+    try {
+      this.afterStep(h.match, h.events, h.before);
+    } catch (e) {
+      this.halted = true;
+      console.log(`[DcMatch] ERROR ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  /** Draws the tumbling dice: random faces, a spin that slows to rest and a few shrinking bounces. */
+  private pushRollDice(p: number): void {
+    const h = this.rollHold;
+    if (h === null) return;
+    const vm = this.viewModel;
+    // Both dice are drawn as solid 3D cubes rolling forward end over end, with a sideways spin and tilt
+    // that unwind as they bounce to rest on the rolled faces (DcDice3D). The flat dice hide meanwhile.
+    vm.dShow = false;
+    vm.d1Show = false;
+    vm.dRolling = true;
+    const s = Math.min(1, p / ROLL_SETTLE_AT);
+    const roll = 1 - (1 - s) * (1 - s) * (1 - s);
+    const lift = -26 * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p);
+    vm.dice3d = buildDice3D(h.dice, roll, lift);
+    vm.statusText = 'Rolling...';
+  }
+
   private render(): void {
     const match = this.match;
     if (match === null) return;
+    if (this.rollHold !== null) return; // the tumble owns the HUD until the roll settles
     const vm = this.viewModel;
     const view = this.displayView(buildMatchView(match.game, match.humanSeat));
     this.useBoardLen(view.spaces.length);
@@ -4637,6 +4773,7 @@ export class DcHud extends Component {
         if (m.event.dice.length > 1) this.tickerSub = `${m.event.dice.join(' + ')} = ${m.event.total}`;
       }
       if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) this.boardSiegeWins += 1;
+      dcMatchEventFeedback(m.event as DcFeedbackMatchEvent, match.humanSeat); // siege won/lost, set bought, doublecrossery
       const p = popupFor(match, m, text);
       if (p !== null) this.popups.push(p);
     }
@@ -4689,6 +4826,10 @@ export class DcHud extends Component {
       return;
     }
     this.tickMove(ev.deltaTime);
+    if (this.rollHold !== null) {
+      this.tickRoll(ev.deltaTime);
+      return;
+    }
     // fast pace: a scrimmage popup dismisses itself (never in the tutorial, which waits on its own reads)
     if (this.lessonLineLeft > 0 && this.popups.length === 0 && this.anim === null) {
       this.lessonLineLeft -= ev.deltaTime;
@@ -4723,7 +4864,7 @@ export class DcHud extends Component {
     try {
       if (match.step >= MAX_STEPS) throw new Error(`no result after ${MAX_STEPS} steps`);
       const before = this.viewBefore(match);
-      this.afterStep(match, tut !== null ? tut.stepAi() : this.stepRival(match), before);
+      this.stepDone(match, tut !== null ? tut.stepAi() : this.stepRival(match), before);
     } catch (e) {
       this.halted = true;
       console.log(`[DcMatch] ERROR ${e instanceof Error ? e.message : String(e)}`);
@@ -4746,7 +4887,7 @@ export class DcHud extends Component {
       return;
     }
     console.log(`[DcMatch] human ${intent.type}`);
-    this.afterStep(match, r.events, before);
+    this.stepDone(match, r.events, before);
   }
 
   private tapAction(i: number): void {
@@ -4915,7 +5056,7 @@ export class DcHud extends Component {
     this.logRunNode(s);
     console.log(`[DcRun] board=${s.boardIndex} of ${RUN_BOARD_COUNT} spaces=${setup.config.boardLen ?? 'default'} players=${setup.players} powerups=${s.ownedPowerUpIds.join(',') || 'none'}`);
     this.saveRun();
-    this.quickIntroNext = true; // later boards of a run: quick tile drop, camera stays
+    this.quickIntroNext = false; // every board of a run plays the full falling-tile intro, like board one
     this.startMatch(setup.players, variant);
   }
 
@@ -5239,291 +5380,349 @@ export class DcHud extends Component {
 
   @subscribe(onStopCard0, {execution: ExecuteOn.Everywhere})
   handleStopCard0(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapStopCard(0));
   }
 
   @subscribe(onStopCard1, {execution: ExecuteOn.Everywhere})
   handleStopCard1(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapStopCard(1));
   }
 
   @subscribe(onStopCard2, {execution: ExecuteOn.Everywhere})
   handleStopCard2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapStopCard(2));
   }
 
   @subscribe(onStopCard3, {execution: ExecuteOn.Everywhere})
   handleStopCard3(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapStopCard(3));
   }
 
   @subscribe(onStopPrimary, {execution: ExecuteOn.Everywhere})
   handleStopPrimary(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapStopPrimary());
   }
 
   @subscribe(onStopSecondary, {execution: ExecuteOn.Everywhere})
   handleStopSecondary(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapStopSecondary());
   }
 
   @subscribe(onMapPrimary, {execution: ExecuteOn.Everywhere})
   handleMapPrimary(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapPrimary());
   }
 
   @subscribe(onMapN0, {execution: ExecuteOn.Everywhere})
   handleMapN0(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(0));
   }
 
   @subscribe(onMapN1, {execution: ExecuteOn.Everywhere})
   handleMapN1(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(1));
   }
 
   @subscribe(onMapN2, {execution: ExecuteOn.Everywhere})
   handleMapN2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(2));
   }
 
   @subscribe(onMapN3, {execution: ExecuteOn.Everywhere})
   handleMapN3(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(3));
   }
 
   @subscribe(onMapN4, {execution: ExecuteOn.Everywhere})
   handleMapN4(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(4));
   }
 
   @subscribe(onMapN5, {execution: ExecuteOn.Everywhere})
   handleMapN5(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(5));
   }
 
   @subscribe(onMapN6, {execution: ExecuteOn.Everywhere})
   handleMapN6(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(6));
   }
 
   @subscribe(onMapN7, {execution: ExecuteOn.Everywhere})
   handleMapN7(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(7));
   }
 
   @subscribe(onMapN8, {execution: ExecuteOn.Everywhere})
   handleMapN8(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(8));
   }
 
   @subscribe(onMapN9, {execution: ExecuteOn.Everywhere})
   handleMapN9(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(9));
   }
 
   @subscribe(onMapN10, {execution: ExecuteOn.Everywhere})
   handleMapN10(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(10));
   }
 
   @subscribe(onMapN11, {execution: ExecuteOn.Everywhere})
   handleMapN11(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapMapNode(11));
   }
 
   @subscribe(onPaceToggle, {execution: ExecuteOn.Everywhere})
   handlePaceToggle(): void {
+    dcFeedback('buttonTap');
     this.guard(() => setPace(getPace() === 'fast' ? 'normal' : 'fast'));
   }
 
   @subscribe(onCoachNext, {execution: ExecuteOn.Everywhere})
   handleCoachNext(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapCoachNext());
   }
 
   @subscribe(onCoachSkip, {execution: ExecuteOn.Everywhere})
   handleCoachSkip(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapCoachSkip());
   }
 
   @subscribe(onCard0, {execution: ExecuteOn.Everywhere})
   handleCard0(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapCard(0));
   }
 
   @subscribe(onCard1, {execution: ExecuteOn.Everywhere})
   handleCard1(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapCard(1));
   }
 
   @subscribe(onCard2, {execution: ExecuteOn.Everywhere})
   handleCard2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapCard(2));
   }
 
   @subscribe(onZone0, {execution: ExecuteOn.Everywhere})
   handleZone0(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(0));
   }
 
   @subscribe(onZone1, {execution: ExecuteOn.Everywhere})
   handleZone1(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(1));
   }
 
   @subscribe(onZone2, {execution: ExecuteOn.Everywhere})
   handleZone2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(2));
   }
 
   @subscribe(onZone3, {execution: ExecuteOn.Everywhere})
   handleZone3(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(3));
   }
 
   @subscribe(onZone4, {execution: ExecuteOn.Everywhere})
   handleZone4(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(4));
   }
 
   @subscribe(onZone5, {execution: ExecuteOn.Everywhere})
   handleZone5(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(5));
   }
 
   @subscribe(onZone6, {execution: ExecuteOn.Everywhere})
   handleZone6(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(6));
   }
 
   @subscribe(onZone7, {execution: ExecuteOn.Everywhere})
   handleZone7(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(7));
   }
 
   @subscribe(onZone8, {execution: ExecuteOn.Everywhere})
   handleZone8(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(8));
   }
 
   @subscribe(onZone9, {execution: ExecuteOn.Everywhere})
   handleZone9(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapZone(9));
   }
 
   @subscribe(onAct0, {execution: ExecuteOn.Everywhere})
   handleAct0(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(0));
   }
 
   @subscribe(onAct1, {execution: ExecuteOn.Everywhere})
   handleAct1(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(1));
   }
 
   @subscribe(onAct2, {execution: ExecuteOn.Everywhere})
   handleAct2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(2));
   }
 
   @subscribe(onAct3, {execution: ExecuteOn.Everywhere})
   handleAct3(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(3));
   }
 
   @subscribe(onAct4, {execution: ExecuteOn.Everywhere})
   handleAct4(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(4));
   }
 
   @subscribe(onAct5, {execution: ExecuteOn.Everywhere})
   handleAct5(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(5));
   }
 
   @subscribe(onAct6, {execution: ExecuteOn.Everywhere})
   handleAct6(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapAction(6));
   }
 
   @subscribe(onBribeMinus, {execution: ExecuteOn.Everywhere})
   handleBribeMinus(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapBribe(-1));
   }
 
   @subscribe(onBribePlus, {execution: ExecuteOn.Everywhere})
   handleBribePlus(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapBribe(1));
   }
 
   @subscribe(onBribeAmount, {execution: ExecuteOn.Everywhere})
   handleBribeAmount(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapBribeAmount());
   }
 
   @subscribe(onChoose0, {execution: ExecuteOn.Everywhere})
   handleChoose0(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(0));
   }
 
   @subscribe(onChoose1, {execution: ExecuteOn.Everywhere})
   handleChoose1(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(1));
   }
 
   @subscribe(onChoose2, {execution: ExecuteOn.Everywhere})
   handleChoose2(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(2));
   }
 
   @subscribe(onChoose3, {execution: ExecuteOn.Everywhere})
   handleChoose3(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(3));
   }
 
   @subscribe(onChoose4, {execution: ExecuteOn.Everywhere})
   handleChoose4(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(4));
   }
 
   @subscribe(onChoose5, {execution: ExecuteOn.Everywhere})
   handleChoose5(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(5));
   }
 
   @subscribe(onChoose6, {execution: ExecuteOn.Everywhere})
   handleChoose6(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(6));
   }
 
   @subscribe(onChoose7, {execution: ExecuteOn.Everywhere})
   handleChoose7(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChoose(7));
   }
 
   @subscribe(onChooserMore, {execution: ExecuteOn.Everywhere})
   handleChooserMore(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChooserMore());
   }
 
   @subscribe(onChooserBack, {execution: ExecuteOn.Everywhere})
   handleChooserBack(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapChooserBack());
   }
 
   @subscribe(onPopupContinue, {execution: ExecuteOn.Everywhere})
   handlePopupContinue(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapPopup());
   }
 
   @subscribe(onPlayAgain, {execution: ExecuteOn.Everywhere})
   handlePlayAgain(): void {
+    dcFeedback('buttonTap');
     this.guard(() => this.tapPlayAgain());
   }
 
   @subscribe(onEndMenu, {execution: ExecuteOn.Everywhere})
   handleEndMenu(): void {
+    dcFeedback('buttonTap');
     this.guardMenu(() => this.tapEndMenu());
   }
 
@@ -5589,16 +5788,19 @@ export class DcHud extends Component {
 
   @subscribe(onMenuOpen, {execution: ExecuteOn.Everywhere})
   handleMenuOpen(): void {
+    dcFeedback('buttonTap');
     this.guardMenu(() => this.tapMenuOpen());
   }
 
   @subscribe(onLeaveConfirm, {execution: ExecuteOn.Everywhere})
   handleLeaveConfirm(): void {
+    dcFeedback('buttonTap');
     this.guardMenu(() => this.tapLeaveConfirm());
   }
 
   @subscribe(onLeaveStay, {execution: ExecuteOn.Everywhere})
   handleLeaveStay(): void {
+    dcFeedback('buttonTap');
     this.guardMenu(() => this.tapLeaveStay());
   }
 }

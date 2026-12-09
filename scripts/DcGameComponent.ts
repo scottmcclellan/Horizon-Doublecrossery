@@ -14,6 +14,7 @@ import {
   DcSaveRequestEvent,
   DcSaveWriteEvent,
   DcIntroStartEvent,
+  DcMenuBgReadyEvent,
   DcShowMenuEvent,
   DcStartDungeonRunEvent,
   DcStartScrimmageEvent,
@@ -34,6 +35,7 @@ import {
 } from './DcMenu';
 import type {DcBoardLenPayload, DcIntroStartPayload, DcSaveWritePayload, DcTileKeysPayload, DcTileOwnersPayload} from './DcMenu';
 import {slotCell, slotToSpace} from './DcHud';
+import {dcFeedback} from './DcFeedback';
 import {
   CameraService,
   Component,
@@ -47,9 +49,6 @@ import {
   PlayerVariablesService,
   property,
   serializable,
-  AudioEmitterType,
-  AudioService,
-  SoundAsset,
   VfxComponent,
   NetworkingService,
   NetworkMode,
@@ -308,6 +307,9 @@ const DUST_Y_M = 0.08;
 const DUST_SPREAD_M = 1.3;
 // Quick intro: the thud plays only on every Nth landing so 20 fast landings are not a wall of noise.
 const QUICK_THUD_EVERY = 3;
+// The tile-drop recording (stone-thud) reaches its impact about this long after it starts, so its sound is
+// started this many seconds BEFORE each tile's predicted first contact; the haptic and dust still fire at contact.
+const THUD_SOUND_LEAD_S = 0.25;
 
 function smoothstep01(u: number): number {
   const c = Math.max(0, Math.min(1, u));
@@ -321,6 +323,7 @@ interface IntroState {
   keysIn: boolean;
   dropAt: number[];
   contactAt: number[];
+  thudSent: boolean[]; // the early-started thud sound for this slot has been played
   creatureDone: boolean[];
   done: boolean[];
   landed: number;
@@ -398,8 +401,6 @@ export class DcGameComponent extends Component {
   private traySpawning = false;
   private trayTried = false;
   private quickLandings = 0;
-  private thudSound: SoundAsset | null = null;
-  private thudFailed = false;
   // Menu backdrop: the menu shows first at launch, so this starts true; DcShowMenuEvent re-enters, run/scrimmage/tutorial/intro start leaves.
   private menuShowing = true;
   private menuCreature: SpawnedTile | null = null;
@@ -408,6 +409,9 @@ export class DcGameComponent extends Component {
   private menuCreaturePlaced = false;
   private menuOrbitT = 0;
   private menuLogPending = true;
+  // Load screen: set once the first menu pass has placed its tiles; menuReadySent makes DcMenuBgReadyEvent fire once per session.
+  private menuTilesReady = false;
+  private menuReadySent = false;
   // Save: client side (the HUD's string, coalesced writes) and server side (one slot per tracked player).
   private saveLoaded = false;
   private saveJson = '';
@@ -460,6 +464,16 @@ export class DcGameComponent extends Component {
     if (this.syncing) this.again = true; // a menu pass in flight stops at its next slot check
     if (resync && this.intro === null) this.requestTileSync(); // rebuild from the current match keys (tutorial start has no intro)
     this.releasePose();
+  }
+
+  /** Tells the load screen the menu backdrop is in place: every menu tile placed and the minotaur standing on Bull's Hall (or its spawn failed). */
+  private checkMenuReady(): void {
+    if (this.menuReadySent || !this.menuTilesReady) return;
+    const creatureDone = this.menuCreaturePlaced || (this.menuCreatureTried && !this.menuCreatureSpawning && this.menuCreature === null);
+    if (!creatureDone) return;
+    this.menuReadySent = true;
+    console.log('[DcMenuBg] backdrop ready');
+    EventService.sendLocally(DcMenuBgReadyEvent, {});
   }
 
   private parkMenuCreature(): void {
@@ -545,6 +559,7 @@ export class DcGameComponent extends Component {
       keysIn: false,
       dropAt: new Array<number>(SLOT_COUNT).fill(-1),
       contactAt: new Array<number>(SLOT_COUNT).fill(-1),
+      thudSent: new Array<boolean>(SLOT_COUNT).fill(false),
       creatureDone: new Array<boolean>(SLOT_COUNT).fill(false),
       done: new Array<boolean>(SLOT_COUNT).fill(false),
       landed: 0,
@@ -651,19 +666,8 @@ export class DcGameComponent extends Component {
         thud = this.quickLandings % QUICK_THUD_EVERY === 0;
         this.quickLandings++;
       }
-      if (thud && !this.thudFailed) {
-        try {
-          if (this.thudSound === null) this.thudSound = new SoundAsset('@Audio/Intro/StoneThud.wav');
-          AudioService.get().playOneShotAsset({
-            soundAsset: this.thudSound,
-            emitterType: AudioEmitterType.Spatial,
-            position: worldPos,
-          });
-        } catch (error: unknown) {
-          this.thudFailed = true; // a failed sound never blocks the dust
-          this.logFxFailure(error);
-        }
-      }
+      // The thud haptic at contact; its sound was started early (introThudSound) so the recording's impact lands here too.
+      if (thud) dcFeedback('introTileLanded', {position: worldPos, sound: false});
     } catch (error: unknown) {
       this.logFxFailure(error);
     }
@@ -675,6 +679,18 @@ export class DcGameComponent extends Component {
       } else {
         this.playDust(new Vec3(worldPos.x, y, worldPos.z));
       }
+    } catch (error: unknown) {
+      this.logFxFailure(error);
+    }
+  }
+
+  /** Starts the tile-drop recording THUD_SOUND_LEAD_S before the tile at drop order `order` lands, once per tile (quick intro: every Nth). Never throws. */
+  private introThudSound(order: number, worldPos: Vec3): void {
+    const intro = this.intro;
+    if (intro === null) return;
+    if (!intro.full && order % QUICK_THUD_EVERY !== 0) return;
+    try {
+      dcFeedback('introTileLanded', {position: worldPos, haptic: false});
     } catch (error: unknown) {
       this.logFxFailure(error);
     }
@@ -767,6 +783,7 @@ export class DcGameComponent extends Component {
     if (this.menuShowing && !NetworkingService.get().isServerContext()) {
       this.ensureMenuCreature().catch(() => undefined);
       this.menuCamera(Math.min(ev.deltaTime, 0.1));
+      this.checkMenuReady();
     }
     const intro = this.intro;
     if (intro === null) return;
@@ -790,6 +807,15 @@ export class DcGameComponent extends Component {
           continue;
         }
         allDone = false;
+        if (tile !== undefined && !intro.thudSent[slot]) {
+          // Contact is predictable (drop start + fall time), so the recording is started early enough for its impact to land on it.
+          const dropStart = intro.dropAt[slot]! >= 0 ? intro.dropAt[slot]! : introDropStartS(order, intro.full);
+          if (t >= dropStart + DROP_TIME_S - THUD_SOUND_LEAD_S) {
+            intro.thudSent[slot] = true;
+            const ps = tileSlotTransform(aspect, slot);
+            this.introThudSound(order, new Vec3(ps.x, TILE_Y, ps.z));
+          }
+        }
         if (tile === undefined || t < introDropStartS(order, intro.full)) continue; // spawn not finished or not its turn: stays parked
         const tf = tile.entity.getComponent(TransformComponent);
         if (!tf) continue;
@@ -1300,6 +1326,7 @@ export class DcGameComponent extends Component {
     if (this.menuShowing && this.menuLogPending && !this.again) {
       this.menuLogPending = false;
       console.log(`[DcMenuBg] showing tiles=${this.tiles.filter((t) => t !== undefined).length}`);
+      this.menuTilesReady = true;
     }
     console.log(`[DcTiles] sync real=${real} mock=${mock} spawned=${spawned} reused=${reused} [tiles] liquid slabs owned=${owned}${this.slabFailures > 0 ? ` failed=${this.slabFailures} ${this.slabError}` : ''}`);
   }

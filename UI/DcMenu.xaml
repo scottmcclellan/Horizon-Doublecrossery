@@ -12,6 +12,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:noesis="clr-namespace:NoesisGUIExtensions;assembly=Noesis.GUI.Extensions"
+    xmlns:b="http://schemas.microsoft.com/xaml/behaviors"
     mc:Ignorable="d"
     d:DesignWidth="1080" d:DesignHeight="2340">
   <noesis:LayoutScaler ReferenceResolution="1080,2340">
@@ -36,6 +37,54 @@
                     <Setter TargetName="Scale" Property="ScaleY" Value="0.96"/>
                   </Trigger>
                 </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcTrackBtn" TargetType="RepeatButton">
+          <Setter Property="Focusable" Value="False"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="RepeatButton">
+                <Border Background="{TemplateBinding Background}" Height="{TemplateBinding Height}" CornerRadius="14" VerticalAlignment="Center"/>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcVolSlider" TargetType="Slider">
+          <Setter Property="Minimum" Value="0"/>
+          <Setter Property="Maximum" Value="10"/>
+          <Setter Property="SmallChange" Value="1"/>
+          <Setter Property="LargeChange" Value="1"/>
+          <Setter Property="TickFrequency" Value="1"/>
+          <Setter Property="IsSnapToTickEnabled" Value="True"/>
+          <Setter Property="IsMoveToPointEnabled" Value="True"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Slider">
+                <Grid Background="#01000000">
+                  <Border Height="28" CornerRadius="14" Background="#FF0F1830" BorderBrush="#FF5A6168" BorderThickness="3" VerticalAlignment="Center" Margin="20,0,20,0"/>
+                  <Track x:Name="PART_Track" Margin="20,0,20,0">
+                    <Track.DecreaseRepeatButton>
+                      <RepeatButton Style="{StaticResource DcTrackBtn}" Background="#FFF49D37" Height="28" Command="Slider.DecreaseLarge"/>
+                    </Track.DecreaseRepeatButton>
+                    <Track.IncreaseRepeatButton>
+                      <RepeatButton Style="{StaticResource DcTrackBtn}" Background="#01000000" Height="28" Command="Slider.IncreaseLarge"/>
+                    </Track.IncreaseRepeatButton>
+                    <Track.Thumb>
+                      <Thumb Width="96" Height="96">
+                        <Thumb.Template>
+                          <ControlTemplate TargetType="Thumb">
+                            <Grid>
+                              <Ellipse Fill="#FF1A1E26" Stroke="#FFF49D37" StrokeThickness="6"/>
+                              <Ellipse Margin="26" Fill="#FFF2C66A"/>
+                            </Grid>
+                          </ControlTemplate>
+                        </Thumb.Template>
+                      </Thumb>
+                    </Track.Thumb>
+                  </Track>
+                </Grid>
               </ControlTemplate>
             </Setter.Value>
           </Setter>
@@ -171,13 +220,39 @@
         </Button>
       </Grid>
 
-      <!-- Options screen (How to play only) -->
+      <!-- Options screen: How to play, then the Music / Sound sliders and the Haptics toggle (hidden while How to play is open) -->
       <Grid Visibility="{Binding showOptions, Converter={StaticResource BoolToVis}}">
         <Rectangle Margin="-1200,-600,-1200,-600" Fill="#D90B1020" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"/>
         <TextBlock Margin="40,300,0,0" Width="1000" Height="143" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Options" FontSize="110" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
         <Button Style="{StaticResource DcBtn}" Margin="90,640,0,0" Width="900" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onHowToPlay}">
           <TextBlock Text="How to play" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+        <!-- Music and Sound volume sliders (0 off .. 10 full); dragging or tapping the track sends the level, as text from a hidden TextBlock, as the UiEvent parameter -->
+        <Grid Margin="90,830,0,0" Width="900" Height="330" HorizontalAlignment="Left" VerticalAlignment="Top"
+              Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}">
+          <TextBlock Margin="20,0,0,0" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding musicLabel}" FontSize="56" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+          <TextBlock x:Name="MusicValueText" Visibility="Collapsed" Text="{Binding Value, ElementName=MusicSlider}"/>
+          <Slider x:Name="MusicSlider" Style="{StaticResource DcVolSlider}" Margin="0,64,0,0" Height="110" VerticalAlignment="Top" Value="{Binding musicLevel, Mode=OneWay}">
+            <b:Interaction.Triggers>
+              <b:EventTrigger EventName="ValueChanged">
+                <b:InvokeCommandAction Command="{Binding events.onMusicLevel}" CommandParameter="{Binding Text, ElementName=MusicValueText}"/>
+              </b:EventTrigger>
+            </b:Interaction.Triggers>
+          </Slider>
+          <TextBlock Margin="20,170,0,0" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding sfxLabel}" FontSize="56" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+          <TextBlock x:Name="SfxValueText" Visibility="Collapsed" Text="{Binding Value, ElementName=SfxSlider}"/>
+          <Slider x:Name="SfxSlider" Style="{StaticResource DcVolSlider}" Margin="0,234,0,0" Height="110" VerticalAlignment="Top" Value="{Binding sfxLevel, Mode=OneWay}">
+            <b:Interaction.Triggers>
+              <b:EventTrigger EventName="ValueChanged">
+                <b:InvokeCommandAction Command="{Binding events.onSfxLevel}" CommandParameter="{Binding Text, ElementName=SfxValueText}"/>
+              </b:EventTrigger>
+            </b:Interaction.Triggers>
+          </Slider>
+        </Grid>
+        <Button Style="{StaticResource DcBtn}" Margin="90,1210,0,0" Width="900" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}" Command="{Binding events.onToggleHaptics}">
+          <TextBlock Text="{Binding hapticsLabel}" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
         <Grid Margin="90,820,0,0" Width="900" Height="705" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
               Visibility="{Binding showHow, Converter={StaticResource BoolToVis}}">
@@ -198,6 +273,23 @@
                 Command="{Binding events.onOptionsBack}">
           <TextBlock Text="Back" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
+      </Grid>
+
+      <!-- Load screen: covers the menu at first launch until the 3D menu backdrop is placed, then fades (DcMenu.ts loadingOpacity). Opaque, so it also swallows taps. -->
+      <Grid Margin="-1200,-600,-1200,-600" Background="#FF0B0F18" Opacity="{Binding loadingOpacity}"
+            Visibility="{Binding showLoading, Converter={StaticResource BoolToVis}}">
+        <Grid Width="1080" Height="2340" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Image Margin="120,620,0,0" Width="840" Height="430" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding titleLogo}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <!-- Loading bar: iron-framed track, amber fill whose width DcMenu.ts drives (loadBarWidth, 0..632). -->
+          <Border Margin="220,1140,0,0" Width="640" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Background="#FF05070C" BorderBrush="#FF5A626A" BorderThickness="3" CornerRadius="4" IsHitTestVisible="False">
+            <Grid Margin="1">
+              <Rectangle Width="{Binding loadBarWidth}" HorizontalAlignment="Left" Fill="#FFE8A040" RadiusX="2" RadiusY="2"/>
+              <Rectangle Width="{Binding loadBarWidth}" Height="6" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="#66F2C46A"/>
+            </Grid>
+          </Border>
+          <TextBlock Margin="0,1200,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Text="{Binding loadingPhrase}" FontSize="60" Foreground="#FFF3E6C8" Opacity="{Binding loadingPhraseOpacity}" IsHitTestVisible="False"/>
+        </Grid>
       </Grid>
     </Grid>
   </noesis:LayoutScaler>
