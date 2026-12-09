@@ -80,7 +80,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-art-2';
+const BUILD_STAMP = '2026-12-09-art-3';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -227,6 +227,12 @@ const ROLL_ANIM_S = 0.85;
 const ROLL_SETTLE_AT = 0.82;
 /** Quarter-turn flips each die makes over its edges during the tumble (die 1, die 2). */
 const ROLL_FLIPS = [6, 5];
+/** Roll button outline pulse: period in seconds, opacity range, update rate (Hz) and the smallest change worth writing to the view model. */
+const ROLL_PULSE_PERIOD_S = 1.2;
+const ROLL_PULSE_MIN = 0.25;
+const ROLL_PULSE_MAX = 1;
+const ROLL_PULSE_HZ = 15;
+const ROLL_PULSE_EPS = 0.02;
 /** Fast pace: seconds a scrimmage event popup stays before it dismisses itself. */
 const FAST_POPUP_SECONDS = 1.2;
 /** Safety stop: a match never needs this many intents. */
@@ -1558,6 +1564,8 @@ export class DcHudViewModel extends UiViewModel {
   public a5Dim: string = STOP_DIM_OFF;
   public a6Hl: boolean = false;
   public a6Dim: string = STOP_DIM_OFF;
+  /** Opacity of the pulsing gold outline on the Roll button (slot 0); 0 = hidden. */
+  public rollPulseOpacity: number = 0;
   public c0Hl: boolean = false;
   public c1Hl: boolean = false;
   public c2Hl: boolean = false;
@@ -3362,6 +3370,7 @@ export class DcHud extends Component {
   private zoomLogged: boolean = false;
   /** Seconds since the HUD started ticking (advanced in onTick) and the tapClock time of the last zone tap. */
   private tapClock: number = 0;
+  private rollPulseAcc: number = 0;
   private lastZoneTap: number = -Infinity;
   /** Manual zoom override: null = automatic. pose = target held (null = overview); auto = the automatic zoomIn value when it was set. */
   private manualZoom: {pose: {s: number; x: number; y: number} | null; auto: boolean} | null = null;
@@ -4815,6 +4824,34 @@ export class DcHud extends Component {
     this.render();
   }
 
+  /** Pulses the Roll button outline while it is the human's turn and the shown, enabled slot-0 action is the roll intent (throttled to ROLL_PULSE_HZ). */
+  private tickRollPulse(dt: number): void {
+    const vm = this.viewModel;
+    const first = this.slots[0];
+    const on =
+      this.deciding() &&
+      !this.leaveOpen &&
+      this.anim === null &&
+      this.rollHold === null &&
+      first !== null &&
+      first !== undefined &&
+      first.kind === 'intent' &&
+      first.intent !== null &&
+      first.intent.type === 'roll' &&
+      first.enabled !== false;
+    if (!on) {
+      this.rollPulseAcc = 0;
+      if (vm.rollPulseOpacity !== 0) vm.rollPulseOpacity = 0;
+      return;
+    }
+    this.rollPulseAcc += dt;
+    if (this.rollPulseAcc < 1 / ROLL_PULSE_HZ) return;
+    this.rollPulseAcc = 0;
+    const wave = 0.5 - 0.5 * Math.cos((2 * Math.PI * this.tapClock) / ROLL_PULSE_PERIOD_S);
+    const v = ROLL_PULSE_MIN + (ROLL_PULSE_MAX - ROLL_PULSE_MIN) * wave;
+    if (Math.abs(v - vm.rollPulseOpacity) >= ROLL_PULSE_EPS) vm.rollPulseOpacity = v;
+  }
+
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
     this.tapClock += ev.deltaTime;
@@ -4844,6 +4881,7 @@ export class DcHud extends Component {
       return;
     }
     this.tickMove(ev.deltaTime);
+    this.tickRollPulse(ev.deltaTime);
     if (this.rollHold !== null) {
       this.tickRoll(ev.deltaTime);
       return;
