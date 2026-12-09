@@ -14,7 +14,8 @@ const a = MENU.indexOf('// Intro timeline tuning');
 const b = MENU.indexOf('/** DcHud -> DcMenu: show the menu');
 assert.ok(a > 0 && b > a, 'timeline section found');
 const names = [...MENU.slice(a, b).matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => m[1]);
-const T = new Function(stripTypeScriptTypes(MENU.slice(a, b).replace(/^export /gm, '')) + `\nreturn {${names.join(',')}};`)();
+// The slice also holds a LocalEvent declaration (Dc-MenuBgReady); stub the SDK class and the payload class it references.
+const T = new Function('LocalEvent', 'DcMenuEmptyPayload', stripTypeScriptTypes(MENU.slice(a, b).replace(/^export /gm, '')) + `\nreturn {${names.join(',')}};`)(class LocalEvent { constructor(name, payload) { this.name = name; this.payload = payload; } }, class DcMenuEmptyPayload {});
 const near = (x, y, e = 1e-9) => assert.ok(Math.abs(x - y) < e, `${x} vs ${y}`);
 
 test('INTRO_ORDER is exactly 0..19', () => {
@@ -99,8 +100,9 @@ test('HUD sends the intro start before the tile keys (startMatch before render),
   assert.ok(sm.indexOf('sendLocally(DcIntroStartEvent') > 0 && sm.indexOf('sendLocally(DcIntroStartEvent') < sm.indexOf('this.render()'));
   assert.ok(sm.includes('this.introActive = true;') && sm.includes('this.customUi.isVisible = false;'));
   assert.ok(sm.includes('const full = !this.quickIntroNext;') && sm.includes('this.quickIntroNext = false;'));
-  assert.match(HUD, /this\.quickIntroNext = true;[^\n]*\n\s*this\.startMatch\(setup\.players, variant\);/);
-  assert.equal((HUD.match(/quickIntroNext = true/g) ?? []).length, 1);
+  // 2026-12-09 (Studio): runContinue no longer sets the quick intro; every board of a run plays the full intro, so nothing sets it true.
+  assert.match(HUD, /this\.quickIntroNext = false; \/\/ every board of a run plays the full falling-tile intro[^\n]*\n\s*this\.startMatch\(setup\.players, variant\);/);
+  assert.equal((HUD.match(/quickIntroNext = true/g) ?? []).length, 0);
   // tutorial never starts an intro
   const tut = HUD.slice(HUD.indexOf('private startTutorial('), HUD.indexOf('private tutorialAfter('));
   assert.ok(!tut.includes('introActive') && !tut.includes('DcIntroStartEvent') && !tut.includes('startMatch'));
@@ -222,18 +224,18 @@ test('intro camera: CAM_HEIGHT_M equals CAM_BACK_M (45 degrees) and is at least 
 });
 
 // 2026-12-07 (intro-fx): thud and dust wired into the landing hook. Source-level checks plus the hook logic lifted and run against fakes.
-const SDK_NAMES = ['AudioEmitterType', 'AudioService', 'SoundAsset', 'VfxComponent'];
+// 2026-12-09 (Studio): the thud sound moved to DcFeedback.ts (dcFeedback('introTileLanded')); only VfxComponent is still imported here.
+const SDK_NAMES = ['VfxComponent'];
 
-test('intro-fx: the four SDK names are imported from meta/worlds; no module-level SoundAsset or dust TemplateAsset', () => {
+test('intro-fx: the SDK names are imported from meta/worlds; no module-level SoundAsset or dust TemplateAsset', () => {
   const imp = GC.slice(GC.indexOf('import {', GC.indexOf("from './Board/BoardCamera'")), GC.indexOf("from 'meta/worlds'"));
   for (const n of SDK_NAMES) assert.match(imp, new RegExp(`\\b${n},`), n);
   assert.ok(!/^(?:const|let|var) .*new SoundAsset\(/m.test(GC), 'no module-level SoundAsset');
   assert.ok(!/^(?:const|let|var) \w*DUST\w* = new TemplateAsset/m.test(GC), 'no module-level dust template');
-  // every `new SoundAsset(` sits inside a function body (indented), and only in the landing hook
-  const uses = [...GC.matchAll(/^(.*)new SoundAsset\(/gm)];
-  assert.equal(uses.length, 1);
-  assert.match(uses[0][1], /^\s{4,}/);
-  assert.ok(body(GC, 'private introTileLandedHook(', '\n  }\n').includes("new SoundAsset('@Audio/Intro/StoneThud.wav')"));
+  // the game component no longer builds a SoundAsset or uses AudioService: the thud goes through dcFeedback
+  assert.ok(!/SoundAsset|AudioService|AudioEmitterType/.test(GC), 'no direct audio in the game component');
+  assert.ok(body(GC, 'private introTileLandedHook(', '\n  }\n').includes("dcFeedback('introTileLanded', {position: worldPos, sound: false})"));
+  assert.ok(body(GC, 'private introThudSound(', '\n  }\n').includes("dcFeedback('introTileLanded', {position: worldPos, haptic: false})"));
   assert.ok(body(GC, 'private async ensureDustPool(', '\n  }\n').match(/try \{\s*const dustTemplate = new TemplateAsset\('@Templates\/Intro\/DustPuff\.hstf'\);/));
 });
 
@@ -246,9 +248,10 @@ test('intro-fx: constants and asset paths; asset files exist on disk with exact-
   // 2026-12-07: the Horizon Studio Assistant removed the THUD_SOUND_PATH / DUST_TEMPLATE_PATH constants to make the
   // game build: asset constructors must receive a string LITERAL, not a constant or variable. Pin the literal form.
   assert.ok(!/THUD_SOUND_PATH|DUST_TEMPLATE_PATH/.test(GC), 'no path constants');
-  assert.match(GC, /new SoundAsset\('@Audio\/Intro\/StoneThud\.wav'\)/);
+  // 2026-12-09 (Studio): the thud sound is now the literal asset in DcFeedback.ts; only the dust template is built here.
+  assert.match(read('scripts/DcFeedback.ts'), /case 'introTileLanded':\s+s = new SoundAsset\('trashbyrdsteam\/stone-thud_ogg_75e89752@stone-thud\.ogg'\);/);
   assert.match(GC, /new TemplateAsset\('@Templates\/Intro\/DustPuff\.hstf'\)/);
-  for (const [dir, f] of [['Audio/Intro', 'StoneThud.wav'], ['Templates/Intro', 'DustPuff.hstf']]) {
+  for (const [dir, f] of [['Templates/Intro', 'DustPuff.hstf']]) {
     assert.ok(fs.readdirSync(new URL('../' + dir, import.meta.url)).includes(f), `${dir}/${f} (case-exact)`);
   }
 });
@@ -268,9 +271,9 @@ test('intro-fx: audio and dust are in separate try blocks; failures funnel throu
   const h = body(GC, 'private introTileLandedHook(', '\n  }\n');
   assert.equal((h.match(/\n    try \{/g) ?? []).length, 2, 'two top-level try blocks');
   const [t1, t2] = h.split(/\n    try \{/).slice(1);
-  assert.ok(t1.includes('playOneShotAsset') && !t1.includes('playDust'));
-  assert.ok(t2.includes('this.playDust(') && !t2.includes('playOneShotAsset'));
-  assert.equal((h.match(/this\.logFxFailure\(error\)/g) ?? []).length, 3);
+  assert.ok(t1.includes('dcFeedback(') && !t1.includes('playDust'));
+  assert.ok(t2.includes('this.playDust(') && !t2.includes('dcFeedback('));
+  assert.equal((h.match(/this\.logFxFailure\(error\)/g) ?? []).length, 2);
   assert.ok(!/console\./.test(h));
   assert.equal((GC.match(/intro fx failed/g) ?? []).length, 1, 'one log site');
 });
@@ -283,17 +286,16 @@ function makeFx({ failAudio = false } = {}) {
   }).join('\n');
   const src = `${['DUST_POOL_SIZE', 'DUST_Y_M', 'DUST_SPREAD_M', 'QUICK_THUD_EVERY'].map((n) => GC.match(new RegExp(`^const ${n} = .*$`, 'm'))[0]).join('\n')}
 class Fx {
-  intro = null; dust = []; dustNext = 0; fxFailLogged = false; quickLandings = 0; thudSound = null; thudFailed = false;
+  intro = null; dust = []; dustNext = 0; fxFailLogged = false; quickLandings = 0;
 ${methods}
 }`;
   const logs = [], thuds = [], plays = [];
   class Vec3 { constructor(x, y, z) { this.x = x; this.y = y; this.z = z; } }
-  class SoundAsset { constructor(p) { this.p = p; } }
-  const AudioEmitterType = { Spatial: 'S' };
-  const AudioService = { get: () => ({ playOneShotAsset: (o) => { if (failAudio) throw new Error('bad sound'); thuds.push(o); } }) };
+  // 2026-12-09: the thud goes through dcFeedback('introTileLanded', opts); record each call (the hook passes sound: false, the haptic at contact)
+  const dcFeedback = (name, opts) => { if (failAudio) throw new Error('bad sound'); thuds.push({ name, ...opts }); };
   const TransformComponent = 'tf', VfxComponent = 'vfx';
   const console = { log: (m) => logs.push(m) };
-  const Fx = new Function('Vec3', 'SoundAsset', 'AudioEmitterType', 'AudioService', 'TransformComponent', 'VfxComponent', 'console', stripTypeScriptTypes(src) + '\nreturn Fx;')(Vec3, SoundAsset, AudioEmitterType, AudioService, TransformComponent, VfxComponent, console);
+  const Fx = new Function('Vec3', 'dcFeedback', 'TransformComponent', 'VfxComponent', 'console', stripTypeScriptTypes(src) + '\nreturn Fx;')(Vec3, dcFeedback, TransformComponent, VfxComponent, console);
   const fx = new Fx();
   for (let i = 0; i < 12; i++) {
     const puff = { id: i, tf: { worldPosition: null }, vfx: { n: 0, play() { this.n++; plays.push(i); } }, getComponent(c) { return c === 'tf' ? this.tf : this.vfx; } };
@@ -307,8 +309,9 @@ test('intro-fx: full intro = one thud and two puffs at +-1.3 m on X, y + 0.08', 
   fx.intro = { full: true };
   fx.introTileLandedHook(3, new Vec3(2, 0.5, -1));
   assert.equal(thuds.length, 1);
-  assert.equal(thuds[0].emitterType, 'S');
-  assert.equal(thuds[0].soundAsset.p, '@Audio/Intro/StoneThud.wav');
+  assert.equal(thuds[0].name, 'introTileLanded');
+  assert.equal(thuds[0].sound, false);
+  assert.equal(thuds[0].position.x, 2);
   const [p0, p1] = [fx.dust[0].tf.worldPosition, fx.dust[1].tf.worldPosition];
   near(p0.x, 0.7); near(p1.x, 3.3); near(p0.y, 0.58); near(p1.y, 0.58); near(p0.z, -1); near(p1.z, -1);
   assert.equal(fx.dust[0].vfx.n + fx.dust[1].vfx.n, 2);
@@ -345,14 +348,14 @@ test('intro-fx: round-robin reuse interval: full 12 puffs / 2 per landing at 0.2
   assert.ok(12 * T.QUICK_STAGGER_S >= 0.6, `quick gap ${12 * T.QUICK_STAGGER_S}`);
 });
 
-test('intro-fx: a throwing sound still plays dust on every landing, logs exactly once, and stops retrying the sound', () => {
+test('intro-fx: a throwing feedback call still plays dust on every landing and logs exactly once', () => {
   const { fx, logs, thuds, plays, Vec3 } = makeFx({ failAudio: true });
   fx.intro = { full: true };
   for (let i = 0; i < 20; i++) fx.introTileLandedHook(i, new Vec3(0, 0, 0));
   assert.equal(plays.length, 40);
   assert.equal(thuds.length, 0);
   assert.deepEqual(logs, ['[DcTiles] intro fx failed bad sound']);
-  assert.equal(fx.thudFailed, true);
+  assert.equal(fx.fxFailLogged, true);
 });
 
 test('intro-fx: empty pool and no active intro are silent no-ops', () => {
@@ -424,7 +427,7 @@ test('HUD fade: constants, event wiring and the single XAML binding', () => {
   assert.equal([...GC.matchAll(/sendLocally\(DcIntroFadeEvent/g)].length, 1);
   assert.match(HUD, /@subscribe\(DcIntroFadeEvent, \{execution: ExecuteOn\.Everywhere\}\)\s+onIntroFade\(\)/);
   assert.match(HUD, /public hudOpacity: number = 1;/);
-  assert.equal([...XAML.matchAll(/Opacity=/g)].length, 21, 'one hudOpacity plus 20 cardOpacity (cards-1)');
+  assert.equal([...XAML.matchAll(/Opacity=/g)].length, 23, 'one hudOpacity, 20 cardOpacity (cards-1), 2 dice shades dShade0/dShade1 (2026-12-09 Studio)');
   assert.match(XAML, /<Grid x:Name="DcHudRoot" Opacity="\{Binding hudOpacity\}"/);
   assert.equal([...XAML.matchAll(/hudOpacity/g)].length, 1);
   assert.doesNotMatch(XAML, /FontWeight|Storyboard|DataTrigger|EventTrigger|Converter=\{StaticResource (?!BoolToVis)/);
