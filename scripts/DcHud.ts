@@ -30,7 +30,8 @@ import {dcTexture} from './DcAssets';
 import {buildDice3D} from './DcDice3D';
 import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
-import {GAME_DATA} from './core/data';
+import {GAME_DATA, feeOf} from './core/data';
+import {seatMod, unitBonus} from './core/rules';
 import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, matchSkills, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
@@ -81,7 +82,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-art-6';
+const BUILD_STAMP = '2026-12-09-siege-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -240,6 +241,21 @@ const FAST_POPUP_SECONDS = 1.2;
 const MAX_STEPS = 5000;
 /** Chooser rows per page (the XAML pool size). */
 const CHOOSER_ROWS = 8;
+/** Siege picker: target buttons under the mini-map (more targets stay tappable on the map). */
+const PICK_ROWS = 4;
+/** Siege picker panel height = PICK_FIXED_H + map rows * PICK_STRIP_PITCH + target buttons * PICK_ROW_PITCH (see UI/DcHud.xaml). */
+const PICK_FIXED_H = 280;
+const PICK_STRIP_PITCH = 68;
+const PICK_ROW_PITCH = 142;
+const PICK_DIM_NONE = '#00000000';
+const PICK_DIM_OFF = '#B8000000';
+const PICK_DIM_TARGET = '#40000000';
+const PICK_EDGE_TARGET = '#FFFFD23F';
+/** Percent pills: the text is a fixed light color, only the pill's Background is bound (darker shades so the light text reads). */
+const PICK_PILL_NEUTRAL = '#FF3A4660';
+const PICK_PILL_GOOD = '#FF1F7A33';
+const PICK_PILL_MID = '#FF9A6200';
+const PICK_PILL_BAD = '#FFA3231C';
 
 const onZone0 = new UiEvent('DcHud-onZone0');
 const onZone1 = new UiEvent('DcHud-onZone1');
@@ -271,6 +287,31 @@ const onChoose6 = new UiEvent('DcHud-onChoose6');
 const onChoose7 = new UiEvent('DcHud-onChoose7');
 const onChooserMore = new UiEvent('DcHud-onChooserMore');
 const onChooserBack = new UiEvent('DcHud-onChooserBack');
+const onPickTile0 = new UiEvent('DcHud-onPickTile0');
+const onPickTile1 = new UiEvent('DcHud-onPickTile1');
+const onPickTile2 = new UiEvent('DcHud-onPickTile2');
+const onPickTile3 = new UiEvent('DcHud-onPickTile3');
+const onPickTile4 = new UiEvent('DcHud-onPickTile4');
+const onPickTile5 = new UiEvent('DcHud-onPickTile5');
+const onPickTile6 = new UiEvent('DcHud-onPickTile6');
+const onPickTile7 = new UiEvent('DcHud-onPickTile7');
+const onPickTile8 = new UiEvent('DcHud-onPickTile8');
+const onPickTile9 = new UiEvent('DcHud-onPickTile9');
+const onPickTile10 = new UiEvent('DcHud-onPickTile10');
+const onPickTile11 = new UiEvent('DcHud-onPickTile11');
+const onPickTile12 = new UiEvent('DcHud-onPickTile12');
+const onPickTile13 = new UiEvent('DcHud-onPickTile13');
+const onPickTile14 = new UiEvent('DcHud-onPickTile14');
+const onPickTile15 = new UiEvent('DcHud-onPickTile15');
+const onPickTile16 = new UiEvent('DcHud-onPickTile16');
+const onPickTile17 = new UiEvent('DcHud-onPickTile17');
+const onPickTile18 = new UiEvent('DcHud-onPickTile18');
+const onPickTile19 = new UiEvent('DcHud-onPickTile19');
+const onPickRow0 = new UiEvent('DcHud-onPickRow0');
+const onPickRow1 = new UiEvent('DcHud-onPickRow1');
+const onPickRow2 = new UiEvent('DcHud-onPickRow2');
+const onPickRow3 = new UiEvent('DcHud-onPickRow3');
+const onPickCancel = new UiEvent('DcHud-onPickCancel');
 const onPopupContinue = new UiEvent('DcHud-onPopupContinue');
 const onPlayAgain = new UiEvent('DcHud-onPlayAgain');
 const onEndMenu = new UiEvent('DcHud-onEndMenu');
@@ -1592,6 +1633,154 @@ export class DcHudViewModel extends UiViewModel {
   public c5Hl: boolean = false;
   public c6Hl: boolean = false;
   public c7Hl: boolean = false;
+  /** Siege picker (mini-map of the board plus up to 4 target buttons). pk<slot>*: one strip per board slot; pr<row>*: one target button. */
+  public showSiegePick: boolean = false;
+  public pickTitle: string = '';
+  public pickH: number = 1000;
+  public pk0Dim: string = PICK_DIM_NONE;
+  public pk0Edge: string = PICK_DIM_NONE;
+  public pk0Name: string = '';
+  public pk0Pct: string = '';
+  public pk0PctClr: string = PICK_DIM_NONE;
+  public pk0Hl: boolean = false;
+  public pk1Dim: string = PICK_DIM_NONE;
+  public pk1Edge: string = PICK_DIM_NONE;
+  public pk1Name: string = '';
+  public pk1Pct: string = '';
+  public pk1PctClr: string = PICK_DIM_NONE;
+  public pk1Hl: boolean = false;
+  public pk2Dim: string = PICK_DIM_NONE;
+  public pk2Edge: string = PICK_DIM_NONE;
+  public pk2Name: string = '';
+  public pk2Pct: string = '';
+  public pk2PctClr: string = PICK_DIM_NONE;
+  public pk2Hl: boolean = false;
+  public pk3Dim: string = PICK_DIM_NONE;
+  public pk3Edge: string = PICK_DIM_NONE;
+  public pk3Name: string = '';
+  public pk3Pct: string = '';
+  public pk3PctClr: string = PICK_DIM_NONE;
+  public pk3Hl: boolean = false;
+  public pk4Dim: string = PICK_DIM_NONE;
+  public pk4Edge: string = PICK_DIM_NONE;
+  public pk4Name: string = '';
+  public pk4Pct: string = '';
+  public pk4PctClr: string = PICK_DIM_NONE;
+  public pk4Hl: boolean = false;
+  public pk5Dim: string = PICK_DIM_NONE;
+  public pk5Edge: string = PICK_DIM_NONE;
+  public pk5Name: string = '';
+  public pk5Pct: string = '';
+  public pk5PctClr: string = PICK_DIM_NONE;
+  public pk5Hl: boolean = false;
+  public pk6Dim: string = PICK_DIM_NONE;
+  public pk6Edge: string = PICK_DIM_NONE;
+  public pk6Name: string = '';
+  public pk6Pct: string = '';
+  public pk6PctClr: string = PICK_DIM_NONE;
+  public pk6Hl: boolean = false;
+  public pk7Dim: string = PICK_DIM_NONE;
+  public pk7Edge: string = PICK_DIM_NONE;
+  public pk7Name: string = '';
+  public pk7Pct: string = '';
+  public pk7PctClr: string = PICK_DIM_NONE;
+  public pk7Hl: boolean = false;
+  public pk8Dim: string = PICK_DIM_NONE;
+  public pk8Edge: string = PICK_DIM_NONE;
+  public pk8Name: string = '';
+  public pk8Pct: string = '';
+  public pk8PctClr: string = PICK_DIM_NONE;
+  public pk8Hl: boolean = false;
+  public pk9Dim: string = PICK_DIM_NONE;
+  public pk9Edge: string = PICK_DIM_NONE;
+  public pk9Name: string = '';
+  public pk9Pct: string = '';
+  public pk9PctClr: string = PICK_DIM_NONE;
+  public pk9Hl: boolean = false;
+  public pk10Dim: string = PICK_DIM_NONE;
+  public pk10Edge: string = PICK_DIM_NONE;
+  public pk10Name: string = '';
+  public pk10Pct: string = '';
+  public pk10PctClr: string = PICK_DIM_NONE;
+  public pk10Hl: boolean = false;
+  public pk11Dim: string = PICK_DIM_NONE;
+  public pk11Edge: string = PICK_DIM_NONE;
+  public pk11Name: string = '';
+  public pk11Pct: string = '';
+  public pk11PctClr: string = PICK_DIM_NONE;
+  public pk11Hl: boolean = false;
+  public pk12Dim: string = PICK_DIM_NONE;
+  public pk12Edge: string = PICK_DIM_NONE;
+  public pk12Name: string = '';
+  public pk12Pct: string = '';
+  public pk12PctClr: string = PICK_DIM_NONE;
+  public pk12Hl: boolean = false;
+  public pk13Dim: string = PICK_DIM_NONE;
+  public pk13Edge: string = PICK_DIM_NONE;
+  public pk13Name: string = '';
+  public pk13Pct: string = '';
+  public pk13PctClr: string = PICK_DIM_NONE;
+  public pk13Hl: boolean = false;
+  public pk14Dim: string = PICK_DIM_NONE;
+  public pk14Edge: string = PICK_DIM_NONE;
+  public pk14Name: string = '';
+  public pk14Pct: string = '';
+  public pk14PctClr: string = PICK_DIM_NONE;
+  public pk14Hl: boolean = false;
+  public pk15Dim: string = PICK_DIM_NONE;
+  public pk15Edge: string = PICK_DIM_NONE;
+  public pk15Name: string = '';
+  public pk15Pct: string = '';
+  public pk15PctClr: string = PICK_DIM_NONE;
+  public pk15Hl: boolean = false;
+  public pk16Dim: string = PICK_DIM_NONE;
+  public pk16Edge: string = PICK_DIM_NONE;
+  public pk16Name: string = '';
+  public pk16Pct: string = '';
+  public pk16PctClr: string = PICK_DIM_NONE;
+  public pk16Hl: boolean = false;
+  public pk17Dim: string = PICK_DIM_NONE;
+  public pk17Edge: string = PICK_DIM_NONE;
+  public pk17Name: string = '';
+  public pk17Pct: string = '';
+  public pk17PctClr: string = PICK_DIM_NONE;
+  public pk17Hl: boolean = false;
+  public pk18Dim: string = PICK_DIM_NONE;
+  public pk18Edge: string = PICK_DIM_NONE;
+  public pk18Name: string = '';
+  public pk18Pct: string = '';
+  public pk18PctClr: string = PICK_DIM_NONE;
+  public pk18Hl: boolean = false;
+  public pk19Dim: string = PICK_DIM_NONE;
+  public pk19Edge: string = PICK_DIM_NONE;
+  public pk19Name: string = '';
+  public pk19Pct: string = '';
+  public pk19PctClr: string = PICK_DIM_NONE;
+  public pk19Hl: boolean = false;
+  public pr0Show: boolean = false;
+  public pr0Title: string = '';
+  public pr0Sub: string = '';
+  public pr0Pct: string = '';
+  public pr0PctClr: string = PICK_DIM_NONE;
+  public pr0Hl: boolean = false;
+  public pr1Show: boolean = false;
+  public pr1Title: string = '';
+  public pr1Sub: string = '';
+  public pr1Pct: string = '';
+  public pr1PctClr: string = PICK_DIM_NONE;
+  public pr1Hl: boolean = false;
+  public pr2Show: boolean = false;
+  public pr2Title: string = '';
+  public pr2Sub: string = '';
+  public pr2Pct: string = '';
+  public pr2PctClr: string = PICK_DIM_NONE;
+  public pr2Hl: boolean = false;
+  public pr3Show: boolean = false;
+  public pr3Title: string = '';
+  public pr3Sub: string = '';
+  public pr3Pct: string = '';
+  public pr3PctClr: string = PICK_DIM_NONE;
+  public pr3Hl: boolean = false;
   /** Tap commands: XAML Buttons bind Command="{Binding events.onX}" (JungleSwing GameOverScreen pattern). */
   override readonly events = {
     onZone0,
@@ -1624,6 +1813,31 @@ export class DcHudViewModel extends UiViewModel {
     onChoose7,
     onChooserMore,
     onChooserBack,
+    onPickTile0,
+    onPickTile1,
+    onPickTile2,
+    onPickTile3,
+    onPickTile4,
+    onPickTile5,
+    onPickTile6,
+    onPickTile7,
+    onPickTile8,
+    onPickTile9,
+    onPickTile10,
+    onPickTile11,
+    onPickTile12,
+    onPickTile13,
+    onPickTile14,
+    onPickTile15,
+    onPickTile16,
+    onPickTile17,
+    onPickTile18,
+    onPickTile19,
+    onPickRow0,
+    onPickRow1,
+    onPickRow2,
+    onPickRow3,
+    onPickCancel,
     onPopupContinue,
     onPlayAgain,
     onEndMenu,
@@ -1814,6 +2028,9 @@ const EDITION = (GAME_DATA.editions.dungeon ?? Object.values(GAME_DATA.editions)
   moneyPrefix: string;
   moneySuffix: string;
   unit: string;
+  unitPlural: string;
+  castle: string;
+  attackName: string;
 };
 
 function money(n: number): string {
@@ -2692,6 +2909,8 @@ interface Entry {
   intent: Intent | null;
   /** False = shown but dimmed and not tappable (board one's lesson; undefined = enabled). */
   enabled?: boolean;
+  /** The siege intents behind a 'Siege...' row of the mixed list (for lesson gating and coach highlights). */
+  group?: Intent[];
 }
 
 interface Choices {
@@ -2700,6 +2919,8 @@ interface Choices {
   /** What the chooser overlay lists. */
   rows: Entry[];
   rowsTitle: string;
+  /** True when rows are only siege targets (the siege picker replaces the generic chooser); false for the mixed 'Choose an option' list. */
+  siegeOnly: boolean;
   bribe: {min: number; max: number} | null;
 }
 
@@ -2723,7 +2944,7 @@ interface RowView {
   sub: string;
 }
 
-const EMPTY_CHOICES: Choices = {entries: [], rows: [], rowsTitle: '', bribe: null};
+const EMPTY_CHOICES: Choices = {entries: [], rows: [], rowsTitle: '', siegeOnly: false, bribe: null};
 const FULL_W = 1032;
 const HALF_W = 510;
 
@@ -2786,10 +3007,17 @@ function buildChoices(match: Match, view: MatchView, legal: LegalIntent[]): Choi
   }
   let rows: Entry[] = sieges;
   let rowsTitle = 'Siege which set?';
+  let siegeOnly = sieges.length > 0;
   if (sieges.length > 0) entries.push({label: 'Siege...', sub: '', kind: 'chooser', intent: null});
   if (entries.length > 4) {
-    rows = [...entries.filter((e) => e.kind === 'intent'), ...sieges];
+    rows = entries.filter((e) => e.kind === 'intent');
+    // the siege picker is always how a target is chosen: the mixed list carries ONE row that opens it
+    const group: Intent[] = [];
+    for (const s of sieges) if (s.intent !== null) group.push(s.intent);
+    const fee = siegeFeeFor(match);
+    if (group.length > 0) rows.push({label: 'Siege...', sub: `${group.length} ${group.length === 1 ? 'target' : 'targets'}${fee > 0 ? `, costs ${money(fee)}` : ''}`, kind: 'chooser', intent: null, group});
     rowsTitle = 'Choose an option';
+    siegeOnly = false;
     entries = [{label: 'Choose...', sub: '', kind: 'chooser', intent: null}];
   }
   // Web look: one chip per allowed bribe amount (plus Pass) when the range is narrow; a wider range keeps the stepper.
@@ -2803,7 +3031,7 @@ function buildChoices(match: Match, view: MatchView, legal: LegalIntent[]): Choi
       bribeOut = null;
     }
   }
-  return {entries, rows, rowsTitle, bribe: bribeOut};
+  return {entries, rows, rowsTitle, siegeOnly, bribe: bribeOut};
 }
 
 const EVENT_TITLES: Record<string, string> = {
@@ -3232,10 +3460,16 @@ function intentHighlighted(i: Intent, hl: ReadonlySet<string>, expected: Intent 
   return true;
 }
 
+/** A chooser row is lit when its intent, or any intent of its siege group, is highlighted. */
+function rowHighlighted(r: Entry, hl: ReadonlySet<string>, expected: Intent | null): boolean {
+  if (r.intent !== null) return intentHighlighted(r.intent, hl, expected);
+  return r.group !== undefined && r.group.some((g) => intentHighlighted(g, hl, expected));
+}
+
 function entryHighlighted(e: Entry | null | undefined, rows: Entry[], hl: ReadonlySet<string>, expected: Intent | null): boolean {
   if (e === null || e === undefined || hl.size === 0) return false;
   if (e.kind === 'bribe') return hl.has('action:bribe');
-  if (e.kind === 'chooser') return rows.some((r) => r.intent !== null && intentHighlighted(r.intent, hl, expected));
+  if (e.kind === 'chooser') return rows.some((r) => rowHighlighted(r, hl, expected));
   return e.intent !== null && intentHighlighted(e.intent, hl, expected);
 }
 
@@ -3281,6 +3515,273 @@ function setChooserHighlights(vm: DcHudViewModel, f: boolean[]): void {
   vm.c5Hl = f[5] === true;
   vm.c6Hl = f[6] === true;
   vm.c7Hl = f[7] === true;
+}
+
+/** The siege fee the rules charge the human seat (table fee plus the seat's delta, never below 0; mirrors core/rules siegeFeeOf, which is not exported). */
+function siegeFeeFor(match: Match): number {
+  return Math.max(0, feeOf(match.game.config) + seatMod(match.game, match.humanSeat, 'siegeFeeDelta'));
+}
+
+/** A legal siege option (target set, attacking set, owner, bonus points, win chance). */
+type SiegeLegal = Extract<LegalIntent, {type: 'siege'}>;
+
+interface PickStrip {
+  dim: string;
+  edge: string;
+  name: string;
+  pct: string;
+  pctClr: string;
+}
+
+interface PickRow {
+  show: boolean;
+  title: string;
+  sub: string;
+  pct: string;
+  pctClr: string;
+}
+
+function emptyPickStrip(): PickStrip {
+  return {dim: PICK_DIM_NONE, edge: PICK_DIM_NONE, name: '', pct: '', pctClr: PICK_DIM_NONE};
+}
+
+function emptyPickRow(): PickRow {
+  return {show: false, title: '', sub: '', pct: '', pctClr: PICK_DIM_NONE};
+}
+
+function setPickStrips(vm: DcHudViewModel, s: PickStrip[]): void {
+  {
+    const x = s[0]!;
+    vm.pk0Dim = x.dim;
+    vm.pk0Edge = x.edge;
+    vm.pk0Name = x.name;
+    vm.pk0Pct = x.pct;
+    vm.pk0PctClr = x.pctClr;
+  }
+  {
+    const x = s[1]!;
+    vm.pk1Dim = x.dim;
+    vm.pk1Edge = x.edge;
+    vm.pk1Name = x.name;
+    vm.pk1Pct = x.pct;
+    vm.pk1PctClr = x.pctClr;
+  }
+  {
+    const x = s[2]!;
+    vm.pk2Dim = x.dim;
+    vm.pk2Edge = x.edge;
+    vm.pk2Name = x.name;
+    vm.pk2Pct = x.pct;
+    vm.pk2PctClr = x.pctClr;
+  }
+  {
+    const x = s[3]!;
+    vm.pk3Dim = x.dim;
+    vm.pk3Edge = x.edge;
+    vm.pk3Name = x.name;
+    vm.pk3Pct = x.pct;
+    vm.pk3PctClr = x.pctClr;
+  }
+  {
+    const x = s[4]!;
+    vm.pk4Dim = x.dim;
+    vm.pk4Edge = x.edge;
+    vm.pk4Name = x.name;
+    vm.pk4Pct = x.pct;
+    vm.pk4PctClr = x.pctClr;
+  }
+  {
+    const x = s[5]!;
+    vm.pk5Dim = x.dim;
+    vm.pk5Edge = x.edge;
+    vm.pk5Name = x.name;
+    vm.pk5Pct = x.pct;
+    vm.pk5PctClr = x.pctClr;
+  }
+  {
+    const x = s[6]!;
+    vm.pk6Dim = x.dim;
+    vm.pk6Edge = x.edge;
+    vm.pk6Name = x.name;
+    vm.pk6Pct = x.pct;
+    vm.pk6PctClr = x.pctClr;
+  }
+  {
+    const x = s[7]!;
+    vm.pk7Dim = x.dim;
+    vm.pk7Edge = x.edge;
+    vm.pk7Name = x.name;
+    vm.pk7Pct = x.pct;
+    vm.pk7PctClr = x.pctClr;
+  }
+  {
+    const x = s[8]!;
+    vm.pk8Dim = x.dim;
+    vm.pk8Edge = x.edge;
+    vm.pk8Name = x.name;
+    vm.pk8Pct = x.pct;
+    vm.pk8PctClr = x.pctClr;
+  }
+  {
+    const x = s[9]!;
+    vm.pk9Dim = x.dim;
+    vm.pk9Edge = x.edge;
+    vm.pk9Name = x.name;
+    vm.pk9Pct = x.pct;
+    vm.pk9PctClr = x.pctClr;
+  }
+  {
+    const x = s[10]!;
+    vm.pk10Dim = x.dim;
+    vm.pk10Edge = x.edge;
+    vm.pk10Name = x.name;
+    vm.pk10Pct = x.pct;
+    vm.pk10PctClr = x.pctClr;
+  }
+  {
+    const x = s[11]!;
+    vm.pk11Dim = x.dim;
+    vm.pk11Edge = x.edge;
+    vm.pk11Name = x.name;
+    vm.pk11Pct = x.pct;
+    vm.pk11PctClr = x.pctClr;
+  }
+  {
+    const x = s[12]!;
+    vm.pk12Dim = x.dim;
+    vm.pk12Edge = x.edge;
+    vm.pk12Name = x.name;
+    vm.pk12Pct = x.pct;
+    vm.pk12PctClr = x.pctClr;
+  }
+  {
+    const x = s[13]!;
+    vm.pk13Dim = x.dim;
+    vm.pk13Edge = x.edge;
+    vm.pk13Name = x.name;
+    vm.pk13Pct = x.pct;
+    vm.pk13PctClr = x.pctClr;
+  }
+  {
+    const x = s[14]!;
+    vm.pk14Dim = x.dim;
+    vm.pk14Edge = x.edge;
+    vm.pk14Name = x.name;
+    vm.pk14Pct = x.pct;
+    vm.pk14PctClr = x.pctClr;
+  }
+  {
+    const x = s[15]!;
+    vm.pk15Dim = x.dim;
+    vm.pk15Edge = x.edge;
+    vm.pk15Name = x.name;
+    vm.pk15Pct = x.pct;
+    vm.pk15PctClr = x.pctClr;
+  }
+  {
+    const x = s[16]!;
+    vm.pk16Dim = x.dim;
+    vm.pk16Edge = x.edge;
+    vm.pk16Name = x.name;
+    vm.pk16Pct = x.pct;
+    vm.pk16PctClr = x.pctClr;
+  }
+  {
+    const x = s[17]!;
+    vm.pk17Dim = x.dim;
+    vm.pk17Edge = x.edge;
+    vm.pk17Name = x.name;
+    vm.pk17Pct = x.pct;
+    vm.pk17PctClr = x.pctClr;
+  }
+  {
+    const x = s[18]!;
+    vm.pk18Dim = x.dim;
+    vm.pk18Edge = x.edge;
+    vm.pk18Name = x.name;
+    vm.pk18Pct = x.pct;
+    vm.pk18PctClr = x.pctClr;
+  }
+  {
+    const x = s[19]!;
+    vm.pk19Dim = x.dim;
+    vm.pk19Edge = x.edge;
+    vm.pk19Name = x.name;
+    vm.pk19Pct = x.pct;
+    vm.pk19PctClr = x.pctClr;
+  }
+}
+
+function setPickRows(vm: DcHudViewModel, r: PickRow[]): void {
+  {
+    const x = r[0]!;
+    vm.pr0Show = x.show;
+    vm.pr0Title = x.title;
+    vm.pr0Sub = x.sub;
+    vm.pr0Pct = x.pct;
+    vm.pr0PctClr = x.pctClr;
+  }
+  {
+    const x = r[1]!;
+    vm.pr1Show = x.show;
+    vm.pr1Title = x.title;
+    vm.pr1Sub = x.sub;
+    vm.pr1Pct = x.pct;
+    vm.pr1PctClr = x.pctClr;
+  }
+  {
+    const x = r[2]!;
+    vm.pr2Show = x.show;
+    vm.pr2Title = x.title;
+    vm.pr2Sub = x.sub;
+    vm.pr2Pct = x.pct;
+    vm.pr2PctClr = x.pctClr;
+  }
+  {
+    const x = r[3]!;
+    vm.pr3Show = x.show;
+    vm.pr3Title = x.title;
+    vm.pr3Sub = x.sub;
+    vm.pr3Pct = x.pct;
+    vm.pr3PctClr = x.pctClr;
+  }
+}
+
+function setPickHighlights(vm: DcHudViewModel, t: boolean[], r: boolean[]): void {
+  vm.pk0Hl = t[0] === true;
+  vm.pk1Hl = t[1] === true;
+  vm.pk2Hl = t[2] === true;
+  vm.pk3Hl = t[3] === true;
+  vm.pk4Hl = t[4] === true;
+  vm.pk5Hl = t[5] === true;
+  vm.pk6Hl = t[6] === true;
+  vm.pk7Hl = t[7] === true;
+  vm.pk8Hl = t[8] === true;
+  vm.pk9Hl = t[9] === true;
+  vm.pk10Hl = t[10] === true;
+  vm.pk11Hl = t[11] === true;
+  vm.pk12Hl = t[12] === true;
+  vm.pk13Hl = t[13] === true;
+  vm.pk14Hl = t[14] === true;
+  vm.pk15Hl = t[15] === true;
+  vm.pk16Hl = t[16] === true;
+  vm.pk17Hl = t[17] === true;
+  vm.pk18Hl = t[18] === true;
+  vm.pk19Hl = t[19] === true;
+  vm.pr0Hl = r[0] === true;
+  vm.pr1Hl = r[1] === true;
+  vm.pr2Hl = r[2] === true;
+  vm.pr3Hl = r[3] === true;
+}
+
+/** Win chance in whole percent and its color class: good from 60, mid 45 to 59, bad below 45 (as the web picker). */
+function pickClass(pct: number): 0 | 1 | 2 {
+  return pct >= 60 ? 0 : pct >= 45 ? 1 : 2;
+}
+
+/** "no ogre", "1 ogre", "2 ogres". */
+function unitText(n: number): string {
+  return n <= 0 ? `no ${EDITION.unit}` : n === 1 ? `1 ${EDITION.unit}` : `${n} ${EDITION.unitPlural}`;
 }
 
 function setCardButtons(vm: DcHudViewModel, card: TutorialCard | null): void {
@@ -3360,6 +3861,12 @@ export class DcHud extends Component {
   private rows: Entry[] = [];
   private chooserOpen: boolean = false;
   private chooserPage: number = 0;
+  /** True while the siege picker was opened from the mixed 'Choose an option' list (Cancel then returns to that list). */
+  private pickFromList: boolean = false;
+  /** Siege picker state set by render: showing, the options behind the target buttons (first PICK_ROWS), and the option each board slot sends (null = not a target). */
+  private pickShown: boolean = false;
+  private pickRows: SiegeLegal[] = [];
+  private pickTile: Array<SiegeLegal | null> = [];
   private bribeAmount: number = 0;
   private bribeMin: number = 0;
   private bribeMax: number = 0;
@@ -3974,6 +4481,13 @@ export class DcHud extends Component {
     if (!deciding || this.rows.length === 0) this.chooserOpen = false;
     const chooserShown = deciding && this.chooserOpen;
     const actionShown = deciding && !chooserShown;
+    // the siege picker replaces the generic chooser when the open choice is the siege list alone, or when the mixed list's 'Siege...' row opened it
+    const siegeLegal: SiegeLegal[] = [];
+    for (const l of legalAll) if (l.type === 'siege') siegeLegal.push(l);
+    if (!chooserShown || choices.siegeOnly) this.pickFromList = false;
+    const pickWanted = chooserShown && siegeLegal.length > 0 && (choices.siegeOnly || this.pickFromList);
+    const pickShown = pickWanted && !this.leaveOpen; // the Leave menu closes the picker (it comes back on Stay)
+    const listShown = chooserShown && !pickWanted;
 
     // bribe stepper: amount resets to the minimum whenever the match has advanced (a new bribe prompt)
     if (deciding && choices.bribe !== null) {
@@ -3993,7 +4507,7 @@ export class DcHud extends Component {
       const allowed = (i: Intent | null): boolean => i !== null && lesson.allows(i, match.game);
       let on = 0;
       for (const e of choices.entries) {
-        e.enabled = e.kind === 'bribe' ? allowed({type: 'bribe', amount: this.bribeAmount}) : e.kind === 'chooser' ? choices.rows.some((r) => allowed(r.intent)) : allowed(e.intent);
+        e.enabled = e.kind === 'bribe' ? allowed({type: 'bribe', amount: this.bribeAmount}) : e.kind === 'chooser' ? choices.rows.some((r) => allowed(r.intent) || (r.group !== undefined && r.group.some((g) => allowed(g)))) : allowed(e.intent);
         if (e.enabled) on++;
       }
       if (on === 0 && legalAll.length > 0) {
@@ -4007,16 +4521,17 @@ export class DcHud extends Component {
     // chooser overlay
     const pages = Math.max(1, Math.ceil(this.rows.length / CHOOSER_ROWS));
     if (this.chooserPage >= pages) this.chooserPage = 0;
-    vm.showChooser = chooserShown;
+    vm.showChooser = listShown;
     vm.chooserTitle = choices.rowsTitle;
-    vm.chooserMoreShow = chooserShown && pages > 1;
+    vm.chooserMoreShow = listShown && pages > 1;
     vm.chooserMoreText = `More (${this.chooserPage + 1}/${pages})`;
     const rowViews: RowView[] = [];
     for (let i = 0; i < CHOOSER_ROWS; i++) {
       const r = this.rows[this.chooserPage * CHOOSER_ROWS + i];
-      rowViews.push({show: chooserShown && r !== undefined, text: r !== undefined ? r.label : '', sub: r !== undefined ? r.sub : ''});
+      rowViews.push({show: listShown && r !== undefined, text: r !== undefined ? r.label : '', sub: r !== undefined ? r.sub : ''});
     }
     setChooserRows(vm, rowViews);
+    this.applyPick(match, view, siegeLegal, pickShown);
 
     // event popup
     const pop = this.anim === null ? this.popups[0] : undefined; // a landing's pop-up waits for the pawn to arrive
@@ -4063,6 +4578,112 @@ export class DcHud extends Component {
     this.applyStop();
     this.applyMap();
     this.applyStore(runOver && endShown);
+  }
+
+  /** Siege picker: fills the mini-map strips (every board slot), the target buttons and the title; hidden and cleared when it is not the open choice. */
+  private applyPick(match: Match, view: MatchView, sieges: SiegeLegal[], shown: boolean): void {
+    const vm = this.viewModel;
+    const strips: PickStrip[] = [];
+    for (let s = 0; s < 20; s++) strips.push(emptyPickStrip());
+    const rows: PickRow[] = [];
+    for (let i = 0; i < PICK_ROWS; i++) rows.push(emptyPickRow());
+    this.pickShown = shown;
+    this.pickRows = [];
+    this.pickTile = [];
+    for (let s = 0; s < 20; s++) this.pickTile.push(null);
+    if (!shown) {
+      setPickStrips(vm, strips);
+      setPickRows(vm, rows);
+      vm.showSiegePick = false;
+      vm.pickTitle = '';
+      return;
+    }
+    const boardLen = view.spaces.length;
+    const targets = new Map<string, SiegeLegal>();
+    const attackers = new Map<string, SiegeLegal>();
+    for (const o of sieges) {
+      targets.set(o.to, o);
+      if (!attackers.has(o.from)) attackers.set(o.from, o);
+    }
+    let mine = match.game.players[match.humanSeat]?.color ?? '#888888';
+    if (mine.length !== 7 || mine.charAt(0) !== '#') mine = '#888888';
+    const wash = '#59' + mine.slice(1);
+    const edgeMine = '#FF' + mine.slice(1);
+    const seen = new Set<string>();
+    const order: number[] = [];
+    for (let s = SLOT_ROWS - 1; s >= 0; s--) order.push(s);
+    for (let s = SLOT_ROWS; s < 2 * SLOT_ROWS; s++) order.push(s);
+    for (const slot of order) {
+      const sp = slotToSpace(boardLen, slot);
+      if (sp < 0) continue;
+      const g = match.game.spaces[sp]?.g;
+      const tile = view.spaces[sp];
+      const tileName = tile !== undefined ? plain(tile.name) : '';
+      const st = strips[slot]!;
+      st.dim = PICK_DIM_OFF;
+      if (g === undefined) continue;
+      const key = `${slot < SLOT_ROWS ? 0 : 1}:${g}`;
+      const first = !seen.has(key);
+      seen.add(key);
+      const target = targets.get(g);
+      const attacker = attackers.get(g);
+      if (target !== undefined) {
+        const pct = Math.round(target.pWin * 100);
+        const k = pickClass(pct);
+        st.dim = PICK_DIM_TARGET;
+        st.edge = PICK_EDGE_TARGET;
+        st.name = first ? setNameOf(g) : tileName;
+        if (first) {
+          st.pct = `${pct}%`;
+          st.pctClr = k === 0 ? PICK_PILL_GOOD : k === 1 ? PICK_PILL_MID : PICK_PILL_BAD;
+        }
+        this.pickTile[slot] = target;
+      } else if (attacker !== undefined) {
+        st.dim = wash;
+        st.edge = edgeMine;
+        st.name = first ? setNameOf(g) : tileName;
+        if (first) {
+          st.pct = `+${unitBonus(attacker.att)}`;
+          st.pctClr = PICK_PILL_NEUTRAL;
+        }
+      }
+    }
+    const fee = siegeFeeFor(match);
+    const attackWord = EDITION.attackName.toLowerCase();
+    vm.pickTitle = `Choose ${/^[aeiou]/.test(attackWord) ? 'an' : 'a'} ${attackWord}${fee > 0 ? ` — costs ${money(fee)}` : ''}`;
+    const shownRows = Math.min(PICK_ROWS, sieges.length);
+    for (let i = 0; i < shownRows; i++) {
+      const o = sieges[i]!;
+      const pct = Math.round(o.pWin * 100);
+      const k = pickClass(pct);
+      this.pickRows.push(o);
+      rows[i] = {
+        show: true,
+        title: setNameOf(o.to),
+        sub: `${plain(match.game.players[o.owner]?.name ?? '?')} · ${unitText(o.def)}${o.castleDef !== undefined && o.castleDef > 0 ? ` + ${EDITION.castle}` : ''}`,
+        pct: `${pct}%`,
+        pctClr: k === 0 ? PICK_PILL_GOOD : k === 1 ? PICK_PILL_MID : PICK_PILL_BAD,
+      };
+    }
+    vm.pickH = PICK_FIXED_H + boardRows(boardLen) * PICK_STRIP_PITCH + shownRows * PICK_ROW_PITCH;
+    setPickStrips(vm, strips);
+    setPickRows(vm, rows);
+    vm.showSiegePick = true;
+  }
+
+  /** Lights the target buttons and target strips whose option the flag accepts (coach/lesson highlights; none when nothing is lit). */
+  private applyPickHighlights(flag: (o: SiegeLegal) => boolean): void {
+    const rows: boolean[] = [];
+    for (let i = 0; i < PICK_ROWS; i++) {
+      const o = this.pickRows[i];
+      rows.push(this.pickShown && o !== undefined && flag(o));
+    }
+    const tiles: boolean[] = [];
+    for (let s = 0; s < 20; s++) {
+      const o = this.pickTile[s];
+      tiles.push(this.pickShown && o !== undefined && o !== null && flag(o));
+    }
+    setPickHighlights(this.viewModel, tiles, rows);
   }
 
   /** Fills the Gem Store rows from the profile: one row per permanent item (store0..store9). The store shows only while the run-end panel does. */
@@ -4201,6 +4822,7 @@ export class DcHud extends Component {
       vm.lessonShow = false;
       vm.cardShow = false;
       vm.showChooser = false;
+      vm.showSiegePick = false;
     } catch (e) {
       console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
       this.stopOn = false;
@@ -4435,6 +5057,7 @@ export class DcHud extends Component {
       vm.lessonShow = false;
       vm.cardShow = false;
       vm.showChooser = false;
+      vm.showSiegePick = false;
     } catch (e) {
       console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
       this.mapOn = false;
@@ -4671,6 +5294,7 @@ export class DcHud extends Component {
       setSeatHighlights(vm, -1, none);
       setActionHighlights(vm, []);
       setChooserHighlights(vm, []);
+      this.applyPickHighlights(() => false);
       setCardButtons(vm, null);
       if (this.lesson !== null) this.renderLesson(popupShown, deciding);
       return;
@@ -4714,9 +5338,10 @@ export class DcHud extends Component {
     const rowFlags: boolean[] = [];
     for (let i = 0; i < CHOOSER_ROWS; i++) {
       const r = this.rows[this.chooserPage * CHOOSER_ROWS + i];
-      rowFlags.push(chooserShown && r !== undefined && r.intent !== null && intentHighlighted(r.intent, hl, exp));
+      rowFlags.push(chooserShown && r !== undefined && rowHighlighted(r, hl, exp));
     }
     setChooserHighlights(vm, rowFlags);
+    this.applyPickHighlights((o) => intentHighlighted({type: 'siege', from: o.from, to: o.to}, hl, exp));
   }
 
   /** True while board one's scripted lesson still gates the controls. */
@@ -4766,12 +5391,19 @@ export class DcHud extends Component {
     if (text === '' && this.lessonLineLeft > 0 && this.anim === null) text = this.lessonLine;
     // single-line lesson box (its own bindings); the tall coach panel stays for the guided tutorial
     vm.coachShow = false;
-    vm.coachY = vm.showChooser ? COACH_Y_ABOVE_CHOOSER : COACH_Y_TOP; // the chooser panel starts at 600: the one-line box sits just above it
+    vm.coachY = vm.showSiegePick ? COACH_Y_BOTTOM : vm.showChooser ? COACH_Y_ABOVE_CHOOSER : COACH_Y_TOP; // the chooser panel starts at 600: the one-line box sits just above it
     vm.lessonShow = text !== '';
     vm.lessonText = text;
     vm.hlPopup = hlPopup;
     setActionHighlights(vm, this.slots.map((e) => hlAction && e !== null && e.enabled !== false));
     hideRollHighlight(vm, this.slots[0]);
+    // siege picker: when the lesson allows only some targets, light those (the tap gate is humanAct's lesson.allows, unchanged)
+    const lm = this.match;
+    if (hlAction && this.pickShown && lm !== null) {
+      const ok = (o: SiegeLegal): boolean => lesson.allows({type: 'siege', from: o.from, to: o.to}, lm.game);
+      const all = this.pickRows.every(ok) && this.pickTile.every((o) => o === null || ok(o));
+      this.applyPickHighlights((o) => !all && ok(o));
+    }
   }
 
   /** Feeds a step's events to the lesson and picks up the first double cross. */
@@ -5002,8 +5634,29 @@ export class DcHud extends Component {
   private tapChoose(i: number): void {
     if (this.stopOn || this.mapOn) return;
     const e = this.rows[this.chooserPage * CHOOSER_ROWS + i];
-    if (e === undefined || e.intent === null) return;
+    if (e === undefined) return;
+    if (e.kind === 'chooser') {
+      // the mixed list's 'Siege...' row opens the picker
+      this.pickFromList = true;
+      this.render();
+      return;
+    }
+    if (e.intent === null) return;
     this.humanAct(e.intent);
+  }
+
+  /** A siege picked from the picker (target button or board strip): the same humanAct path as a generic chooser row, so the lesson gate and animation gating apply. */
+  private tapPick(o: SiegeLegal | null | undefined): void {
+    if (this.stopOn || this.mapOn || !this.pickShown || o === null || o === undefined) return;
+    this.humanAct({type: 'siege', from: o.from, to: o.to});
+  }
+
+  private tapPickRow(i: number): void {
+    this.tapPick(this.pickRows[i]);
+  }
+
+  private tapPickTile(slot: number): void {
+    this.tapPick(this.pickTile[slot]);
   }
 
   private tapChooserMore(): void {
@@ -5012,7 +5665,18 @@ export class DcHud extends Component {
     this.render();
   }
 
+  /** Cancel in the siege picker: back to the mixed list when it was opened from there, else out of the chooser. */
+  private tapPickCancel(): void {
+    if (this.pickFromList) {
+      this.pickFromList = false;
+      this.render();
+      return;
+    }
+    this.tapChooserBack();
+  }
+
   private tapChooserBack(): void {
+    this.pickFromList = false;
     this.chooserOpen = false;
     this.chooserPage = 0;
     this.render();
@@ -5810,6 +6474,156 @@ export class DcHud extends Component {
   handleChooserBack(): void {
     dcFeedback('buttonTap');
     this.guard(() => this.tapChooserBack());
+  }
+
+  @subscribe(onPickTile0, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile0(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(0));
+  }
+
+  @subscribe(onPickTile1, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile1(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(1));
+  }
+
+  @subscribe(onPickTile2, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile2(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(2));
+  }
+
+  @subscribe(onPickTile3, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile3(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(3));
+  }
+
+  @subscribe(onPickTile4, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile4(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(4));
+  }
+
+  @subscribe(onPickTile5, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile5(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(5));
+  }
+
+  @subscribe(onPickTile6, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile6(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(6));
+  }
+
+  @subscribe(onPickTile7, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile7(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(7));
+  }
+
+  @subscribe(onPickTile8, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile8(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(8));
+  }
+
+  @subscribe(onPickTile9, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile9(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(9));
+  }
+
+  @subscribe(onPickTile10, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile10(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(10));
+  }
+
+  @subscribe(onPickTile11, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile11(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(11));
+  }
+
+  @subscribe(onPickTile12, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile12(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(12));
+  }
+
+  @subscribe(onPickTile13, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile13(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(13));
+  }
+
+  @subscribe(onPickTile14, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile14(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(14));
+  }
+
+  @subscribe(onPickTile15, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile15(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(15));
+  }
+
+  @subscribe(onPickTile16, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile16(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(16));
+  }
+
+  @subscribe(onPickTile17, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile17(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(17));
+  }
+
+  @subscribe(onPickTile18, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile18(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(18));
+  }
+
+  @subscribe(onPickTile19, {execution: ExecuteOn.Everywhere})
+  handleOnPickTile19(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickTile(19));
+  }
+
+  @subscribe(onPickRow0, {execution: ExecuteOn.Everywhere})
+  handleOnPickRow0(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickRow(0));
+  }
+
+  @subscribe(onPickRow1, {execution: ExecuteOn.Everywhere})
+  handleOnPickRow1(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickRow(1));
+  }
+
+  @subscribe(onPickRow2, {execution: ExecuteOn.Everywhere})
+  handleOnPickRow2(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickRow(2));
+  }
+
+  @subscribe(onPickRow3, {execution: ExecuteOn.Everywhere})
+  handleOnPickRow3(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickRow(3));
+  }
+
+  @subscribe(onPickCancel, {execution: ExecuteOn.Everywhere})
+  handleOnPickCancel(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapPickCancel());
   }
 
   @subscribe(onPopupContinue, {execution: ExecuteOn.Everywhere})

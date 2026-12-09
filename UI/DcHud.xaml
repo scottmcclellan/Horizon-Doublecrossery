@@ -1594,6 +1594,333 @@
         </Button>
       </Grid>
 
+      <!-- Siege picker: replaces the chooser for the siege list. Mini-map of the board (left column top to bottom = slots 9..0, right = 10..19), then up to 4 target buttons and Cancel.
+           Height = 280 + map rows * 68 + target buttons * 142 (pickH, DcHud.ts applyPick); 40 px between content and the frame edge. -->
+      <Grid Visibility="{Binding showSiegePick, Converter={StaticResource BoolToVis}}">
+        <Rectangle Fill="#C0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <Grid Margin="24,300,0,0" Width="1032" Height="{Binding pickH}" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Border Margin="24" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+          <Image Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <StackPanel Margin="40" Orientation="Vertical">
+            <TextBlock Height="64" Margin="0,0,0,16" HorizontalAlignment="Stretch" Text="{Binding pickTitle}" FontSize="44" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,20">
+              <StackPanel Orientation="Vertical" Width="464">
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile9}" Visibility="{Binding s9Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk9Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s9Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk9Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk9Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk9Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk9PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk9Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile8}" Visibility="{Binding s8Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk8Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s8Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk8Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk8Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk8Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk8PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk8Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile7}" Visibility="{Binding s7Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk7Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s7Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk7Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk7Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk7Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk7PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk7Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile6}" Visibility="{Binding s6Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk6Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s6Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk6Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk6Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk6Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk6PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk6Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile5}" Visibility="{Binding s5Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk5Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s5Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk5Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk5Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk5Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk5PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk5Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile4}" Visibility="{Binding s4Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk4Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s4Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk4Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk4Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk4Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk4PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk4Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile3}" Visibility="{Binding s3Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk3Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s3Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk3Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk3Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk3Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk3PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk3Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile2}" Visibility="{Binding s2Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk2Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s2Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk2Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk2Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk2Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk2PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk2Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile1}" Visibility="{Binding s1Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk1Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s1Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk1Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk1Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk1Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk1PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk1Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile0}" Visibility="{Binding s0Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk0Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s0Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk0Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk0Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk0Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk0PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk0Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+              </StackPanel>
+              <StackPanel Orientation="Vertical" Width="464" Margin="24,0,0,0">
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile10}" Visibility="{Binding s10Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk10Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s10Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk10Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk10Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk10Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk10PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk10Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile11}" Visibility="{Binding s11Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk11Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s11Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk11Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk11Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk11Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk11PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk11Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile12}" Visibility="{Binding s12Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk12Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s12Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk12Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk12Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk12Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk12PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk12Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile13}" Visibility="{Binding s13Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk13Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s13Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk13Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk13Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk13Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk13PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk13Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile14}" Visibility="{Binding s14Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk14Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s14Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk14Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk14Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk14Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk14PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk14Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile15}" Visibility="{Binding s15Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk15Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s15Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk15Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk15Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk15Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk15PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk15Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile16}" Visibility="{Binding s16Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk16Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s16Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk16Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk16Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk16Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk16PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk16Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile17}" Visibility="{Binding s17Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk17Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s17Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk17Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk17Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk17Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk17PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk17Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile18}" Visibility="{Binding s18Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk18Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s18Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk18Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk18Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk18Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk18PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk18Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcTap}" Width="464" Height="64" Margin="0,0,0,4" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickTile19}" Visibility="{Binding s19Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="464" Height="64">
+            <Border Background="{Binding pk19Edge}" CornerRadius="4" IsHitTestVisible="False"/>
+            <Image Width="456" Height="56" Source="{Binding s19Card}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <Border Margin="4" Background="{Binding pk19Dim}" IsHitTestVisible="False"/>
+            <Border Margin="-3" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="6" Visibility="{Binding pk19Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="14,0,140,0" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding pk19Name}" FontSize="28" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pk19PctClr}" CornerRadius="10" IsHitTestVisible="False">
+              <TextBlock Margin="10,2,10,2" Text="{Binding pk19Pct}" FontSize="32" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+          </Grid>
+        </Button>
+              </StackPanel>
+            </StackPanel>
+        <Button Style="{StaticResource DcPlateWide}" Width="952" Height="130" Margin="0,0,0,12" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickRow0}" Visibility="{Binding pr0Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="952" Height="130">
+            <TextBlock Margin="28,10,260,0" Height="56" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr0Title}" FontSize="44" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="28,74,260,0" Height="42" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr0Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,28,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pr0PctClr}" CornerRadius="16" IsHitTestVisible="False">
+              <TextBlock Margin="16,4,16,4" Text="{Binding pr0Pct}" FontSize="64" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding pr0Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcPlateWide}" Width="952" Height="130" Margin="0,0,0,12" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickRow1}" Visibility="{Binding pr1Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="952" Height="130">
+            <TextBlock Margin="28,10,260,0" Height="56" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr1Title}" FontSize="44" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="28,74,260,0" Height="42" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr1Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,28,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pr1PctClr}" CornerRadius="16" IsHitTestVisible="False">
+              <TextBlock Margin="16,4,16,4" Text="{Binding pr1Pct}" FontSize="64" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding pr1Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcPlateWide}" Width="952" Height="130" Margin="0,0,0,12" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickRow2}" Visibility="{Binding pr2Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="952" Height="130">
+            <TextBlock Margin="28,10,260,0" Height="56" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr2Title}" FontSize="44" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="28,74,260,0" Height="42" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr2Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,28,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pr2PctClr}" CornerRadius="16" IsHitTestVisible="False">
+              <TextBlock Margin="16,4,16,4" Text="{Binding pr2Pct}" FontSize="64" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding pr2Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+        <Button Style="{StaticResource DcPlateWide}" Width="952" Height="130" Margin="0,0,0,12" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onPickRow3}" Visibility="{Binding pr3Show, Converter={StaticResource BoolToVis}}">
+          <Grid Width="952" Height="130">
+            <TextBlock Margin="28,10,260,0" Height="56" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr3Title}" FontSize="44" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="28,74,260,0" Height="42" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr3Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,28,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pr3PctClr}" CornerRadius="16" IsHitTestVisible="False">
+              <TextBlock Margin="16,4,16,4" Text="{Binding pr3Pct}" FontSize="64" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+            </Border>
+            <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding pr3Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          </Grid>
+        </Button>
+            <Button Style="{StaticResource DcPlateMid}" Width="480" Height="100" Margin="0,0,0,0" HorizontalAlignment="Center" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                    Command="{Binding events.onPickCancel}">
+              <TextBlock Text="Cancel" FontSize="44" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Grid>
+
       <!-- Event popup: the whole scrim is the tap target (spec 4.7) -->
       <Button Style="{StaticResource DcScrimBtn}" Margin="0,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onPopupContinue}" Visibility="{Binding showPopup, Converter={StaticResource BoolToVis}}">

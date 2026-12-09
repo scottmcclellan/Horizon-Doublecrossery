@@ -60,7 +60,9 @@ test('A: exactly 20 cardOpacity bindings; slots 0-9 Right, 10-19 Left, each Imag
   assert.equal([...XAML.matchAll(/cardOpacity/g)].length, 20);
   for (let n = 0; n < 20; n++) {
     const a = XAML.indexOf(`<!-- Space ${n} -->`);
-    const b = XAML.indexOf('<!-- Space ', a + 5);
+    // main board only: slot 19's block must stop before the siege picker, whose mini-map strips also bind s{N}Card
+    const nextSpace = XAML.indexOf('<!-- Space ', a + 5);
+    const b = nextSpace >= 0 ? nextSpace : XAML.indexOf('<!-- Siege picker', a);
     const blk = XAML.slice(a, b < 0 ? undefined : b);
     assert.match(blk, /^<!-- Space \d+ -->\s*<Grid Margin="[^"]*" Width="446" Height="102"/, `slot ${n} is 446 wide`);
     const imgs = [...blk.matchAll(/<Image [^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(`s${n}Card`));
