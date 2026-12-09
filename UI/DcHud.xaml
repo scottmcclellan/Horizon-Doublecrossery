@@ -70,13 +70,14 @@
                   <Grid.RenderTransform>
                     <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
                   </Grid.RenderTransform>
-                  <Image Source="{Binding plateWidePressedImg}" Stretch="Fill" IsHitTestVisible="False"/>
+                  <Image x:Name="PlateDown" Opacity="0" Source="{Binding plateWidePressedImg}" Stretch="Fill" IsHitTestVisible="False"/>
                   <Image x:Name="PlateUp" Source="{Binding plateWideImg}" Stretch="Fill" IsHitTestVisible="False"/>
                   <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid>
                 <ControlTemplate.Triggers>
                   <Trigger Property="IsPressed" Value="True">
                     <Setter TargetName="PlateUp" Property="Opacity" Value="0"/>
+                    <Setter TargetName="PlateDown" Property="Opacity" Value="1"/>
                     <Setter TargetName="Scale" Property="ScaleX" Value="0.96"/>
                     <Setter TargetName="Scale" Property="ScaleY" Value="0.96"/>
                   </Trigger>
@@ -93,13 +94,14 @@
                   <Grid.RenderTransform>
                     <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
                   </Grid.RenderTransform>
-                  <Image Source="{Binding plateMidPressedImg}" Stretch="Fill" IsHitTestVisible="False"/>
+                  <Image x:Name="PlateDown" Opacity="0" Source="{Binding plateMidPressedImg}" Stretch="Fill" IsHitTestVisible="False"/>
                   <Image x:Name="PlateUp" Source="{Binding plateMidImg}" Stretch="Fill" IsHitTestVisible="False"/>
                   <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid>
                 <ControlTemplate.Triggers>
                   <Trigger Property="IsPressed" Value="True">
                     <Setter TargetName="PlateUp" Property="Opacity" Value="0"/>
+                    <Setter TargetName="PlateDown" Property="Opacity" Value="1"/>
                     <Setter TargetName="Scale" Property="ScaleX" Value="0.96"/>
                     <Setter TargetName="Scale" Property="ScaleY" Value="0.96"/>
                   </Trigger>
@@ -116,13 +118,14 @@
                   <Grid.RenderTransform>
                     <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
                   </Grid.RenderTransform>
-                  <Image Source="{Binding plateGoldPressedImg}" Stretch="Fill" IsHitTestVisible="False"/>
+                  <Image x:Name="PlateDown" Opacity="0" Source="{Binding plateGoldPressedImg}" Stretch="Fill" IsHitTestVisible="False"/>
                   <Image x:Name="PlateUp" Source="{Binding plateGoldImg}" Stretch="Fill" IsHitTestVisible="False"/>
                   <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid>
                 <ControlTemplate.Triggers>
                   <Trigger Property="IsPressed" Value="True">
                     <Setter TargetName="PlateUp" Property="Opacity" Value="0"/>
+                    <Setter TargetName="PlateDown" Property="Opacity" Value="1"/>
                     <Setter TargetName="Scale" Property="ScaleX" Value="0.96"/>
                     <Setter TargetName="Scale" Property="ScaleY" Value="0.96"/>
                   </Trigger>
@@ -139,13 +142,14 @@
                   <Grid.RenderTransform>
                     <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
                   </Grid.RenderTransform>
-                  <Image Source="{Binding plateSquarePressedImg}" Stretch="Fill" IsHitTestVisible="False"/>
+                  <Image x:Name="PlateDown" Opacity="0" Source="{Binding plateSquarePressedImg}" Stretch="Fill" IsHitTestVisible="False"/>
                   <Image x:Name="PlateUp" Source="{Binding plateSquareImg}" Stretch="Fill" IsHitTestVisible="False"/>
                   <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid>
                 <ControlTemplate.Triggers>
                   <Trigger Property="IsPressed" Value="True">
                     <Setter TargetName="PlateUp" Property="Opacity" Value="0"/>
+                    <Setter TargetName="PlateDown" Property="Opacity" Value="1"/>
                     <Setter TargetName="Scale" Property="ScaleX" Value="0.96"/>
                     <Setter TargetName="Scale" Property="ScaleY" Value="0.96"/>
                   </Trigger>
@@ -1390,7 +1394,7 @@
                 Command="{Binding events.onBribePlus}" Visibility="{Binding showStepper, Converter={StaticResource BoolToVis}}">
           <TextBlock Text="+" FontSize="72" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Width="{Binding a0W}" Height="{Binding a0H}" Margin="0,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcPlateWide}" Width="{Binding a0W}" Height="{Binding a0H}" Margin="0,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onAct0}" Visibility="{Binding a0Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="{Binding a0W}" Height="{Binding a0H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a0Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
@@ -1398,7 +1402,7 @@
             <Border Background="{Binding a0Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Width="{Binding a1W}" Height="{Binding a1H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcPlateWide}" Width="{Binding a1W}" Height="{Binding a1H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onAct1}" Visibility="{Binding a1Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="{Binding a1W}" Height="{Binding a1H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a1Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
@@ -1406,7 +1410,7 @@
             <Border Background="{Binding a1Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Width="{Binding a2W}" Height="{Binding a2H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcPlateWide}" Width="{Binding a2W}" Height="{Binding a2H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onAct2}" Visibility="{Binding a2Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="{Binding a2W}" Height="{Binding a2H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a2Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
@@ -1414,7 +1418,7 @@
             <Border Background="{Binding a2Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Width="{Binding a3W}" Height="{Binding a3H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcPlateWide}" Width="{Binding a3W}" Height="{Binding a3H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onAct3}" Visibility="{Binding a3Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="{Binding a3W}" Height="{Binding a3H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a3Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
@@ -1422,7 +1426,7 @@
             <Border Background="{Binding a3Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Width="{Binding a4W}" Height="{Binding a4H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcPlateWide}" Width="{Binding a4W}" Height="{Binding a4H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onAct4}" Visibility="{Binding a4Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="{Binding a4W}" Height="{Binding a4H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a4Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
@@ -1434,7 +1438,7 @@
 
       <!-- Action row 2 (y 2190): Bribe and Pass beside the stepper -->
       <StackPanel Orientation="Horizontal" Margin="24,2190,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
-        <Button Style="{StaticResource DcBtn}" Width="{Binding a5W}" Height="{Binding a5H}" Margin="0,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcPlateWide}" Width="{Binding a5W}" Height="{Binding a5H}" Margin="0,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onAct5}" Visibility="{Binding a5Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="{Binding a5W}" Height="{Binding a5H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a5Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
@@ -1442,7 +1446,7 @@
             <Border Background="{Binding a5Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Width="{Binding a6W}" Height="{Binding a6H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcPlateWide}" Width="{Binding a6W}" Height="{Binding a6H}" Margin="12,0,0,0" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onAct6}" Visibility="{Binding a6Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="{Binding a6W}" Height="{Binding a6H}">
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding a6Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>

@@ -427,7 +427,7 @@ test('HUD fade: constants, event wiring and the single XAML binding', () => {
   assert.equal([...GC.matchAll(/sendLocally\(DcIntroFadeEvent/g)].length, 1);
   assert.match(HUD, /@subscribe\(DcIntroFadeEvent, \{execution: ExecuteOn\.Everywhere\}\)\s+onIntroFade\(\)/);
   assert.match(HUD, /public hudOpacity: number = 1;/);
-  assert.equal([...XAML.matchAll(/Opacity=/g)].length, 23, 'one hudOpacity, 20 cardOpacity (cards-1), 2 dice shades dShade0/dShade1 (2026-12-09 Studio)');
+  assert.equal([...XAML.matchAll(/Opacity=/g)].length, 27, 'one hudOpacity, 20 cardOpacity (cards-1), 2 dice shades dShade0/dShade1 (2026-12-09 Studio), 4 PlateDown Opacity="0" starts (art-2)');
   assert.match(XAML, /<Grid x:Name="DcHudRoot" Opacity="\{Binding hudOpacity\}"/);
   assert.equal([...XAML.matchAll(/hudOpacity/g)].length, 1);
   assert.doesNotMatch(XAML, /FontWeight|Storyboard|DataTrigger|EventTrigger|Converter=\{StaticResource (?!BoolToVis)/);

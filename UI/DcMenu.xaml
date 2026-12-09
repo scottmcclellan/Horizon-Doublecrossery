@@ -130,16 +130,171 @@
             </Setter.Value>
           </Setter>
         </Style>
-        <Style x:Key="DcSwapBtn" TargetType="Button">
+        <Style x:Key="DcPaintPlay" TargetType="Button">
           <Setter Property="Template">
             <Setter.Value>
               <ControlTemplate TargetType="Button">
                 <Grid x:Name="Root" Background="#01000000">
-                  <ContentPresenter x:Name="Face" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  <Image x:Name="Down" Source="{Binding playBtnPressedImg}" Stretch="Uniform" Opacity="0" IsHitTestVisible="False"/>
+                  <Image x:Name="Up" Source="{Binding playBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid>
                 <ControlTemplate.Triggers>
                   <Trigger Property="IsPressed" Value="True">
-                    <Setter TargetName="Face" Property="Opacity" Value="0"/>
+                    <Setter TargetName="Up" Property="Opacity" Value="0"/>
+                    <Setter TargetName="Down" Property="Opacity" Value="1"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcPaintScrimmage" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000">
+                  <Image x:Name="Down" Source="{Binding scrimmageBtnPressedImg}" Stretch="Uniform" Opacity="0" IsHitTestVisible="False"/>
+                  <Image x:Name="Up" Source="{Binding scrimmageBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Up" Property="Opacity" Value="0"/>
+                    <Setter TargetName="Down" Property="Opacity" Value="1"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcPaintOptions" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000">
+                  <Image x:Name="Down" Source="{Binding optionsBtnPressedImg}" Stretch="Uniform" Opacity="0" IsHitTestVisible="False"/>
+                  <Image x:Name="Up" Source="{Binding optionsBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Up" Property="Opacity" Value="0"/>
+                    <Setter TargetName="Down" Property="Opacity" Value="1"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcPaintStart" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000">
+                  <Image x:Name="Down" Source="{Binding startBtnPressedImg}" Stretch="Uniform" Opacity="0" IsHitTestVisible="False"/>
+                  <Image x:Name="Up" Source="{Binding startBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Up" Property="Opacity" Value="0"/>
+                    <Setter TargetName="Down" Property="Opacity" Value="1"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcPaintBack" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000">
+                  <Image x:Name="Down" Source="{Binding backBtnPressedImg}" Stretch="Uniform" Opacity="0" IsHitTestVisible="False"/>
+                  <Image x:Name="Up" Source="{Binding backBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Up" Property="Opacity" Value="0"/>
+                    <Setter TargetName="Down" Property="Opacity" Value="1"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcPaintHow" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000">
+                  <Image x:Name="Down" Source="{Binding howBtnPressedImg}" Stretch="Uniform" Opacity="0" IsHitTestVisible="False"/>
+                  <Image x:Name="Up" Source="{Binding howBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Up" Property="Opacity" Value="0"/>
+                    <Setter TargetName="Down" Property="Opacity" Value="1"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcPaintAch" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000">
+                  <Image x:Name="Down" Source="{Binding achIconPressedImg}" Stretch="Uniform" Opacity="0" IsHitTestVisible="False"/>
+                  <Image x:Name="Up" Source="{Binding achIconImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Up" Property="Opacity" Value="0"/>
+                    <Setter TargetName="Down" Property="Opacity" Value="1"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcPaintLb" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000">
+                  <Image x:Name="Down" Source="{Binding lbIconPressedImg}" Stretch="Uniform" Opacity="0" IsHitTestVisible="False"/>
+                  <Image x:Name="Up" Source="{Binding lbIconImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Up" Property="Opacity" Value="0"/>
+                    <Setter TargetName="Down" Property="Opacity" Value="1"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcPlateBtn" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000">
+                  <Image x:Name="Down" Source="{Binding plateWidePressedImg}" Stretch="Fill" Opacity="0" IsHitTestVisible="False"/>
+                  <Image x:Name="Up" Source="{Binding plateWideImg}" Stretch="Fill" IsHitTestVisible="False"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Up" Property="Opacity" Value="0"/>
+                    <Setter TargetName="Down" Property="Opacity" Value="1"/>
                   </Trigger>
                 </ControlTemplate.Triggers>
               </ControlTemplate>
@@ -165,34 +320,15 @@
       <!-- Main screen: title, Play (largest), Scrimmage, Options (smallest) -->
       <Grid Visibility="{Binding showMain, Converter={StaticResource BoolToVis}}">
         <Image Margin="60,60,0,0" Width="960" Height="490" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding titleLogo}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <Image Margin="175,1350,0,0" Width="730" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding playBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcSwapBtn}" Margin="175,1350,0,0" Width="730" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Command="{Binding events.onDungeonRun}">
-          <Image Width="730" Height="260" Source="{Binding playBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        </Button>
-        <Image Margin="170,1680,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding scrimmageBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcSwapBtn}" Margin="170,1680,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Command="{Binding events.onScrimmage}">
-          <Image Width="740" Height="170" Source="{Binding scrimmageBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        </Button>
-        <Image Margin="270,1920,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding optionsBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcSwapBtn}" Margin="270,1920,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Command="{Binding events.onOptions}">
-          <Image Width="540" Height="130" Source="{Binding optionsBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        </Button>
-        <Image Margin="300,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding achIconPressedImg}" Stretch="Uniform" IsHitTestVisible="False" Visibility="{Binding showAchievements, Converter={StaticResource BoolToVis}}"/>
-        <Button Style="{StaticResource DcSwapBtn}" Margin="300,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showAchievements, Converter={StaticResource BoolToVis}}"
-        >
-          <Image Width="220" Height="220" Source="{Binding achIconImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        </Button>
-        <Image Margin="560,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding lbIconPressedImg}" Stretch="Uniform" IsHitTestVisible="False" Visibility="{Binding showLeaderboard, Converter={StaticResource BoolToVis}}"/>
-        <Button Style="{StaticResource DcSwapBtn}" Margin="560,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showLeaderboard, Converter={StaticResource BoolToVis}}"
-        >
-          <Image Width="220" Height="220" Source="{Binding lbIconImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        </Button>
+        <Button Style="{StaticResource DcPaintPlay}" Margin="175,1350,0,0" Width="730" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onDungeonRun}"/>
+        <Button Style="{StaticResource DcPaintScrimmage}" Margin="170,1680,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onScrimmage}"/>
+        <Button Style="{StaticResource DcPaintOptions}" Margin="270,1920,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onOptions}"/>
+        <Button Style="{StaticResource DcPaintAch}" Margin="300,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showAchievements, Converter={StaticResource BoolToVis}}"/>
+        <Button Style="{StaticResource DcPaintLb}" Margin="560,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showLeaderboard, Converter={StaticResource BoolToVis}}"/>
         <!-- FONT TEST: remove after checking in Studio -->
-        <TextBlock Margin="40,2150,0,0" Width="1000" Height="80" HorizontalAlignment="Left" VerticalAlignment="Top" Text="CINZEL FONT TEST 12 gems" FontFamily="Fonts/#Cinzel Black" FontSize="48" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
-        <TextBlock Margin="40,2065,0,0" Width="1000" Height="80" HorizontalAlignment="Left" VerticalAlignment="Top" Text="MERRIWEATHER TEST 12 gems" FontFamily="Merriweather" FontSize="48" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
         <TextBlock Margin="40,2235,0,0" Width="1000" Height="80" HorizontalAlignment="Left" VerticalAlignment="Top" Text="PLAYFAIR TEST 12 gems" FontFamily="PlayfairDisplay" FontSize="48" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
       </Grid>
 
@@ -237,27 +373,18 @@
             <Image Source="{Binding tileFastOnImg}" Stretch="Uniform" Visibility="{Binding modeFastSel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Image Margin="175,1420,0,0" Width="730" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding startBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcSwapBtn}" Margin="175,1420,0,0" Width="730" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Command="{Binding events.onStart}">
-          <Image Width="730" Height="260" Source="{Binding startBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        </Button>
-        <Image Margin="270,1760,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding backBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcSwapBtn}" Margin="270,1760,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Command="{Binding events.onBack}">
-          <Image Width="540" Height="130" Source="{Binding backBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        </Button>
+        <Button Style="{StaticResource DcPaintStart}" Margin="175,1420,0,0" Width="730" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onStart}"/>
+        <Button Style="{StaticResource DcPaintBack}" Margin="270,1760,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onBack}"/>
       </Grid>
 
       <!-- Options screen: How to play, then the Music / Sound sliders and the Haptics toggle (hidden while How to play is open) -->
       <Grid Visibility="{Binding showOptions, Converter={StaticResource BoolToVis}}">
         <Rectangle Margin="-1200,-600,-1200,-600" Fill="#D90B1020" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"/>
         <Image Margin="140,300,0,0" Width="800" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding headOptionsImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <Image Margin="170,540,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding howBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcSwapBtn}" Margin="170,540,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Command="{Binding events.onHowToPlay}">
-          <Image Width="740" Height="170" Source="{Binding howBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        </Button>
+        <Button Style="{StaticResource DcPaintHow}" Margin="170,540,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onHowToPlay}"/>
         <!-- Music and Sound volume sliders (0 off .. 10 full); dragging or tapping the track sends the level, as text from a hidden TextBlock, as the UiEvent parameter -->
         <Grid Margin="90,830,0,0" Width="900" Height="330" HorizontalAlignment="Left" VerticalAlignment="Top"
               Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}">
@@ -280,14 +407,10 @@
             </b:Interaction.Triggers>
           </Slider>
         </Grid>
-        <Image Margin="90,1210,0,0" Width="900" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding plateWidePressedImg}" Stretch="Fill" IsHitTestVisible="False" Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}"/>
-        <Button Style="{StaticResource DcSwapBtn}" Margin="90,1210,0,0" Width="900" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}"
+        <Button Style="{StaticResource DcPlateBtn}" Margin="90,1210,0,0" Width="900" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}"
                 Command="{Binding events.onToggleHaptics}">
-          <Image Width="900" Height="130" Source="{Binding plateWideImg}" Stretch="Fill" IsHitTestVisible="False"/>
-        </Button>
-        <Grid Margin="90,1210,0,0" Width="900" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}">
           <TextBlock Text="{Binding hapticsLabel}" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
-        </Grid>
+        </Button>
         <Grid Margin="90,820,0,0" Width="900" Height="705" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
               Visibility="{Binding showHow, Converter={StaticResource BoolToVis}}">
           <Border Background="#F00B1020" BorderBrush="#FFF49D37" BorderThickness="3" CornerRadius="20"/>
@@ -303,11 +426,8 @@
             <TextBlock Text="Win as the last one standing, or hold the most wealth (gold plus the value of your sets) when the rounds run out." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap"/>
           </StackPanel>
         </Grid>
-        <Image Margin="270,1600,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding backBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcSwapBtn}" Margin="270,1600,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Command="{Binding events.onOptionsBack}">
-          <Image Width="540" Height="130" Source="{Binding backBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        </Button>
+        <Button Style="{StaticResource DcPaintBack}" Margin="270,1600,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onOptionsBack}"/>
       </Grid>
 
       <!-- Load screen: covers the menu at first launch until the 3D menu backdrop is placed, then fades (DcMenu.ts loadingOpacity). Opaque, so it also swallows taps. -->
