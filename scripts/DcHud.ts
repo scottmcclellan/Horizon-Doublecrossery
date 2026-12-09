@@ -81,7 +81,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-menu-1';
+const BUILD_STAMP = '2026-12-09-art-6';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -436,6 +436,9 @@ export class DcHudViewModel extends UiViewModel {
   public plateSquareImg: Maybe<TextureAsset> = null;
   public plateSquarePressedImg: Maybe<TextureAsset> = null;
   public panelFrameImg: Maybe<TextureAsset> = null;
+  public chipFrameImg: Maybe<TextureAsset> = null;
+  public chipFrameActiveImg: Maybe<TextureAsset> = null;
+  public logFrameImg: Maybe<TextureAsset> = null;
   /** Opacity of the whole HUD: 1 except during the fade-in at the end of a board intro. */
   public hudOpacity: number = 1;
   public cardOpacity: number = 1;
@@ -3449,6 +3452,9 @@ export class DcHud extends Component {
       this.viewModel.plateSquareImg = dcTexture('uia_plate_square');
       this.viewModel.plateSquarePressedImg = dcTexture('uia_plate_square_pressed');
       this.viewModel.panelFrameImg = dcTexture('uia_panel_frame');
+      this.viewModel.chipFrameImg = dcTexture('uia_chip_frame');
+      this.viewModel.chipFrameActiveImg = dcTexture('uia_chip_frame_active');
+      this.viewModel.logFrameImg = dcTexture('uia_log_frame');
       this.viewModel.paceText = paceLabel();
       customUi.dataContext = this.viewModel;
       console.log('[DcHud] ready bindings ok build=' + BUILD_STAMP);

@@ -1314,8 +1314,9 @@
       <!-- Seat strip: equal-width chips filling 1032 px; seatW = (1032 - 8 * (n - 1)) / n -->
       <StackPanel Orientation="Horizontal" Margin="24,150,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
         <Grid Margin="0,0,0,0" Width="{Binding seatW}" Height="140" IsHitTestVisible="False" Visibility="{Binding p0Show, Converter={StaticResource BoolToVis}}">
-          <Border Background="#FF14202C" CornerRadius="14"/>
-          <Border BorderBrush="#FFFFFF" BorderThickness="10" CornerRadius="14" Visibility="{Binding p0Turn, Converter={StaticResource BoolToVis}}"/>
+          <Border Margin="4" Background="#F00B1020" CornerRadius="10"/>
+          <Image Source="{Binding chipFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Image Source="{Binding chipFrameActiveImg}" Stretch="Fill" IsHitTestVisible="False" Visibility="{Binding p0Turn, Converter={StaticResource BoolToVis}}"/>
           <Ellipse Margin="18,20,0,0" Width="28" Height="28" Fill="#F49D37" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding p0C0, Converter={StaticResource BoolToVis}}"/>
           <Ellipse Margin="18,20,0,0" Width="28" Height="28" Fill="#3A86FF" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding p0C1, Converter={StaticResource BoolToVis}}"/>
           <Ellipse Margin="18,20,0,0" Width="28" Height="28" Fill="#9B5DE5" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding p0C2, Converter={StaticResource BoolToVis}}"/>
@@ -1328,8 +1329,9 @@
           <Border Margin="0,86,8,0" Width="126" Height="46" HorizontalAlignment="Right" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="8" Visibility="{Binding p0HlSets, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
         </Grid>
         <Grid Margin="8,0,0,0" Width="{Binding seatW}" Height="140" IsHitTestVisible="False" Visibility="{Binding p1Show, Converter={StaticResource BoolToVis}}">
-          <Border Background="#FF14202C" CornerRadius="14"/>
-          <Border BorderBrush="#FFFFFF" BorderThickness="10" CornerRadius="14" Visibility="{Binding p1Turn, Converter={StaticResource BoolToVis}}"/>
+          <Border Margin="4" Background="#F00B1020" CornerRadius="10"/>
+          <Image Source="{Binding chipFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Image Source="{Binding chipFrameActiveImg}" Stretch="Fill" IsHitTestVisible="False" Visibility="{Binding p1Turn, Converter={StaticResource BoolToVis}}"/>
           <Ellipse Margin="18,20,0,0" Width="28" Height="28" Fill="#F49D37" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding p1C0, Converter={StaticResource BoolToVis}}"/>
           <Ellipse Margin="18,20,0,0" Width="28" Height="28" Fill="#3A86FF" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding p1C1, Converter={StaticResource BoolToVis}}"/>
           <Ellipse Margin="18,20,0,0" Width="28" Height="28" Fill="#9B5DE5" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding p1C2, Converter={StaticResource BoolToVis}}"/>
@@ -1342,8 +1344,9 @@
           <Border Margin="0,86,8,0" Width="126" Height="46" HorizontalAlignment="Right" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="8" Visibility="{Binding p1HlSets, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
         </Grid>
         <Grid Margin="8,0,0,0" Width="{Binding seatW}" Height="140" IsHitTestVisible="False" Visibility="{Binding p2Show, Converter={StaticResource BoolToVis}}">
-          <Border Background="#FF14202C" CornerRadius="14"/>
-          <Border BorderBrush="#FFFFFF" BorderThickness="10" CornerRadius="14" Visibility="{Binding p2Turn, Converter={StaticResource BoolToVis}}"/>
+          <Border Margin="4" Background="#F00B1020" CornerRadius="10"/>
+          <Image Source="{Binding chipFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Image Source="{Binding chipFrameActiveImg}" Stretch="Fill" IsHitTestVisible="False" Visibility="{Binding p2Turn, Converter={StaticResource BoolToVis}}"/>
           <Ellipse Margin="18,20,0,0" Width="28" Height="28" Fill="#F49D37" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding p2C0, Converter={StaticResource BoolToVis}}"/>
           <Ellipse Margin="18,20,0,0" Width="28" Height="28" Fill="#3A86FF" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding p2C1, Converter={StaticResource BoolToVis}}"/>
           <Ellipse Margin="18,20,0,0" Width="28" Height="28" Fill="#9B5DE5" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding p2C2, Converter={StaticResource BoolToVis}}"/>
@@ -1356,8 +1359,9 @@
           <Border Margin="0,86,8,0" Width="126" Height="46" HorizontalAlignment="Right" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="6" CornerRadius="8" Visibility="{Binding p2HlSets, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
         </Grid>
         <Grid Margin="8,0,0,0" Width="{Binding seatW}" Height="140" IsHitTestVisible="False" Visibility="{Binding p3Show, Converter={StaticResource BoolToVis}}">
-          <Border Background="#FF14202C" CornerRadius="14"/>
-          <Border BorderBrush="#FFFFFF" BorderThickness="10" CornerRadius="14" Visibility="{Binding p3Turn, Converter={StaticResource BoolToVis}}"/>
+          <Border Margin="4" Background="#F00B1020" CornerRadius="10"/>
+          <Image Source="{Binding chipFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Image Source="{Binding chipFrameActiveImg}" Stretch="Fill" IsHitTestVisible="False" Visibility="{Binding p3Turn, Converter={StaticResource BoolToVis}}"/>
           <Ellipse Margin="18,20,0,0" Width="28" Height="28" Fill="#F49D37" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding p3C0, Converter={StaticResource BoolToVis}}"/>
           <Ellipse Margin="18,20,0,0" Width="28" Height="28" Fill="#3A86FF" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding p3C1, Converter={StaticResource BoolToVis}}"/>
           <Ellipse Margin="18,20,0,0" Width="28" Height="28" Fill="#9B5DE5" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding p3C2, Converter={StaticResource BoolToVis}}"/>
@@ -1372,9 +1376,10 @@
       </StackPanel>
       <!-- Event banner: full-width strip in the band between the Round row and the board (y 410..554), never over the board; fixed, not part of the zoom layer -->
       <Grid Margin="24,410,0,0" Width="1032" Height="144" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding bannerShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
-        <Border Background="#FF101018" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="14"/>
-        <TextBlock Margin="20,8,20,0" Height="84" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding bannerTitle}" FontSize="34" Foreground="#FFFFFFFF" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
-        <TextBlock Margin="20,92,20,0" Height="42" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding bannerSub}" FontSize="30" Foreground="#FFFFE9A8" TextTrimming="CharacterEllipsis"/>
+        <Border Margin="4" Background="#F00B1020" CornerRadius="10"/>
+        <Image Source="{Binding logFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+        <TextBlock Margin="36,14,36,0" Height="78" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding bannerTitle}" FontSize="34" Foreground="#FFFFFFFF" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Margin="36,92,36,0" Height="38" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding bannerSub}" FontSize="30" Foreground="#FFFFE9A8" TextTrimming="CharacterEllipsis"/>
       </Grid>
       <Border Margin="24,564,0,0" Width="1032" Height="1370" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="10" CornerRadius="16" Visibility="{Binding hlBoard, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
 
