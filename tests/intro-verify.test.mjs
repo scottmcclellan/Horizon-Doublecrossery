@@ -431,7 +431,9 @@ test('HUD fade: constants, event wiring and the single XAML binding', () => {
   assert.match(XAML, /<Grid x:Name="DcHudRoot" Opacity="\{Binding hudOpacity\}"/);
   assert.equal([...XAML.matchAll(/hudOpacity/g)].length, 1);
   assert.doesNotMatch(XAML, /FontWeight|Storyboard|DataTrigger|EventTrigger|Converter=\{StaticResource (?!BoolToVis)/);
-  assert.equal([...XAML.matchAll(/<Trigger /g)].length, 3, 'only the three pre-existing IsPressed style triggers');
+  assert.equal([...XAML.matchAll(/<Trigger /g)].length, 7, 'only IsPressed style triggers: 3 pre-existing + 4 DcPlate* styles');
+  assert.equal([...XAML.matchAll(/<Trigger Property="IsPressed"/g)].length, 7, 'every trigger is an IsPressed one');
+  assert.equal([...XAML.matchAll(/TargetName="PlateUp" Property="Opacity" Value="0"/g)].length, 4, 'plate swap setters are static, not bound');
 });
 
 test('HUD fade (game side): sent once per intro in the settle only, never in the quick intro, flag reset per intro', () => {

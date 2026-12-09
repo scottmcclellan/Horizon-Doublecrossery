@@ -639,9 +639,9 @@ test('assets: title_logo registered in DC_TEXTURES with the neighbours\' exact f
   assert.match(ASSETS, /^  steps: new TextureAsset\("trashbyrdsteam\/steps_png_[0-9a-f]{8}@steps\.png"\),$/m, 'neighbour format');
 });
 
-test('DcMenu.ts: titleLogo view-model field typed Maybe<TextureAsset>, assigned dcTexture("title_logo") in onStart, imports used and consistent with DcHud', () => {
+test('DcMenu.ts: titleLogo view-model field typed Maybe<TextureAsset>, assigned dcTexture("uia_title_logo") in onStart, imports used and consistent with DcHud', () => {
   assert.match(MENU_TS, /public titleLogo: Maybe<TextureAsset> = null;/);
-  assert.match(MENU_TS, /this\.viewModel\.titleLogo = dcTexture\('title_logo'\);/);
+  assert.match(MENU_TS, /this\.viewModel\.titleLogo = dcTexture\('uia_title_logo'\);/);
   assert.match(MENU_TS, /^import type \{Maybe, TextureAsset\} from 'meta\/worlds';$/m);
   assert.match(MENU_TS, /^import \{dcTexture\} from '\.\/DcAssets';$/m);
   assert.match(HUD, /^import type \{Maybe, OnWorldUpdateEventPayload, TextureAsset\} from 'meta\/worlds';$/m);
@@ -661,16 +661,20 @@ test('XAML: title is an Image bound to titleLogo (no leftover text title), clear
   assert.ok(+m[1] + +m[3] <= 1080, 'logo within the 1080 wide canvas');
 });
 
+const MAIN_TEX = { playBtnImg: 'uia_btn_play', scrimmageBtnImg: 'uia_btn_scrimmage', optionsBtnImg: 'uia_btn_options' };
 const MAIN_BTNS = [['events.onDungeonRun', 'playBtnImg', 'menu_btn_play'], ['events.onScrimmage', 'scrimmageBtnImg', 'menu_btn_scrimmage'], ['events.onOptions', 'optionsBtnImg', 'menu_btn_options']];
 const mainButtons = () => [...between(XAML, '<!-- Main screen', '</Grid>').matchAll(/<Button(?=[\s>])[^>]*>[\s\S]*?<\/Button>/g)].map((m) => m[0]);
 
-test('XAML: the three main buttons use DcImgBtn, keep their Command, hold a bound Image and no TextBlock', () => {
+test('XAML: the three main buttons use DcSwapBtn, keep their Command, hold a bound Image, a pressed Image sits just before and no TextBlock', () => {
   const btns = mainButtons();
-  assert.equal(btns.length, 3);
+  assert.ok(btns.length >= 3, 'at least the three main buttons (achievements/leaderboard buttons may follow)');
+  const main = between(XAML, '<!-- Main screen', '</Grid>');
   for (const [cmd, field] of MAIN_BTNS) {
     const b = btns.find((x) => x.includes(`Command="{Binding ${cmd}}"`));
     assert.ok(b, `button for ${cmd}`);
-    assert.match(b, /Style="\{StaticResource DcImgBtn\}"/);
+    assert.match(b, /Style="\{StaticResource DcSwapBtn\}"/);
+    const pressed = field.replace('BtnImg', 'BtnPressedImg');
+    assert.match(main, new RegExp(String.raw`<Image [^>]*Source="\{Binding ${pressed}\}"[^>]*/>\s*<Button Style="\{StaticResource DcSwapBtn\}"[^>]*\s+Command="\{Binding ${cmd.replace('.', String.raw`\.`)}\}"`), `${cmd} pressed image just before its button`);
     assert.match(b, new RegExp(String.raw`<Image [^>]*Source="\{Binding ${field}\}"`));
     assert.ok(!/<TextBlock/.test(b), `${cmd} has no TextBlock`);
   }
@@ -696,7 +700,8 @@ test('DcAssets: menu button textures match the format and .genstudio_asset_refs.
 });
 
 test('DcMenu.ts: playBtnImg / scrimmageBtnImg / optionsBtnImg declared and assigned via dcTexture', () => {
-  for (const [, field, name] of MAIN_BTNS) {
+  for (const [, field] of MAIN_BTNS) {
+    const name = MAIN_TEX[field];
     assert.ok(MENU_TS.includes(`public ${field}: Maybe<TextureAsset> = null;`), `${field} declared`);
     assert.ok(MENU_TS.includes(`this.viewModel.${field} = dcTexture('${name}');`), `${field} assigned`);
   }

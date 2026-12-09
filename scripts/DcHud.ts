@@ -80,7 +80,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-07-rules-1';
+const BUILD_STAMP = '2026-12-09-art-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -412,6 +412,15 @@ export class DcHudViewModel extends UiViewModel {
   public wallVrImage: Maybe<TextureAsset> = null;
   public wallHImage: Maybe<TextureAsset> = null;
   public gateImage: Maybe<TextureAsset> = null;
+  public plateWideImg: Maybe<TextureAsset> = null;
+  public plateWidePressedImg: Maybe<TextureAsset> = null;
+  public plateMidImg: Maybe<TextureAsset> = null;
+  public plateMidPressedImg: Maybe<TextureAsset> = null;
+  public plateGoldImg: Maybe<TextureAsset> = null;
+  public plateGoldPressedImg: Maybe<TextureAsset> = null;
+  public plateSquareImg: Maybe<TextureAsset> = null;
+  public plateSquarePressedImg: Maybe<TextureAsset> = null;
+  public panelFrameImg: Maybe<TextureAsset> = null;
   /** Opacity of the whole HUD: 1 except during the fade-in at the end of a board intro. */
   public hudOpacity: number = 1;
   public cardOpacity: number = 1;
@@ -3398,6 +3407,15 @@ export class DcHud extends Component {
       this.viewModel.wallVrImage = dcTexture('wall_v_r');
       this.viewModel.wallHImage = dcTexture('wall_h_bond');
       this.viewModel.gateImage = dcTexture('gate');
+      this.viewModel.plateWideImg = dcTexture('uia_plate_wide');
+      this.viewModel.plateWidePressedImg = dcTexture('uia_plate_wide_pressed');
+      this.viewModel.plateMidImg = dcTexture('uia_plate_mid');
+      this.viewModel.plateMidPressedImg = dcTexture('uia_plate_mid_pressed');
+      this.viewModel.plateGoldImg = dcTexture('uia_plate_gold');
+      this.viewModel.plateGoldPressedImg = dcTexture('uia_plate_gold_pressed');
+      this.viewModel.plateSquareImg = dcTexture('uia_plate_square');
+      this.viewModel.plateSquarePressedImg = dcTexture('uia_plate_square_pressed');
+      this.viewModel.panelFrameImg = dcTexture('uia_panel_frame');
       this.viewModel.paceText = paceLabel();
       customUi.dataContext = this.viewModel;
       console.log('[DcHud] ready bindings ok build=' + BUILD_STAMP);

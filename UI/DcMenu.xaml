@@ -130,6 +130,22 @@
             </Setter.Value>
           </Setter>
         </Style>
+        <Style x:Key="DcSwapBtn" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000">
+                  <ContentPresenter x:Name="Face" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Face" Property="Opacity" Value="0"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
         <Style x:Key="DcSeg" TargetType="Button">
           <Setter Property="Template">
             <Setter.Value>
@@ -148,18 +164,31 @@
 
       <!-- Main screen: title, Play (largest), Scrimmage, Options (smallest) -->
       <Grid Visibility="{Binding showMain, Converter={StaticResource BoolToVis}}">
-        <Image Margin="120,60,0,0" Width="840" Height="430" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding titleLogo}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcImgBtn}" Margin="90,1350,0,0" Width="900" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Image Margin="60,60,0,0" Width="960" Height="490" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding titleLogo}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Image Margin="175,1350,0,0" Width="730" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding playBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcSwapBtn}" Margin="175,1350,0,0" Width="730" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onDungeonRun}">
-          <Image Width="900" Height="260" Source="{Binding playBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Image Width="730" Height="260" Source="{Binding playBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
         </Button>
-        <Button Style="{StaticResource DcImgBtn}" Margin="170,1680,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Image Margin="170,1680,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding scrimmageBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcSwapBtn}" Margin="170,1680,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onScrimmage}">
           <Image Width="740" Height="170" Source="{Binding scrimmageBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
         </Button>
-        <Button Style="{StaticResource DcImgBtn}" Margin="270,1920,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Image Margin="270,1920,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding optionsBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcSwapBtn}" Margin="270,1920,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onOptions}">
           <Image Width="540" Height="130" Source="{Binding optionsBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        </Button>
+        <Image Margin="300,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding achIconPressedImg}" Stretch="Uniform" IsHitTestVisible="False" Visibility="{Binding showAchievements, Converter={StaticResource BoolToVis}}"/>
+        <Button Style="{StaticResource DcSwapBtn}" Margin="300,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showAchievements, Converter={StaticResource BoolToVis}}"
+        >
+          <Image Width="220" Height="220" Source="{Binding achIconImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        </Button>
+        <Image Margin="560,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding lbIconPressedImg}" Stretch="Uniform" IsHitTestVisible="False" Visibility="{Binding showLeaderboard, Converter={StaticResource BoolToVis}}"/>
+        <Button Style="{StaticResource DcSwapBtn}" Margin="560,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showLeaderboard, Converter={StaticResource BoolToVis}}"
+        >
+          <Image Width="220" Height="220" Source="{Binding lbIconImg}" Stretch="Uniform" IsHitTestVisible="False"/>
         </Button>
         <!-- FONT TEST: remove after checking in Studio -->
         <TextBlock Margin="40,2150,0,0" Width="1000" Height="80" HorizontalAlignment="Left" VerticalAlignment="Top" Text="CINZEL FONT TEST 12 gems" FontFamily="Fonts/#Cinzel Black" FontSize="48" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
@@ -170,63 +199,64 @@
       <!-- Scrimmage setup screen -->
       <Grid Visibility="{Binding showScrimmage, Converter={StaticResource BoolToVis}}">
         <Rectangle Margin="-1200,-600,-1200,-600" Fill="#D90B1020" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"/>
-        <TextBlock Margin="40,300,0,0" Width="1000" Height="143" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Scrimmage" FontSize="110" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
-        <TextBlock Margin="40,640,0,0" Width="1000" Height="78" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Players" FontSize="60" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
-        <Border Margin="90,740,0,0" Width="900" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF0F1830" BorderBrush="#FFF49D37" BorderThickness="3" CornerRadius="28" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcSeg}" Margin="90,740,0,0" Width="300" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Image Margin="140,300,0,0" Width="800" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding headScrimmageImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Image Margin="290,640,0,0" Width="500" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding headPlayersImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcSeg}" Margin="90,740,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onPlayers2}">
-          <Grid Width="300" Height="170">
-            <Border Background="#FFF49D37" CornerRadius="24" Margin="6" Visibility="{Binding players2Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <TextBlock Text="2" FontSize="72" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Grid Width="220" Height="220">
+            <Image Source="{Binding tile2OffImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Source="{Binding tile2OnImg}" Stretch="Uniform" Visibility="{Binding players2Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcSeg}" Margin="390,740,0,0" Width="300" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcSeg}" Margin="430,740,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onPlayers3}">
-          <Grid Width="300" Height="170">
-            <Border Background="#FFF49D37" CornerRadius="24" Margin="6" Visibility="{Binding players3Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <TextBlock Text="3" FontSize="72" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Grid Width="220" Height="220">
+            <Image Source="{Binding tile3OffImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Source="{Binding tile3OnImg}" Stretch="Uniform" Visibility="{Binding players3Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcSeg}" Margin="690,740,0,0" Width="300" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcSeg}" Margin="770,740,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onPlayers4}">
-          <Grid Width="300" Height="170">
-            <Border Background="#FFF49D37" CornerRadius="24" Margin="6" Visibility="{Binding players4Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <TextBlock Text="4" FontSize="72" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Grid Width="220" Height="220">
+            <Image Source="{Binding tile4OffImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Source="{Binding tile4OnImg}" Stretch="Uniform" Visibility="{Binding players4Sel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <TextBlock Margin="40,1060,0,0" Width="1000" Height="78" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Mode" FontSize="60" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
-        <Border Margin="90,1160,0,0" Width="900" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF0F1830" BorderBrush="#FFF49D37" BorderThickness="3" CornerRadius="28" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcSeg}" Margin="90,1160,0,0" Width="450" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Image Margin="290,1060,0,0" Width="500" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding headModeImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcSeg}" Margin="90,1160,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onModeNormal}">
-          <Grid Width="450" Height="170">
-            <Border Background="#FFF49D37" CornerRadius="24" Margin="6" Visibility="{Binding modeNormalSel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <TextBlock Text="Normal" FontSize="72" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Grid Width="420" Height="150">
+            <Image Source="{Binding tileNormalOffImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Source="{Binding tileNormalOnImg}" Stretch="Uniform" Visibility="{Binding modeNormalSel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcSeg}" Margin="540,1160,0,0" Width="450" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcSeg}" Margin="570,1160,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onModeFast}">
-          <Grid Width="450" Height="170">
-            <Border Background="#FFF49D37" CornerRadius="24" Margin="6" Visibility="{Binding modeFastSel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-            <TextBlock Text="Fast" FontSize="72" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Grid Width="420" Height="150">
+            <Image Source="{Binding tileFastOffImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <Image Source="{Binding tileFastOnImg}" Stretch="Uniform" Visibility="{Binding modeFastSel, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcPlayBtn}" Margin="90,1560,0,0" Width="900" Height="230" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Image Margin="175,1420,0,0" Width="730" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding startBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcSwapBtn}" Margin="175,1420,0,0" Width="730" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStart}">
-          <TextBlock Text="Start" FontSize="100" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Image Width="730" Height="260" Source="{Binding startBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="170,1860,0,0" Width="740" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Image Margin="270,1760,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding backBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcSwapBtn}" Margin="270,1760,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onBack}">
-          <TextBlock Text="Back" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Image Width="540" Height="130" Source="{Binding backBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
         </Button>
       </Grid>
 
       <!-- Options screen: How to play, then the Music / Sound sliders and the Haptics toggle (hidden while How to play is open) -->
       <Grid Visibility="{Binding showOptions, Converter={StaticResource BoolToVis}}">
         <Rectangle Margin="-1200,-600,-1200,-600" Fill="#D90B1020" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"/>
-        <TextBlock Margin="40,300,0,0" Width="1000" Height="143" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Options" FontSize="110" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcBtn}" Margin="90,640,0,0" Width="900" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Image Margin="140,300,0,0" Width="800" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding headOptionsImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Image Margin="170,540,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding howBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcSwapBtn}" Margin="170,540,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onHowToPlay}">
-          <TextBlock Text="How to play" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Image Width="740" Height="170" Source="{Binding howBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
         </Button>
         <!-- Music and Sound volume sliders (0 off .. 10 full); dragging or tapping the track sends the level, as text from a hidden TextBlock, as the UiEvent parameter -->
         <Grid Margin="90,830,0,0" Width="900" Height="330" HorizontalAlignment="Left" VerticalAlignment="Top"
@@ -250,10 +280,14 @@
             </b:Interaction.Triggers>
           </Slider>
         </Grid>
-        <Button Style="{StaticResource DcBtn}" Margin="90,1210,0,0" Width="900" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}" Command="{Binding events.onToggleHaptics}">
-          <TextBlock Text="{Binding hapticsLabel}" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <Image Margin="90,1210,0,0" Width="900" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding plateWidePressedImg}" Stretch="Fill" IsHitTestVisible="False" Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}"/>
+        <Button Style="{StaticResource DcSwapBtn}" Margin="90,1210,0,0" Width="900" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}"
+                Command="{Binding events.onToggleHaptics}">
+          <Image Width="900" Height="130" Source="{Binding plateWideImg}" Stretch="Fill" IsHitTestVisible="False"/>
         </Button>
+        <Grid Margin="90,1210,0,0" Width="900" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}">
+          <TextBlock Text="{Binding hapticsLabel}" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Grid>
         <Grid Margin="90,820,0,0" Width="900" Height="705" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
               Visibility="{Binding showHow, Converter={StaticResource BoolToVis}}">
           <Border Background="#F00B1020" BorderBrush="#FFF49D37" BorderThickness="3" CornerRadius="20"/>
@@ -269,9 +303,10 @@
             <TextBlock Text="Win as the last one standing, or hold the most wealth (gold plus the value of your sets) when the rounds run out." FontSize="30" Foreground="#FFF3E6C8" TextWrapping="Wrap"/>
           </StackPanel>
         </Grid>
-        <Button Style="{StaticResource DcBtn}" Margin="170,1600,0,0" Width="740" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Image Margin="270,1600,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding backBtnPressedImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcSwapBtn}" Margin="270,1600,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onOptionsBack}">
-          <TextBlock Text="Back" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Image Width="540" Height="130" Source="{Binding backBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
         </Button>
       </Grid>
 
@@ -279,7 +314,7 @@
       <Grid Margin="-1200,-600,-1200,-600" Background="#FF0B0F18" Opacity="{Binding loadingOpacity}"
             Visibility="{Binding showLoading, Converter={StaticResource BoolToVis}}">
         <Grid Width="1080" Height="2340" HorizontalAlignment="Center" VerticalAlignment="Center">
-          <Image Margin="120,620,0,0" Width="840" Height="430" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding titleLogo}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <Image Margin="120,620,0,0" Width="840" Height="428" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding titleLogo}" Stretch="Uniform" IsHitTestVisible="False"/>
           <!-- Loading bar: iron-framed track, amber fill whose width DcMenu.ts drives (loadBarWidth, 0..632). -->
           <Border Margin="220,1140,0,0" Width="640" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top"
                   Background="#FF05070C" BorderBrush="#FF5A626A" BorderThickness="3" CornerRadius="4" IsHitTestVisible="False">
