@@ -12,6 +12,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:noesis="clr-namespace:NoesisGUIExtensions;assembly=Noesis.GUI.Extensions"
+    xmlns:b="http://schemas.microsoft.com/xaml/behaviors"
     xmlns:local="clr-namespace:horizon.ui_noesis;assembly=ui_noesis"
     mc:Ignorable="d"
     d:DesignWidth="1080" d:DesignHeight="2340">
@@ -20,6 +21,54 @@
     <Grid x:Name="DcHudRoot" Opacity="{Binding hudOpacity}" Width="1080" Height="2340" HorizontalAlignment="Center" VerticalAlignment="Top" Background="Transparent">
       <Grid.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Style x:Key="DcTrackBtn" TargetType="RepeatButton">
+          <Setter Property="Focusable" Value="False"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="RepeatButton">
+                <Border Background="{TemplateBinding Background}" Height="{TemplateBinding Height}" CornerRadius="14" VerticalAlignment="Center"/>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcVolSlider" TargetType="Slider">
+          <Setter Property="Minimum" Value="0"/>
+          <Setter Property="Maximum" Value="10"/>
+          <Setter Property="SmallChange" Value="1"/>
+          <Setter Property="LargeChange" Value="1"/>
+          <Setter Property="TickFrequency" Value="1"/>
+          <Setter Property="IsSnapToTickEnabled" Value="True"/>
+          <Setter Property="IsMoveToPointEnabled" Value="True"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Slider">
+                <Grid Background="#01000000">
+                  <Border Height="28" CornerRadius="14" Background="#FF0F1830" BorderBrush="#FF5A6168" BorderThickness="3" VerticalAlignment="Center" Margin="20,0,20,0"/>
+                  <Track x:Name="PART_Track" Margin="20,0,20,0">
+                    <Track.DecreaseRepeatButton>
+                      <RepeatButton Style="{StaticResource DcTrackBtn}" Background="#FFF49D37" Height="28" Command="Slider.DecreaseLarge"/>
+                    </Track.DecreaseRepeatButton>
+                    <Track.IncreaseRepeatButton>
+                      <RepeatButton Style="{StaticResource DcTrackBtn}" Background="#01000000" Height="28" Command="Slider.IncreaseLarge"/>
+                    </Track.IncreaseRepeatButton>
+                    <Track.Thumb>
+                      <Thumb Width="96" Height="96">
+                        <Thumb.Template>
+                          <ControlTemplate TargetType="Thumb">
+                            <Grid>
+                              <Ellipse Fill="#FF1A1E26" Stroke="#FFF49D37" StrokeThickness="6"/>
+                              <Ellipse Margin="26" Fill="#FFF2C66A"/>
+                            </Grid>
+                          </ControlTemplate>
+                        </Thumb.Template>
+                      </Thumb>
+                    </Track.Thumb>
+                  </Track>
+                </Grid>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
         <Style x:Key="DcBtn" TargetType="Button">
           <Setter Property="Template">
             <Setter.Value>
@@ -1807,22 +1856,44 @@
         </Button>
       </Grid>
 
-      <!-- Leave match? confirm (scrim blocks the board; Leave discards the match) -->
+      <!-- In-game menu (scrim blocks the board; Leave discards the match): Music and Sound sliders and Haptics toggle behave like the main menu's Options. Panel 900 x 1140, centred vertically on the 2340 design height (top 600). -->
       <Grid Visibility="{Binding showLeave, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#D0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-        <Border Margin="114,784,0,0" Width="852" Height="592" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
-        <Image Margin="90,760,0,0" Width="900" Height="640" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
-        <TextBlock Margin="130,800,0,0" Width="820" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Leave match?" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" IsHitTestVisible="False"/>
-        <TextBlock Margin="130,910,0,0" Width="820" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Text="The match in progress will be discarded." FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcPlateWide}" Margin="114,1050,0,0" Width="852" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Border Margin="114,624,0,0" Width="852" Height="1092" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+        <Image Margin="90,600,0,0" Width="900" Height="1140" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+        <TextBlock Margin="130,640,0,0" Width="820" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Leave match?" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" IsHitTestVisible="False"/>
+        <TextBlock Margin="130,740,0,0" Width="820" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="The match in progress will be discarded." FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" IsHitTestVisible="False"/>
+        <TextBlock Margin="150,860,0,0" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding musicLabel}" FontSize="56" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+        <TextBlock x:Name="HudMusicValueText" Visibility="Collapsed" Text="{Binding Value, ElementName=HudMusicSlider}"/>
+        <Slider x:Name="HudMusicSlider" Style="{StaticResource DcVolSlider}" Margin="130,924,0,0" Width="820" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Value="{Binding musicLevel, Mode=OneWay}">
+          <b:Interaction.Triggers>
+            <b:EventTrigger EventName="ValueChanged">
+              <b:InvokeCommandAction Command="{Binding events.onHudMusicLevel}" CommandParameter="{Binding Text, ElementName=HudMusicValueText}"/>
+            </b:EventTrigger>
+          </b:Interaction.Triggers>
+        </Slider>
+        <TextBlock Margin="150,1050,0,0" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding sfxLabel}" FontSize="56" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+        <TextBlock x:Name="HudSfxValueText" Visibility="Collapsed" Text="{Binding Value, ElementName=HudSfxSlider}"/>
+        <Slider x:Name="HudSfxSlider" Style="{StaticResource DcVolSlider}" Margin="130,1114,0,0" Width="820" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Value="{Binding sfxLevel, Mode=OneWay}">
+          <b:Interaction.Triggers>
+            <b:EventTrigger EventName="ValueChanged">
+              <b:InvokeCommandAction Command="{Binding events.onHudSfxLevel}" CommandParameter="{Binding Text, ElementName=HudSfxValueText}"/>
+            </b:EventTrigger>
+          </b:Interaction.Triggers>
+        </Slider>
+        <Button Style="{StaticResource DcPlateWide}" Margin="114,1250,0,0" Width="852" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onHudToggleHaptics}">
+          <TextBlock Text="{Binding hapticsLabel}" FontSize="52" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+        <Button Style="{StaticResource DcPlateWide}" Margin="114,1390,0,0" Width="852" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onPaceToggle}">
           <TextBlock Text="{Binding paceText}" FontSize="52" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
-        <Button Style="{StaticResource DcPlateMid}" Margin="114,1200,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcPlateMid}" Margin="114,1530,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onLeaveConfirm}">
           <TextBlock Text="Leave" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
-        <Button Style="{StaticResource DcPlateGold}" Margin="546,1200,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcPlateGold}" Margin="546,1530,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onLeaveStay}">
           <TextBlock Text="Stay" FontSize="56" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>

@@ -17,13 +17,14 @@ import {
   UiEvent,
   UiViewModel,
   component,
+  serializable,
   subscribe,
   uiViewModel,
 } from 'meta/worlds';
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {DrawingCommandData} from 'meta/worlds';
 import {DcBoardZoomEvent} from './Board/BoardCamera';
-import {dcFeedback, dcMatchEventFeedback} from './DcFeedback';
+import {dcFeedback, dcMatchEventFeedback, fxLabel, fxLevel, onFxChanged, setFxLevel, toggleFx} from './DcFeedback';
 import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
 import {buildDice3D} from './DcDice3D';
@@ -80,7 +81,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-art-5';
+const BUILD_STAMP = '2026-12-09-menu-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -288,6 +289,14 @@ const onStoreBuy9 = new UiEvent('DcHud-onStoreBuy9');
 const onMenuOpen = new UiEvent('DcHud-onMenuOpen');
 const onLeaveConfirm = new UiEvent('DcHud-onLeaveConfirm');
 const onLeaveStay = new UiEvent('DcHud-onLeaveStay');
+/** Slider level payload: the Slider's Value (0..10) as text (a bound double is not passed as a number). */
+@serializable()
+class DcHudLevelPayload {
+  readonly parameter: string = '';
+}
+const onHudMusicLevel = new UiEvent('DcHud-onHudMusicLevel', DcHudLevelPayload);
+const onHudSfxLevel = new UiEvent('DcHud-onHudSfxLevel', DcHudLevelPayload);
+const onHudToggleHaptics = new UiEvent('DcHud-onHudToggleHaptics');
 const onCoachNext = new UiEvent('DcHud-onCoachNext');
 const onCoachSkip = new UiEvent('DcHud-onCoachSkip');
 const onCard0 = new UiEvent('DcHud-onCard0');
@@ -1093,6 +1102,12 @@ export class DcHudViewModel extends UiViewModel {
   public popupArt: Maybe<TextureAsset> = null;
   public showEnd: boolean = false;
   public showLeave: boolean = false;
+  /** In-game menu settings (DcFeedback): slider levels 0..10, labels like 'Music: 30%', Haptics toggle label. */
+  public musicLevel: number = 3;
+  public sfxLevel: number = 10;
+  public musicLabel: string = 'Music: 30%';
+  public sfxLabel: string = 'Sound: 100%';
+  public hapticsLabel: string = 'Haptics: On';
   public endTitle: string = '';
   public endReason: string = '';
   public endL0: string = '';
@@ -1624,6 +1639,9 @@ export class DcHudViewModel extends UiViewModel {
     onMenuOpen,
     onLeaveConfirm,
     onLeaveStay,
+    onHudMusicLevel,
+    onHudSfxLevel,
+    onHudToggleHaptics,
     onCoachNext,
     onCoachSkip,
     onCard0,
@@ -3438,6 +3456,8 @@ export class DcHud extends Component {
       onPaceChanged(() => {
         this.viewModel.paceText = paceLabel();
       });
+      this.refreshFx();
+      onFxChanged(() => this.refreshFx());
       // the menu shows first: no match runs and the HUD stays hidden until Scrimmage is tapped
       customUi.isVisible = false;
       this.subscribe(OnWorldUpdateEvent, (ev: OnWorldUpdateEventPayload) => this.onTick(ev));
@@ -5213,8 +5233,18 @@ export class DcHud extends Component {
   private tapMenuOpen(): void {
     if (this.match === null || this.ended || this.stopOn || this.mapOn) return;
     this.leaveOpen = true;
+    this.refreshFx();
     this.viewModel.showLeave = true;
     this.render(); // full board while the Leave overlay is up
+  }
+
+  /** Copies the saved Music / Sound levels and Haptics state into the in-game menu's bindings. */
+  private refreshFx(): void {
+    this.viewModel.musicLevel = fxLevel('music');
+    this.viewModel.sfxLevel = fxLevel('sfx');
+    this.viewModel.musicLabel = fxLabel('music');
+    this.viewModel.sfxLabel = fxLabel('sfx');
+    this.viewModel.hapticsLabel = fxLabel('haptics');
   }
 
   private tapLeaveConfirm(): void {
@@ -5870,5 +5900,23 @@ export class DcHud extends Component {
   handleLeaveStay(): void {
     dcFeedback('buttonTap');
     this.guardMenu(() => this.tapLeaveStay());
+  }
+
+  @subscribe(onHudMusicLevel, {execution: ExecuteOn.Everywhere})
+  handleHudMusicLevel(payload: DcHudLevelPayload): void {
+    this.guardMenu(() => setFxLevel('music', parseFloat(payload.parameter)));
+  }
+
+  @subscribe(onHudSfxLevel, {execution: ExecuteOn.Everywhere})
+  handleHudSfxLevel(payload: DcHudLevelPayload): void {
+    const before = fxLevel('sfx');
+    this.guardMenu(() => setFxLevel('sfx', parseFloat(payload.parameter)));
+    if (fxLevel('sfx') !== before) dcFeedback('buttonTap', {}); // a click at the new level, so the player hears it
+  }
+
+  @subscribe(onHudToggleHaptics, {execution: ExecuteOn.Everywhere})
+  handleHudToggleHaptics(): void {
+    this.guardMenu(() => toggleFx('haptics'));
+    dcFeedback('buttonTap'); // after the toggle, so turning haptics on answers with the click
   }
 }

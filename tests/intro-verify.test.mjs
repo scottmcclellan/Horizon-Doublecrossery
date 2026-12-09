@@ -431,7 +431,8 @@ test('HUD fade: constants, event wiring and the single XAML binding', () => {
   assert.equal([...XAML.matchAll(/Opacity="\{Binding rollPulseOpacity\}"/g)].length, 1, 'rollPulseOpacity bound exactly once');
   assert.match(XAML, /<Grid x:Name="DcHudRoot" Opacity="\{Binding hudOpacity\}"/);
   assert.equal([...XAML.matchAll(/hudOpacity/g)].length, 1);
-  assert.doesNotMatch(XAML, /FontWeight|Storyboard|DataTrigger|EventTrigger|Converter=\{StaticResource (?!BoolToVis)/);
+  assert.doesNotMatch(XAML, /FontWeight|Storyboard|DataTrigger|(?<!b:)EventTrigger|Converter=\{StaticResource (?!BoolToVis)/);
+  assert.equal([...XAML.matchAll(/<b:EventTrigger /g)].length, 2, 'only the 2 behaviors ValueChanged triggers (menu Music/Sound sliders); the animation EventTrigger stays forbidden');
   assert.equal([...XAML.matchAll(/<Trigger /g)].length, 7, 'only IsPressed style triggers: 3 pre-existing + 4 DcPlate* styles');
   assert.equal([...XAML.matchAll(/<Trigger Property="IsPressed"/g)].length, 7, 'every trigger is an IsPressed one');
   assert.equal([...XAML.matchAll(/TargetName="PlateUp" Property="Opacity" Value="0"/g)].length, 4, 'plate swap setters are static, not bound');
@@ -642,7 +643,7 @@ test('cards: all 20 s{N}Card are always the card texture (no 3D-mode null) and t
   assert.equal([...XAML.matchAll(/cardOpacity/g)].length, 20);
   for (let n = 0; n < 20; n++) assert.equal([...XAML.matchAll(new RegExp(`<Image Width="402" HorizontalAlignment="${n < 10 ? 'Right' : 'Left'}" Source="\\{Binding s${n}Card\\}" Opacity="\\{Binding cardOpacity\\}" Stretch="UniformToFill"/>`, 'g'))].length, 1, `Image s${n}Card`);
   assert.equal([...XAML.matchAll(/Opacity="\{Binding hudOpacity\}"/g)].length, 1);
-  assert.doesNotMatch(XAML, /FontWeight|Storyboard|DataTrigger|EventTrigger/);
+  assert.doesNotMatch(XAML, /FontWeight|Storyboard|DataTrigger|(?<!b:)EventTrigger/);
   // the dark card backing is the only 3D-mode switch and it is keyed on a flag, not on the card being null
   assert.match(HUD, /public flatBoardShow: boolean = !SHOW_3D_TILES;/);
   assert.doesNotMatch(HUD, /sd+Card (===|!==) null/);

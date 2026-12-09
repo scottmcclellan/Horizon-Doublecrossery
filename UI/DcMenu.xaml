@@ -386,7 +386,7 @@
         <Button Style="{StaticResource DcPaintHow}" Margin="170,540,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onHowToPlay}"/>
         <!-- Music and Sound volume sliders (0 off .. 10 full); dragging or tapping the track sends the level, as text from a hidden TextBlock, as the UiEvent parameter -->
-        <Grid Margin="90,830,0,0" Width="900" Height="330" HorizontalAlignment="Left" VerticalAlignment="Top"
+        <Grid Margin="90,830,0,0" Width="900" Height="350" HorizontalAlignment="Left" VerticalAlignment="Top"
               Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}">
           <TextBlock Margin="20,0,0,0" Height="72" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding musicLabel}" FontSize="56" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
           <TextBlock x:Name="MusicValueText" Visibility="Collapsed" Text="{Binding Value, ElementName=MusicSlider}"/>
