@@ -1,0 +1,32 @@
+{
+    "class": "horizon::AssetMetadata",
+    "version": 2,
+    "data": {
+        "id": "665998184075600514",
+        "pipelineVersion": 1,
+        "assetBuilderSettings": [
+            {
+                "class": "horizon::renderer::tool::FontInfoAssetBuilderSettings",
+                "version": 10001,
+                "data": {
+                    "target": "",
+                    "asciiOnly": true,
+                    "pixelHeight": 64,
+                    "signedDistanceField": false,
+                    "signedDistanceFieldPadding": 5,
+                    "signedDistanceFieldOnEdgeValue": 180,
+                    "requirePowerOf2": true,
+                    "sdfAlphaHybridMipmap": false
+                }
+            }
+        ],
+        "docMeta": {
+            "class": "horizon::DocMetadata",
+            "data": {}
+        },
+        "provenance": {
+            "class": "horizon::AssetProvenance",
+            "data": {}
+        }
+    }
+}
