@@ -18,6 +18,8 @@ import {
   LocalEvent,
   NetworkingService,
   OnEntityStartEvent,
+  OnWorldUpdateEvent,
+  OnWorldUpdateEventPayload,
   UiEvent,
   UiViewModel,
   component,
@@ -165,6 +167,35 @@ export function introTotalS(full: boolean): number {
   return introTilesEndS(full) + (full ? SETTLE_S : 0);
 }
 
+/** DcGameComponent -> DcMenu: the menu backdrop (all 20 tiles and the minotaur) is placed, so the load screen can lift. */
+export const DcMenuBgReadyEvent = new LocalEvent('Dc-MenuBgReady', DcMenuEmptyPayload);
+
+// Load screen tuning (seconds): extra hold after the backdrop is placed (lets textures stream in), fade length, and a cap so a failed spawn never traps the player.
+const LOAD_HOLD_S = 0.8;
+const LOAD_FADE_S = 0.6;
+const LOAD_MAX_S = 15;
+/** Loading bar: fill width in design px, the share it creeps to before the backdrop is ready, creep time constant and smoothing rate. */
+const LOAD_BAR_PX = 632;
+const LOAD_BAR_PRE_MAX = 0.88;
+const LOAD_BAR_TAU_S = 2.2;
+const LOAD_BAR_RATE = 6;
+/** Seconds each loading phrase shows, and its cross-fade time. */
+const LOAD_PHRASE_S = 1.5;
+const LOAD_PHRASE_FADE_S = 0.2;
+const LOAD_PHRASES = [
+  'Releasing monsters...',
+  'Stacking the dungeon tiles...',
+  'Sharpening the minotaur\'s axe...',
+  'Bribing the guards...',
+  'Counting stolen gold...',
+  'Rattling the bones...',
+  'Hiding the treasure...',
+  'Plotting betrayals...',
+  'Polishing the horns...',
+  'Oiling the iron gates...',
+  'Loading the dice...',
+];
+
 /** DcHud -> DcMenu: show the menu (the HUD hides itself). */
 export const DcShowMenuEvent = new LocalEvent('Dc-ShowMenu', DcMenuEmptyPayload);
 
@@ -244,6 +275,13 @@ const onToggleHaptics = new UiEvent('DcMenu-onToggleHaptics');
 @uiViewModel()
 export class DcMenuViewModel extends UiViewModel {
   public showMain: boolean = true;
+  /** Load screen over the menu at first launch; loadingOpacity fades it out. */
+  public showLoading: boolean = true;
+  public loadingOpacity: number = 1;
+  /** Load screen phrase (rotates every LOAD_PHRASE_S), its fade, and the bar fill width in px (0..LOAD_BAR_PX). */
+  public loadingPhrase: string = 'Lighting the torches...';
+  public loadingPhraseOpacity: number = 1;
+  public loadBarWidth: number = 0;
   public showScrimmage: boolean = false;
   public showOptions: boolean = false;
   public showHow: boolean = false;
@@ -254,9 +292,9 @@ export class DcMenuViewModel extends UiViewModel {
   public modeFastSel: boolean = false;
   /** Options settings (DcFeedback): Music and Sound slider levels 0..10 with labels like 'Music: 70%', Haptics toggle. */
   public showToggles: boolean = true;
-  public musicLevel: number = 7;
+  public musicLevel: number = 3;
   public sfxLevel: number = 10;
-  public musicLabel: string = 'Music: 70%';
+  public musicLabel: string = 'Music: 30%';
   public sfxLabel: string = 'Sound: 100%';
   public hapticsLabel: string = 'Haptics: On';
   public titleLogo: Maybe<TextureAsset> = null;
@@ -290,6 +328,14 @@ export class DcMenu extends Component {
   /** Total seats including the human (2 to 4); AI rivals = players - 1. */
   private players: number = 2;
   private mode: DcPace = 'normal';
+  /** Load screen clock: time since start, time the backdrop reported ready (-1 = not yet), done once faded. */
+  private loadT = 0;
+  private loadReadyAt = -1;
+  private loadDone = false;
+  /** Loading bar fill 0..1, time into the current phrase, and its index (-1 = the opening torches line). */
+  private loadBar = 0;
+  private phraseT = LOAD_PHRASE_FADE_S;
+  private phraseIdx = -1;
 
   @subscribe(OnEntityStartEvent, {execution: ExecuteOn.Everywhere})
   onStart(): void {
@@ -306,9 +352,64 @@ export class DcMenu extends Component {
       this.refreshFxLabels();
       onFxChanged(() => this.refreshFxLabels());
       this.showMenu();
+      console.log('[DcLoad] load screen shown');
     } catch (e) {
       this.logError(e);
     }
+  }
+
+  @subscribe(DcMenuBgReadyEvent, {execution: ExecuteOn.Everywhere})
+  onMenuBgReady(): void {
+    if (NetworkingService.get().isServerContext() || this.loadReadyAt >= 0 || this.loadDone) return;
+    this.loadReadyAt = this.loadT;
+    console.log(`[DcLoad] backdrop ready t=${this.loadT.toFixed(2)}`);
+  }
+
+  /** Holds the load screen until the backdrop is ready (or LOAD_MAX_S passes), then fades it out. */
+  @subscribe(OnWorldUpdateEvent, {execution: ExecuteOn.Everywhere})
+  onLoadUpdate(ev: OnWorldUpdateEventPayload): void {
+    if (this.loadDone || this.customUi === null) return;
+    this.loadT += Math.min(ev.deltaTime, 0.1);
+    if (this.loadReadyAt < 0 && this.loadT >= LOAD_MAX_S) {
+      this.loadReadyAt = this.loadT;
+      console.log('[DcLoad] backdrop not ready, revealing anyway');
+    }
+    this.updateLoadBarAndPhrase(Math.min(ev.deltaTime, 0.1));
+    if (this.loadReadyAt < 0) return;
+    const f = (this.loadT - this.loadReadyAt - LOAD_HOLD_S) / LOAD_FADE_S;
+    if (f <= 0) return;
+    if (f >= 1) {
+      this.viewModel.loadingOpacity = 0;
+      this.viewModel.showLoading = false;
+      this.loadDone = true;
+      console.log(`[DcLoad] menu revealed t=${this.loadT.toFixed(2)}`);
+      return;
+    }
+    this.viewModel.loadingOpacity = 1 - f * f * (3 - 2 * f);
+  }
+
+  /** Bar creeps toward LOAD_BAR_PRE_MAX while loading, then fills to the end once the backdrop is ready; phrases rotate at random with a short fade. */
+  private updateLoadBarAndPhrase(dt: number): void {
+    const target =
+      this.loadReadyAt >= 0
+        ? Math.min(1, LOAD_BAR_PRE_MAX + (1 - LOAD_BAR_PRE_MAX) * ((this.loadT - this.loadReadyAt) / (LOAD_HOLD_S * 0.6)))
+        : LOAD_BAR_PRE_MAX * (1 - Math.exp(-this.loadT / LOAD_BAR_TAU_S));
+    const rate = this.loadReadyAt >= 0 ? LOAD_BAR_RATE * 2 : LOAD_BAR_RATE;
+    this.loadBar += (Math.max(target, this.loadBar) - this.loadBar) * (1 - Math.exp(-rate * dt));
+    if (this.loadReadyAt >= 0 && this.loadT - this.loadReadyAt >= LOAD_HOLD_S) this.loadBar = 1;
+    this.viewModel.loadBarWidth = Math.round(LOAD_BAR_PX * this.loadBar);
+
+    this.phraseT += dt;
+    if (this.phraseT >= LOAD_PHRASE_S) {
+      this.phraseT -= LOAD_PHRASE_S;
+      let next = Math.floor(Math.random() * LOAD_PHRASES.length);
+      if (next === this.phraseIdx) next = (next + 1) % LOAD_PHRASES.length;
+      this.phraseIdx = next;
+      this.viewModel.loadingPhrase = LOAD_PHRASES[next];
+      console.log(`[DcLoad] phrase "${LOAD_PHRASES[next]}" bar=${Math.round(this.loadBar * 100)}%`);
+    }
+    const edge = Math.min(this.phraseT, LOAD_PHRASE_S - this.phraseT);
+    this.viewModel.loadingPhraseOpacity = Math.max(0, Math.min(1, edge / LOAD_PHRASE_FADE_S + 0.15));
   }
 
   private logError(e: unknown): void {

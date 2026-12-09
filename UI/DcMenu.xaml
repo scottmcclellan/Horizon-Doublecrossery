@@ -269,6 +269,23 @@
           <TextBlock Text="Back" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
       </Grid>
+
+      <!-- Load screen: covers the menu at first launch until the 3D menu backdrop is placed, then fades (DcMenu.ts loadingOpacity). Opaque, so it also swallows taps. -->
+      <Grid Margin="-1200,-600,-1200,-600" Background="#FF0B0F18" Opacity="{Binding loadingOpacity}"
+            Visibility="{Binding showLoading, Converter={StaticResource BoolToVis}}">
+        <Grid Width="1080" Height="2340" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Image Margin="120,620,0,0" Width="840" Height="430" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding titleLogo}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <!-- Loading bar: iron-framed track, amber fill whose width DcMenu.ts drives (loadBarWidth, 0..632). -->
+          <Border Margin="220,1140,0,0" Width="640" Height="30" HorizontalAlignment="Left" VerticalAlignment="Top"
+                  Background="#FF05070C" BorderBrush="#FF5A626A" BorderThickness="3" CornerRadius="4" IsHitTestVisible="False">
+            <Grid Margin="1">
+              <Rectangle Width="{Binding loadBarWidth}" HorizontalAlignment="Left" Fill="#FFE8A040" RadiusX="2" RadiusY="2"/>
+              <Rectangle Width="{Binding loadBarWidth}" Height="6" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="#66F2C46A"/>
+            </Grid>
+          </Border>
+          <TextBlock Margin="0,1200,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Text="{Binding loadingPhrase}" FontSize="60" Foreground="#FFF3E6C8" Opacity="{Binding loadingPhraseOpacity}" IsHitTestVisible="False"/>
+        </Grid>
+      </Grid>
     </Grid>
   </noesis:LayoutScaler>
 </Component>

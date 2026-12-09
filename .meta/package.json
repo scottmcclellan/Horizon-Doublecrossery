@@ -1250,6 +1250,14 @@
         {
             "name": "trashbyrdsteam/doublecrossery_lofi_ogg_7544c9cd",
             "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/heavy-stone-slide-thud_ogg_f36bd5cd",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/stone-thud_ogg_75e89752",
+            "version": "0.0.1"
         }
     ]
 }

@@ -2,7 +2,7 @@
  * DcFeedback: Doublecrossery's shared feedback helper. Game code calls dcFeedback('<event name>') and the matching
  * phone haptic and sound effect play together, honouring the Options settings (Music and Sound volume sliders, Haptics toggle).
  *
- * Event names (DcFeedbackName): introTileLanded, buttonTap, siegeWon, siegeLost, setBought, doublecross.
+ * Event names (DcFeedbackName): introTileLanded, buttonTap, siegeWon, siegeLost, setBought, doublecross, dieRoll, pawnStep.
  * An unknown name does nothing and never throws.
  *
  * Settings live here (module state, client side); DcAudio.ts plays the music loop and saves the settings in a player variable.
@@ -11,7 +11,7 @@
 import {AudioEmitterType, AudioService, HapticLocation, HapticsService, SoundAsset} from 'meta/worlds';
 import type {HapticClip, Vec3} from 'meta/worlds';
 
-export type DcFeedbackName = 'introTileLanded' | 'buttonTap' | 'siegeWon' | 'siegeLost' | 'setBought' | 'doublecross';
+export type DcFeedbackName = 'introTileLanded' | 'buttonTap' | 'siegeWon' | 'siegeLost' | 'setBought' | 'doublecross' | 'dieRoll' | 'pawnStep';
 
 // ---- Tuning: sound volumes (linear, 1 = as recorded). The music sits at DC_MUSIC_VOLUME (DcAudio.ts), well under these. ----
 const VOL_THUD = 1.0;
@@ -20,6 +20,10 @@ const VOL_SIEGE_WON = 1.1;
 const VOL_SIEGE_LOST = 0.9;
 const VOL_SET_BOUGHT = 1.0;
 const VOL_DOUBLECROSS = 1.0;
+/** Dice rattle and clatter (marketplace clip, quiet at -24 LUFS, so lifted). */
+const VOL_DIE_ROLL = 1.4;
+/** Pawn hop tap: kept subtle, it plays on every tile a pawn crosses. */
+const VOL_PAWN_STEP = 0.35;
 /** Spatial range of the intro thud at its tile (m). */
 const THUD_MIN_MAX_M = {x: 4, y: 40};
 
@@ -76,14 +80,34 @@ const HAPTICS: Record<DcFeedbackName, HapticClip> = {
       {timeMs: 100, amplitude: 1.0, frequency: 1.0},
     ],
   },
+  // Die roll: a light irregular rattle of small ticks, ending on two firmer knocks as the die lands.
+  dieRoll: {
+    amplitudeEnvelope: [{timeMs: 0, value: 0.15}, {timeMs: 500, value: 0.2}, {timeMs: 700, value: 0}],
+    frequencyEnvelope: [{timeMs: 0, value: 0.9}, {timeMs: 700, value: 0.6}],
+    transients: [
+      {timeMs: 0, amplitude: 0.3, frequency: 0.9},
+      {timeMs: 90, amplitude: 0.25, frequency: 0.95},
+      {timeMs: 170, amplitude: 0.35, frequency: 0.85},
+      {timeMs: 280, amplitude: 0.3, frequency: 0.9},
+      {timeMs: 400, amplitude: 0.4, frequency: 0.8},
+      {timeMs: 560, amplitude: 0.7, frequency: 0.6},
+      {timeMs: 680, amplitude: 0.5, frequency: 0.5},
+    ],
+  },
+  // Pawn step: the faintest tick, felt more than noticed.
+  pawnStep: {
+    amplitudeEnvelope: [{timeMs: 0, value: 0.08}, {timeMs: 20, value: 0}],
+    frequencyEnvelope: [{timeMs: 0, value: 0.7}, {timeMs: 20, value: 0.7}],
+    transients: [{timeMs: 0, amplitude: 0.15, frequency: 0.7}],
+  },
 };
 
 // ---- Settings (Options): Music and Sound volume levels 0..DC_VOL_STEPS (sliders), Haptics on/off. ----
 export type DcFxKind = 'music' | 'sfx' | 'haptics';
 /** Slider steps: level 0 is off, DC_VOL_STEPS is full. */
 export const DC_VOL_STEPS = 10;
-/** Default levels for a player who never saved: music at 7 of 10 (the old quiet 0.35 volume), sound at full. */
-export const DC_MUSIC_DEFAULT_LEVEL = 7;
+/** Default levels for a player who never saved: music at 3 of 10 (30%), sound at full. */
+export const DC_MUSIC_DEFAULT_LEVEL = 3;
 export const DC_SFX_DEFAULT_LEVEL = 10;
 let musicLevel = DC_MUSIC_DEFAULT_LEVEL;
 let sfxLevel = DC_SFX_DEFAULT_LEVEL;
@@ -185,7 +209,7 @@ function soundFor(name: DcFeedbackName): SoundAsset {
   let s: SoundAsset;
   switch (name) {
     case 'introTileLanded':
-      s = new SoundAsset('@Audio/Intro/StoneThud.wav');
+      s = new SoundAsset('trashbyrdsteam/stone-thud_ogg_75e89752@stone-thud.ogg');
       break;
     case 'buttonTap':
       s = new SoundAsset('@Audio/Sfx/Click/meta/FBsfx_UI_Click_Warm/FBsfx_UI_Click_Warm.wav');
@@ -198,6 +222,12 @@ function soundFor(name: DcFeedbackName): SoundAsset {
       break;
     case 'setBought':
       s = new SoundAsset('@Audio/Sfx/SetBought.wav');
+      break;
+    case 'dieRoll':
+      s = new SoundAsset('@Audio/Sfx/DiceRoll/meta/FBsfx_Dice_ShakeCup/FBsfx_Dice_ShakeCup.wav');
+      break;
+    case 'pawnStep':
+      s = new SoundAsset('@Audio/Sfx/PawnStep/meta/sfxlib_rck_PebbleHit_01/sfxlib_rck_PebbleHit_01.wav');
       break;
     default:
       s = new SoundAsset('@Audio/Sfx/Doublecross.wav');
@@ -214,6 +244,8 @@ const VOLUMES: Record<DcFeedbackName, number> = {
   siegeLost: VOL_SIEGE_LOST,
   setBought: VOL_SET_BOUGHT,
   doublecross: VOL_DOUBLECROSS,
+  dieRoll: VOL_DIE_ROLL,
+  pawnStep: VOL_PAWN_STEP,
 };
 
 /** Options for one feedback call. */

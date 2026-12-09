@@ -14,6 +14,7 @@ import {
   DcSaveRequestEvent,
   DcSaveWriteEvent,
   DcIntroStartEvent,
+  DcMenuBgReadyEvent,
   DcShowMenuEvent,
   DcStartDungeonRunEvent,
   DcStartScrimmageEvent,
@@ -404,6 +405,9 @@ export class DcGameComponent extends Component {
   private menuCreaturePlaced = false;
   private menuOrbitT = 0;
   private menuLogPending = true;
+  // Load screen: set once the first menu pass has placed its tiles; menuReadySent makes DcMenuBgReadyEvent fire once per session.
+  private menuTilesReady = false;
+  private menuReadySent = false;
   // Save: client side (the HUD's string, coalesced writes) and server side (one slot per tracked player).
   private saveLoaded = false;
   private saveJson = '';
@@ -456,6 +460,16 @@ export class DcGameComponent extends Component {
     if (this.syncing) this.again = true; // a menu pass in flight stops at its next slot check
     if (resync && this.intro === null) this.requestTileSync(); // rebuild from the current match keys (tutorial start has no intro)
     this.releasePose();
+  }
+
+  /** Tells the load screen the menu backdrop is in place: every menu tile placed and the minotaur standing on Bull's Hall (or its spawn failed). */
+  private checkMenuReady(): void {
+    if (this.menuReadySent || !this.menuTilesReady) return;
+    const creatureDone = this.menuCreaturePlaced || (this.menuCreatureTried && !this.menuCreatureSpawning && this.menuCreature === null);
+    if (!creatureDone) return;
+    this.menuReadySent = true;
+    console.log('[DcMenuBg] backdrop ready');
+    EventService.sendLocally(DcMenuBgReadyEvent, {});
   }
 
   private parkMenuCreature(): void {
@@ -752,6 +766,7 @@ export class DcGameComponent extends Component {
     if (this.menuShowing && !NetworkingService.get().isServerContext()) {
       this.ensureMenuCreature().catch(() => undefined);
       this.menuCamera(Math.min(ev.deltaTime, 0.1));
+      this.checkMenuReady();
     }
     const intro = this.intro;
     if (intro === null) return;
@@ -1285,6 +1300,7 @@ export class DcGameComponent extends Component {
     if (this.menuShowing && this.menuLogPending && !this.again) {
       this.menuLogPending = false;
       console.log(`[DcMenuBg] showing tiles=${this.tiles.filter((t) => t !== undefined).length}`);
+      this.menuTilesReady = true;
     }
     console.log(`[DcTiles] sync real=${real} mock=${mock} spawned=${spawned} reused=${reused} [tiles] liquid slabs owned=${owned}${this.slabFailures > 0 ? ` failed=${this.slabFailures} ${this.slabError}` : ''}`);
   }

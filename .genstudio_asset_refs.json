@@ -5109,6 +5109,34 @@
       "republishFrom": "",
       "stage": "",
       "version": "0.0.1"
+    },
+    {
+      "assetType": "audio",
+      "author": "trashbyrdsteam",
+      "displayName": "heavy-stone-slide-thud.ogg",
+      "fileName": "",
+      "folderPath": "Audio/Sfx",
+      "packageName": "heavy-stone-slide-thud_ogg_f36bd5cd",
+      "packagedFileName": "heavy-stone-slide-thud.ogg",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "audio",
+      "author": "trashbyrdsteam",
+      "displayName": "stone-thud.ogg",
+      "fileName": "",
+      "folderPath": "Audio/Sfx",
+      "packageName": "stone-thud_ogg_75e89752",
+      "packagedFileName": "stone-thud.ogg",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
     }
   ],
   "version": 1

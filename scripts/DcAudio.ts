@@ -28,7 +28,7 @@ import {applySavedFx, fxEncoded, fxLevelFraction, onFxChanged} from './DcFeedbac
 const DC_FX_VAR = 'dc_fx_v1';
 /** Seconds the music fades out when the Music toggle is switched off. */
 const MUSIC_FADE_OUT_S = 0.4;
-/** Music volume with the Music slider at full; the default slider level 7 of 10 gives the old quiet 0.35. */
+/** Music volume with the Music slider at full; the default slider level 3 of 10 (30%) gives 0.15. */
 const MUSIC_MAX_VOLUME = 0.5;
 
 @serializable()

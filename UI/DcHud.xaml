@@ -12,6 +12,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:noesis="clr-namespace:NoesisGUIExtensions;assembly=Noesis.GUI.Extensions"
+    xmlns:local="clr-namespace:horizon.ui_noesis;assembly=ui_noesis"
     mc:Ignorable="d"
     d:DesignWidth="1080" d:DesignHeight="2340">
   <noesis:LayoutScaler ReferenceResolution="1080,2340">
@@ -1239,7 +1240,14 @@
       <Ellipse Margin="42,1976,0,0" Width="40" Height="40" Fill="#9B5DE5" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding tc2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
       <Ellipse Margin="42,1976,0,0" Width="40" Height="40" Fill="#06A77D" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding tc3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
       <TextBlock Margin="94,1960,0,0" Width="330" Height="70" Text="{Binding turnLabel}" FontSize="42" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
-      <Grid Margin="436,1954,0,0" Width="84" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding dShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+      <Grid Margin="436,1954,0,0" Width="84" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding dShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform>
+          <TransformGroup>
+            <ScaleTransform ScaleY="{Binding dSq0}"/>
+            <RotateTransform Angle="{Binding dRot0}"/>
+            <TranslateTransform Y="{Binding dLift}"/>
+          </TransformGroup>
+        </Grid.RenderTransform>
         <Border Background="#FFFFFFFF" BorderBrush="#FF101018" BorderThickness="4" CornerRadius="14"/>
         <Ellipse Margin="14" Width="16" Height="16" Fill="#FF101018" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding d0a, Converter={StaticResource BoolToVis}}"/>
         <Ellipse Margin="14" Width="16" Height="16" Fill="#FF101018" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{Binding d0b, Converter={StaticResource BoolToVis}}"/>
@@ -1248,8 +1256,16 @@
         <Ellipse Margin="14" Width="16" Height="16" Fill="#FF101018" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="{Binding d0e, Converter={StaticResource BoolToVis}}"/>
         <Ellipse Margin="14" Width="16" Height="16" Fill="#FF101018" HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="{Binding d0f, Converter={StaticResource BoolToVis}}"/>
         <Ellipse Margin="14" Width="16" Height="16" Fill="#FF101018" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="{Binding d0g, Converter={StaticResource BoolToVis}}"/>
+        <Border Background="#FF101018" CornerRadius="14" Opacity="{Binding dShade0}"/>
       </Grid>
-      <Grid Margin="532,1954,0,0" Width="84" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding d1Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+      <Grid Margin="532,1954,0,0" Width="84" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding d1Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform>
+          <TransformGroup>
+            <ScaleTransform ScaleY="{Binding dSq1}"/>
+            <RotateTransform Angle="{Binding dRot1}"/>
+            <TranslateTransform Y="{Binding dLift}"/>
+          </TransformGroup>
+        </Grid.RenderTransform>
         <Border Background="#FFFFFFFF" BorderBrush="#FF101018" BorderThickness="4" CornerRadius="14"/>
         <Ellipse Margin="14" Width="16" Height="16" Fill="#FF101018" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding d1a, Converter={StaticResource BoolToVis}}"/>
         <Ellipse Margin="14" Width="16" Height="16" Fill="#FF101018" HorizontalAlignment="Right" VerticalAlignment="Top" Visibility="{Binding d1b, Converter={StaticResource BoolToVis}}"/>
@@ -1258,7 +1274,10 @@
         <Ellipse Margin="14" Width="16" Height="16" Fill="#FF101018" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="{Binding d1e, Converter={StaticResource BoolToVis}}"/>
         <Ellipse Margin="14" Width="16" Height="16" Fill="#FF101018" HorizontalAlignment="Left" VerticalAlignment="Bottom" Visibility="{Binding d1f, Converter={StaticResource BoolToVis}}"/>
         <Ellipse Margin="14" Width="16" Height="16" Fill="#FF101018" HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="{Binding d1g, Converter={StaticResource BoolToVis}}"/>
+        <Border Background="#FF101018" CornerRadius="14" Opacity="{Binding dShade1}"/>
       </Grid>
+      <!-- Rolling dice: two 3D cubes drawn by scripts/DcDice3D.ts while a roll tumbles (the flat dice above hide meanwhile) -->
+      <local:DrawingSurface Margin="380,1880,0,0" Width="300" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Commands="{Binding dice3d}" Visibility="{Binding dRolling, Converter={StaticResource BoolToVis}}"/>
       <TextBlock Margin="634,1950,0,0" Width="414" Height="92" Text="{Binding statusText}" FontSize="34" Foreground="#FFFFFFFF" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
 
       <!-- Action row 1 (y 2058): bribe stepper (only when the allowed range is wider than 4 amounts) or up to 5 equal buttons (bribe amounts + Pass, Roll, Buy ...) -->

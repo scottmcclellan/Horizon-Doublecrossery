@@ -64,6 +64,54 @@
       "path": "Audio/Sfx/Click/meta/FBsfx_UI_Click_Warm"
     },
     {
+      "author": "meta",
+      "files": [
+        {
+          "contentHash": "cee182eab780923c",
+          "ingestionId": "13998887172861309854",
+          "path": "FBsfx_Dice_ShakeCup.wav"
+        },
+        {
+          "contentHash": "83cb9b46cd1e6671",
+          "ingestionId": "15099625861382017990",
+          "path": "materialMap.json"
+        }
+      ],
+      "ingestionIds": [
+        "13998887172861309854",
+        "15099625861382017990"
+      ],
+      "listingId": "1545171607136643",
+      "name": "FBsfx_Dice_ShakeCup",
+      "packageName": "FBsfx_Dice_ShakeCup",
+      "path": "Audio/Sfx/DiceRoll/meta/FBsfx_Dice_ShakeCup",
+      "version": "0.0.1"
+    },
+    {
+      "author": "meta",
+      "files": [
+        {
+          "contentHash": "83cb9b46cd1e6671",
+          "ingestionId": "8242498316192324653",
+          "path": "materialMap.json"
+        },
+        {
+          "contentHash": "7d5bd970527735b4",
+          "ingestionId": "318591478325503462",
+          "path": "sfxlib_rck_PebbleHit_01.wav"
+        }
+      ],
+      "ingestionIds": [
+        "318591478325503462",
+        "8242498316192324653"
+      ],
+      "listingId": "1933959234154783",
+      "name": "sfxlib_rck_PebbleHit_01",
+      "packageName": "sfxlib_rck_PebbleHit_01",
+      "path": "Audio/Sfx/PawnStep/meta/sfxlib_rck_PebbleHit_01",
+      "version": "0.0.1"
+    },
+    {
       "files": [
         {
           "contentHash": "3a216798044e9208",
