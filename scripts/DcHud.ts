@@ -80,7 +80,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-art-4';
+const BUILD_STAMP = '2026-12-09-art-5';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -3246,6 +3246,11 @@ function setActionHighlights(vm: DcHudViewModel, f: boolean[]): void {
   vm.a6Hl = f[6] === true;
 }
 
+/** The Roll button is marked by its pulse, so its static highlight is not displayed (the computed flag is untouched). */
+function hideRollHighlight(vm: DcHudViewModel, first: Entry | null | undefined): void {
+  if (first !== null && first !== undefined && first.kind === 'intent' && first.intent !== null && first.intent.type === 'roll' && first.enabled !== false) vm.a0Hl = false;
+}
+
 function setChooserHighlights(vm: DcHudViewModel, f: boolean[]): void {
   vm.c0Hl = f[0] === true;
   vm.c1Hl = f[1] === true;
@@ -4679,6 +4684,7 @@ export class DcHud extends Component {
     setSeatHighlights(vm, match.humanSeat, hl);
     const exp = tv.expected;
     setActionHighlights(vm, this.slots.map((e) => entryHighlighted(e, this.rows, hl, exp)));
+    hideRollHighlight(vm, this.slots[0]);
     const rowFlags: boolean[] = [];
     for (let i = 0; i < CHOOSER_ROWS; i++) {
       const r = this.rows[this.chooserPage * CHOOSER_ROWS + i];
@@ -4739,6 +4745,7 @@ export class DcHud extends Component {
     vm.lessonText = text;
     vm.hlPopup = hlPopup;
     setActionHighlights(vm, this.slots.map((e) => hlAction && e !== null && e.enabled !== false));
+    hideRollHighlight(vm, this.slots[0]);
   }
 
   /** Feeds a step's events to the lesson and picks up the first double cross. */
