@@ -82,7 +82,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-victory-1';
+const BUILD_STAMP = '2026-12-09-tilt-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -5300,7 +5300,7 @@ export class DcHud extends Component {
     if (this.resendTicks > 0 || s !== sent.s || x !== sent.x || y !== sent.y) {
       if (this.resendTicks > 0) this.resendTicks--;
       this.sentZoom = {s, x, y};
-      EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, settled: this.zoomK >= 1});
+      EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, tilt: Number.isFinite(zp) ? zp : 0, settled: this.zoomK >= 1});
     }
   }
 

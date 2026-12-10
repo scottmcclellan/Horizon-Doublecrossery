@@ -400,12 +400,14 @@ const fnBody = (src, sig) => {
 };
 
 test('camera: liveZoom is module-level, written only by onZoom, read by apply() and gameplayCameraPose() through zoomedCameraFor with the same arguments', () => {
-  assert.equal([...CAM.matchAll(/^const liveZoom = \{s: 1, tx: 0, ty: 0\};/gm)].length, 1);
+  assert.equal([...CAM.matchAll(/^const liveZoom = \{s: 1, tx: 0, ty: 0, tilt: 0\};/gm)].length, 1);
   assert.doesNotMatch(CAM, /this\.zoom(S|Tx|Ty)\b/, 'no per-instance zoom left');
-  assert.deepEqual([...CAM.matchAll(/^\s*liveZoom\.(s|tx|ty) = /gm)].map((m) => m[1]), ['s', 'tx', 'ty']);
+  assert.deepEqual([...CAM.matchAll(/^\s*liveZoom\.(s|tx|ty|tilt) = /gm)].map((m) => m[1]), ['s', 'tx', 'ty', 'tilt']);
   const writeAt = CAM.indexOf('liveZoom.s = payload.scale');
   assert.ok(writeAt > CAM.indexOf('onZoom(payload'), 'only written inside onZoom');
-  const call = 'zoomedCameraFor(aspect, liveZoom.s, liveZoom.tx, liveZoom.ty)';
+  const call = 'zoomedCameraFor(aspect, liveZoom.s, liveZoom.tx, liveZoom.ty, liveZoom.tilt)';
+  assert.match(CAM, /^const ZOOM_TILT_DEG = /m, 'ZOOM_TILT_DEG declared');
+  assert.match(CAM, /function zoomedCameraFor\([^)]*, tilt: number = 0\)/, 'tilt parameter defaults to 0');
   const pose = fnBody(CAM, 'export function gameplayCameraPose');
   const apply = fnBody(CAM, 'private apply(');
   assert.ok(pose.includes(call) && apply.includes(call));

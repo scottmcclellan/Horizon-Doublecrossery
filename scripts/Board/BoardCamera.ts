@@ -47,6 +47,9 @@ const DEPTH_MARGIN_PX = 40; // far/near edges may overshoot the HUD band by this
 // plane, which is what makes a flat HUD scale differ from the true projection away from the view centre; this cancels most of it.
 // 0 keeps the base pitch (about 2x the error in the self-check).
 const ZOOM_PITCH_GAIN = 1;
+// Extra obliqueness (degrees lower pitch) at full close-up, scaled by the 0..1 tilt in DcBoardZoomPayload; shows the sides of the 3D chambers. Tunable.
+const ZOOM_TILT_DEG = 20;
+const MIN_TILT_PITCH = Math.PI / 6; // never pitch below 30 degrees
 
 // Geometry. The camera looks along f = (0, -sin p, -cos p) with up u = (0, cos p, -sin p),
 // p = pitch below horizontal. Vertical FOV gives tan(vHalf) as the half-height of the image
@@ -125,6 +128,7 @@ export class DcBoardZoomPayload {
   @property() readonly scale: number = 1;
   @property() readonly tx: number = 0;
   @property() readonly ty: number = 0;
+  @property() readonly tilt: number = 0; // 0..1: share of ZOOM_TILT_DEG applied (eases with the zoom)
   @property() readonly settled: boolean = true;
 }
 export const DcBoardZoomEvent = new LocalEvent('Dc-BoardZoom', DcBoardZoomPayload);
@@ -145,12 +149,12 @@ function placeLookAt(tx: TransformComponent, pos: Vec3, target: Vec3): void {
 }
 
 /** Current turn zoom (see DcBoardZoomEvent), shared by apply() and gameplayCameraPose() so both always build the same camera. */
-const liveZoom = {s: 1, tx: 0, ty: 0};
+const liveZoom = {s: 1, tx: 0, ty: 0, tilt: 0};
 
 /** The camera apply() would place right now (aspect plus the current turn zoom) as position and look-at target, for the intro's
  *  lead-in and final settle. It includes the zoom: the HUD keeps the overview zoom during play, so the identity base camera is not the real one. */
 export function gameplayCameraPose(aspect: number): {pos: number[]; target: number[]} {
-  const z = zoomedCameraFor(aspect, liveZoom.s, liveZoom.tx, liveZoom.ty);
+  const z = zoomedCameraFor(aspect, liveZoom.s, liveZoom.tx, liveZoom.ty, liveZoom.tilt);
   return {pos: z.cam, target: [z.target[0]!, 0, z.target[2]!]};
 }
 
@@ -176,12 +180,13 @@ function rayToTable(cam: number[], pitch: number, tanV: number, aspect: number, 
  * look-at target; it is seen from depth D0 in the base camera, so the zoomed camera sits at depth D0 / s along the view axis.
  * The pitch also tilts toward vertical by ZOOM_PITCH_GAIN * (1 - 1/s) * (90 - pitch), which shrinks the residual (the table is 5 degrees off the image plane); the residual is a few px away from the view centre.
  */
-function zoomedCameraFor(aspect: number, s: number, tx: number, ty: number): {cam: number[]; target: number[]; dist: number; pitch: number; tanV: number} {
+function zoomedCameraFor(aspect: number, s: number, tx: number, ty: number, tilt: number = 0): {cam: number[]; target: number[]; dist: number; pitch: number; tanV: number} {
   const base = cameraFor(aspect);
-  if (s === 1 && tx === 0 && ty === 0) return base;
+  if (s === 1 && tx === 0 && ty === 0 && tilt === 0) return base;
   const c = screenToHud(aspect, 0.5, 0.5);
   const q = rayToTable(base.cam, base.pitch, base.tanV, aspect, (c[0] - tx) / s, (c[1] - ty) / s);
-  const p = base.pitch + ZOOM_PITCH_GAIN * (1 - 1 / s) * (Math.PI / 2 - base.pitch);
+  let p = base.pitch + ZOOM_PITCH_GAIN * (1 - 1 / s) * (Math.PI / 2 - base.pitch);
+  if (tilt !== 0) p = Math.max(Math.min(p, MIN_TILT_PITCH), p - (tilt * ZOOM_TILT_DEG * Math.PI) / 180); // swing lower toward +Z, floored at 30 degrees (never raises p)
   const depth0 = -(0 - base.cam[1]) * Math.sin(base.pitch) - (q.z - base.cam[2]) * Math.cos(base.pitch); // depth of q from the base camera
   const dist = depth0 / s;
   const cam = [q.x, dist * Math.sin(p), q.z + dist * Math.cos(p)];
@@ -189,8 +194,8 @@ function zoomedCameraFor(aspect: number, s: number, tx: number, ty: number): {ca
 }
 
 /** World point on the table plane (Y = 0) that appears at HUD design pixel (hudX, hudY); with zoom, as seen after the zoom (scale 1, 0, 0 = the base view). */
-export function hudPxToTable(aspect: number, hudX: number, hudY: number, zoom?: {scale: number; tx: number; ty: number}): {x: number; z: number} {
-  const {cam, pitch, tanV} = zoom === undefined ? cameraFor(aspect) : zoomedCameraFor(aspect, zoom.scale, zoom.tx, zoom.ty);
+export function hudPxToTable(aspect: number, hudX: number, hudY: number, zoom?: {scale: number; tx: number; ty: number; tilt?: number}): {x: number; z: number} {
+  const {cam, pitch, tanV} = zoom === undefined ? cameraFor(aspect) : zoomedCameraFor(aspect, zoom.scale, zoom.tx, zoom.ty, zoom.tilt ?? 0);
   return rayToTable(cam, pitch, tanV, aspect, hudX, hudY);
 }
 
@@ -272,6 +277,7 @@ export class BoardCamera extends Component {
     liveZoom.s = payload.scale;
     liveZoom.tx = payload.tx;
     liveZoom.ty = payload.ty;
+    liveZoom.tilt = payload.tilt;
     if (this.introActive) return; // the intro owns the camera; the stored zoom applies when it ends
     const v = this.apply(true);
     if (ZOOM_DEBUG && payload.settled) {
@@ -297,7 +303,7 @@ export class BoardCamera extends Component {
     const {tz, dist: baseDist} = solveFraming(pitch, fov, aspect);
     // Camera sits on the near (+Z) side, looking toward -Z and down. Zoomed: closer by the scale, target moved on the table.
     // One code path for every state (identity zoom included): the camera is a pure function of (aspect, s, tx, ty).
-    const z = zoomedCameraFor(aspect, liveZoom.s, liveZoom.tx, liveZoom.ty);
+    const z = zoomedCameraFor(aspect, liveZoom.s, liveZoom.tx, liveZoom.ty, liveZoom.tilt);
     const dist = z.dist;
     const tgt = z.target;
     const target = new Vec3(tgt[0], 0, tgt[2]);
