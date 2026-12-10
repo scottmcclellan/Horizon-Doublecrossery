@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-warp-1';
+const BUILD_STAMP = '2026-12-09-warp-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -3194,8 +3194,7 @@ function popupFor(match: Match, m: MatchEvent, text: string): Popup | null {
   const sp = tile !== undefined ? match.game.spaces[tile] : undefined;
   let body = text;
   if (m.event.type === 'phase_ended') {
-    // The title already says "Bribes settled": the body lists only the winners (no '
-' line break is used anywhere else in this HUD, so they stay comma separated).
+    // The title already says "Bribes settled": the body lists only the winners comma separated (this HUD uses no line breaks in text).
     const name = (who: number | null): string => (who === null ? 'nobody' : (match.game.players[who]?.name ?? '?'));
     body = m.event.settled.map((w) => `${name(w.who)} won ${setNameOf(w.set)} for ${money(w.amount)}`).join(', ');
   }
