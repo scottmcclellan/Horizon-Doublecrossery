@@ -83,7 +83,9 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-handover-2';
+/** Experiment: true reveals the HUD as a hard cut (opacity 0 to 1 on one frame); false restores the fade of INTRO_HUD_FADE_S (0.4 s). */
+const HUD_HARD_CUT = true;
+const BUILD_STAMP = '2026-12-09-handover-3';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -4068,6 +4070,7 @@ export class DcHud extends Component {
   private handoverT: number = -1;
   private handoverPrev: Record<string, string> = {};
   private handoverLines: number = 0;
+  private zoomSends: number = 0;
   private introAge: number = 0;
   /** Seconds into the HUD fade-in that follows DcIntroDoneEvent (-1 = no fade running). The intro stays 'active' (input blocked) until it ends. */
   private introFade: number = -1;
@@ -4201,6 +4204,7 @@ export class DcHud extends Component {
       this.render(); // the final picture is in place before the first visible frame
       this.handoverT = 0;
       this.customUi.isVisible = true;
+      if (HUD_HARD_CUT) this.viewModel.hudOpacity = 1;
       return;
     }
     this.finishIntro();
@@ -5511,6 +5515,7 @@ export class DcHud extends Component {
           console.log(zoomLine);
         }
       }
+      this.zoomSends++;
       EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, tilt, settled: this.zoomK >= 1});
     }
   }
@@ -5810,6 +5815,7 @@ export class DcHud extends Component {
     let acts = 0;
     for (let n = 0; n < 7; n++) if (w[`a${n}Show`]) acts++;
     const op = vm.hudOpacity;
+    let line0 = '';
     const cur: Record<string, string> = {
       introActive: String(this.introActive),
       hud: op <= 0 ? '0' : op >= 1 ? '1' : 'mid',
@@ -5822,7 +5828,9 @@ export class DcHud extends Component {
       coach: String(vm.coachShow),
       acts: String(acts),
     };
-    let line = '';
+    if (this.zoomSends > 0) line0 = ` zoomEvents=${this.zoomSends}`;
+    this.zoomSends = 0;
+    let line = line0;
     for (const k of Object.keys(cur)) {
       const old = this.handoverPrev[k];
       if (old !== cur[k]) line += ` ${k}=${old === undefined ? '?' : old}->${cur[k]}`;
@@ -5847,11 +5855,13 @@ export class DcHud extends Component {
         this.viewModel.hudOpacity = 0;
         this.customUi.isVisible = true;
         this.handoverT = 0;
+        if (HUD_HARD_CUT) this.viewModel.hudOpacity = 1;
       }
     } else if (this.introFade >= 0) {
       this.introFade += ev.deltaTime;
       // Clamped: the last step lands exactly on 1. Input opens when the fade ends if Done already arrived (fadeThenFinish), else on DcIntroDoneEvent.
       this.viewModel.hudOpacity = Math.max(0, Math.min(1, this.introFade / INTRO_HUD_FADE_S));
+      if (HUD_HARD_CUT) this.viewModel.hudOpacity = 1;
       if (this.fadeThenFinish && this.introFade >= INTRO_HUD_FADE_S) this.finishIntro();
     }
     if (this.introActive) {
