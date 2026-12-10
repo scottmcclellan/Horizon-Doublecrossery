@@ -83,9 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-/** Experiment: true reveals the HUD as a hard cut (opacity 0 to 1 on one frame); false restores the fade of INTRO_HUD_FADE_S (0.4 s). */
-const HUD_HARD_CUT = true;
-const BUILD_STAMP = '2026-12-09-handover-3';
+const BUILD_STAMP = '2026-12-10-cleanup-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -528,7 +526,7 @@ export class DcHudViewModel extends UiViewModel {
   public chipFrameImg: Maybe<TextureAsset> = null;
   public chipFrameActiveImg: Maybe<TextureAsset> = null;
   public logFrameImg: Maybe<TextureAsset> = null;
-  /** Opacity of the whole HUD: 1 except during the fade-in at the end of a board intro. */
+  /** Opacity of the whole HUD: 1 except while the HUD is hidden at the end of a board intro (it appears in one frame). */
   public hudOpacity: number = 1;
   public cardOpacity: number = 1;
   public zoomS: number = OVERVIEW_S;
@@ -4037,7 +4035,6 @@ export class DcHud extends Component {
   private slots: Array<Entry | null> = [null, null, null, null];
   private rows: Entry[] = [];
   private lastTurnLog = '';
-  private lastZoomLog = '';
   private chooserOpen: boolean = false;
   private chooserPage: number = 0;
   /** True while the siege picker was opened from the mixed 'Choose an option' list (Cancel then returns to that list). */
@@ -4066,17 +4063,12 @@ export class DcHud extends Component {
   private sentTileOwners: string = '';
   /** Board intro (DcGameComponent): while true the HUD is hidden and match progress is held (onTick returns before any AI step, timer or popup). */
   private introActive: boolean = false;
-  /** Seconds since the HUD first became visible after the intro (-1 = not counting); see logHandover. */
-  private handoverT: number = -1;
-  private handoverPrev: Record<string, string> = {};
-  private handoverLines: number = 0;
-  private zoomSends: number = 0;
   private introAge: number = 0;
-  /** Seconds into the HUD fade-in that follows DcIntroDoneEvent (-1 = no fade running). The intro stays 'active' (input blocked) until it ends. */
+  /** Seconds since the HUD was revealed (-1 = not revealed yet); at INTRO_HUD_FADE_S, finishIntro runs if Done has arrived. The HUD appears in one frame, no fade; the intro stays 'active' (input blocked) until then. */
   private introFade: number = -1;
-  /** True when the fade started on DcIntroDoneEvent itself (quick intro, no camera settle): input then opens when the fade ends. */
+  /** True when DcIntroDoneEvent arrived before the countdown ended (or was the reveal itself, quick intro): input then opens when the countdown ends. */
   private fadeThenFinish: boolean = false;
-  /** Seconds into the hidden delay between DcIntroFadeEvent and the start of the fade (-1 = no delay running). */
+  /** Seconds into the hidden delay between DcIntroFadeEvent and the HUD reveal (-1 = no delay running). */
   private introDelay: number = -1;
   /** Set by runContinue so the next board of a run gets the quick intro; startMatch consumes it. */
   private quickIntroNext: boolean = false;
@@ -4181,7 +4173,6 @@ export class DcHud extends Component {
     this.introDelay = -1;
     this.fadeThenFinish = false;
     this.viewModel.hudOpacity = 1;
-    if (this.handoverT < 0) this.handoverT = 0;
     if (this.customUi !== null && this.match !== null) this.customUi.isVisible = true;
     // Re-render now: the action buttons were built while the intro blocked input, and when the person moves first
     // nothing else redraws them, so the board would sit on 'Match starting' with no Roll button.
@@ -4192,32 +4183,31 @@ export class DcHud extends Component {
   @subscribe(DcIntroDoneEvent, {execution: ExecuteOn.Everywhere})
   onIntroDone(): void {
     if (this.introActive && (this.introDelay >= 0 || (this.introFade >= 0 && this.introFade < INTRO_HUD_FADE_S))) {
-      // Full intro: the camera has landed but the delayed fade has not finished; let it run to the end, input opens then.
+      // Full intro: the camera has landed but the HUD reveal countdown has not finished; input opens when it ends.
       this.fadeThenFinish = true;
       return;
     }
     if (this.introActive && this.introFade < 0 && this.customUi !== null && this.match !== null) {
-      // Quick intro (no settle, so no DcIntroFadeEvent): fade in now, input opens when the fade ends.
+      // Quick intro (no settle, so no DcIntroFadeEvent): reveal now, input opens when the countdown ends.
       this.fadeThenFinish = true;
       this.viewModel.hudOpacity = 0;
       this.introFade = 0;
       this.render(); // the final picture is in place before the first visible frame
-      this.handoverT = 0;
       this.customUi.isVisible = true;
-      if (HUD_HARD_CUT) this.viewModel.hudOpacity = 1;
+      this.viewModel.hudOpacity = 1; // the HUD appears in one frame, no fade
       return;
     }
     this.finishIntro();
   }
 
-  /** DcGameComponent -> here: the camera is in its last INTRO_HUD_FADE_S; show the HUD at opacity 0 and fade it in. Input stays blocked until DcIntroDoneEvent. */
+  /** DcGameComponent -> here: the camera is in its last INTRO_HUD_FADE_S; show the HUD after the delay, in one frame. Input stays blocked until DcIntroDoneEvent. */
   @subscribe(DcIntroFadeEvent, {execution: ExecuteOn.Everywhere})
   onIntroFade(): void {
     if (!this.introActive || this.introFade >= 0 || this.introDelay >= 0) return;
     if (this.customUi === null || this.match === null) {
       return;
     }
-    // Hidden (isVisible stays false) for INTRO_HUD_FADE_DELAY_S, then onTick starts the fade.
+    // Hidden (isVisible stays false) for INTRO_HUD_FADE_DELAY_S, then onTick reveals the HUD.
     this.viewModel.hudOpacity = 0;
     this.introDelay = 0;
   }
@@ -4304,9 +4294,6 @@ export class DcHud extends Component {
     // New board: hide the HUD and hold the match until the tiles have fallen in (DcIntroDoneEvent, or the safety timeout in onTick). Sent before render() sends the tile keys.
     const full = !this.quickIntroNext;
     this.quickIntroNext = false;
-    this.handoverT = -1;
-    this.handoverPrev = {};
-    this.handoverLines = 0;
     this.introActive = true;
     this.manualZoom = null;
     this.introAge = 0;
@@ -4321,7 +4308,7 @@ export class DcHud extends Component {
   }
 
   /** True while the person must decide: their turn, nothing blocking, match running. */
-  /** deciding() as it will be once the intro ends; used only to draw the final picture while the HUD fades in. */
+  /** deciding() as it will be once the intro ends; used only to draw the final picture while the HUD waits to be revealed. */
   private decidingAfterIntro(): boolean {
     const was = this.introActive;
     this.introActive = false;
@@ -4682,7 +4669,7 @@ export class DcHud extends Component {
       }
     }
 
-    // While the HUD fades in (or waits to) the full post-intro picture is drawn, so finishing the intro changes nothing visible; taps stay blocked (the tap guards call deciding() without the override).
+    // While the HUD waits to be revealed the full post-intro picture is drawn, so finishing the intro changes nothing visible; taps stay blocked (the tap guards call deciding() without the override).
     const deciding = this.introActive && (this.introDelay >= 0 || this.introFade >= 0) ? this.decidingAfterIntro() : this.deciding();
     const legalAll = !deciding ? [] : this.tut !== null ? this.tut.humanOptions() : humanOptions(match);
     const choices = deciding ? buildChoices(match, view, legalAll) : EMPTY_CHOICES;
@@ -5506,16 +5493,6 @@ export class DcHud extends Component {
       this.sentZoom = {s, x, y};
       this.writeSlotWarp(s, x, y, tilt);
       this.writeOwnerFill(Math.round(tilt * 20) / 20);
-      if (this.zoomK >= 1) {
-        const wv = this.viewModel as unknown as Record<string, number>;
-        const f3 = (k: string): string => wv[k].toFixed(3);
-        const zoomLine = `[DcHud] zoom settled s=${s.toFixed(4)} overview=${this.overview.s.toFixed(4)} tilt=${tilt.toFixed(4)} warp9=${f3('s9Wx')},${f3('s9Wy')},${f3('s9Wdx')},${f3('s9Wdy')} warp0=${f3('s0Wx')},${f3('s0Wy')},${f3('s0Wdx')},${f3('s0Wdy')}`;
-        if (zoomLine !== this.lastZoomLog) {
-          this.lastZoomLog = zoomLine;
-          console.log(zoomLine);
-        }
-      }
-      this.zoomSends++;
       EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, tilt, settled: this.zoomK >= 1});
     }
   }
@@ -5801,51 +5778,10 @@ export class DcHud extends Component {
     if (Math.abs(v - vm.rollPulseOpacity) >= ROLL_PULSE_EPS) vm.rollPulseOpacity = v;
   }
 
-  /** Change log for the intro-to-play handover: one line per frame on which a watched field changed, for 2 seconds after the HUD appears. */
-  private logHandover(dt: number): void {
-    this.handoverT += dt;
-    if (this.handoverT > 2 || this.handoverLines >= 20) {
-      this.handoverT = -1;
-      return;
-    }
-    const vm = this.viewModel;
-    const w = vm as unknown as Record<string, boolean>;
-    let slots = 0;
-    for (let n = 0; n < 2 * SLOT_ROWS; n++) if (w[`s${n}Show`]) slots++;
-    let acts = 0;
-    for (let n = 0; n < 7; n++) if (w[`a${n}Show`]) acts++;
-    const op = vm.hudOpacity;
-    let line0 = '';
-    const cur: Record<string, string> = {
-      introActive: String(this.introActive),
-      hud: op <= 0 ? '0' : op >= 1 ? '1' : 'mid',
-      card: vm.cardOpacity.toFixed(2),
-      flat: String(vm.flatBoardShow),
-      mask: String(vm.zoomMask),
-      zoom: `${vm.zoomS.toFixed(3)},${vm.zoomX.toFixed(0)},${vm.zoomY.toFixed(0)}`,
-      slots: String(slots),
-      popup: String(vm.showPopup),
-      coach: String(vm.coachShow),
-      acts: String(acts),
-    };
-    if (this.zoomSends > 0) line0 = ` zoomEvents=${this.zoomSends}`;
-    this.zoomSends = 0;
-    let line = line0;
-    for (const k of Object.keys(cur)) {
-      const old = this.handoverPrev[k];
-      if (old !== cur[k]) line += ` ${k}=${old === undefined ? '?' : old}->${cur[k]}`;
-    }
-    this.handoverPrev = cur;
-    if (line === '') return;
-    this.handoverLines++;
-    console.log(`[DcHud] handover t=${this.handoverT.toFixed(2)}${line}`);
-  }
-
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
     this.tapClock += ev.deltaTime;
     this.easeCamera(ev.deltaTime);
-    if (this.handoverT >= 0) this.logHandover(ev.deltaTime);
     if (this.introDelay >= 0) {
       this.introDelay += ev.deltaTime;
       if (this.introDelay >= INTRO_HUD_FADE_DELAY_S && this.customUi !== null) {
@@ -5854,14 +5790,11 @@ export class DcHud extends Component {
         this.introFade = 0;
         this.viewModel.hudOpacity = 0;
         this.customUi.isVisible = true;
-        this.handoverT = 0;
-        if (HUD_HARD_CUT) this.viewModel.hudOpacity = 1;
+          this.viewModel.hudOpacity = 1; // the HUD appears in one frame, no fade
       }
     } else if (this.introFade >= 0) {
       this.introFade += ev.deltaTime;
-      // Clamped: the last step lands exactly on 1. Input opens when the fade ends if Done already arrived (fadeThenFinish), else on DcIntroDoneEvent.
-      this.viewModel.hudOpacity = Math.max(0, Math.min(1, this.introFade / INTRO_HUD_FADE_S));
-      if (HUD_HARD_CUT) this.viewModel.hudOpacity = 1;
+      // The HUD is already fully shown; input opens INTRO_HUD_FADE_S after the reveal if Done already arrived (fadeThenFinish), else on DcIntroDoneEvent.
       if (this.fadeThenFinish && this.introFade >= INTRO_HUD_FADE_S) this.finishIntro();
     }
     if (this.introActive) {

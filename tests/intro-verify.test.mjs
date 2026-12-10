@@ -453,7 +453,7 @@ test('HUD fade (game side): sent once per intro in the settle only, never in the
 });
 
 // Mirror of the DcHud fade state machine as written in the source; the source-text checks below pin it to the real code.
-test('HUD fade (HUD side): every exit path leaves opacity exactly 1; input opens only at Done (full) or fade end (quick)', () => {
+test('HUD reveal (HUD side, hard cut): every exit path leaves opacity exactly 1; input opens only at Done (full) or fade end (quick)', () => {
   const fin = fnBody(HUD, 'private finishIntro(');
   assert.match(fin, /this\.introFade = -1;\s+this\.introDelay = -1;/);
   assert.match(fin, /this\.fadeThenFinish = false;/);
@@ -463,7 +463,9 @@ test('HUD fade (HUD side): every exit path leaves opacity exactly 1; input opens
   const menu = fnBody(HUD, 'private goToMenu(');
   assert.match(menu, /this\.introFade = -1;\s+this\.introDelay = -1;[\s\S]*this\.viewModel\.hudOpacity = 1;/);
   const tick = fnBody(HUD, 'private onTick(');
-  assert.match(tick, /Math\.max\(0, Math\.min\(1, this\.introFade \/ INTRO_HUD_FADE_S\)\)/);
+  assert.doesNotMatch(HUD, /introFade \/ INTRO_HUD_FADE_S/, 'the opacity ramp expression is gone');
+  assert.doesNotMatch(tick, /hudOpacity = Math/, 'onTick no longer ramps the opacity');
+  assert.equal([...HUD.matchAll(/this\.viewModel\.hudOpacity = 1; \/\/ the HUD appears in one frame, no fade/g)].length, 2, 'hudOpacity = 1 set at both reveal sites');
   assert.ok(tick.indexOf('introDelay >= 0') < tick.indexOf('introFade >= 0'), 'delay branch before the ramp branch');
   assert.ok(tick.indexOf('introFade >= 0') < tick.indexOf('if (this.introActive)'), 'fade ramps before the intro early-return');
   assert.match(tick, /fadeThenFinish && this\.introFade >= INTRO_HUD_FADE_S\) this\.finishIntro\(\)/);
