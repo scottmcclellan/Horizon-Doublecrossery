@@ -296,8 +296,9 @@ const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurS
 // 2026-12-07 owner asked for another 20% out from 7.0.
 // 2026-12-07 owner asked for another 10% out from 11.0.
 // 2026-12-09 owner asked for another 15% out from 12.1 (12.1 * 1.15 = 13.915, same 45 degree direction).
-const CAM_HEIGHT_M = 13.915;
-const CAM_BACK_M = 13.915;
+// Now 16.002 (was 13.915, originally 12.1): another 15% out (13.915 * 1.15 = 16.002).
+const CAM_HEIGHT_M = 16.002;
+const CAM_BACK_M = 16.002;
 
 // Built lazily inside try/catch (never at module load) so a bad SDK name cannot stop the component loading.
 // Dust puffs spawned once and reused round-robin (never spawned per landing, never destroyed). Tuning: raise if puffs cut each other off.
