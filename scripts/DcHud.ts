@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-10-battle-1';
+const BUILD_STAMP = '2026-12-10-battle-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -240,12 +240,12 @@ const ROLL_PULSE_HZ = 15;
 const ROLL_PULSE_EPS = 0.02;
 /** Fast pace: seconds a scrimmage event popup stays before it dismisses itself. */
 const FAST_POPUP_SECONDS = 1.2;
-/** Siege battle panel (seconds at normal pace; fast pace runs the same timeline at double speed): dice idle, then both tumble;
- *  the attacker die lands BATTLE_ATT_TUMBLE_S after the tumble starts, the defender die BATTLE_DEF_EXTRA_S after that;
- *  the Victory tag shows BATTLE_TAG_DELAY_S after the second landing and the panel closes BATTLE_HOLD_S after the tag. */
+/** Siege battle panel (seconds at normal pace; fast pace runs the same timeline at double speed): both dice idle for BATTLE_INTRO_S,
+ *  the attacker die tumbles alone for BATTLE_TUMBLE_S and lands, BATTLE_PAUSE_S later the defender die tumbles alone for the same length,
+ *  the Victory tag shows BATTLE_TAG_DELAY_S after the second landing and the panel closes BATTLE_HOLD_S after the tag (5.65 s in all). */
 const BATTLE_INTRO_S = 0.6;
-const BATTLE_ATT_TUMBLE_S = 1.35;
-const BATTLE_DEF_EXTRA_S = 1.0;
+const BATTLE_TUMBLE_S = 1.35;
+const BATTLE_PAUSE_S = 0.5;
 const BATTLE_TAG_DELAY_S = 0.65;
 const BATTLE_HOLD_S = 1.2;
 const BATTLE_FAST_SPEED = 2;
@@ -3126,7 +3126,8 @@ interface BattleRun {
   pop: Popup;
   info: BattleInfo;
   t: number;
-  rollSound: boolean;
+  attRollSound: boolean;
+  defRollSound: boolean;
   attLanded: boolean;
   defLanded: boolean;
 }
@@ -4827,7 +4828,7 @@ export class DcHud extends Component {
     // event popup
     const pop = this.anim === null ? this.popups[0] : undefined; // a landing's pop-up waits for the pawn to arrive
     if (this.battle !== null && pop !== this.battle.pop) this.battle = null;
-    if (this.battle === null && pop !== undefined && pop.battle !== null) this.battle = {pop, info: pop.battle, t: 0, rollSound: false, attLanded: false, defLanded: false};
+    if (this.battle === null && pop !== undefined && pop.battle !== null) this.battle = {pop, info: pop.battle, t: 0, attRollSound: false, defRollSound: false, attLanded: false, defLanded: false};
     const battling = this.battle !== null;
     vm.showBattle = battling;
     if (this.battle !== null) this.pushBattle(this.battle);
@@ -6044,8 +6045,9 @@ export class DcHud extends Component {
   private pushBattle(b: BattleRun): void {
     const vm = this.viewModel;
     const i = b.info;
-    const attAt = BATTLE_INTRO_S + BATTLE_ATT_TUMBLE_S;
-    const defAt = attAt + BATTLE_DEF_EXTRA_S;
+    const attAt = BATTLE_INTRO_S + BATTLE_TUMBLE_S;
+    const defStart = attAt + BATTLE_PAUSE_S;
+    const defAt = defStart + BATTLE_TUMBLE_S;
     const tagAt = defAt + BATTLE_TAG_DELAY_S;
     vm.battleTitle = `Siege: ${i.setName}`;
     vm.battleAttName = i.attName;
@@ -6057,14 +6059,15 @@ export class DcHud extends Component {
     vm.battleDefTotal = b.t >= defAt ? `Total ${i.defTotal}` : '';
     vm.battleAttTag = b.t >= tagAt && i.attWins ? 'Victory' : '';
     vm.battleDefTag = b.t >= tagAt && !i.attWins ? 'Victory' : '';
-    const frame = (value: number, landAt: number): DrawingCommandData => {
-      const p = Math.max(0, Math.min(1, (b.t - BATTLE_INTRO_S) / (landAt - BATTLE_INTRO_S)));
-      const roll = 1 - Math.pow(1 - p, 4); // quartic ease-out: the spin visibly slows before the landing
-      const lift = -26 * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p);
+    // a die is still (progress 0) until its own tumble starts; a cubic ease-out slows the spin and is settled when the total shows
+    const frame = (value: number, startAt: number): DrawingCommandData => {
+      const p = Math.max(0, Math.min(1, (b.t - startAt) / BATTLE_TUMBLE_S));
+      const roll = 1 - Math.pow(1 - p, 3);
+      const lift = -26 * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p) * (1 - p);
       return buildDice3D([value], roll, lift);
     };
-    vm.battleAttDice = frame(i.attRoll, attAt);
-    vm.battleDefDice = frame(i.defRoll, defAt);
+    vm.battleAttDice = frame(i.attRoll, BATTLE_INTRO_S);
+    vm.battleDefDice = frame(i.defRoll, defStart);
   }
 
   /** Advances the battle clock (double speed in fast pace), plays its sounds and closes it into the result popup at the end. */
@@ -6077,10 +6080,15 @@ export class DcHud extends Component {
       return;
     }
     b.t += dt * (getPace() === 'fast' ? BATTLE_FAST_SPEED : 1);
-    const attAt = BATTLE_INTRO_S + BATTLE_ATT_TUMBLE_S;
-    const defAt = attAt + BATTLE_DEF_EXTRA_S;
-    if (!b.rollSound && b.t >= BATTLE_INTRO_S) {
-      b.rollSound = true;
+    const attAt = BATTLE_INTRO_S + BATTLE_TUMBLE_S;
+    const defStart = attAt + BATTLE_PAUSE_S;
+    const defAt = defStart + BATTLE_TUMBLE_S;
+    if (!b.attRollSound && b.t >= BATTLE_INTRO_S) {
+      b.attRollSound = true;
+      dcFeedback('dieRoll');
+    }
+    if (!b.defRollSound && b.t >= defStart) {
+      b.defRollSound = true;
       dcFeedback('dieRoll');
     }
     if (!b.attLanded && b.t >= attAt) {

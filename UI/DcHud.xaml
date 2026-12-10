@@ -2232,9 +2232,9 @@
         <Button Style="{StaticResource DcPlateWide}" Width="952" Height="130" Margin="0,0,0,12" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onPickRow0}" Visibility="{Binding pr0Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="952" Height="130">
-            <TextBlock Margin="28,10,260,0" Height="56" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr0Title}" FontSize="44" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="28,74,260,0" Height="42" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr0Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <Border Margin="0,0,28,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pr0PctClr}" CornerRadius="16" IsHitTestVisible="False">
+            <TextBlock Margin="52,23,276,0" Height="48" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr0Title}" FontSize="38" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="52,71,276,0" Height="36" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr0Sub}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,48,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pr0PctClr}" CornerRadius="16" IsHitTestVisible="False">
               <TextBlock Margin="16,4,16,4" Text="{Binding pr0Pct}" FontSize="64" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
             </Border>
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding pr0Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
@@ -2243,9 +2243,9 @@
         <Button Style="{StaticResource DcPlateWide}" Width="952" Height="130" Margin="0,0,0,12" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onPickRow1}" Visibility="{Binding pr1Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="952" Height="130">
-            <TextBlock Margin="28,10,260,0" Height="56" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr1Title}" FontSize="44" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="28,74,260,0" Height="42" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr1Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <Border Margin="0,0,28,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pr1PctClr}" CornerRadius="16" IsHitTestVisible="False">
+            <TextBlock Margin="52,23,276,0" Height="48" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr1Title}" FontSize="38" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="52,71,276,0" Height="36" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr1Sub}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,48,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pr1PctClr}" CornerRadius="16" IsHitTestVisible="False">
               <TextBlock Margin="16,4,16,4" Text="{Binding pr1Pct}" FontSize="64" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
             </Border>
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding pr1Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
@@ -2254,9 +2254,9 @@
         <Button Style="{StaticResource DcPlateWide}" Width="952" Height="130" Margin="0,0,0,12" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onPickRow2}" Visibility="{Binding pr2Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="952" Height="130">
-            <TextBlock Margin="28,10,260,0" Height="56" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr2Title}" FontSize="44" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="28,74,260,0" Height="42" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr2Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <Border Margin="0,0,28,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pr2PctClr}" CornerRadius="16" IsHitTestVisible="False">
+            <TextBlock Margin="52,23,276,0" Height="48" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr2Title}" FontSize="38" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="52,71,276,0" Height="36" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr2Sub}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,48,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pr2PctClr}" CornerRadius="16" IsHitTestVisible="False">
               <TextBlock Margin="16,4,16,4" Text="{Binding pr2Pct}" FontSize="64" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
             </Border>
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding pr2Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
@@ -2265,9 +2265,9 @@
         <Button Style="{StaticResource DcPlateWide}" Width="952" Height="130" Margin="0,0,0,12" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onPickRow3}" Visibility="{Binding pr3Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="952" Height="130">
-            <TextBlock Margin="28,10,260,0" Height="56" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr3Title}" FontSize="44" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="28,74,260,0" Height="42" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr3Sub}" FontSize="30" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <Border Margin="0,0,28,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pr3PctClr}" CornerRadius="16" IsHitTestVisible="False">
+            <TextBlock Margin="52,23,276,0" Height="48" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr3Title}" FontSize="38" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="52,71,276,0" Height="36" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding pr3Sub}" FontSize="28" Foreground="#FFE9A8" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="0,0,48,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding pr3PctClr}" CornerRadius="16" IsHitTestVisible="False">
               <TextBlock Margin="16,4,16,4" Text="{Binding pr3Pct}" FontSize="64" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
             </Border>
             <Border Margin="-4" BorderBrush="#FFFFD23F" BorderThickness="8" CornerRadius="18" Visibility="{Binding pr3Hl, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
