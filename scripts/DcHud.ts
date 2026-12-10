@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-handover-1';
+const BUILD_STAMP = '2026-12-09-handover-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -4064,8 +4064,10 @@ export class DcHud extends Component {
   private sentTileOwners: string = '';
   /** Board intro (DcGameComponent): while true the HUD is hidden and match progress is held (onTick returns before any AI step, timer or popup). */
   private introActive: boolean = false;
-  /** Frames logged since the HUD first became visible after the intro (-1 = not counting, 5 = done); see logHandover. */
-  private handoverFrames: number = -1;
+  /** Seconds since the HUD first became visible after the intro (-1 = not counting); see logHandover. */
+  private handoverT: number = -1;
+  private handoverPrev: Record<string, string> = {};
+  private handoverLines: number = 0;
   private introAge: number = 0;
   /** Seconds into the HUD fade-in that follows DcIntroDoneEvent (-1 = no fade running). The intro stays 'active' (input blocked) until it ends. */
   private introFade: number = -1;
@@ -4176,7 +4178,7 @@ export class DcHud extends Component {
     this.introDelay = -1;
     this.fadeThenFinish = false;
     this.viewModel.hudOpacity = 1;
-    if (this.handoverFrames < 0) this.handoverFrames = 0;
+    if (this.handoverT < 0) this.handoverT = 0;
     if (this.customUi !== null && this.match !== null) this.customUi.isVisible = true;
     // Re-render now: the action buttons were built while the intro blocked input, and when the person moves first
     // nothing else redraws them, so the board would sit on 'Match starting' with no Roll button.
@@ -4196,7 +4198,8 @@ export class DcHud extends Component {
       this.fadeThenFinish = true;
       this.viewModel.hudOpacity = 0;
       this.introFade = 0;
-      this.handoverFrames = 0;
+      this.render(); // the final picture is in place before the first visible frame
+      this.handoverT = 0;
       this.customUi.isVisible = true;
       return;
     }
@@ -4297,7 +4300,9 @@ export class DcHud extends Component {
     // New board: hide the HUD and hold the match until the tiles have fallen in (DcIntroDoneEvent, or the safety timeout in onTick). Sent before render() sends the tile keys.
     const full = !this.quickIntroNext;
     this.quickIntroNext = false;
-    this.handoverFrames = -1;
+    this.handoverT = -1;
+    this.handoverPrev = {};
+    this.handoverLines = 0;
     this.introActive = true;
     this.manualZoom = null;
     this.introAge = 0;
@@ -4312,6 +4317,15 @@ export class DcHud extends Component {
   }
 
   /** True while the person must decide: their turn, nothing blocking, match running. */
+  /** deciding() as it will be once the intro ends; used only to draw the final picture while the HUD fades in. */
+  private decidingAfterIntro(): boolean {
+    const was = this.introActive;
+    this.introActive = false;
+    const r = this.deciding();
+    this.introActive = was;
+    return r;
+  }
+
   private deciding(): boolean {
     const match = this.match;
     if (match === null || this.introActive || this.ended || this.halted || this.popups.length > 0 || this.overlayCard !== null || this.anim !== null || this.rollHold !== null) return false;
@@ -4664,7 +4678,8 @@ export class DcHud extends Component {
       }
     }
 
-    const deciding = this.deciding();
+    // While the HUD fades in (or waits to) the full post-intro picture is drawn, so finishing the intro changes nothing visible; taps stay blocked (the tap guards call deciding() without the override).
+    const deciding = this.introActive && (this.introDelay >= 0 || this.introFade >= 0) ? this.decidingAfterIntro() : this.deciding();
     const legalAll = !deciding ? [] : this.tut !== null ? this.tut.humanOptions() : humanOptions(match);
     const choices = deciding ? buildChoices(match, view, legalAll) : EMPTY_CHOICES;
     if (deciding) {
@@ -4753,7 +4768,7 @@ export class DcHud extends Component {
 
     this.renderTutorial(match, chooserShown, pop !== undefined, deciding);
     const followMine = this.anim !== null && this.animSeat() === match.humanSeat; // the zoom follows the local pawn; a rival's move shows the whole board
-    this.aimCamera(view, match.humanSeat, ((deciding && !chooserShown) || followMine) && !this.boardHighlighted && !this.leaveOpen);
+    this.aimCamera(view, match.humanSeat, ((deciding && !chooserShown) || followMine) && !this.boardHighlighted && !this.leaveOpen && !this.introActive);
 
     // match-end panel (after any popups are dismissed)
     const result = this.tut !== null ? null : matchResult(match);
@@ -5781,23 +5796,57 @@ export class DcHud extends Component {
     if (Math.abs(v - vm.rollPulseOpacity) >= ROLL_PULSE_EPS) vm.rollPulseOpacity = v;
   }
 
+  /** Change log for the intro-to-play handover: one line per frame on which a watched field changed, for 2 seconds after the HUD appears. */
+  private logHandover(dt: number): void {
+    this.handoverT += dt;
+    if (this.handoverT > 2 || this.handoverLines >= 20) {
+      this.handoverT = -1;
+      return;
+    }
+    const vm = this.viewModel;
+    const w = vm as unknown as Record<string, boolean>;
+    let slots = 0;
+    for (let n = 0; n < 2 * SLOT_ROWS; n++) if (w[`s${n}Show`]) slots++;
+    let acts = 0;
+    for (let n = 0; n < 7; n++) if (w[`a${n}Show`]) acts++;
+    const op = vm.hudOpacity;
+    const cur: Record<string, string> = {
+      introActive: String(this.introActive),
+      hud: op <= 0 ? '0' : op >= 1 ? '1' : 'mid',
+      card: vm.cardOpacity.toFixed(2),
+      flat: String(vm.flatBoardShow),
+      mask: String(vm.zoomMask),
+      zoom: `${vm.zoomS.toFixed(3)},${vm.zoomX.toFixed(0)},${vm.zoomY.toFixed(0)}`,
+      slots: String(slots),
+      popup: String(vm.showPopup),
+      coach: String(vm.coachShow),
+      acts: String(acts),
+    };
+    let line = '';
+    for (const k of Object.keys(cur)) {
+      const old = this.handoverPrev[k];
+      if (old !== cur[k]) line += ` ${k}=${old === undefined ? '?' : old}->${cur[k]}`;
+    }
+    this.handoverPrev = cur;
+    if (line === '') return;
+    this.handoverLines++;
+    console.log(`[DcHud] handover t=${this.handoverT.toFixed(2)}${line}`);
+  }
+
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
     this.tapClock += ev.deltaTime;
     this.easeCamera(ev.deltaTime);
-    if (this.handoverFrames >= 0 && this.handoverFrames < 5) {
-      const hv = this.viewModel;
-      console.log(`[DcHud] intro handover frame=${this.handoverFrames} introActive=${this.introActive} hudOpacity=${hv.hudOpacity.toFixed(3)} cardOpacity=${hv.cardOpacity.toFixed(3)} zoom=${hv.zoomS.toFixed(4)},${hv.zoomX.toFixed(1)},${hv.zoomY.toFixed(1)} zoomMask=${hv.zoomMask} flatBoardShow=${hv.flatBoardShow}`);
-      this.handoverFrames++;
-    }
+    if (this.handoverT >= 0) this.logHandover(ev.deltaTime);
     if (this.introDelay >= 0) {
       this.introDelay += ev.deltaTime;
       if (this.introDelay >= INTRO_HUD_FADE_DELAY_S && this.customUi !== null) {
+        if (match !== null) this.render(); // the final picture is in place before the first visible frame
         this.introDelay = -1;
         this.introFade = 0;
         this.viewModel.hudOpacity = 0;
         this.customUi.isVisible = true;
-        this.handoverFrames = 0;
+        this.handoverT = 0;
       }
     } else if (this.introFade >= 0) {
       this.introFade += ev.deltaTime;
