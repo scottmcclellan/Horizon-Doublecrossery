@@ -109,7 +109,7 @@ test('board one lesson config: full 20 spaces, three seats (the person and two c
   assert.ok(m.game.spaces.filter((c) => c.t === 'tough').length <= 1);
   assert.ok(m.game.players.every((p) => p.coins === 14), 'no extra gold');
   assert.equal(m.game.config.seatMods, undefined);
-  assert.ok(!m.game.config.castles, 'no castle is taught on board one');
+  assert.equal(m.game.config.castles, true, 'castles are on at all times (owner decision)');
   assert.ok(!m.game.config.suddenDeath);
   assert.deepEqual(m.game.players.filter((p) => p.seat !== m.humanSeat).map((p) => p.persona), ['cautious', 'cautious']);
   assert.equal(m.humanSeat, 2, 'the person moves last in a round, so the lap that ends the bribe phase is theirs');
@@ -119,7 +119,7 @@ test('board one lesson config: full 20 spaces, three seats (the person and two c
   assert.equal(LESSON_RIVAL_BIDS, 3);
   assert.equal(LESSON_DICE.length, 60);
   assert.deepEqual(m.game.spaces.map((c, i) => (c.t === 'tough' ? i : -1)).filter((i) => i >= 0), [14], 'one tough trap on chamber 14');
-  assert.ok(!m.game.config.castlePassIncome, 'board one has no castles, so no castle income');
+  assert.ok(m.game.config.castlePassIncome > 0, 'castles are on, so castle income applies');
 });
 
 test('scripted dice produce the landings that teach the beats, in order', () => {

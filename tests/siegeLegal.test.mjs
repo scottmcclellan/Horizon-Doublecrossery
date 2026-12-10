@@ -152,7 +152,11 @@ test('castle is not offered when castles are off, or with coins <= price; the og
   assert.ok(!legalIntents(poor, 0).some((l) => l.type === 'reinforce' && l.castle === true));
 });
 
-test('run ladder: castles are off on boards 1-5 and on from board 6 (deliberate teaching order, runData.ts LADDER)', () => {
-  assert.deepEqual(LADDER.map((b) => b.config.castles === true), [false, false, false, false, false, true, true, true]);
-  for (const b of [6, 7, 8]) assert.equal(ladderConfig(b).config.castles, true);
+test('run ladder: castles and sieges are on for every board (owner decision, runData.ts BASE_RULES)', () => {
+  assert.deepEqual(LADDER.map((b) => b.config.castles === true), LADDER.map(() => true));
+  assert.deepEqual(LADDER.map((b) => b.config.siege === true), LADDER.map(() => true));
+  for (let b = 1; b <= LADDER.length; b++) {
+    assert.equal(ladderConfig(b).config.castles, true);
+    assert.equal(ladderConfig(b).config.siege, true);
+  }
 });

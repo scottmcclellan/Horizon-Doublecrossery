@@ -26,7 +26,7 @@ export interface LadderBoard {
   reasoning: string;
 }
 
-const OFF = { castles: false, suddenDeath: false, swingAcross: false, castlePassIncome: 0 } as const;
+const BASE_RULES = { castles: true, siege: true, suddenDeath: false, swingAcross: false } as const;
 /** Round cap of board one (the scripted lesson match; LESSON_DICE covers exactly this many rounds). */
 export const LESSON_MAX_ROUNDS = 8;
 
@@ -34,49 +34,49 @@ export const LADDER: readonly LadderBoard[] = [
   {
     board: 1, players: 3, rivals: ['cautious', 'cautious'], lesson: true,
     newIdea: 'Buy sets, guard them, take a set',
-    config: { ...OFF, boardLen: 20, siege: true, sideCards: ['tough'], layaway: true, refund: true, favor: true, houses: true, maxRounds: LESSON_MAX_ROUNDS, bailout: true },
-    reasoning: 'Full 20-chamber board, three seats (the person and two weak cautious rivals), sieges on, castles off. Core rules plus the tough trap (a chamber that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed deal and dice, see LESSON_DICE): the person buys a set, adds an ogre and takes a rival set by siege, then wins by elimination: both rivals run out of gold paying tolls on the person\'s sets. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
+    config: { ...BASE_RULES, boardLen: 20, sideCards: ['tough'], layaway: true, refund: true, favor: true, houses: true, maxRounds: LESSON_MAX_ROUNDS, bailout: true },
+    reasoning: 'Full 20-chamber board, three seats (the person and two weak cautious rivals), sieges and castles on. Core rules plus the tough trap (a chamber that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed deal and dice, see LESSON_DICE): the person buys a set, adds an ogre and takes a rival set by siege, then wins by elimination: both rivals run out of gold paying tolls on the person\'s sets. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
   },
   {
     board: 2, players: 3, rivals: ['cautious', 'balanced'], lesson: false,
     newIdea: 'A second rival to outbid',
-    config: { ...OFF, boardLen: 20, siege: false, sideCards: 'none', maxRounds: 10, bailout: false },
-    reasoning: 'Still no sieges or side cards. Balanced never leans on the gold leader, so the extra rival adds competition for sets without gang-ups; cap 10 since three seats take longer to resolve. Every board is a full 20 chambers (owner decision 2026-12-05).',
+    config: { ...BASE_RULES, boardLen: 20, sideCards: 'none', maxRounds: 10, bailout: false },
+    reasoning: 'No side cards. Balanced never leans on the gold leader, so the extra rival adds competition for sets without gang-ups; cap 10 since three seats take longer to resolve. Every board is a full 20 chambers (owner decision 2026-12-05).',
   },
   {
     board: 3, players: 3, rivals: ['balanced', 'careful'], lesson: false,
     newIdea: 'First side cards: lucky and tough',
-    config: { ...OFF, boardLen: 20, siege: false, sideCards: ['lucky', 'tough'], maxRounds: 12, bailout: false },
+    config: { ...BASE_RULES, boardLen: 20, sideCards: ['lucky', 'tough'], maxRounds: 12, bailout: false },
     reasoning: 'Only the kind side cards. Careful adds a mild leader bias (0.7) but still avoids low-odds sieges; cap 12.',
   },
   {
     board: 4, players: 3, rivals: ['balanced', 'bold'], lesson: false,
     newIdea: 'The thief and tribute cards',
-    config: { ...OFF, boardLen: 20, siege: false, sideCards: ['lucky', 'tough', 'thief', 'tribute'], maxRounds: 14, bailout: false },
+    config: { ...BASE_RULES, boardLen: 20, sideCards: ['lucky', 'tough', 'thief', 'tribute'], maxRounds: 14, bailout: false },
     reasoning: 'Bold spends nearly everything and bribes up to 3 over price, so bribe fights get sharper; cap 14.',
   },
   {
     board: 5, players: 3, rivals: ['balanced', 'bold'], lesson: false,
     newIdea: 'Sieges: take a set by force',
-    config: { ...OFF, boardLen: 20, siege: true, sideCards: 'all', maxRounds: 18, bailout: false },
+    config: { ...BASE_RULES, boardLen: 20, sideCards: 'all', maxRounds: 18, bailout: false },
     reasoning: 'Full 20-chamber board, sieges on, every side card (swing and move included). Same rivals as board 4 so the only new threat is the siege; cap 18.',
   },
   {
     board: 6, players: 4, rivals: ['careful', 'bold', 'balanced'], lesson: false,
     newIdea: 'Castles: strong walls and bigger tolls',
-    config: { ...OFF, boardLen: 20, siege: true, sideCards: 'all', castles: true, maxRounds: 20, bailout: false },
+    config: { ...BASE_RULES, boardLen: 20, sideCards: 'all', maxRounds: 20, bailout: false },
     reasoning: 'First three-rival table. Castles on. Careful has leaderBias 0.7 so the person is a target once ahead; cap 20.',
   },
   {
     board: 7, players: 4, rivals: ['bold', 'careful', 'warlord'], lesson: false,
     newIdea: 'Swing Across: hop straight over the board',
-    config: { ...OFF, boardLen: 20, siege: true, sideCards: 'all', castles: true, swingAcross: true, maxRounds: 24, bailout: false },
+    config: { ...BASE_RULES, boardLen: 20, sideCards: 'all', swingAcross: true, maxRounds: 24, bailout: false },
     reasoning: 'Tougher personas: bold, careful, and a warlord (leaderBias 1, sieges at 30 percent odds) as a preview of the boss. Swing chambers may hop straight across the board; cap 24.',
   },
   {
     board: 8, players: 3, rivals: ['warlord', 'bold'], lesson: false,
     newIdea: 'The boss and a restriction',
-    config: { ...OFF, boardLen: 20, siege: true, sideCards: 'all', castles: true, swingAcross: true, maxRounds: 30, bailout: false },
+    config: { ...BASE_RULES, boardLen: 20, sideCards: 'all', swingAcross: true, maxRounds: 30, bailout: false },
     reasoning: 'Boss: a warlord plus bold backing. Three seats rather than four keeps it a duel plus a wild card; full 30-round default cap. Boss restrictions are applied on top (see BOSS_RESTRICTIONS).',
   },
 ];
