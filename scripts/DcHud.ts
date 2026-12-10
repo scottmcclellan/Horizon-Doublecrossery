@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-fill-1';
+const BUILD_STAMP = '2026-12-09-handover-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2080,8 +2080,8 @@ const FRAME_COLORS = ['#F49D37', '#3A86FF', '#9B5DE5', '#06A77D'];
 const FRAME_BID_ALPHA = '99';
 /** Owned chambers: a light floor tint over the card scrim (the vat liquid is a 3D slab in DcGameComponent). */
 const OWNER_TINT_ALPHA = '33';
-/** Owner tint strength at full close-up; the overview keeps its normal strength (OWNER_TINT_ALPHA). */
-const OWNER_FILL_CLOSEUP_ALPHA = 0.1;
+/** Owner tint strength at full close-up: none (alpha byte 00); the overview keeps its normal strength (OWNER_TINT_ALPHA). */
+const OWNER_FILL_CLOSEUP_ALPHA = 0;
 /** Close-up progress 0..1 (quantized to 0.05) used for the owner fill; written by easeCamera, read by frameBits. */
 let ownerFillK = 0;
 
@@ -4064,6 +4064,8 @@ export class DcHud extends Component {
   private sentTileOwners: string = '';
   /** Board intro (DcGameComponent): while true the HUD is hidden and match progress is held (onTick returns before any AI step, timer or popup). */
   private introActive: boolean = false;
+  /** Frames logged since the HUD first became visible after the intro (-1 = not counting, 5 = done); see logHandover. */
+  private handoverFrames: number = -1;
   private introAge: number = 0;
   /** Seconds into the HUD fade-in that follows DcIntroDoneEvent (-1 = no fade running). The intro stays 'active' (input blocked) until it ends. */
   private introFade: number = -1;
@@ -4174,6 +4176,7 @@ export class DcHud extends Component {
     this.introDelay = -1;
     this.fadeThenFinish = false;
     this.viewModel.hudOpacity = 1;
+    if (this.handoverFrames < 0) this.handoverFrames = 0;
     if (this.customUi !== null && this.match !== null) this.customUi.isVisible = true;
     // Re-render now: the action buttons were built while the intro blocked input, and when the person moves first
     // nothing else redraws them, so the board would sit on 'Match starting' with no Roll button.
@@ -4193,6 +4196,7 @@ export class DcHud extends Component {
       this.fadeThenFinish = true;
       this.viewModel.hudOpacity = 0;
       this.introFade = 0;
+      this.handoverFrames = 0;
       this.customUi.isVisible = true;
       return;
     }
@@ -4293,6 +4297,7 @@ export class DcHud extends Component {
     // New board: hide the HUD and hold the match until the tiles have fallen in (DcIntroDoneEvent, or the safety timeout in onTick). Sent before render() sends the tile keys.
     const full = !this.quickIntroNext;
     this.quickIntroNext = false;
+    this.handoverFrames = -1;
     this.introActive = true;
     this.manualZoom = null;
     this.introAge = 0;
@@ -5780,6 +5785,11 @@ export class DcHud extends Component {
     const match = this.match;
     this.tapClock += ev.deltaTime;
     this.easeCamera(ev.deltaTime);
+    if (this.handoverFrames >= 0 && this.handoverFrames < 5) {
+      const hv = this.viewModel;
+      console.log(`[DcHud] intro handover frame=${this.handoverFrames} introActive=${this.introActive} hudOpacity=${hv.hudOpacity.toFixed(3)} cardOpacity=${hv.cardOpacity.toFixed(3)} zoom=${hv.zoomS.toFixed(4)},${hv.zoomX.toFixed(1)},${hv.zoomY.toFixed(1)} zoomMask=${hv.zoomMask} flatBoardShow=${hv.flatBoardShow}`);
+      this.handoverFrames++;
+    }
     if (this.introDelay >= 0) {
       this.introDelay += ev.deltaTime;
       if (this.introDelay >= INTRO_HUD_FADE_DELAY_S && this.customUi !== null) {
@@ -5787,6 +5797,7 @@ export class DcHud extends Component {
         this.introFade = 0;
         this.viewModel.hudOpacity = 0;
         this.customUi.isVisible = true;
+        this.handoverFrames = 0;
       }
     } else if (this.introFade >= 0) {
       this.introFade += ev.deltaTime;

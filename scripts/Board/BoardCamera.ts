@@ -258,6 +258,7 @@ export class BoardCamera extends Component {
   @subscribe(DcBoardCamPoseEvent, {execution: ExecuteOn.Everywhere})
   onCamPose(p: DcBoardCamPosePayload): void {
     if (NetworkingService.get().isServerContext()) return;
+    this.keepMode = !p.active && this.introActive && this.modeSet; // the intro already set the camera mode; do not re-issue it at the handover
     if (!p.active) {
       if (!this.introActive) return;
       this.introActive = false;
@@ -277,6 +278,7 @@ export class BoardCamera extends Component {
 
   /** Current turn zoom (see DcBoardZoomEvent); re-applied with the camera. */
   private modeSet: boolean = false;
+  private keepMode: boolean = false;
   private zoomCalls: number = 0;
 
   @subscribe(DcBoardZoomEvent, {execution: ExecuteOn.Everywhere})
@@ -320,7 +322,9 @@ export class BoardCamera extends Component {
     cam.farClippingPlane = 2000;
     // Mode change only when it is not active yet (CameraManager does the same: mode once, then transform writes every frame).
     // Re-issuing it per zoom frame could restart a camera transition each time.
-    if (!(quiet && this.modeSet)) {
+    const keep = this.keepMode;
+    this.keepMode = false;
+    if (!(quiet && this.modeSet) && !keep) {
       CameraService.get().setCameraMode(CameraMode.Custom, {
         camera: cam,
         fov,
