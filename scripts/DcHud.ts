@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-banner-1';
+const BUILD_STAMP = '2026-12-09-fill-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2080,6 +2080,31 @@ const FRAME_COLORS = ['#F49D37', '#3A86FF', '#9B5DE5', '#06A77D'];
 const FRAME_BID_ALPHA = '99';
 /** Owned chambers: a light floor tint over the card scrim (the vat liquid is a 3D slab in DcGameComponent). */
 const OWNER_TINT_ALPHA = '33';
+/** Owner tint strength at full close-up; the overview keeps its normal strength (OWNER_TINT_ALPHA). */
+const OWNER_FILL_CLOSEUP_ALPHA = 0.1;
+/** Close-up progress 0..1 (quantized to 0.05) used for the owner fill; written by easeCamera, read by frameBits. */
+let ownerFillK = 0;
+
+/** Alpha byte (two hex digits) of the owner fill for close-up progress k: overview alpha eased toward OWNER_FILL_CLOSEUP_ALPHA. */
+function ownerFillAlphaHex(k: number): string {
+  const overviewAlpha = parseInt(OWNER_TINT_ALPHA, 16) / 255;
+  const a = overviewAlpha + (OWNER_FILL_CLOSEUP_ALPHA - overviewAlpha) * k;
+  const b = Math.max(0, Math.min(255, Math.round(a * 255)));
+  return (b < 16 ? '0' : '') + b.toString(16).toUpperCase();
+}
+
+/** Rewrites the alpha of every owned slot tint (s{N}Ot) to the current close-up progress; unowned slots stay transparent. */
+function applyOwnerFill(vm: DcHudViewModel): void {
+  const w = vm as unknown as Record<string, string>;
+  const alpha = ownerFillAlphaHex(ownerFillK);
+  for (let n = 0; n < 2 * SLOT_ROWS; n++) {
+    const key = `s${n}Ot`;
+    const cur = w[key];
+    if (cur === undefined || cur.length !== 9 || cur === '#00000000') continue;
+    const next = '#' + alpha + cur.slice(3);
+    if (next !== cur) w[key] = next;
+  }
+}
 
 /** Group key of a slot's space for the frame: 'o<seat color>' for an owned space, 'b<leader color>' for a pending bid, '' for none. Owned and bid never share a key. */
 function frameGroupKey(view: MatchView, boardLen: number, slot: number): string {
@@ -3025,6 +3050,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s19P3 = pw[3] === true;
       }
     }
+  applyOwnerFill(vm);
 }
 
 
@@ -5455,6 +5481,7 @@ export class DcHud extends Component {
       if (this.resendTicks > 0) this.resendTicks--;
       this.sentZoom = {s, x, y};
       this.writeSlotWarp(s, x, y, tilt);
+      this.writeOwnerFill(Math.round(tilt * 20) / 20);
       if (this.zoomK >= 1) {
         const wv = this.viewModel as unknown as Record<string, number>;
         const f3 = (k: string): string => wv[k].toFixed(3);
@@ -5466,6 +5493,13 @@ export class DcHud extends Component {
       }
       EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, tilt, settled: this.zoomK >= 1});
     }
+  }
+
+  /** Sets the close-up progress for the owner fill and rewrites the owned slots tint strings whose alpha changed. */
+  private writeOwnerFill(k: number): void {
+    if (k === ownerFillK) return;
+    ownerFillK = k;
+    applyOwnerFill(this.viewModel);
   }
 
   /** Writes the per-slot overlay corrections (s{N}Wx, Wy, Wdx, Wdy) for the pose (s, x, y) and tilt; identity at tilt 0. */
