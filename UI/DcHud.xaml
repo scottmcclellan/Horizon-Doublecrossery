@@ -1735,7 +1735,7 @@
         </Grid>
       </StackPanel>
       <!-- Event banner: full-width strip in the band between the Round row and the board (y 410..554), never over the board; fixed, not part of the zoom layer -->
-      <Grid Margin="24,410,0,0" Width="1032" Height="144" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding bannerShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+      <Grid Margin="24,420,0,0" Width="1032" Height="144" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding bannerShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
         <Border Margin="4" Background="#F00B1020" CornerRadius="10"/>
         <Image Source="{Binding logFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
         <TextBlock Margin="36,14,36,0" Height="78" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding bannerTitle}" FontSize="34" Foreground="#FFFFFFFF" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"/>
