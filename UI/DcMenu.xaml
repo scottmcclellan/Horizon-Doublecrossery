@@ -315,7 +315,7 @@
       </Grid.Resources>
 
       <!-- See-through dark tint so the 3D chamber shows behind the menu; sub-screens add a heavier dim inside their own Grid -->
-      <Rectangle Margin="-1200,-600,-1200,-600" Fill="#8C0B1020" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+      <Rectangle Margin="-1200,-600,-1200,-600" Fill="#8C0B1020" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Visibility="{Binding showTint, Converter={StaticResource BoolToVis}}"/>
 
       <!-- Main screen: title, Play (largest), Scrimmage, Options (smallest) -->
       <Grid Visibility="{Binding showMain, Converter={StaticResource BoolToVis}}">
@@ -427,6 +427,15 @@
         <Button Style="{StaticResource DcPaintBack}" Margin="270,1600,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onOptionsBack}"/>
       </Grid>
+
+      <!-- Intro caption: lower third, shown only while the board tiles fall in (DcMenu.ts showCaption). Never takes taps. -->
+      <Border Margin="90,1560,0,0" Width="900" Height="230" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#CC0B1020" BorderBrush="#FFF49D37" BorderThickness="3" CornerRadius="30" IsHitTestVisible="False"
+              Visibility="{Binding showCaption, Converter={StaticResource BoolToVis}}">
+        <StackPanel Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <TextBlock Text="Building a random dungeon" FontSize="56" Foreground="#FFFFD23F" TextAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Margin="0,12,0,0" Text="{Binding captionLine2}" FontSize="44" Foreground="#FFFFFFFF" TextAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"/>
+        </StackPanel>
+      </Border>
 
       <!-- Load screen: covers the menu at first launch until the 3D menu backdrop is placed, then fades (DcMenu.ts loadingOpacity). Opaque, so it also swallows taps. -->
       <Grid Margin="-1200,-600,-1200,-600" Background="#FF0B0F18" Opacity="{Binding loadingOpacity}"

@@ -119,6 +119,13 @@ export const DcIntroAbortEvent = new LocalEvent('Dc-IntroAbort', DcMenuEmptyPayl
 export const DcIntroDoneEvent = new LocalEvent('Dc-IntroDone', DcMenuEmptyPayload);
 /** DcGameComponent -> DcHud: full intro only, INTRO_HUD_FADE_S before the camera settle ends: start fading the HUD in (input still opens on DcIntroDoneEvent). */
 export const DcIntroFadeEvent = new LocalEvent('Dc-IntroFade', DcMenuEmptyPayload);
+/** DcHud -> DcMenu: a board intro started long enough to read a caption; line2 is its second line. The menu panel shows it until DcIntroFadeEvent, DcIntroDoneEvent or DcIntroAbortEvent. */
+@serializable()
+export class DcIntroCaptionPayload {
+  @property() readonly line2: string = '';
+}
+export const DcIntroCaptionEvent = new LocalEvent('Dc-IntroCaption', DcIntroCaptionPayload);
+export const INTRO_CAPTION_MIN_S = 1.5; // the caption is skipped when the intro is shorter than this
 
 // Intro timeline tuning (seconds, metres). Pure timeline math below so tests can import it without the SDK.
 export const DROP_HEIGHT_M = 4; // a tile starts this far above its slot
@@ -285,6 +292,10 @@ export class DcMenuViewModel extends UiViewModel {
   public showScrimmage: boolean = false;
   public showOptions: boolean = false;
   public showHow: boolean = false;
+  /** Intro caption over the falling tiles (DcIntroCaptionEvent); the backdrop tint is off while it shows so the tiles stay bright. */
+  public showCaption: boolean = false;
+  public captionLine2: string = '';
+  public showTint: boolean = true;
   public players2Sel: boolean = true;
   public players3Sel: boolean = false;
   public players4Sel: boolean = false;
@@ -368,6 +379,8 @@ export class DcMenu extends Component {
   private loadBar = 0;
   private phraseT = LOAD_PHRASE_FADE_S;
   private phraseIdx = -1;
+  /** True while the intro caption is up. */
+  private captionOn = false;
 
   @subscribe(OnEntityStartEvent, {execution: ExecuteOn.Everywhere})
   onStart(): void {
@@ -494,6 +507,9 @@ export class DcMenu extends Component {
 
   private showMenu(): void {
     if (this.customUi === null) return;
+    this.captionOn = false;
+    this.viewModel.showCaption = false;
+    this.viewModel.showTint = true;
     this.showScreen(true, false, false);
     this.customUi.isVisible = true;
     console.log('[DcMenu] shown');
@@ -510,6 +526,44 @@ export class DcMenu extends Component {
     this.mode = m;
     this.viewModel.modeNormalSel = m === 'normal';
     this.viewModel.modeFastSel = m === 'fast';
+  }
+
+  /** Intro start: the menu panel turns into a caption-only layer over the falling tiles. */
+  @subscribe(DcIntroCaptionEvent, {execution: ExecuteOn.Everywhere})
+  onIntroCaption(p: DcIntroCaptionPayload): void {
+    this.guard(() => {
+      if (this.customUi === null) return;
+      this.showScreen(false, false, false);
+      this.viewModel.captionLine2 = p.line2;
+      this.viewModel.showCaption = true;
+      this.viewModel.showTint = false;
+      this.captionOn = true;
+      this.customUi.isVisible = true;
+    });
+  }
+
+  /** Hides the caption layer; does nothing unless the caption is up, so a visible menu is never touched. */
+  private hideCaption(): void {
+    if (!this.captionOn || this.customUi === null) return;
+    this.captionOn = false;
+    this.viewModel.showCaption = false;
+    this.viewModel.showTint = true;
+    this.customUi.isVisible = false;
+  }
+
+  @subscribe(DcIntroFadeEvent, {execution: ExecuteOn.Everywhere})
+  onIntroFadeCaption(): void {
+    this.guard(() => this.hideCaption());
+  }
+
+  @subscribe(DcIntroDoneEvent, {execution: ExecuteOn.Everywhere})
+  onIntroDoneCaption(): void {
+    this.guard(() => this.hideCaption());
+  }
+
+  @subscribe(DcIntroAbortEvent, {execution: ExecuteOn.Everywhere})
+  onIntroAbortCaption(): void {
+    this.guard(() => this.hideCaption());
   }
 
   @subscribe(DcShowMenuEvent, {execution: ExecuteOn.Everywhere})

@@ -29,7 +29,7 @@ import {dcFeedback, dcMatchEventFeedback, fxLabel, fxLevel, onFxChanged, setFxLe
 import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
 import {buildDice3D} from './DcDice3D';
-import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {seatMod, unitBonus} from './core/rules';
@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-10-plates-1';
+const BUILD_STAMP = '2026-12-10-icons-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -514,6 +514,7 @@ export class DcHudViewModel extends UiViewModel {
   public statusText: string = '';
   public tickerText: string = '';
   public ogreImage: Maybe<TextureAsset> = null;
+  public actCoinImg: Maybe<TextureAsset> = null;
   public castleImage: Maybe<TextureAsset> = null;
   public pawnImage: Maybe<TextureAsset> = null;
   public archImage: Maybe<TextureAsset> = null;
@@ -1312,30 +1313,65 @@ export class DcHudViewModel extends UiViewModel {
   public a0Text: string = '';
   public a0W: number = 510;
   public a0H: number = 120;
+  public a0Pack: boolean = false;
+  public a0Lead: string = '';
+  public a0Icon: Maybe<TextureAsset> = null;
+  public a0IconShow: boolean = false;
+  public a0Price: string = '';
   public a1Show: boolean = false;
   public a1Text: string = '';
   public a1W: number = 510;
   public a1H: number = 120;
+  public a1Pack: boolean = false;
+  public a1Lead: string = '';
+  public a1Icon: Maybe<TextureAsset> = null;
+  public a1IconShow: boolean = false;
+  public a1Price: string = '';
   public a2Show: boolean = false;
   public a2Text: string = '';
   public a2W: number = 510;
   public a2H: number = 120;
+  public a2Pack: boolean = false;
+  public a2Lead: string = '';
+  public a2Icon: Maybe<TextureAsset> = null;
+  public a2IconShow: boolean = false;
+  public a2Price: string = '';
   public a3Show: boolean = false;
   public a3Text: string = '';
   public a3W: number = 510;
   public a3H: number = 120;
+  public a3Pack: boolean = false;
+  public a3Lead: string = '';
+  public a3Icon: Maybe<TextureAsset> = null;
+  public a3IconShow: boolean = false;
+  public a3Price: string = '';
   public a4Show: boolean = false;
   public a4Text: string = '';
   public a4W: number = 510;
   public a4H: number = 120;
+  public a4Pack: boolean = false;
+  public a4Lead: string = '';
+  public a4Icon: Maybe<TextureAsset> = null;
+  public a4IconShow: boolean = false;
+  public a4Price: string = '';
   public a5Show: boolean = false;
   public a5Text: string = '';
   public a5W: number = 510;
   public a5H: number = 120;
+  public a5Pack: boolean = false;
+  public a5Lead: string = '';
+  public a5Icon: Maybe<TextureAsset> = null;
+  public a5IconShow: boolean = false;
+  public a5Price: string = '';
   public a6Show: boolean = false;
   public a6Text: string = '';
   public a6W: number = 510;
   public a6H: number = 120;
+  public a6Pack: boolean = false;
+  public a6Lead: string = '';
+  public a6Icon: Maybe<TextureAsset> = null;
+  public a6IconShow: boolean = false;
+  public a6Price: string = '';
   public c0Show: boolean = false;
   public c0Text: string = '';
   public c0Sub: string = '';
@@ -1464,7 +1500,6 @@ export class DcHudViewModel extends UiViewModel {
   public stopShow: boolean = false;
   public stopTitle: string = '';
   public stopSub: string = '';
-  public stopBoard: string = '';
   public stopGold: string = '';
   public stopGems: string = '';
   public stop0Show: boolean = false;
@@ -2196,7 +2231,7 @@ function pawnMask(sp: SpaceView): boolean[] {
 }
 
 const EDITION = (GAME_DATA.editions.dungeon ?? Object.values(GAME_DATA.editions)[0]) as unknown as {
-  sets: Record<string, {name: string}>;
+  sets: Record<string, {name: string; tiles: string[]}>;
   moneyPrefix: string;
   moneySuffix: string;
   unit: string;
@@ -2204,6 +2239,11 @@ const EDITION = (GAME_DATA.editions.dungeon ?? Object.values(GAME_DATA.editions)
   castle: string;
   attackName: string;
 };
+
+/** Chambers in the dungeon edition's whole pool (every set's tiles); a board draws its length from these. */
+function dungeonPoolSize(): number {
+  return Object.values(EDITION.sets).reduce((n, set) => n + set.tiles.length, 0);
+}
 
 function money(n: number): string {
   return `${EDITION.moneyPrefix}${n}${EDITION.moneySuffix}`;
@@ -3084,6 +3124,8 @@ interface Entry {
   enabled?: boolean;
   /** The siege intents behind a 'Siege...' row of the mixed list (for lesson gating and coach highlights). */
   group?: Intent[];
+  /** Icon layout for the action button (label stays the plain text used by chooser rows and tutorials). */
+  pack?: Pack;
 }
 
 interface Choices {
@@ -3145,12 +3187,20 @@ function pickArtIndex(count: number, last: number): number {
   return idx === last ? (idx + 1 + Math.floor(Math.random() * (count - 1))) % count : idx;
 }
 
+/** Icon layout of an action button: lead words, optional unit icon, then a coin icon and the price number (drawn instead of the text label). */
+interface Pack {
+  lead: string;
+  unit: 'castle' | 'ogre' | null;
+  price: string;
+}
+
 interface SlotView {
   show: boolean;
   dim: string;
   text: string;
   w: number;
   h: number;
+  pack: Pack | null;
 }
 
 interface RowView {
@@ -3175,8 +3225,8 @@ function buildChoices(match: Match, view: MatchView, legal: LegalIntent[]): Choi
   let entries: Entry[] = [];
   const sieges: Entry[] = [];
   let bribe: {min: number; max: number} | null = null;
-  const add = (label: string, intent: Intent, sub: string = ''): void => {
-    entries.push({label, sub, kind: 'intent', intent});
+  const add = (label: string, intent: Intent, sub: string = '', pack?: Pack): void => {
+    entries.push(pack !== undefined ? {label, sub, kind: 'intent', intent, pack} : {label, sub, kind: 'intent', intent});
   };
   for (const l of legal) {
     switch (l.type) {
@@ -3196,7 +3246,7 @@ function buildChoices(match: Match, view: MatchView, legal: LegalIntent[]): Choi
         entries.push({label: 'Bribe', sub: '', kind: 'bribe', intent: null});
         break;
       case 'buy':
-        add(pd !== null && pd.kind === 'buy' ? `Buy for ${money(pd.price)}` : 'Buy', {type: 'buy'});
+        add(pd !== null && pd.kind === 'buy' ? `Buy for ${money(pd.price)}` : 'Buy', {type: 'buy'}, '', pd !== null && pd.kind === 'buy' ? {lead: 'Buy for', unit: null, price: String(pd.price)} : undefined);
         break;
       case 'pass':
         add('Pass', {type: 'pass'});
@@ -3204,7 +3254,7 @@ function buildChoices(match: Match, view: MatchView, legal: LegalIntent[]): Choi
       case 'reinforce': {
         const price = rc === null ? undefined : l.castle ? rc.castlePrice : rc.price;
         const what = l.castle ? 'castle' : EDITION.unit;
-        add(`Add ${what}${price !== undefined ? ` (${money(price)})` : ''}`, l.castle ? {type: 'reinforce', castle: true} : {type: 'reinforce'});
+        add(`Add ${what}${price !== undefined ? ` (${money(price)})` : ''}`, l.castle ? {type: 'reinforce', castle: true} : {type: 'reinforce'}, '', price !== undefined ? {lead: '+', unit: l.castle ? 'castle' : 'ogre', price: String(price)} : undefined);
         break;
       }
       case 'move_choice':
@@ -3241,7 +3291,7 @@ function buildChoices(match: Match, view: MatchView, legal: LegalIntent[]): Choi
     const at = entries.findIndex((x) => x.kind === 'bribe');
     if (at >= 0) {
       const chips: Entry[] = [];
-      for (let a = bribe.min; a <= bribe.max; a++) chips.push({label: money(a), sub: '', kind: 'intent', intent: {type: 'bribe', amount: a}});
+      for (let a = bribe.min; a <= bribe.max; a++) chips.push({label: money(a), sub: '', kind: 'intent', intent: {type: 'bribe', amount: a}, pack: {lead: '', unit: null, price: String(a)}});
       entries.splice(at, 1, ...chips);
       bribeOut = null;
     }
@@ -3320,6 +3370,11 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
     vm.a0Text = x.text;
     vm.a0W = x.w;
     vm.a0H = x.h;
+    vm.a0Pack = x.pack !== null;
+    vm.a0Lead = x.pack !== null ? x.pack.lead : '';
+    vm.a0Icon = x.pack !== null && x.pack.unit === 'castle' ? vm.castleImage : vm.ogreImage;
+    vm.a0IconShow = x.pack !== null && x.pack.unit !== null;
+    vm.a0Price = x.pack !== null ? x.pack.price : '';
   }
   {
     const x = s[1]!;
@@ -3328,6 +3383,11 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
     vm.a1Text = x.text;
     vm.a1W = x.w;
     vm.a1H = x.h;
+    vm.a1Pack = x.pack !== null;
+    vm.a1Lead = x.pack !== null ? x.pack.lead : '';
+    vm.a1Icon = x.pack !== null && x.pack.unit === 'castle' ? vm.castleImage : vm.ogreImage;
+    vm.a1IconShow = x.pack !== null && x.pack.unit !== null;
+    vm.a1Price = x.pack !== null ? x.pack.price : '';
   }
   {
     const x = s[2]!;
@@ -3336,6 +3396,11 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
     vm.a2Text = x.text;
     vm.a2W = x.w;
     vm.a2H = x.h;
+    vm.a2Pack = x.pack !== null;
+    vm.a2Lead = x.pack !== null ? x.pack.lead : '';
+    vm.a2Icon = x.pack !== null && x.pack.unit === 'castle' ? vm.castleImage : vm.ogreImage;
+    vm.a2IconShow = x.pack !== null && x.pack.unit !== null;
+    vm.a2Price = x.pack !== null ? x.pack.price : '';
   }
   {
     const x = s[3]!;
@@ -3344,6 +3409,11 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
     vm.a3Text = x.text;
     vm.a3W = x.w;
     vm.a3H = x.h;
+    vm.a3Pack = x.pack !== null;
+    vm.a3Lead = x.pack !== null ? x.pack.lead : '';
+    vm.a3Icon = x.pack !== null && x.pack.unit === 'castle' ? vm.castleImage : vm.ogreImage;
+    vm.a3IconShow = x.pack !== null && x.pack.unit !== null;
+    vm.a3Price = x.pack !== null ? x.pack.price : '';
   }
   {
     const x = s[4]!;
@@ -3352,6 +3422,11 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
     vm.a4Text = x.text;
     vm.a4W = x.w;
     vm.a4H = x.h;
+    vm.a4Pack = x.pack !== null;
+    vm.a4Lead = x.pack !== null ? x.pack.lead : '';
+    vm.a4Icon = x.pack !== null && x.pack.unit === 'castle' ? vm.castleImage : vm.ogreImage;
+    vm.a4IconShow = x.pack !== null && x.pack.unit !== null;
+    vm.a4Price = x.pack !== null ? x.pack.price : '';
   }
   {
     const x = s[5]!;
@@ -3360,6 +3435,11 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
     vm.a5Text = x.text;
     vm.a5W = x.w;
     vm.a5H = x.h;
+    vm.a5Pack = x.pack !== null;
+    vm.a5Lead = x.pack !== null ? x.pack.lead : '';
+    vm.a5Icon = x.pack !== null && x.pack.unit === 'castle' ? vm.castleImage : vm.ogreImage;
+    vm.a5IconShow = x.pack !== null && x.pack.unit !== null;
+    vm.a5Price = x.pack !== null ? x.pack.price : '';
   }
   {
     const x = s[6]!;
@@ -3368,6 +3448,11 @@ function setActionSlots(vm: DcHudViewModel, s: SlotView[]): void {
     vm.a6Text = x.text;
     vm.a6W = x.w;
     vm.a6H = x.h;
+    vm.a6Pack = x.pack !== null;
+    vm.a6Lead = x.pack !== null ? x.pack.lead : '';
+    vm.a6Icon = x.pack !== null && x.pack.unit === 'castle' ? vm.castleImage : vm.ogreImage;
+    vm.a6IconShow = x.pack !== null && x.pack.unit !== null;
+    vm.a6Price = x.pack !== null ? x.pack.price : '';
   }
 }
 
@@ -4197,6 +4282,7 @@ export class DcHud extends Component {
       );
       this.viewModel.ogreImage = dcTexture('ogre');
       this.viewModel.castleImage = dcTexture('castle');
+      this.viewModel.actCoinImg = dcTexture('runmap_ui_coin');
       this.viewModel.pawnImage = dcTexture('pawn');
       this.viewModel.archImage = dcTexture('arch_wide');
       this.viewModel.wallVImage = dcTexture('wall_v');
@@ -4380,6 +4466,7 @@ export class DcHud extends Component {
     this.viewModel.hudOpacity = 1;
     if (this.customUi !== null) this.customUi.isVisible = false;
     EventService.sendLocally(DcIntroStartEvent, {full});
+    if (introTotalS(full) >= INTRO_CAPTION_MIN_S) EventService.sendLocally(DcIntroCaptionEvent, {line2: `${this.match.game.spaces.length} chambers drawn from ${dungeonPoolSize()}`});
     this.render();
     console.log(`[DcMatch] started seed=${this.seed} players=${players}`);
   }
@@ -4521,9 +4608,10 @@ export class DcHud extends Component {
     return slots.map((s, i) => ({
       show: s !== null,
       dim: s !== null && s.enabled === false ? STOP_DIM_ON : STOP_DIM_OFF,
-      text: s === null ? '' : s.kind === 'bribe' ? `Bribe ${money(this.bribeAmount)}` : s.label,
+      text: s === null || s.kind === 'bribe' || s.pack !== undefined ? '' : s.label,
       w: dims[i]!.w,
       h: dims[i]!.h,
+      pack: s === null ? null : s.kind === 'bribe' ? {lead: 'Bribe', unit: null, price: String(this.bribeAmount)} : (s.pack ?? null),
     }));
   }
 
@@ -5076,7 +5164,6 @@ export class DcHud extends Component {
       const shop = offer.kind === 'shop';
       vm.stopTitle = shop ? 'The Goblin Market' : 'The Ember Well';
       vm.stopSub = shop ? 'Spend your gold before the next board.' : 'Pick one. It lasts for this run.';
-      vm.stopBoard = `Board ${Math.min(runBoardTotal(run), hdr.boardIndexNext)} of ${runBoardTotal(run)}`;
       vm.stopGold = `Gold ${hdr.gold}`;
       vm.stopGems = `Gems ${hdr.gems}`;
       const cards: Array<{show: boolean; name: string; desc: string; price: string; plate: Maybe<TextureAsset>; dim: string; picked: boolean}> = [];
