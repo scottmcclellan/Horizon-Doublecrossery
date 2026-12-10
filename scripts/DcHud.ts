@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-warp-3';
+const BUILD_STAMP = '2026-12-09-warp-5';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -5444,12 +5444,22 @@ export class DcHud extends Component {
     // Mask on whenever the pose or its target is not the identity (always, with the overview pose): no toggle on the settle frame.
     const mask = t.s !== 1 || t.x !== 0 || t.y !== 0 || s !== 1 || x !== 0 || y !== 0;
     if (mask !== vm.zoomMask) vm.zoomMask = mask;
+    // Tilt progress runs from the ACTUAL overview scale of this board (shorter boards fit larger) to the close-up scale; snapped so rest is exactly 0 or 1.
+    const span = ZOOM_SCALE - this.overview.s;
+    let tilt = span > 1e-6 ? (s - this.overview.s) / span : 0;
+    if (!Number.isFinite(tilt) || tilt < 0.001) tilt = 0;
+    else if (tilt > 0.999) tilt = 1;
     const sent = this.sentZoom;
     if (this.resendTicks > 0 || s !== sent.s || x !== sent.x || y !== sent.y) {
       if (this.resendTicks > 0) this.resendTicks--;
       this.sentZoom = {s, x, y};
-      this.writeSlotWarp(s, x, y, Number.isFinite(zp) ? zp : 0);
-      EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, tilt: Number.isFinite(zp) ? zp : 0, settled: this.zoomK >= 1});
+      this.writeSlotWarp(s, x, y, tilt);
+      if (this.zoomK >= 1) {
+        const wv = this.viewModel as unknown as Record<string, number>;
+        const f3 = (k: string): string => wv[k].toFixed(3);
+        console.log(`[DcHud] zoom settled s=${s.toFixed(4)} overview=${this.overview.s.toFixed(4)} tilt=${tilt.toFixed(4)} warp9=${f3('s9Wx')},${f3('s9Wy')},${f3('s9Wdx')},${f3('s9Wdy')} warp0=${f3('s0Wx')},${f3('s0Wy')},${f3('s0Wdx')},${f3('s0Wdy')}`);
+      }
+      EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, tilt, settled: this.zoomK >= 1});
     }
   }
 
