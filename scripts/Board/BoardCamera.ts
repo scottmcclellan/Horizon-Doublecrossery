@@ -199,10 +199,10 @@ export function hudPxToTable(aspect: number, hudX: number, hudY: number, zoom?: 
   return rayToTable(cam, pitch, tanV, aspect, hudX, hudY);
 }
 
-/** HUD design px where the table point (x, 0, z) appears through the zoomed camera (the inverse of hudPxToTable for the same zoom). */
-export function tableToHudPx(aspect: number, x: number, z: number, zoom: {scale: number; tx: number; ty: number; tilt?: number}): {x: number; y: number} {
+/** HUD design px where the point (x, y, z) appears through the zoomed camera; y is the height above the table in metres (0 = on the table, the inverse of hudPxToTable for the same zoom). */
+export function tableToHudPx(aspect: number, x: number, z: number, zoom: {scale: number; tx: number; ty: number; tilt?: number}, y: number = 0): {x: number; y: number} {
   const {cam, pitch, tanV} = zoomedCameraFor(aspect, zoom.scale, zoom.tx, zoom.ty, zoom.tilt ?? 0);
-  const sp = projectPx(cam, pitch, tanV, aspect, [x, 0, z]);
+  const sp = projectPx(cam, pitch, tanV, aspect, [x, y, z]);
   const h = screenToHud(aspect, sp[0]!, sp[1]!);
   return {x: h[0]!, y: h[1]!};
 }

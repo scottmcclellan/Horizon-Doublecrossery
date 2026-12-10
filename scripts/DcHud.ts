@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-warp-2';
+const BUILD_STAMP = '2026-12-09-warp-3';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -400,6 +400,9 @@ const SLOT_ROWS = 10;
 /** Gap from the last card row's bottom edge to the off-board pawn strip's bottom edge (board-local px; 1367 - 1293 on the 20 space board). */
 const WAIT_BELOW_LAST_ROW = WAIT_STRIP_BOTTOM - (ROW0_Y + (SLOT_ROWS - 1) * ROW_PITCH + CARD_H);
 
+/** Height above the table (m) at which overlays are matched to the 3D chambers when the close-up camera tilts; about the chamber wall height, tunable, 0 restores the table-plane match. */
+const OVERLAY_LIFT_M = 0.45;
+
 /** Per-slot correction that makes a flat overlay follow the tilted close-up camera: scale (sx, sy) about the slot's top-left corner, then shift (dx, dy), in layer px. */
 export interface SlotWarp {sx: number; sy: number; dx: number; dy: number}
 
@@ -422,8 +425,12 @@ export function slotWarpFor(aspect: number, s: number, tx: number, ty: number, t
   const tilted = {scale: s, tx, ty, tilt};
   const wanted = (lx: number, ly: number): {x: number; y: number} => {
     const q = hudPxToTable(aspect, s * lx + tx, s * ly + ty, flat);
-    const p = tableToHudPx(aspect, q.x, q.z, tilted);
-    return {x: (p.x - tx) / s, y: (p.y - ty) / s};
+    const hi = tableToHudPx(aspect, q.x, q.z, tilted, OVERLAY_LIFT_M);
+    const flatHi = tableToHudPx(aspect, q.x, q.z, flat, OVERLAY_LIFT_M);
+    const flatLo = tableToHudPx(aspect, q.x, q.z, flat, 0);
+    const px = hi.x - (flatHi.x - flatLo.x);
+    const py = hi.y - (flatHi.y - flatLo.y);
+    return {x: (px - tx) / s, y: (py - ty) / s};
   };
   const tl = wanted(left, top);
   const tr = wanted(left + CARD_W, top);
