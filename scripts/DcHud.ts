@@ -82,7 +82,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-tilt-1';
+const BUILD_STAMP = '2026-12-09-bribeart-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2936,6 +2936,13 @@ interface Popup {
 }
 
 const SIEGE_WIN_KEYS = ['siege_win_1', 'siege_win_2', 'siege_win_3', 'siege_win_4'] as const;
+const BRIBE_SETTLED_KEYS = ['bribe_settled_1', 'bribe_settled_2', 'bribe_settled_3'] as const;
+
+/** Display-only random pick of 0..count-1 that never repeats `last` (Math.random, not the game's seeded RNG). */
+function pickArtIndex(count: number, last: number): number {
+  const idx = Math.floor(Math.random() * count);
+  return idx === last ? (idx + 1 + Math.floor(Math.random() * (count - 1))) % count : idx;
+}
 
 interface SlotView {
   show: boolean;
@@ -3846,6 +3853,7 @@ export class DcHud extends Component {
   private boardSiegeWins: number = 0;
   /** Index of the last siege victory painting shown, so the same one never appears twice in a row (display only; not the game RNG). */
   private lastHeroIdx: number = -1;
+  private lastBribeHeroIdx: number = -1;
   /** A late load was merged into this session already (at most once). */
   private lateMerged: boolean = false;
   /** A shop or power-up stop screen is up (the run sits at that stop); stopPicked = the selected offer id. */
@@ -4569,7 +4577,7 @@ export class DcHud extends Component {
     vm.popupArt = pop !== undefined && heroKey === null && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
     vm.showPopupHero = heroKey !== null;
     vm.showPopupPlain = heroKey === null;
-    vm.popupHeroArt = heroKey === 'siege_win_1' ? dcTexture('siege_win_1') : heroKey === 'siege_win_2' ? dcTexture('siege_win_2') : heroKey === 'siege_win_3' ? dcTexture('siege_win_3') : heroKey === 'siege_win_4' ? dcTexture('siege_win_4') : null;
+    vm.popupHeroArt = heroKey === 'siege_win_1' ? dcTexture('siege_win_1') : heroKey === 'siege_win_2' ? dcTexture('siege_win_2') : heroKey === 'siege_win_3' ? dcTexture('siege_win_3') : heroKey === 'siege_win_4' ? dcTexture('siege_win_4') : heroKey === 'bribe_settled_1' ? dcTexture('bribe_settled_1') : heroKey === 'bribe_settled_2' ? dcTexture('bribe_settled_2') : heroKey === 'bribe_settled_3' ? dcTexture('bribe_settled_3') : null;
 
     this.renderTutorial(match, chooserShown, pop !== undefined, deciding);
     const followMine = this.anim !== null && this.animSeat() === match.humanSeat; // the zoom follows the local pawn; a rival's move shows the whole board
@@ -5500,10 +5508,11 @@ export class DcHud extends Component {
       const p = popupFor(match, m, text);
       if (p !== null) {
         if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) {
-          let idx = Math.floor(Math.random() * SIEGE_WIN_KEYS.length);
-          if (idx === this.lastHeroIdx) idx = (idx + 1 + Math.floor(Math.random() * (SIEGE_WIN_KEYS.length - 1))) % SIEGE_WIN_KEYS.length;
-          this.lastHeroIdx = idx;
-          p.heroKey = SIEGE_WIN_KEYS[idx] ?? null;
+          this.lastHeroIdx = pickArtIndex(SIEGE_WIN_KEYS.length, this.lastHeroIdx);
+          p.heroKey = SIEGE_WIN_KEYS[this.lastHeroIdx] ?? null;
+        } else if (m.event.type === 'phase_ended' && m.event.settled.length > 0) {
+          this.lastBribeHeroIdx = pickArtIndex(BRIBE_SETTLED_KEYS.length, this.lastBribeHeroIdx);
+          p.heroKey = BRIBE_SETTLED_KEYS[this.lastBribeHeroIdx] ?? null;
         }
         this.popups.push(p);
       }
