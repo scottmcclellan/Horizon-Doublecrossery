@@ -82,7 +82,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-siege-3';
+const BUILD_STAMP = '2026-12-09-victory-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -1144,6 +1144,9 @@ export class DcHudViewModel extends UiViewModel {
   public popupBody: string = '';
   public popupTap: string = '';
   public popupArt: Maybe<TextureAsset> = null;
+  public popupHeroArt: Maybe<TextureAsset> = null;
+  public showPopupHero: boolean = false;
+  public showPopupPlain: boolean = true;
   public showEnd: boolean = false;
   public showLeave: boolean = false;
   /** In-game menu settings (DcFeedback): slider levels 0..10, labels like 'Music: 30%', Haptics toggle label. */
@@ -2928,7 +2931,11 @@ interface Popup {
   title: string;
   body: string;
   cardKey: string | null;
+  /** Victory painting key for a local human siege win, else null (picked when the popup is queued). */
+  heroKey: string | null;
 }
+
+const SIEGE_WIN_KEYS = ['siege_win_1', 'siege_win_2', 'siege_win_3', 'siege_win_4'] as const;
 
 interface SlotView {
   show: boolean;
@@ -3059,7 +3066,7 @@ function popupFor(match: Match, m: MatchEvent, text: string): Popup | null {
   if (seat === match.humanSeat && OWN_QUIET.has(m.kind)) return null;
   const tile = (m.event as {tile?: number}).tile;
   const sp = tile !== undefined ? match.game.spaces[tile] : undefined;
-  return {title: EVENT_TITLES[m.kind] ?? 'Event', body: text, cardKey: sp !== undefined ? cardSpriteKey(sp) : null};
+  return {title: EVENT_TITLES[m.kind] ?? 'Event', body: text, cardKey: sp !== undefined ? cardSpriteKey(sp) : null, heroKey: null};
 }
 
 const END_REASONS: Record<string, string> = {
@@ -3837,6 +3844,8 @@ export class DcHud extends Component {
   private runCanAdvance: boolean = false;
   /** Siege wins by the person on the run board being played; reset at each board start and paid out by runOnEnd. */
   private boardSiegeWins: number = 0;
+  /** Index of the last siege victory painting shown, so the same one never appears twice in a row (display only; not the game RNG). */
+  private lastHeroIdx: number = -1;
   /** A late load was merged into this session already (at most once). */
   private lateMerged: boolean = false;
   /** A shop or power-up stop screen is up (the run sits at that stop); stopPicked = the selected offer id. */
@@ -4556,7 +4565,11 @@ export class DcHud extends Component {
     vm.popupTitle = pop !== undefined ? pop.title : '';
     vm.popupBody = pop !== undefined ? pop.body : '';
     vm.popupTap = this.popups.length > 1 ? `Tap to continue (${this.popups.length - 1} more)` : 'Tap to continue';
-    vm.popupArt = pop !== undefined && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
+    const heroKey = pop !== undefined ? pop.heroKey : null;
+    vm.popupArt = pop !== undefined && heroKey === null && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
+    vm.showPopupHero = heroKey !== null;
+    vm.showPopupPlain = heroKey === null;
+    vm.popupHeroArt = heroKey === 'siege_win_1' ? dcTexture('siege_win_1') : heroKey === 'siege_win_2' ? dcTexture('siege_win_2') : heroKey === 'siege_win_3' ? dcTexture('siege_win_3') : heroKey === 'siege_win_4' ? dcTexture('siege_win_4') : null;
 
     this.renderTutorial(match, chooserShown, pop !== undefined, deciding);
     const followMine = this.anim !== null && this.animSeat() === match.humanSeat; // the zoom follows the local pawn; a rival's move shows the whole board
@@ -5485,7 +5498,15 @@ export class DcHud extends Component {
       if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) this.boardSiegeWins += 1;
       dcMatchEventFeedback(m.event as DcFeedbackMatchEvent, match.humanSeat); // siege won/lost, set bought, doublecrossery
       const p = popupFor(match, m, text);
-      if (p !== null) this.popups.push(p);
+      if (p !== null) {
+        if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) {
+          let idx = Math.floor(Math.random() * SIEGE_WIN_KEYS.length);
+          if (idx === this.lastHeroIdx) idx = (idx + 1 + Math.floor(Math.random() * (SIEGE_WIN_KEYS.length - 1))) % SIEGE_WIN_KEYS.length;
+          this.lastHeroIdx = idx;
+          p.heroKey = SIEGE_WIN_KEYS[idx] ?? null;
+        }
+        this.popups.push(p);
+      }
     }
     if (hops.length > 0 && before !== null) this.beginMove(match, before, hops, held);
     drainEvents(match);

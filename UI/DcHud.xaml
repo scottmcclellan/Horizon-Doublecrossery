@@ -1925,14 +1925,26 @@
       <Button Style="{StaticResource DcScrimBtn}" Margin="0,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onPopupContinue}" Visibility="{Binding showPopup, Converter={StaticResource BoolToVis}}">
         <Grid Width="1080" Height="2340">
-          <Border Margin="114,924,0,0" Width="852" Height="652" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
-          <Image Margin="90,900,0,0" Width="900" Height="700" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
-          <Border Margin="84,894,0,0" Width="912" Height="712" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="10" CornerRadius="24" Visibility="{Binding hlPopup, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-          <Image Margin="130,924,0,0" Width="820" Height="202" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding popupArt}" Stretch="UniformToFill" IsHitTestVisible="False"/>
-          <TextBlock Margin="130,1140,0,0" Width="820" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTitle}" FontSize="52" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-          <TextBlock Margin="130,1220,0,0" Width="820" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupBody}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-          <Border Margin="130,1480,0,0" Width="820" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="16" IsHitTestVisible="False"/>
-          <TextBlock Margin="130,1498,0,0" Width="820" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTap}" FontSize="44" Foreground="#101018" TextAlignment="Center" IsHitTestVisible="False"/>
+          <Grid Width="1080" Height="2340" Visibility="{Binding showPopupPlain, Converter={StaticResource BoolToVis}}">
+            <Border Margin="114,924,0,0" Width="852" Height="652" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+            <Image Margin="90,900,0,0" Width="900" Height="700" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Border Margin="84,894,0,0" Width="912" Height="712" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="10" CornerRadius="24" Visibility="{Binding hlPopup, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <Image Margin="130,924,0,0" Width="820" Height="202" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding popupArt}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+            <TextBlock Margin="130,1140,0,0" Width="820" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTitle}" FontSize="52" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="130,1220,0,0" Width="820" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupBody}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="130,1480,0,0" Width="820" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="16" IsHitTestVisible="False"/>
+            <TextBlock Margin="130,1498,0,0" Width="820" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTap}" FontSize="44" Foreground="#101018" TextAlignment="Center" IsHitTestVisible="False"/>
+          </Grid>
+          <Grid Width="1080" Height="2340" Visibility="{Binding showPopupHero, Converter={StaticResource BoolToVis}}">
+            <Border Margin="114,844,0,0" Width="852" Height="810" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+            <Image Margin="90,820,0,0" Width="900" Height="858" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Border Margin="84,814,0,0" Width="912" Height="870" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FFFFD23F" BorderThickness="10" CornerRadius="24" Visibility="{Binding hlPopup, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <Image Margin="130,844,0,0" Width="820" Height="360" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding popupHeroArt}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <TextBlock Margin="130,1218,0,0" Width="820" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTitle}" FontSize="52" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="130,1298,0,0" Width="820" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupBody}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="130,1558,0,0" Width="820" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="16" IsHitTestVisible="False"/>
+            <TextBlock Margin="130,1576,0,0" Width="820" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTap}" FontSize="44" Foreground="#101018" TextAlignment="Center" IsHitTestVisible="False"/>
+          </Grid>
         </Grid>
       </Button>
 
