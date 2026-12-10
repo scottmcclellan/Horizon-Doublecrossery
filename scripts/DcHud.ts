@@ -83,16 +83,14 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-10-battle-2';
+const BUILD_STAMP = '2026-12-10-plates-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
 const STOP_SCREENS_ENABLED = true;
-/** Stop screen card colors (hex strings bound to Border backgrounds; a frame Border plus an inset fill Border make the card border). */
+/** Stop screen card colors (hex strings bound to Border backgrounds; the store row accent strip and dim overlays). */
 const STOP_CARD_BORDER = '#FF6B5A2A';
 const STOP_CARD_BORDER_PICKED = '#FFFFD23F';
-const STOP_CARD_BG = '#FF101018';
-const STOP_CARD_BG_PICKED = '#FF2E2610';
 const STOP_DIM_ON = '#B0101018';
 const STOP_DIM_OFF = '#00000000';
 const STOP_PRIMARY_ON = '#FF8A6A12';
@@ -1473,36 +1471,33 @@ export class DcHudViewModel extends UiViewModel {
   public stop0Name: string = '';
   public stop0Desc: string = '';
   public stop0Price: string = '';
-  public stop0Border: string = STOP_CARD_BORDER;
-  public stop0Bg: string = STOP_CARD_BG;
+  public stop0Plate: Maybe<TextureAsset> = null;
   public stop0Dim: string = STOP_DIM_OFF;
   public stop0Picked: boolean = false;
   public stop1Show: boolean = false;
   public stop1Name: string = '';
   public stop1Desc: string = '';
   public stop1Price: string = '';
-  public stop1Border: string = STOP_CARD_BORDER;
-  public stop1Bg: string = STOP_CARD_BG;
+  public stop1Plate: Maybe<TextureAsset> = null;
   public stop1Dim: string = STOP_DIM_OFF;
   public stop1Picked: boolean = false;
   public stop2Show: boolean = false;
   public stop2Name: string = '';
   public stop2Desc: string = '';
   public stop2Price: string = '';
-  public stop2Border: string = STOP_CARD_BORDER;
-  public stop2Bg: string = STOP_CARD_BG;
+  public stop2Plate: Maybe<TextureAsset> = null;
   public stop2Dim: string = STOP_DIM_OFF;
   public stop2Picked: boolean = false;
   public stop3Show: boolean = false;
   public stop3Name: string = '';
   public stop3Desc: string = '';
   public stop3Price: string = '';
-  public stop3Border: string = STOP_CARD_BORDER;
-  public stop3Bg: string = STOP_CARD_BG;
+  public stop3Plate: Maybe<TextureAsset> = null;
   public stop3Dim: string = STOP_DIM_OFF;
   public stop3Picked: boolean = false;
   public stopPrimaryText: string = '';
-  public stopPrimaryBg: string = STOP_PRIMARY_OFF;
+  public plateGoldWideImg: Maybe<TextureAsset> = null;
+  public storeRowImg: Maybe<TextureAsset> = null;
   public stopPrimaryDim: string = STOP_DIM_ON;
   public stopSecondaryText: string = '';
   public mapShow: boolean = false;
@@ -4214,6 +4209,8 @@ export class DcHud extends Component {
       this.viewModel.plateMidPressedImg = dcTexture('uia_plate_mid_pressed');
       this.viewModel.plateGoldImg = dcTexture('uia_plate_gold');
       this.viewModel.plateGoldPressedImg = dcTexture('uia_plate_gold_pressed');
+      this.viewModel.plateGoldWideImg = dcTexture('uia_plate_gold_wide');
+      this.viewModel.storeRowImg = dcTexture('uia_row_plate');
       this.viewModel.plateSquareImg = dcTexture('uia_plate_square');
       this.viewModel.plateSquarePressedImg = dcTexture('uia_plate_square_pressed');
       this.viewModel.panelFrameImg = dcTexture('uia_panel_frame');
@@ -4840,7 +4837,7 @@ export class DcHud extends Component {
     vm.popupArt = pop !== undefined && heroKey === null && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
     vm.showPopupHero = heroKey !== null;
     vm.showPopupPlain = heroKey === null;
-    vm.popupHeroArt = heroKey === 'siege_win_1' ? dcTexture('siege_win_1') : heroKey === 'siege_win_2' ? dcTexture('siege_win_2') : heroKey === 'siege_win_3' ? dcTexture('siege_win_3') : heroKey === 'siege_win_4' ? dcTexture('siege_win_4') : heroKey === 'bribe_settled_1' ? dcTexture('bribe_settled_1') : heroKey === 'bribe_settled_2' ? dcTexture('bribe_settled_2') : heroKey === 'bribe_settled_3' ? dcTexture('bribe_settled_3') : null;
+    vm.popupHeroArt = heroKey === 'siege_win_1' ? dcTexture('siege_win_1') : heroKey === 'siege_win_2' ? dcTexture('siege_win_2') : heroKey === 'siege_win_3' ? dcTexture('siege_win_3') : heroKey === 'siege_win_4' ? dcTexture('siege_win_4') : heroKey === 'bribe_settled_1' ? dcTexture('bribe_settled_1') : heroKey === 'bribe_settled_2' ? dcTexture('bribe_settled_2') : heroKey === 'bribe_settled_3' ? dcTexture('bribe_settled_3') : heroKey === 'outbid_1' ? dcTexture('outbid_1') : null;
 
     this.renderTutorial(match, chooserShown, pop !== undefined && !battling, deciding);
     const followMine = this.anim !== null && this.animSeat() === match.humanSeat; // the zoom follows the local pawn; a rival's move shows the whole board
@@ -5082,11 +5079,11 @@ export class DcHud extends Component {
       vm.stopBoard = `Board ${Math.min(runBoardTotal(run), hdr.boardIndexNext)} of ${runBoardTotal(run)}`;
       vm.stopGold = `Gold ${hdr.gold}`;
       vm.stopGems = `Gems ${hdr.gems}`;
-      const cards: Array<{show: boolean; name: string; desc: string; price: string; border: string; bg: string; dim: string; picked: boolean}> = [];
+      const cards: Array<{show: boolean; name: string; desc: string; price: string; plate: Maybe<TextureAsset>; dim: string; picked: boolean}> = [];
       for (let i = 0; i < 4; i++) {
         const e = offer.entries[i];
         if (e === undefined) {
-          cards.push({show: false, name: '', desc: '', price: '', border: STOP_CARD_BORDER, bg: STOP_CARD_BG, dim: STOP_DIM_OFF, picked: false});
+          cards.push({show: false, name: '', desc: '', price: '', plate: dcTexture('uia_card_plate'), dim: STOP_DIM_OFF, picked: false});
           continue;
         }
         const picked = this.stopPicked === e.id;
@@ -5096,24 +5093,22 @@ export class DcHud extends Component {
           name: plain(e.name),
           desc: plain(e.description),
           price,
-          border: picked ? STOP_CARD_BORDER_PICKED : STOP_CARD_BORDER,
-          bg: picked ? STOP_CARD_BG_PICKED : STOP_CARD_BG,
+          plate: picked ? dcTexture('uia_card_plate_sel') : dcTexture('uia_card_plate'),
           dim: picked || stopEntrySelectable(e, offer) ? STOP_DIM_OFF : STOP_DIM_ON,
           picked,
         });
       }
       vm.stop0Show = cards[0]!.show; vm.stop0Name = cards[0]!.name; vm.stop0Desc = cards[0]!.desc; vm.stop0Price = cards[0]!.price;
-      vm.stop0Border = cards[0]!.border; vm.stop0Bg = cards[0]!.bg; vm.stop0Dim = cards[0]!.dim; vm.stop0Picked = cards[0]!.picked;
+      vm.stop0Plate = cards[0]!.plate; vm.stop0Dim = cards[0]!.dim; vm.stop0Picked = cards[0]!.picked;
       vm.stop1Show = cards[1]!.show; vm.stop1Name = cards[1]!.name; vm.stop1Desc = cards[1]!.desc; vm.stop1Price = cards[1]!.price;
-      vm.stop1Border = cards[1]!.border; vm.stop1Bg = cards[1]!.bg; vm.stop1Dim = cards[1]!.dim; vm.stop1Picked = cards[1]!.picked;
+      vm.stop1Plate = cards[1]!.plate; vm.stop1Dim = cards[1]!.dim; vm.stop1Picked = cards[1]!.picked;
       vm.stop2Show = cards[2]!.show; vm.stop2Name = cards[2]!.name; vm.stop2Desc = cards[2]!.desc; vm.stop2Price = cards[2]!.price;
-      vm.stop2Border = cards[2]!.border; vm.stop2Bg = cards[2]!.bg; vm.stop2Dim = cards[2]!.dim; vm.stop2Picked = cards[2]!.picked;
+      vm.stop2Plate = cards[2]!.plate; vm.stop2Dim = cards[2]!.dim; vm.stop2Picked = cards[2]!.picked;
       vm.stop3Show = cards[3]!.show; vm.stop3Name = cards[3]!.name; vm.stop3Desc = cards[3]!.desc; vm.stop3Price = cards[3]!.price;
-      vm.stop3Border = cards[3]!.border; vm.stop3Bg = cards[3]!.bg; vm.stop3Dim = cards[3]!.dim; vm.stop3Picked = cards[3]!.picked;
+      vm.stop3Plate = cards[3]!.plate; vm.stop3Dim = cards[3]!.dim; vm.stop3Picked = cards[3]!.picked;
       const picked = this.stopPickedEntry(offer);
       const canGo = picked !== null && stopEntrySelectable(picked, offer);
       vm.stopPrimaryText = shop ? 'Buy' : 'Take it';
-      vm.stopPrimaryBg = canGo ? STOP_PRIMARY_ON : STOP_PRIMARY_OFF;
       vm.stopPrimaryDim = canGo ? STOP_DIM_OFF : STOP_DIM_ON;
       vm.stopSecondaryText = shop ? 'Leave' : 'Skip';
       vm.stopShow = true;
@@ -5806,6 +5801,8 @@ export class DcHud extends Component {
         if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) {
           this.lastHeroIdx = pickArtIndex(SIEGE_WIN_KEYS.length, this.lastHeroIdx);
           p.heroKey = SIEGE_WIN_KEYS[this.lastHeroIdx] ?? null;
+        } else if (m.event.type === 'bribe_raised') {
+          p.heroKey = 'outbid_1'; // the human was outbid by a rival (own raises never pop up)
         } else if (m.event.type === 'phase_ended' && m.event.settled.length > 0) {
           this.lastBribeHeroIdx = pickArtIndex(BRIBE_SETTLED_KEYS.length, this.lastBribeHeroIdx);
           p.heroKey = BRIBE_SETTLED_KEYS[this.lastBribeHeroIdx] ?? null;
