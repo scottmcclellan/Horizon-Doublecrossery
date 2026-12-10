@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-10-cleanup-1';
+const BUILD_STAMP = '2026-12-10-battle-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -240,6 +240,15 @@ const ROLL_PULSE_HZ = 15;
 const ROLL_PULSE_EPS = 0.02;
 /** Fast pace: seconds a scrimmage event popup stays before it dismisses itself. */
 const FAST_POPUP_SECONDS = 1.2;
+/** Siege battle panel (seconds at normal pace; fast pace runs the same timeline at double speed): dice idle, then both tumble;
+ *  the attacker die lands BATTLE_ATT_TUMBLE_S after the tumble starts, the defender die BATTLE_DEF_EXTRA_S after that;
+ *  the Victory tag shows BATTLE_TAG_DELAY_S after the second landing and the panel closes BATTLE_HOLD_S after the tag. */
+const BATTLE_INTRO_S = 0.6;
+const BATTLE_ATT_TUMBLE_S = 1.35;
+const BATTLE_DEF_EXTRA_S = 1.0;
+const BATTLE_TAG_DELAY_S = 0.65;
+const BATTLE_HOLD_S = 1.2;
+const BATTLE_FAST_SPEED = 2;
 /** Safety stop: a match never needs this many intents. */
 const MAX_STEPS = 5000;
 /** Chooser rows per page (the XAML pool size). */
@@ -1272,6 +1281,20 @@ export class DcHudViewModel extends UiViewModel {
   public popupArt: Maybe<TextureAsset> = null;
   public popupHeroArt: Maybe<TextureAsset> = null;
   public showPopupHero: boolean = false;
+  /** Siege battle panel: visibility, title, side names, bonus lines, totals, Victory tags and one 3D die per side. */
+  public showBattle: boolean = false;
+  public battleTitle: string = '';
+  public battleAttName: string = '';
+  public battleDefName: string = '';
+  public battleAttBonus: string = '';
+  public battleDefBonus: string = '';
+  public battleDefCastle: string = '';
+  public battleAttTotal: string = '';
+  public battleDefTotal: string = '';
+  public battleAttTag: string = '';
+  public battleDefTag: string = '';
+  public battleAttDice: DrawingCommandData = new DrawingCommandData();
+  public battleDefDice: DrawingCommandData = new DrawingCommandData();
   public showPopupPlain: boolean = true;
   public showEnd: boolean = false;
   public showLeave: boolean = false;
@@ -3079,9 +3102,39 @@ interface Choices {
   bribe: {min: number; max: number} | null;
 }
 
+/** What the battle panel shows before a siege result popup; the popup waits behind it. */
+interface BattleInfo {
+  setName: string;
+  attName: string;
+  defName: string;
+  attRoll: number;
+  defRoll: number;
+  attOgres: number;
+  defOgres: number;
+  castle: number;
+  attTotal: number;
+  defTotal: number;
+  /** True when the attacker wins (a tie goes to the defender). */
+  attWins: boolean;
+  /** The event line held back until the reveal, and the siege event whose sound plays at the reveal. */
+  ticker: string;
+  event: DcFeedbackMatchEvent;
+}
+
+/** The running battle: its popup, seconds elapsed and which sounds have played. */
+interface BattleRun {
+  pop: Popup;
+  info: BattleInfo;
+  t: number;
+  rollSound: boolean;
+  attLanded: boolean;
+  defLanded: boolean;
+}
+
 interface Popup {
   title: string;
   body: string;
+  battle: BattleInfo | null;
   cardKey: string | null;
   /** Victory painting key for a local human siege win, else null (picked when the popup is queued). */
   heroKey: string | null;
@@ -3231,7 +3284,31 @@ function popupFor(match: Match, m: MatchEvent, text: string): Popup | null {
     const name = (who: number | null): string => (who === null ? 'nobody' : (match.game.players[who]?.name ?? '?'));
     body = m.event.settled.map((w) => `${name(w.who)} won ${setNameOf(w.set)} for ${money(w.amount)}`).join(', ');
   }
-  return {title: EVENT_TITLES[m.kind] ?? 'Event', body, cardKey: sp !== undefined ? cardSpriteKey(sp) : null, heroKey: null};
+  return {title: EVENT_TITLES[m.kind] ?? 'Event', body, battle: null, cardKey: sp !== undefined ? cardSpriteKey(sp) : null, heroKey: null};
+}
+
+/** The battle panel's numbers for a siege event. defBonus already holds the castle part (castleDef), so ogres = defBonus - castleDef. */
+function battleFor(match: Match, e: Extract<MatchEvent['event'], {type: 'siege'}>, text: string): BattleInfo {
+  const castle = e.castleDef ?? 0;
+  return {
+    setName: setNameOf(e.to),
+    attName: plain(match.game.players[e.seat]?.name ?? '?'),
+    defName: plain(match.game.players[e.defender]?.name ?? '?'),
+    attRoll: e.attRoll,
+    defRoll: e.defRoll,
+    attOgres: e.attBonus,
+    defOgres: e.defBonus - castle,
+    castle,
+    attTotal: e.attTotal,
+    defTotal: e.defTotal,
+    attWins: e.win,
+    ticker: text,
+    event: e as DcFeedbackMatchEvent,
+  };
+}
+
+function ogresText(n: number): string {
+  return n > 0 ? `+${n} ${n === 1 ? 'ogre' : 'ogres'}` : '';
 }
 
 const END_REASONS: Record<string, string> = {
@@ -4032,6 +4109,8 @@ export class DcHud extends Component {
   private ended: boolean = false;
   private halted: boolean = false;
   private popups: Popup[] = [];
+  /** The siege battle panel now playing for popups[0] (null = none). */
+  private battle: BattleRun | null = null;
   private slots: Array<Entry | null> = [null, null, null, null];
   private rows: Entry[] = [];
   private lastTurnLog = '';
@@ -4747,7 +4826,12 @@ export class DcHud extends Component {
 
     // event popup
     const pop = this.anim === null ? this.popups[0] : undefined; // a landing's pop-up waits for the pawn to arrive
-    vm.showPopup = pop !== undefined;
+    if (this.battle !== null && pop !== this.battle.pop) this.battle = null;
+    if (this.battle === null && pop !== undefined && pop.battle !== null) this.battle = {pop, info: pop.battle, t: 0, rollSound: false, attLanded: false, defLanded: false};
+    const battling = this.battle !== null;
+    vm.showBattle = battling;
+    if (this.battle !== null) this.pushBattle(this.battle);
+    vm.showPopup = pop !== undefined && !battling;
     vm.popupTitle = pop !== undefined ? pop.title : '';
     vm.popupBody = pop !== undefined ? pop.body : '';
     vm.popupTap = this.popups.length > 1 ? `Tap to continue (${this.popups.length - 1} more)` : 'Tap to continue';
@@ -4757,7 +4841,7 @@ export class DcHud extends Component {
     vm.showPopupPlain = heroKey === null;
     vm.popupHeroArt = heroKey === 'siege_win_1' ? dcTexture('siege_win_1') : heroKey === 'siege_win_2' ? dcTexture('siege_win_2') : heroKey === 'siege_win_3' ? dcTexture('siege_win_3') : heroKey === 'siege_win_4' ? dcTexture('siege_win_4') : heroKey === 'bribe_settled_1' ? dcTexture('bribe_settled_1') : heroKey === 'bribe_settled_2' ? dcTexture('bribe_settled_2') : heroKey === 'bribe_settled_3' ? dcTexture('bribe_settled_3') : null;
 
-    this.renderTutorial(match, chooserShown, pop !== undefined, deciding);
+    this.renderTutorial(match, chooserShown, pop !== undefined && !battling, deciding);
     const followMine = this.anim !== null && this.animSeat() === match.humanSeat; // the zoom follows the local pawn; a rival's move shows the whole board
     this.aimCamera(view, match.humanSeat, ((deciding && !chooserShown) || followMine) && !this.boardHighlighted && !this.leaveOpen && !this.introActive);
 
@@ -5701,7 +5785,10 @@ export class DcHud extends Component {
     for (let i = 0; i < events.length; i++) {
       const m = events[i]!;
       const text = describeEvent(match, m);
-      if (text !== '') {
+      const p = popupFor(match, m, text);
+      if (p !== null && m.event.type === 'siege') p.battle = battleFor(match, m.event, text);
+      // a siege with a battle panel holds its line (and sound) until the reveal
+      if (text !== '' && (p === null || p.battle === null)) {
         if (i > lastMoved && lastMoved >= 0) held = {ticker: text, sub: ''};
         else {
           this.ticker = text;
@@ -5713,8 +5800,7 @@ export class DcHud extends Component {
         if (m.event.dice.length > 1) this.tickerSub = `${m.event.dice.join(' + ')} = ${m.event.total}`;
       }
       if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) this.boardSiegeWins += 1;
-      dcMatchEventFeedback(m.event as DcFeedbackMatchEvent, match.humanSeat); // siege won/lost, set bought, doublecrossery
-      const p = popupFor(match, m, text);
+      if (p === null || p.battle === null) dcMatchEventFeedback(m.event as DcFeedbackMatchEvent, match.humanSeat); // siege won/lost, set bought, doublecrossery
       if (p !== null) {
         if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) {
           this.lastHeroIdx = pickArtIndex(SIEGE_WIN_KEYS.length, this.lastHeroIdx);
@@ -5811,6 +5897,10 @@ export class DcHud extends Component {
     this.tickRollPulse(ev.deltaTime);
     if (this.rollHold !== null) {
       this.tickRoll(ev.deltaTime);
+      return;
+    }
+    if (this.battle !== null) {
+      this.tickBattle(ev.deltaTime);
       return;
     }
     // fast pace: a scrimmage popup dismisses itself (never in the tutorial, which waits on its own reads)
@@ -5950,8 +6040,84 @@ export class DcHud extends Component {
     this.render();
   }
 
+  /** Draws the battle panel for the elapsed time: idle dice, tumbles that slow before each landing, totals and the Victory tag as they come due. */
+  private pushBattle(b: BattleRun): void {
+    const vm = this.viewModel;
+    const i = b.info;
+    const attAt = BATTLE_INTRO_S + BATTLE_ATT_TUMBLE_S;
+    const defAt = attAt + BATTLE_DEF_EXTRA_S;
+    const tagAt = defAt + BATTLE_TAG_DELAY_S;
+    vm.battleTitle = `Siege: ${i.setName}`;
+    vm.battleAttName = i.attName;
+    vm.battleDefName = i.defName;
+    vm.battleAttBonus = ogresText(i.attOgres);
+    vm.battleDefBonus = ogresText(i.defOgres);
+    vm.battleDefCastle = i.castle > 0 ? `+${i.castle} castle` : '';
+    vm.battleAttTotal = b.t >= attAt ? `Total ${i.attTotal}` : '';
+    vm.battleDefTotal = b.t >= defAt ? `Total ${i.defTotal}` : '';
+    vm.battleAttTag = b.t >= tagAt && i.attWins ? 'Victory' : '';
+    vm.battleDefTag = b.t >= tagAt && !i.attWins ? 'Victory' : '';
+    const frame = (value: number, landAt: number): DrawingCommandData => {
+      const p = Math.max(0, Math.min(1, (b.t - BATTLE_INTRO_S) / (landAt - BATTLE_INTRO_S)));
+      const roll = 1 - Math.pow(1 - p, 4); // quartic ease-out: the spin visibly slows before the landing
+      const lift = -26 * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p);
+      return buildDice3D([value], roll, lift);
+    };
+    vm.battleAttDice = frame(i.attRoll, attAt);
+    vm.battleDefDice = frame(i.defRoll, defAt);
+  }
+
+  /** Advances the battle clock (double speed in fast pace), plays its sounds and closes it into the result popup at the end. */
+  private tickBattle(dt: number): void {
+    const b = this.battle;
+    if (b === null) return;
+    if (this.match === null || this.popups[0] !== b.pop) {
+      this.battle = null;
+      this.viewModel.showBattle = false;
+      return;
+    }
+    b.t += dt * (getPace() === 'fast' ? BATTLE_FAST_SPEED : 1);
+    const attAt = BATTLE_INTRO_S + BATTLE_ATT_TUMBLE_S;
+    const defAt = attAt + BATTLE_DEF_EXTRA_S;
+    if (!b.rollSound && b.t >= BATTLE_INTRO_S) {
+      b.rollSound = true;
+      dcFeedback('dieRoll');
+    }
+    if (!b.attLanded && b.t >= attAt) {
+      b.attLanded = true;
+      dcFeedback('introTileLanded');
+    }
+    if (!b.defLanded && b.t >= defAt) {
+      b.defLanded = true;
+      dcFeedback('introTileLanded');
+    }
+    if (b.t >= defAt + BATTLE_TAG_DELAY_S + BATTLE_HOLD_S) {
+      this.finishBattle();
+      return;
+    }
+    this.pushBattle(b);
+  }
+
+  /** Ends the battle (time ran out or a tap): the held event line and siege sound go out, then the result popup shows. */
+  private finishBattle(): void {
+    const b = this.battle;
+    const match = this.match;
+    if (b === null) return;
+    this.battle = null;
+    b.pop.battle = null;
+    this.popupAge = 0;
+    this.ticker = b.info.ticker;
+    this.tickerSub = '';
+    if (match !== null) dcMatchEventFeedback(b.info.event, match.humanSeat);
+    this.render();
+  }
+
   private tapPopup(): void {
     if (this.stopOn || this.mapOn || this.anim !== null) return;
+    if (this.battle !== null) {
+      this.finishBattle();
+      return;
+    }
     this.popupAge = 0;
     this.popups.shift();
     this.lessonAfterPopup();

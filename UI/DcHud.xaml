@@ -2308,6 +2308,41 @@
         </Grid>
       </Button>
 
+      <!-- Siege battle panel: plays before the result popup (DcHud.ts BattleRun); the whole scrim is the tap target and jumps to the popup. Dice are drawn by buildDice3D, one surface per side (die centre is at 98,116 inside a 300x200 surface). -->
+      <Button Style="{StaticResource DcScrimBtn}" Margin="0,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onPopupContinue}" Visibility="{Binding showBattle, Converter={StaticResource BoolToVis}}">
+        <Grid Width="1080" Height="2340">
+          <Border Margin="114,780,0,0" Width="852" Height="960" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+          <Image Margin="90,756,0,0" Width="900" Height="1008" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,800,0,0" Width="820" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleTitle}" FontSize="52" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,890,0,0" Width="360" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Attacker" FontSize="40" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,946,0,0" Width="360" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleAttName}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="590,890,0,0" Width="360" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Defender" FontSize="40" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="590,946,0,0" Width="360" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleDefName}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="490,1225,0,0" Width="100" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="vs" FontSize="52" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <Grid Margin="212,1144,0,0" Width="300" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0.3267,0.58" IsHitTestVisible="False">
+            <Grid.RenderTransform>
+              <ScaleTransform ScaleX="2.2" ScaleY="2.2"/>
+            </Grid.RenderTransform>
+            <local:DrawingSurface Width="300" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Commands="{Binding battleAttDice}"/>
+          </Grid>
+          <Grid Margin="672,1144,0,0" Width="300" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0.3267,0.58" IsHitTestVisible="False">
+            <Grid.RenderTransform>
+              <ScaleTransform ScaleX="2.2" ScaleY="2.2"/>
+            </Grid.RenderTransform>
+            <local:DrawingSurface Width="300" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Commands="{Binding battleDefDice}"/>
+          </Grid>
+          <TextBlock Margin="130,1380,0,0" Width="360" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleAttBonus}" FontSize="36" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="590,1380,0,0" Width="360" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleDefBonus}" FontSize="36" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="590,1428,0,0" Width="360" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleDefCastle}" FontSize="36" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,1490,0,0" Width="360" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleAttTotal}" FontSize="52" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="590,1490,0,0" Width="360" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleDefTotal}" FontSize="52" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,1560,0,0" Width="360" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleAttTag}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="590,1560,0,0" Width="360" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleDefTag}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,1640,0,0" Width="820" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Tap to skip" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        </Grid>
+      </Button>
+
       <!-- Tutorial coach panel: moved vertically by coachY. TOP (564, the board top edge) sits under the seat strip, Round row and event banner, over the arch and first board rows; BOTTOM (1950) covers only the turn row and action zone. DcHud.ts picks the one that does not cover what the step highlights. -->
       <Grid Margin="24,0,0,0" Width="1032" Height="330" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding coachShow, Converter={StaticResource BoolToVis}}">
         <Grid.RenderTransform>
