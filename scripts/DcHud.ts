@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-warp-5';
+const BUILD_STAMP = '2026-12-09-warp-6';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -400,8 +400,8 @@ const SLOT_ROWS = 10;
 /** Gap from the last card row's bottom edge to the off-board pawn strip's bottom edge (board-local px; 1367 - 1293 on the 20 space board). */
 const WAIT_BELOW_LAST_ROW = WAIT_STRIP_BOTTOM - (ROW0_Y + (SLOT_ROWS - 1) * ROW_PITCH + CARD_H);
 
-/** Height above the table (m) at which overlays are matched to the 3D chambers when the close-up camera tilts; about the chamber wall height, tunable, 0 restores the table-plane match. */
-const OVERLAY_LIFT_M = 0.45;
+/** Height above the table (m) at which overlays are matched to the 3D chambers when the close-up camera tilts; about the chamber end-wall height (was 0.45), tunable, 0 restores the table-plane match. */
+const OVERLAY_LIFT_M = 0.65;
 
 /** Per-slot correction that makes a flat overlay follow the tilted close-up camera: scale (sx, sy) about the slot's top-left corner, then shift (dx, dy), in layer px. */
 export interface SlotWarp {sx: number; sy: number; dx: number; dy: number}
@@ -4009,6 +4009,7 @@ export class DcHud extends Component {
   private slots: Array<Entry | null> = [null, null, null, null];
   private rows: Entry[] = [];
   private lastTurnLog = '';
+  private lastZoomLog = '';
   private chooserOpen: boolean = false;
   private chooserPage: number = 0;
   /** True while the siege picker was opened from the mixed 'Choose an option' list (Cancel then returns to that list). */
@@ -5457,7 +5458,11 @@ export class DcHud extends Component {
       if (this.zoomK >= 1) {
         const wv = this.viewModel as unknown as Record<string, number>;
         const f3 = (k: string): string => wv[k].toFixed(3);
-        console.log(`[DcHud] zoom settled s=${s.toFixed(4)} overview=${this.overview.s.toFixed(4)} tilt=${tilt.toFixed(4)} warp9=${f3('s9Wx')},${f3('s9Wy')},${f3('s9Wdx')},${f3('s9Wdy')} warp0=${f3('s0Wx')},${f3('s0Wy')},${f3('s0Wdx')},${f3('s0Wdy')}`);
+        const zoomLine = `[DcHud] zoom settled s=${s.toFixed(4)} overview=${this.overview.s.toFixed(4)} tilt=${tilt.toFixed(4)} warp9=${f3('s9Wx')},${f3('s9Wy')},${f3('s9Wdx')},${f3('s9Wdy')} warp0=${f3('s0Wx')},${f3('s0Wy')},${f3('s0Wdx')},${f3('s0Wdy')}`;
+        if (zoomLine !== this.lastZoomLog) {
+          this.lastZoomLog = zoomLine;
+          console.log(zoomLine);
+        }
       }
       EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, tilt, settled: this.zoomK >= 1});
     }
