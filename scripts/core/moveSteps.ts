@@ -103,6 +103,18 @@ export class MoveAnimator {
     return n > 0 ? (this.hops[n - 1] ?? null) : null;
   }
 
+  /**
+   * How many hop sounds are due by now when each plays `leadS` seconds before its hop is drawn: hop k is due at
+   * lead + (k - 1) * step - leadS (the clock starts at 0, so never before the move starts). Capped at the hop count; a finished
+   * (forced) move reports none new, so a skipped move stays silent.
+   */
+  soundsDue(leadS: number): number {
+    if (this.forced) return 0;
+    const x = this.t + leadS - this.lead;
+    if (x < 0) return 0;
+    return Math.min(this.hops.length, Math.floor(x / this.step) + 1);
+  }
+
   /** Moves time on by dt seconds (at most one step); true when the number of hops shown changed. */
   advance(dt: number): boolean {
     if (this.done || !(dt > 0)) return false;

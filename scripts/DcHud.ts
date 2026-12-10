@@ -8,6 +8,7 @@
  */
 import {
   Component,
+  CameraService,
   CustomUiComponent,
   EventService,
   ExecuteOn,
@@ -23,7 +24,7 @@ import {
 } from 'meta/worlds';
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {DrawingCommandData} from 'meta/worlds';
-import {DcBoardZoomEvent} from './Board/BoardCamera';
+import {DcBoardZoomEvent, hudPxToTable, tableToHudPx} from './Board/BoardCamera';
 import {dcFeedback, dcMatchEventFeedback, fxLabel, fxLevel, onFxChanged, setFxLevel, toggleFx} from './DcFeedback';
 import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
@@ -82,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-09-bribeart-1';
+const BUILD_STAMP = '2026-12-09-warp-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -199,6 +200,8 @@ export const SHOW_3D_TILES = true;
 export const MOVE_STEPS_ENABLED = true;
 /** Shortest zoom ease while following a pawn (seconds); the follow ease is one hop long otherwise. */
 const MOVE_ZOOM_MIN = 0.12;
+/** Seconds the pawn-step one-shot sound is fired before its hop is drawn: the sound is heard about one step late in Studio. Tunable; 0 restores the old timing (sound on the frame the hop is drawn). */
+const PAWN_STEP_SOUND_LEAD_S = 0.15;
 /** Shows face v (1-6, 0 for none) on die k of the HUD's two dice. */
 function setDiePips(vm: DcHudViewModel, k: number, v: number): void {
   const pips = [v > 1, v > 3, v === 6, v % 2 === 1, v === 6, v > 3, v > 1];
@@ -396,6 +399,42 @@ const OVERVIEW_PAD = 10;
 const SLOT_ROWS = 10;
 /** Gap from the last card row's bottom edge to the off-board pawn strip's bottom edge (board-local px; 1367 - 1293 on the 20 space board). */
 const WAIT_BELOW_LAST_ROW = WAIT_STRIP_BOTTOM - (ROW0_Y + (SLOT_ROWS - 1) * ROW_PITCH + CARD_H);
+
+/** Per-slot correction that makes a flat overlay follow the tilted close-up camera: scale (sx, sy) about the slot's top-left corner, then shift (dx, dy), in layer px. */
+export interface SlotWarp {sx: number; sy: number; dx: number; dy: number}
+
+/** Layer-coordinate top-left (design px, DcHudRoot) of slot n's 446 x 102 card rectangle: slots 0..9 fill the left column bottom to top, 10..19 the right column top to bottom. */
+export function slotLayerOrigin(n: number): {left: number; top: number} {
+  const right = n >= SLOT_ROWS;
+  const row = right ? n - SLOT_ROWS : SLOT_ROWS - 1 - n;
+  return {left: BOARD_X + (right ? CARD_X_RIGHT : CARD_X_LEFT), top: BOARD_Y + ROW0_Y + row * ROW_PITCH};
+}
+
+/**
+ * The board layer maps a layer point L to s * L + t (affine), which matches the real camera only without tilt. With tilt the pitch drops, but a table
+ * row (constant z) still projects to a horizontal line with a uniform horizontal scale, so one scale-and-shift per slot is nearly exact. For the slot rectangle
+ * (left, top, CARD_W, CARD_H): find the table points the untilted camera shows at its top-left, top-right and bottom-left, project them with the tilted camera,
+ * and express the result in layer coordinates ((P - t) / s). tilt 0 is exactly the identity.
+ */
+export function slotWarpFor(aspect: number, s: number, tx: number, ty: number, tilt: number, left: number, top: number): SlotWarp {
+  if (tilt === 0) return {sx: 1, sy: 1, dx: 0, dy: 0};
+  const flat = {scale: s, tx, ty, tilt: 0};
+  const tilted = {scale: s, tx, ty, tilt};
+  const wanted = (lx: number, ly: number): {x: number; y: number} => {
+    const q = hudPxToTable(aspect, s * lx + tx, s * ly + ty, flat);
+    const p = tableToHudPx(aspect, q.x, q.z, tilted);
+    return {x: (p.x - tx) / s, y: (p.y - ty) / s};
+  };
+  const tl = wanted(left, top);
+  const tr = wanted(left + CARD_W, top);
+  const bl = wanted(left, top + CARD_H);
+  return {sx: (tr.x - tl.x) / CARD_W, sy: (bl.y - tl.y) / CARD_H, dx: tl.x - left, dy: tl.y - top};
+}
+
+/** Aspect ratio exactly as BoardCamera.apply reads it, so the HUD overlay correction and the 3D camera agree. */
+function boardAspect(): number {
+  return Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
+}
 
 /** Rows per column on a board of boardLen spaces: boardLen / 2, kept to 1..SLOT_ROWS. */
 function boardRows(boardLen: number): number {
@@ -600,6 +639,10 @@ export class DcHudViewModel extends UiViewModel {
   public s0P1: boolean = false;
   public s0P2: boolean = false;
   public s0P3: boolean = false;
+  public s0Wx: number = 1;
+  public s0Wy: number = 1;
+  public s0Wdx: number = 0;
+  public s0Wdy: number = 0;
   public s1Show: boolean = true;
   public s1Card: Maybe<TextureAsset> = null;
   public s1Name: string = '';
@@ -628,6 +671,10 @@ export class DcHudViewModel extends UiViewModel {
   public s1P1: boolean = false;
   public s1P2: boolean = false;
   public s1P3: boolean = false;
+  public s1Wx: number = 1;
+  public s1Wy: number = 1;
+  public s1Wdx: number = 0;
+  public s1Wdy: number = 0;
   public s2Show: boolean = true;
   public s2Card: Maybe<TextureAsset> = null;
   public s2Name: string = '';
@@ -656,6 +703,10 @@ export class DcHudViewModel extends UiViewModel {
   public s2P1: boolean = false;
   public s2P2: boolean = false;
   public s2P3: boolean = false;
+  public s2Wx: number = 1;
+  public s2Wy: number = 1;
+  public s2Wdx: number = 0;
+  public s2Wdy: number = 0;
   public s3Show: boolean = true;
   public s3Card: Maybe<TextureAsset> = null;
   public s3Name: string = '';
@@ -684,6 +735,10 @@ export class DcHudViewModel extends UiViewModel {
   public s3P1: boolean = false;
   public s3P2: boolean = false;
   public s3P3: boolean = false;
+  public s3Wx: number = 1;
+  public s3Wy: number = 1;
+  public s3Wdx: number = 0;
+  public s3Wdy: number = 0;
   public s4Show: boolean = true;
   public s4Card: Maybe<TextureAsset> = null;
   public s4Name: string = '';
@@ -712,6 +767,10 @@ export class DcHudViewModel extends UiViewModel {
   public s4P1: boolean = false;
   public s4P2: boolean = false;
   public s4P3: boolean = false;
+  public s4Wx: number = 1;
+  public s4Wy: number = 1;
+  public s4Wdx: number = 0;
+  public s4Wdy: number = 0;
   public s5Show: boolean = true;
   public s5Card: Maybe<TextureAsset> = null;
   public s5Name: string = '';
@@ -740,6 +799,10 @@ export class DcHudViewModel extends UiViewModel {
   public s5P1: boolean = false;
   public s5P2: boolean = false;
   public s5P3: boolean = false;
+  public s5Wx: number = 1;
+  public s5Wy: number = 1;
+  public s5Wdx: number = 0;
+  public s5Wdy: number = 0;
   public s6Show: boolean = true;
   public s6Card: Maybe<TextureAsset> = null;
   public s6Name: string = '';
@@ -768,6 +831,10 @@ export class DcHudViewModel extends UiViewModel {
   public s6P1: boolean = false;
   public s6P2: boolean = false;
   public s6P3: boolean = false;
+  public s6Wx: number = 1;
+  public s6Wy: number = 1;
+  public s6Wdx: number = 0;
+  public s6Wdy: number = 0;
   public s7Show: boolean = true;
   public s7Card: Maybe<TextureAsset> = null;
   public s7Name: string = '';
@@ -796,6 +863,10 @@ export class DcHudViewModel extends UiViewModel {
   public s7P1: boolean = false;
   public s7P2: boolean = false;
   public s7P3: boolean = false;
+  public s7Wx: number = 1;
+  public s7Wy: number = 1;
+  public s7Wdx: number = 0;
+  public s7Wdy: number = 0;
   public s8Show: boolean = true;
   public s8Card: Maybe<TextureAsset> = null;
   public s8Name: string = '';
@@ -824,6 +895,10 @@ export class DcHudViewModel extends UiViewModel {
   public s8P1: boolean = false;
   public s8P2: boolean = false;
   public s8P3: boolean = false;
+  public s8Wx: number = 1;
+  public s8Wy: number = 1;
+  public s8Wdx: number = 0;
+  public s8Wdy: number = 0;
   public s9Show: boolean = true;
   public s9Card: Maybe<TextureAsset> = null;
   public s9Name: string = '';
@@ -852,6 +927,10 @@ export class DcHudViewModel extends UiViewModel {
   public s9P1: boolean = false;
   public s9P2: boolean = false;
   public s9P3: boolean = false;
+  public s9Wx: number = 1;
+  public s9Wy: number = 1;
+  public s9Wdx: number = 0;
+  public s9Wdy: number = 0;
   public s10Show: boolean = true;
   public s10Card: Maybe<TextureAsset> = null;
   public s10Name: string = '';
@@ -880,6 +959,10 @@ export class DcHudViewModel extends UiViewModel {
   public s10P1: boolean = false;
   public s10P2: boolean = false;
   public s10P3: boolean = false;
+  public s10Wx: number = 1;
+  public s10Wy: number = 1;
+  public s10Wdx: number = 0;
+  public s10Wdy: number = 0;
   public s11Show: boolean = true;
   public s11Card: Maybe<TextureAsset> = null;
   public s11Name: string = '';
@@ -908,6 +991,10 @@ export class DcHudViewModel extends UiViewModel {
   public s11P1: boolean = false;
   public s11P2: boolean = false;
   public s11P3: boolean = false;
+  public s11Wx: number = 1;
+  public s11Wy: number = 1;
+  public s11Wdx: number = 0;
+  public s11Wdy: number = 0;
   public s12Show: boolean = true;
   public s12Card: Maybe<TextureAsset> = null;
   public s12Name: string = '';
@@ -936,6 +1023,10 @@ export class DcHudViewModel extends UiViewModel {
   public s12P1: boolean = false;
   public s12P2: boolean = false;
   public s12P3: boolean = false;
+  public s12Wx: number = 1;
+  public s12Wy: number = 1;
+  public s12Wdx: number = 0;
+  public s12Wdy: number = 0;
   public s13Show: boolean = true;
   public s13Card: Maybe<TextureAsset> = null;
   public s13Name: string = '';
@@ -964,6 +1055,10 @@ export class DcHudViewModel extends UiViewModel {
   public s13P1: boolean = false;
   public s13P2: boolean = false;
   public s13P3: boolean = false;
+  public s13Wx: number = 1;
+  public s13Wy: number = 1;
+  public s13Wdx: number = 0;
+  public s13Wdy: number = 0;
   public s14Show: boolean = true;
   public s14Card: Maybe<TextureAsset> = null;
   public s14Name: string = '';
@@ -992,6 +1087,10 @@ export class DcHudViewModel extends UiViewModel {
   public s14P1: boolean = false;
   public s14P2: boolean = false;
   public s14P3: boolean = false;
+  public s14Wx: number = 1;
+  public s14Wy: number = 1;
+  public s14Wdx: number = 0;
+  public s14Wdy: number = 0;
   public s15Show: boolean = true;
   public s15Card: Maybe<TextureAsset> = null;
   public s15Name: string = '';
@@ -1020,6 +1119,10 @@ export class DcHudViewModel extends UiViewModel {
   public s15P1: boolean = false;
   public s15P2: boolean = false;
   public s15P3: boolean = false;
+  public s15Wx: number = 1;
+  public s15Wy: number = 1;
+  public s15Wdx: number = 0;
+  public s15Wdy: number = 0;
   public s16Show: boolean = true;
   public s16Card: Maybe<TextureAsset> = null;
   public s16Name: string = '';
@@ -1048,6 +1151,10 @@ export class DcHudViewModel extends UiViewModel {
   public s16P1: boolean = false;
   public s16P2: boolean = false;
   public s16P3: boolean = false;
+  public s16Wx: number = 1;
+  public s16Wy: number = 1;
+  public s16Wdx: number = 0;
+  public s16Wdy: number = 0;
   public s17Show: boolean = true;
   public s17Card: Maybe<TextureAsset> = null;
   public s17Name: string = '';
@@ -1076,6 +1183,10 @@ export class DcHudViewModel extends UiViewModel {
   public s17P1: boolean = false;
   public s17P2: boolean = false;
   public s17P3: boolean = false;
+  public s17Wx: number = 1;
+  public s17Wy: number = 1;
+  public s17Wdx: number = 0;
+  public s17Wdy: number = 0;
   public s18Show: boolean = true;
   public s18Card: Maybe<TextureAsset> = null;
   public s18Name: string = '';
@@ -1104,6 +1215,10 @@ export class DcHudViewModel extends UiViewModel {
   public s18P1: boolean = false;
   public s18P2: boolean = false;
   public s18P3: boolean = false;
+  public s18Wx: number = 1;
+  public s18Wy: number = 1;
+  public s18Wdx: number = 0;
+  public s18Wdy: number = 0;
   public s19Show: boolean = true;
   public s19Card: Maybe<TextureAsset> = null;
   public s19Name: string = '';
@@ -1132,6 +1247,10 @@ export class DcHudViewModel extends UiViewModel {
   public s19P1: boolean = false;
   public s19P2: boolean = false;
   public s19P3: boolean = false;
+  public s19Wx: number = 1;
+  public s19Wy: number = 1;
+  public s19Wdx: number = 0;
+  public s19Wdy: number = 0;
   public showStepper: boolean = false;
   public bribeText: string = '';
   public bribeRange: string = '';
@@ -3073,7 +3192,14 @@ function popupFor(match: Match, m: MatchEvent, text: string): Popup | null {
   if (seat === match.humanSeat && OWN_QUIET.has(m.kind)) return null;
   const tile = (m.event as {tile?: number}).tile;
   const sp = tile !== undefined ? match.game.spaces[tile] : undefined;
-  return {title: EVENT_TITLES[m.kind] ?? 'Event', body: text, cardKey: sp !== undefined ? cardSpriteKey(sp) : null, heroKey: null};
+  let body = text;
+  if (m.event.type === 'phase_ended') {
+    // The title already says "Bribes settled": the body lists only the winners (no '
+' line break is used anywhere else in this HUD, so they stay comma separated).
+    const name = (who: number | null): string => (who === null ? 'nobody' : (match.game.players[who]?.name ?? '?'));
+    body = m.event.settled.map((w) => `${name(w.who)} won ${setNameOf(w.set)} for ${money(w.amount)}`).join(', ');
+  }
+  return {title: EVENT_TITLES[m.kind] ?? 'Event', body, cardKey: sp !== undefined ? cardSpriteKey(sp) : null, heroKey: null};
 }
 
 const END_REASONS: Record<string, string> = {
@@ -3941,6 +4067,8 @@ export class DcHud extends Component {
   private rollHold: {match: Match; events: MatchEvent[]; before: MatchView | null; t: number; dice: number[]; faces: number[]; seqs: number[][]} | null = null;
   private animBase: MatchView | null = null;
   private animLastShown: number = 0;
+  /** Hop sounds already played for the running move (counted apart from animLastShown, since each sound leads its hop). */
+  private animSounds: number = 0;
   private heldTicker: {ticker: string; sub: string} | null = null;
   private dbgFrames: number = 0;
   private dbgSum: number = 0;
@@ -4303,6 +4431,7 @@ export class DcHud extends Component {
     this.anim = new MoveAnimator(hops, t.step, t.lead, t.tail);
     this.animBase = before;
     this.animLastShown = 0;
+    this.animSounds = 0;
     this.heldTicker = held;
     const start = before.spaces.find((sp) => sp.pawns.some((p) => p.seat === first.seat));
     console.log(`[DcHud] move seat=${first.seat} from=${start !== undefined ? start.index : -1} to=${last.space} steps=${hops.length} follow=${first.seat === match.humanSeat}`);
@@ -4334,10 +4463,14 @@ export class DcHud extends Component {
     }
     try {
       a.advance(dt);
+      const due = a.soundsDue(PAWN_STEP_SOUND_LEAD_S);
+      while (this.animSounds < due) {
+        this.animSounds++;
+        dcFeedback('pawnStep'); // a soft stone tap on every hop from tile to tile, fired slightly ahead of the hop being drawn
+      }
       if (a.done) this.finishMove();
       else if (a.shown !== this.animLastShown) {
         this.animLastShown = a.shown;
-        dcFeedback('pawnStep'); // a soft stone tap on every hop from tile to tile
         this.render();
       }
     } catch (e) {
@@ -4351,6 +4484,7 @@ export class DcHud extends Component {
     this.anim = null;
     this.animBase = null;
     this.animLastShown = 0;
+    this.animSounds = 0;
     this.heldTicker = null;
   }
 
@@ -5308,7 +5442,25 @@ export class DcHud extends Component {
     if (this.resendTicks > 0 || s !== sent.s || x !== sent.x || y !== sent.y) {
       if (this.resendTicks > 0) this.resendTicks--;
       this.sentZoom = {s, x, y};
+      this.writeSlotWarp(s, x, y, Number.isFinite(zp) ? zp : 0);
       EventService.sendLocally(DcBoardZoomEvent, {scale: s, tx: x, ty: y, tilt: Number.isFinite(zp) ? zp : 0, settled: this.zoomK >= 1});
+    }
+  }
+
+  /** Writes the per-slot overlay corrections (s{N}Wx, Wy, Wdx, Wdy) for the pose (s, x, y) and tilt; identity at tilt 0. */
+  private writeSlotWarp(s: number, x: number, y: number, tilt: number): void {
+    const vm = this.viewModel as unknown as Record<string, number>;
+    const aspect = boardAspect();
+    for (let n = 0; n < 2 * SLOT_ROWS; n++) {
+      const o = slotLayerOrigin(n);
+      const w = slotWarpFor(aspect, s, x, y, tilt, o.left, o.top);
+      const set = (key: string, v: number): void => {
+        if (vm[key] !== v) vm[key] = v;
+      };
+      set(`s${n}Wx`, w.sx);
+      set(`s${n}Wy`, w.sy);
+      set(`s${n}Wdx`, w.dx);
+      set(`s${n}Wdy`, w.dy);
     }
   }
 
