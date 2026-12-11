@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-10-siegefail-1';
+const BUILD_STAMP = '2026-12-10-pool-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2259,9 +2259,9 @@ const EDITION = (GAME_DATA.editions.dungeon ?? Object.values(GAME_DATA.editions)
   attackName: string;
 };
 
-/** Chambers in the dungeon edition's whole pool (every set's tiles); a board draws its length from these. */
+/** Chambers in the dungeon edition's whole pool (every set's tiles plus the special side chambers); a board draws its length from these. */
 function dungeonPoolSize(): number {
-  return Object.values(EDITION.sets).reduce((n, set) => n + set.tiles.length, 0);
+  return Object.values(EDITION.sets).reduce((n, set) => n + set.tiles.length, 0) + GAME_DATA.sideDeck.length;
 }
 
 function money(n: number): string {
