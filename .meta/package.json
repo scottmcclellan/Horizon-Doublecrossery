@@ -968,6 +968,10 @@
             "version": "0.0.1"
         },
         {
+            "name": "trashbyrdsteam/outbid_1_png_543b71c7",
+            "version": "0.0.1"
+        },
+        {
             "name": "trashbyrdsteam/pawn_png_f8d274d3",
             "version": "0.0.1"
         },
@@ -1312,6 +1316,14 @@
             "version": "0.0.1"
         },
         {
+            "name": "trashbyrdsteam/uia_card_plate_png_7fa297bf",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/uia_card_plate_sel_png_473982a4",
+            "version": "0.0.1"
+        },
+        {
             "name": "trashbyrdsteam/uia_chip_frame_active_png_e365b37e",
             "version": "0.0.1"
         },
@@ -1368,6 +1380,10 @@
             "version": "0.0.1"
         },
         {
+            "name": "trashbyrdsteam/uia_plate_gold_wide_png_5dc04236",
+            "version": "0.0.1"
+        },
+        {
             "name": "trashbyrdsteam/uia_plate_mid_png_54ccd0f1",
             "version": "0.0.1"
         },
@@ -1389,6 +1405,10 @@
         },
         {
             "name": "trashbyrdsteam/uia_plate_wide_pressed_png_f7e1740d",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/uia_row_plate_png_c79ec69d",
             "version": "0.0.1"
         },
         {
@@ -1468,23 +1488,15 @@
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/outbid_1_png_543b71c7",
+            "name": "trashbyrdsteam/gem_store_banner_png_695f70e0",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/uia_card_plate_png_7fa297bf",
+            "name": "trashbyrdsteam/icon_gem_png_eb874ee5",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/uia_card_plate_sel_png_473982a4",
-            "version": "0.0.1"
-        },
-        {
-            "name": "trashbyrdsteam/uia_plate_gold_wide_png_5dc04236",
-            "version": "0.0.1"
-        },
-        {
-            "name": "trashbyrdsteam/uia_row_plate_png_c79ec69d",
+            "name": "trashbyrdsteam/market_banner_png_6005c8a7",
             "version": "0.0.1"
         }
     ]
