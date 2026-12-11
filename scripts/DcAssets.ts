@@ -209,6 +209,8 @@ export const DC_TEXTURES = {
   bribe_settled_2: new TextureAsset("trashbyrdsteam/bribe_settled_2_png_9195661c@bribe_settled_2.png"),
   bribe_settled_3: new TextureAsset("trashbyrdsteam/bribe_settled_3_png_e1f868ea@bribe_settled_3.png"),
   outbid_1: new TextureAsset("trashbyrdsteam/outbid_1_png_543b71c7@outbid_1.png"),
+  siege_fail_1: new TextureAsset("trashbyrdsteam/siege_fail_1_png_00effe91@siege_fail_1.png"),
+  siege_fail_2: new TextureAsset("trashbyrdsteam/siege_fail_2_png_410fa6c2@siege_fail_2.png"),
   gem_store_banner: new TextureAsset("trashbyrdsteam/gem_store_banner_png_695f70e0@gem_store_banner.png"),
   market_banner: new TextureAsset("trashbyrdsteam/market_banner_png_6005c8a7@market_banner.png"),
   icon_gem: new TextureAsset("trashbyrdsteam/icon_gem_png_eb874ee5@icon_gem.png"),
