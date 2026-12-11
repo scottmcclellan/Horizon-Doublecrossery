@@ -2485,153 +2485,166 @@
         </Button>
       </Grid>
 
-      <!-- Gem Store (between runs, opened from the run-end panel): one full-screen opaque panel shown while storeShow, over the run-end panel. Ten fixed rows (store0..store9 = PERMANENT_ITEMS order), 140 high at a 150 pitch, name 40 px; fits one screen so no paging. Row state: owned (Owned text), affordable (Buy box), too expensive (price dimmed by the bound overlay, tap ignored). -->
+      <!-- Gem Store (between runs, opened from the run-end panel): one full-screen opaque panel shown while storeShow, over the run-end panel. Ten fixed rows (store0..store9 = PERMANENT_ITEMS order), 140 high at a 154 pitch under the banner, name 40 px; fits one screen so no paging. Row state: owned (Owned text), affordable (Buy box), too expensive (price dimmed by the bound overlay, tap ignored). -->
       <Grid Visibility="{Binding storeShow, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#FF0A0A10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
         <Border Margin="40,150,0,0" Width="1000" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
         <TextBlock Margin="72,166,0,0" Width="520" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Gem Store" FontSize="56" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="600,174,0,0" Width="410" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding storeGems}" FontSize="44" Foreground="#5FE3F0" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcBtn}" Margin="40,280,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <TextBlock Margin="600,174,0,0" Width="340" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding storeGems}" FontSize="44" Foreground="#5FE3F0" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Image Margin="950,172,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Image Margin="40,264,0,0" Width="1000" Height="262" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemStoreBannerImg}" Stretch="UniformToFill" IsHitTestVisible="False"/>
+        <Border Margin="40,264,0,0" Width="1000" Height="262" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcBtn}" Margin="40,540,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStoreBuy0}">
           <Grid Width="1000" Height="140">
             <Image Width="1000" Height="140" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
             <Border Margin="16,24,0,0" Width="6" Height="92" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding store0Border}" CornerRadius="3" IsHitTestVisible="False"/>
             <TextBlock Margin="34,8,0,0" Width="640" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store0Name}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,64,0,0" Width="640" Height="66" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store0Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,10,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store0Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="926,16,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" Visibility="{Binding store0PriceShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,10,0,0" Width="230" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store0Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <Image Margin="790,72,0,0" Width="180" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding plateGoldImg}" Stretch="Fill" Visibility="{Binding store0Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="790,76,0,0" Width="180" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Buy" FontSize="38" Foreground="#FF101018" TextAlignment="Center" Visibility="{Binding store0Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="690,76,0,0" Width="280" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Owned" FontSize="38" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding store0Owned, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding store0Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,430,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,694,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStoreBuy1}">
           <Grid Width="1000" Height="140">
             <Image Width="1000" Height="140" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
             <Border Margin="16,24,0,0" Width="6" Height="92" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding store1Border}" CornerRadius="3" IsHitTestVisible="False"/>
             <TextBlock Margin="34,8,0,0" Width="640" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store1Name}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,64,0,0" Width="640" Height="66" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store1Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,10,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store1Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="926,16,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" Visibility="{Binding store1PriceShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,10,0,0" Width="230" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store1Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <Image Margin="790,72,0,0" Width="180" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding plateGoldImg}" Stretch="Fill" Visibility="{Binding store1Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="790,76,0,0" Width="180" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Buy" FontSize="38" Foreground="#FF101018" TextAlignment="Center" Visibility="{Binding store1Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="690,76,0,0" Width="280" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Owned" FontSize="38" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding store1Owned, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding store1Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,580,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,848,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStoreBuy2}">
           <Grid Width="1000" Height="140">
             <Image Width="1000" Height="140" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
             <Border Margin="16,24,0,0" Width="6" Height="92" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding store2Border}" CornerRadius="3" IsHitTestVisible="False"/>
             <TextBlock Margin="34,8,0,0" Width="640" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store2Name}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,64,0,0" Width="640" Height="66" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store2Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,10,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store2Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="926,16,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" Visibility="{Binding store2PriceShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,10,0,0" Width="230" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store2Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <Image Margin="790,72,0,0" Width="180" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding plateGoldImg}" Stretch="Fill" Visibility="{Binding store2Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="790,76,0,0" Width="180" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Buy" FontSize="38" Foreground="#FF101018" TextAlignment="Center" Visibility="{Binding store2Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="690,76,0,0" Width="280" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Owned" FontSize="38" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding store2Owned, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding store2Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,730,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,1002,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStoreBuy3}">
           <Grid Width="1000" Height="140">
             <Image Width="1000" Height="140" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
             <Border Margin="16,24,0,0" Width="6" Height="92" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding store3Border}" CornerRadius="3" IsHitTestVisible="False"/>
             <TextBlock Margin="34,8,0,0" Width="640" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store3Name}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,64,0,0" Width="640" Height="66" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store3Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,10,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store3Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="926,16,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" Visibility="{Binding store3PriceShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,10,0,0" Width="230" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store3Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <Image Margin="790,72,0,0" Width="180" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding plateGoldImg}" Stretch="Fill" Visibility="{Binding store3Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="790,76,0,0" Width="180" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Buy" FontSize="38" Foreground="#FF101018" TextAlignment="Center" Visibility="{Binding store3Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="690,76,0,0" Width="280" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Owned" FontSize="38" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding store3Owned, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding store3Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,880,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,1156,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStoreBuy4}">
           <Grid Width="1000" Height="140">
             <Image Width="1000" Height="140" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
             <Border Margin="16,24,0,0" Width="6" Height="92" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding store4Border}" CornerRadius="3" IsHitTestVisible="False"/>
             <TextBlock Margin="34,8,0,0" Width="640" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store4Name}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,64,0,0" Width="640" Height="66" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store4Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,10,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store4Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="926,16,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" Visibility="{Binding store4PriceShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,10,0,0" Width="230" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store4Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <Image Margin="790,72,0,0" Width="180" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding plateGoldImg}" Stretch="Fill" Visibility="{Binding store4Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="790,76,0,0" Width="180" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Buy" FontSize="38" Foreground="#FF101018" TextAlignment="Center" Visibility="{Binding store4Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="690,76,0,0" Width="280" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Owned" FontSize="38" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding store4Owned, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding store4Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,1030,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,1310,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStoreBuy5}">
           <Grid Width="1000" Height="140">
             <Image Width="1000" Height="140" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
             <Border Margin="16,24,0,0" Width="6" Height="92" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding store5Border}" CornerRadius="3" IsHitTestVisible="False"/>
             <TextBlock Margin="34,8,0,0" Width="640" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store5Name}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,64,0,0" Width="640" Height="66" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store5Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,10,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store5Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="926,16,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" Visibility="{Binding store5PriceShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,10,0,0" Width="230" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store5Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <Image Margin="790,72,0,0" Width="180" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding plateGoldImg}" Stretch="Fill" Visibility="{Binding store5Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="790,76,0,0" Width="180" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Buy" FontSize="38" Foreground="#FF101018" TextAlignment="Center" Visibility="{Binding store5Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="690,76,0,0" Width="280" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Owned" FontSize="38" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding store5Owned, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding store5Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,1180,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,1464,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStoreBuy6}">
           <Grid Width="1000" Height="140">
             <Image Width="1000" Height="140" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
             <Border Margin="16,24,0,0" Width="6" Height="92" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding store6Border}" CornerRadius="3" IsHitTestVisible="False"/>
             <TextBlock Margin="34,8,0,0" Width="640" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store6Name}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,64,0,0" Width="640" Height="66" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store6Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,10,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store6Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="926,16,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" Visibility="{Binding store6PriceShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,10,0,0" Width="230" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store6Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <Image Margin="790,72,0,0" Width="180" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding plateGoldImg}" Stretch="Fill" Visibility="{Binding store6Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="790,76,0,0" Width="180" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Buy" FontSize="38" Foreground="#FF101018" TextAlignment="Center" Visibility="{Binding store6Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="690,76,0,0" Width="280" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Owned" FontSize="38" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding store6Owned, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding store6Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,1330,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,1618,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStoreBuy7}">
           <Grid Width="1000" Height="140">
             <Image Width="1000" Height="140" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
             <Border Margin="16,24,0,0" Width="6" Height="92" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding store7Border}" CornerRadius="3" IsHitTestVisible="False"/>
             <TextBlock Margin="34,8,0,0" Width="640" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store7Name}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,64,0,0" Width="640" Height="66" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store7Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,10,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store7Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="926,16,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" Visibility="{Binding store7PriceShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,10,0,0" Width="230" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store7Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <Image Margin="790,72,0,0" Width="180" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding plateGoldImg}" Stretch="Fill" Visibility="{Binding store7Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="790,76,0,0" Width="180" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Buy" FontSize="38" Foreground="#FF101018" TextAlignment="Center" Visibility="{Binding store7Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="690,76,0,0" Width="280" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Owned" FontSize="38" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding store7Owned, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding store7Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,1480,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,1772,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStoreBuy8}">
           <Grid Width="1000" Height="140">
             <Image Width="1000" Height="140" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
             <Border Margin="16,24,0,0" Width="6" Height="92" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding store8Border}" CornerRadius="3" IsHitTestVisible="False"/>
             <TextBlock Margin="34,8,0,0" Width="640" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store8Name}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,64,0,0" Width="640" Height="66" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store8Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,10,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store8Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="926,16,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" Visibility="{Binding store8PriceShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,10,0,0" Width="230" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store8Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <Image Margin="790,72,0,0" Width="180" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding plateGoldImg}" Stretch="Fill" Visibility="{Binding store8Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="790,76,0,0" Width="180" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Buy" FontSize="38" Foreground="#FF101018" TextAlignment="Center" Visibility="{Binding store8Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="690,76,0,0" Width="280" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Owned" FontSize="38" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding store8Owned, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding store8Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,1630,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding store9Show, Converter={StaticResource BoolToVis}}"
+        <Button Style="{StaticResource DcBtn}" Margin="40,1926,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding store9Show, Converter={StaticResource BoolToVis}}"
                 Command="{Binding events.onStoreBuy9}">
           <Grid Width="1000" Height="140">
             <Image Width="1000" Height="140" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
             <Border Margin="16,24,0,0" Width="6" Height="92" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding store9Border}" CornerRadius="3" IsHitTestVisible="False"/>
             <TextBlock Margin="34,8,0,0" Width="640" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store9Name}" FontSize="40" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,64,0,0" Width="640" Height="66" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store9Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,10,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store9Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="926,16,0,0" Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" Visibility="{Binding store9PriceShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,10,0,0" Width="230" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding store9Price}" FontSize="40" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <Image Margin="790,72,0,0" Width="180" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding plateGoldImg}" Stretch="Fill" Visibility="{Binding store9Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="790,76,0,0" Width="180" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Buy" FontSize="38" Foreground="#FF101018" TextAlignment="Center" Visibility="{Binding store9Buy, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <TextBlock Margin="690,76,0,0" Width="280" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Owned" FontSize="38" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding store9Owned, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding store9Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcPlateMid}" Margin="240,1820,0,0" Width="600" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcPlateMid}" Margin="240,2096,0,0" Width="600" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStoreBack}">
           <TextBlock Text="Back" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
@@ -2680,60 +2693,71 @@
         </Button>
       </Grid>
 
-      <!-- Run stop screens (shop and power-up pick, plan p3-t6): one full-screen opaque panel over the match screen, shown while stopShow. Design 1080 x 2340. The title band (y 270, height 340) is a fixed-height frame for the painted scene Image to be dropped in later. Card border and fill are two stacked Borders with bound hex Backgrounds; dimming is a bound-color overlay. -->
+      <!-- Run stop screens (shop and power-up pick, plan p3-t6): one full-screen opaque panel over the match screen, shown while stopShow. Design 1080 x 2340. The market banner shows only for the shop; other stops shift the content up by stopShiftY. Card border and fill are two stacked Borders with bound hex Backgrounds; dimming is a bound-color overlay. -->
       <Grid Visibility="{Binding stopShow, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#FF0A0A10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
         <Border Margin="40,150,0,0" Width="1000" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
-        <TextBlock Margin="560,174,0,0" Width="220" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopGold}" FontSize="40" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="800,174,0,0" Width="210" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopGems}" FontSize="40" Foreground="#5FE3F0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Border Margin="40,270,0,0" Width="1000" Height="340" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FF101018" BorderBrush="#FFFFD23F" BorderThickness="4" CornerRadius="20" IsHitTestVisible="False"/>
-        <TextBlock Margin="70,380,0,0" Width="940" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopTitle}" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="70,490,0,0" Width="940" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopSub}" FontSize="36" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcBtn}" Margin="40,640,0,0" Width="1000" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <TextBlock Margin="72,172,0,0" Width="480" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopTitle}" FontSize="44" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Image Margin="570,174,0,0" Width="52" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding actCoinImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <TextBlock Margin="630,176,0,0" Width="160" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopGold}" FontSize="40" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Image Margin="800,174,0,0" Width="52" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <TextBlock Margin="860,176,0,0" Width="150" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopGems}" FontSize="40" Foreground="#5FE3F0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Image Margin="40,264,0,0" Width="1000" Height="439" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding marketBannerImg}" Stretch="UniformToFill" Visibility="{Binding stopBannerShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+        <Border Margin="40,264,0,0" Width="1000" Height="439" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" Visibility="{Binding stopBannerShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+        <Grid>
+          <Grid.RenderTransform>
+            <TranslateTransform Y="{Binding stopShiftY}"/>
+          </Grid.RenderTransform>
+        <TextBlock Margin="70,715,0,0" Width="940" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopSub}" FontSize="36" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcBtn}" Margin="40,805,0,0" Width="1000" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStopCard0}" Visibility="{Binding stop0Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="1000" Height="200">
             <Image Width="1000" Height="200" Source="{Binding stop0Plate}" Stretch="Fill" IsHitTestVisible="False"/>
             <TextBlock Margin="34,20,0,0" Width="640" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop0Name}" FontSize="52" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,94,0,0" Width="640" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop0Desc}" FontSize="34" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,26,0,0" Width="280" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop0Price}" FontSize="48" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="916,35,0,0" Width="52" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding stop0PriceImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,26,0,0" Width="216" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop0Price}" FontSize="48" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="690,120,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Picked" FontSize="38" Foreground="#FFD23F" TextAlignment="Right" Visibility="{Binding stop0Picked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding stop0Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,860,0,0" Width="1000" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,1035,0,0" Width="1000" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStopCard1}" Visibility="{Binding stop1Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="1000" Height="200">
             <Image Width="1000" Height="200" Source="{Binding stop1Plate}" Stretch="Fill" IsHitTestVisible="False"/>
             <TextBlock Margin="34,20,0,0" Width="640" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop1Name}" FontSize="52" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,94,0,0" Width="640" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop1Desc}" FontSize="34" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,26,0,0" Width="280" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop1Price}" FontSize="48" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="916,35,0,0" Width="52" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding stop1PriceImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,26,0,0" Width="216" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop1Price}" FontSize="48" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="690,120,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Picked" FontSize="38" Foreground="#FFD23F" TextAlignment="Right" Visibility="{Binding stop1Picked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding stop1Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,1080,0,0" Width="1000" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,1265,0,0" Width="1000" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStopCard2}" Visibility="{Binding stop2Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="1000" Height="200">
             <Image Width="1000" Height="200" Source="{Binding stop2Plate}" Stretch="Fill" IsHitTestVisible="False"/>
             <TextBlock Margin="34,20,0,0" Width="640" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop2Name}" FontSize="52" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,94,0,0" Width="640" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop2Desc}" FontSize="34" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,26,0,0" Width="280" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop2Price}" FontSize="48" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="916,35,0,0" Width="52" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding stop2PriceImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,26,0,0" Width="216" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop2Price}" FontSize="48" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="690,120,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Picked" FontSize="38" Foreground="#FFD23F" TextAlignment="Right" Visibility="{Binding stop2Picked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding stop2Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,1300,0,0" Width="1000" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,1495,0,0" Width="1000" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStopCard3}" Visibility="{Binding stop3Show, Converter={StaticResource BoolToVis}}">
           <Grid Width="1000" Height="200">
             <Image Width="1000" Height="200" Source="{Binding stop3Plate}" Stretch="Fill" IsHitTestVisible="False"/>
             <TextBlock Margin="34,20,0,0" Width="640" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop3Name}" FontSize="52" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="34,94,0,0" Width="640" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop3Desc}" FontSize="34" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="690,26,0,0" Width="280" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop3Price}" FontSize="48" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Image Margin="916,35,0,0" Width="52" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding stop3PriceImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <TextBlock Margin="690,26,0,0" Width="216" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stop3Price}" FontSize="48" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="690,120,0,0" Width="280" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Picked" FontSize="38" Foreground="#FFD23F" TextAlignment="Right" Visibility="{Binding stop3Picked, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
             <Border Background="{Binding stop3Dim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcBtn}" Margin="40,1560,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcBtn}" Margin="40,1725,0,0" Width="1000" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStopPrimary}">
           <Grid Width="1000" Height="140">
             <Image Width="1000" Height="140" Source="{Binding plateGoldWideImg}" Stretch="Fill" IsHitTestVisible="False"/>
@@ -2741,10 +2765,11 @@
             <Border Background="{Binding stopPrimaryDim}" CornerRadius="16" IsHitTestVisible="False"/>
           </Grid>
         </Button>
-        <Button Style="{StaticResource DcPlateMid}" Margin="240,1730,0,0" Width="600" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcPlateMid}" Margin="240,1895,0,0" Width="600" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onStopSecondary}">
           <TextBlock Text="{Binding stopSecondaryText}" FontSize="48" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
+        </Grid>
       </Grid>
 
       <!-- Painted run map screen: one full-screen opaque panel over the match screen, shown while mapShow. Layers, bottom to top: opaque dark rectangle, the map background (Image bound to mapBg, Stretch UniformToFill), the trail overlay (Image bound to mapTrails, drawn by design-docs/carry/tools/runmap-trails.py from the same positions as DcHud.ts MAP_POS), 12 node visuals (slots mapN0..mapN11 in MAP_SLOT_IDS order; the boss is slot 10), the pawn marker, 12 tap buttons, header, info line and the Enter dungeon button. Each node visual is a non-hit-testable Grid moved by a bound TranslateTransform (node box top-left): glow, ring and selection ring and the plaque pieces are static Borders switched by bound bool Visibility, the icon is an Image with a bound Source (normal or dimmed texture), rival pawns are Images with bound Sources inside a plaque variant picked by the rival count (mapNxR1..R3), coins are a stack at the icon's lower left (tier bools C2, C3). The background Image is 1316 wide (the 9:16 art scaled to the 2340 root height) at Margin -118, so the art continues un-mirrored into the strips beside the 1080 root on a wider screen. The info panel shows the legend (mapLegendShow) or the selected dungeon (mapSelShow). Only a reachable node has a tap button (its wrapper Grid is Collapsed otherwise), so nothing else is tappable. -->

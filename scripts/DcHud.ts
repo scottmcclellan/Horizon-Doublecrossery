@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-10-icons-1';
+const BUILD_STAMP = '2026-12-10-shops-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -1429,6 +1429,7 @@ export class DcHudViewModel extends UiViewModel {
   public store0Name: string = '';
   public store0Desc: string = '';
   public store0Price: string = '';
+  public store0PriceShow: boolean = false;
   public store0Border: string = STOP_CARD_BORDER;
   public store0Dim: string = STOP_DIM_OFF;
   public store0Buy: boolean = false;
@@ -1436,6 +1437,7 @@ export class DcHudViewModel extends UiViewModel {
   public store1Name: string = '';
   public store1Desc: string = '';
   public store1Price: string = '';
+  public store1PriceShow: boolean = false;
   public store1Border: string = STOP_CARD_BORDER;
   public store1Dim: string = STOP_DIM_OFF;
   public store1Buy: boolean = false;
@@ -1443,6 +1445,7 @@ export class DcHudViewModel extends UiViewModel {
   public store2Name: string = '';
   public store2Desc: string = '';
   public store2Price: string = '';
+  public store2PriceShow: boolean = false;
   public store2Border: string = STOP_CARD_BORDER;
   public store2Dim: string = STOP_DIM_OFF;
   public store2Buy: boolean = false;
@@ -1450,6 +1453,7 @@ export class DcHudViewModel extends UiViewModel {
   public store3Name: string = '';
   public store3Desc: string = '';
   public store3Price: string = '';
+  public store3PriceShow: boolean = false;
   public store3Border: string = STOP_CARD_BORDER;
   public store3Dim: string = STOP_DIM_OFF;
   public store3Buy: boolean = false;
@@ -1457,6 +1461,7 @@ export class DcHudViewModel extends UiViewModel {
   public store4Name: string = '';
   public store4Desc: string = '';
   public store4Price: string = '';
+  public store4PriceShow: boolean = false;
   public store4Border: string = STOP_CARD_BORDER;
   public store4Dim: string = STOP_DIM_OFF;
   public store4Buy: boolean = false;
@@ -1464,6 +1469,7 @@ export class DcHudViewModel extends UiViewModel {
   public store5Name: string = '';
   public store5Desc: string = '';
   public store5Price: string = '';
+  public store5PriceShow: boolean = false;
   public store5Border: string = STOP_CARD_BORDER;
   public store5Dim: string = STOP_DIM_OFF;
   public store5Buy: boolean = false;
@@ -1471,6 +1477,7 @@ export class DcHudViewModel extends UiViewModel {
   public store6Name: string = '';
   public store6Desc: string = '';
   public store6Price: string = '';
+  public store6PriceShow: boolean = false;
   public store6Border: string = STOP_CARD_BORDER;
   public store6Dim: string = STOP_DIM_OFF;
   public store6Buy: boolean = false;
@@ -1478,6 +1485,7 @@ export class DcHudViewModel extends UiViewModel {
   public store7Name: string = '';
   public store7Desc: string = '';
   public store7Price: string = '';
+  public store7PriceShow: boolean = false;
   public store7Border: string = STOP_CARD_BORDER;
   public store7Dim: string = STOP_DIM_OFF;
   public store7Buy: boolean = false;
@@ -1485,6 +1493,7 @@ export class DcHudViewModel extends UiViewModel {
   public store8Name: string = '';
   public store8Desc: string = '';
   public store8Price: string = '';
+  public store8PriceShow: boolean = false;
   public store8Border: string = STOP_CARD_BORDER;
   public store8Dim: string = STOP_DIM_OFF;
   public store8Buy: boolean = false;
@@ -1492,6 +1501,7 @@ export class DcHudViewModel extends UiViewModel {
   public store9Name: string = '';
   public store9Desc: string = '';
   public store9Price: string = '';
+  public store9PriceShow: boolean = false;
   public store9Border: string = STOP_CARD_BORDER;
   public store9Dim: string = STOP_DIM_OFF;
   public store9Buy: boolean = false;
@@ -1502,10 +1512,13 @@ export class DcHudViewModel extends UiViewModel {
   public stopSub: string = '';
   public stopGold: string = '';
   public stopGems: string = '';
+  public stopBannerShow: boolean = false;
+  public stopShiftY: number = 0;
   public stop0Show: boolean = false;
   public stop0Name: string = '';
   public stop0Desc: string = '';
   public stop0Price: string = '';
+  public stop0PriceImg: Maybe<TextureAsset> = null;
   public stop0Plate: Maybe<TextureAsset> = null;
   public stop0Dim: string = STOP_DIM_OFF;
   public stop0Picked: boolean = false;
@@ -1513,6 +1526,7 @@ export class DcHudViewModel extends UiViewModel {
   public stop1Name: string = '';
   public stop1Desc: string = '';
   public stop1Price: string = '';
+  public stop1PriceImg: Maybe<TextureAsset> = null;
   public stop1Plate: Maybe<TextureAsset> = null;
   public stop1Dim: string = STOP_DIM_OFF;
   public stop1Picked: boolean = false;
@@ -1520,6 +1534,7 @@ export class DcHudViewModel extends UiViewModel {
   public stop2Name: string = '';
   public stop2Desc: string = '';
   public stop2Price: string = '';
+  public stop2PriceImg: Maybe<TextureAsset> = null;
   public stop2Plate: Maybe<TextureAsset> = null;
   public stop2Dim: string = STOP_DIM_OFF;
   public stop2Picked: boolean = false;
@@ -1527,12 +1542,16 @@ export class DcHudViewModel extends UiViewModel {
   public stop3Name: string = '';
   public stop3Desc: string = '';
   public stop3Price: string = '';
+  public stop3PriceImg: Maybe<TextureAsset> = null;
   public stop3Plate: Maybe<TextureAsset> = null;
   public stop3Dim: string = STOP_DIM_OFF;
   public stop3Picked: boolean = false;
   public stopPrimaryText: string = '';
   public plateGoldWideImg: Maybe<TextureAsset> = null;
   public storeRowImg: Maybe<TextureAsset> = null;
+  public gemIconImg: Maybe<TextureAsset> = null;
+  public gemStoreBannerImg: Maybe<TextureAsset> = null;
+  public marketBannerImg: Maybe<TextureAsset> = null;
   public stopPrimaryDim: string = STOP_DIM_ON;
   public stopSecondaryText: string = '';
   public mapShow: boolean = false;
@@ -4297,6 +4316,9 @@ export class DcHud extends Component {
       this.viewModel.plateGoldPressedImg = dcTexture('uia_plate_gold_pressed');
       this.viewModel.plateGoldWideImg = dcTexture('uia_plate_gold_wide');
       this.viewModel.storeRowImg = dcTexture('uia_row_plate');
+      this.viewModel.gemIconImg = dcTexture('icon_gem');
+      this.viewModel.gemStoreBannerImg = dcTexture('gem_store_banner');
+      this.viewModel.marketBannerImg = dcTexture('market_banner');
       this.viewModel.plateSquareImg = dcTexture('uia_plate_square');
       this.viewModel.plateSquarePressedImg = dcTexture('uia_plate_square_pressed');
       this.viewModel.panelFrameImg = dcTexture('uia_panel_frame');
@@ -5080,8 +5102,8 @@ export class DcHud extends Component {
       return;
     }
     const gems = this.profile.gems;
-    vm.storeGems = `Gems ${gems}`;
-    const rows: Array<{name: string; desc: string; price: string; border: string; dim: string; buy: boolean; owned: boolean}> = [];
+    vm.storeGems = `${gems}`;
+    const rows: Array<{name: string; desc: string; price: string; priceShow: boolean; border: string; dim: string; buy: boolean; owned: boolean}> = [];
     for (let i = 0; i < PERMANENT_ITEMS.length; i++) {
       const it = PERMANENT_ITEMS[i]!;
       const owned = this.profile.ownedItemIds.includes(it.id);
@@ -5089,32 +5111,33 @@ export class DcHud extends Component {
       rows.push({
         name: plain(it.name),
         desc: plain(it.effect),
-        price: owned ? '' : `${it.price} gems`,
+        price: owned ? '' : `${it.price}`,
+        priceShow: !owned,
         border: owned ? STORE_BORDER_OWNED : buy ? STOP_CARD_BORDER_PICKED : STOP_CARD_BORDER,
         dim: owned || buy ? STOP_DIM_OFF : STOP_DIM_ON,
         buy,
         owned,
       });
     }
-    vm.store0Name = rows[0]?.name ?? ''; vm.store0Desc = rows[0]?.desc ?? ''; vm.store0Price = rows[0]?.price ?? '';
+    vm.store0Name = rows[0]?.name ?? ''; vm.store0Desc = rows[0]?.desc ?? ''; vm.store0Price = rows[0]?.price ?? ''; vm.store0PriceShow = rows[0]?.priceShow ?? false;
     vm.store0Border = rows[0]?.border ?? STOP_CARD_BORDER; vm.store0Dim = rows[0]?.dim ?? STOP_DIM_ON; vm.store0Buy = rows[0]?.buy ?? false; vm.store0Owned = rows[0]?.owned ?? false;
-    vm.store1Name = rows[1]?.name ?? ''; vm.store1Desc = rows[1]?.desc ?? ''; vm.store1Price = rows[1]?.price ?? '';
+    vm.store1Name = rows[1]?.name ?? ''; vm.store1Desc = rows[1]?.desc ?? ''; vm.store1Price = rows[1]?.price ?? ''; vm.store1PriceShow = rows[1]?.priceShow ?? false;
     vm.store1Border = rows[1]?.border ?? STOP_CARD_BORDER; vm.store1Dim = rows[1]?.dim ?? STOP_DIM_ON; vm.store1Buy = rows[1]?.buy ?? false; vm.store1Owned = rows[1]?.owned ?? false;
-    vm.store2Name = rows[2]?.name ?? ''; vm.store2Desc = rows[2]?.desc ?? ''; vm.store2Price = rows[2]?.price ?? '';
+    vm.store2Name = rows[2]?.name ?? ''; vm.store2Desc = rows[2]?.desc ?? ''; vm.store2Price = rows[2]?.price ?? ''; vm.store2PriceShow = rows[2]?.priceShow ?? false;
     vm.store2Border = rows[2]?.border ?? STOP_CARD_BORDER; vm.store2Dim = rows[2]?.dim ?? STOP_DIM_ON; vm.store2Buy = rows[2]?.buy ?? false; vm.store2Owned = rows[2]?.owned ?? false;
-    vm.store3Name = rows[3]?.name ?? ''; vm.store3Desc = rows[3]?.desc ?? ''; vm.store3Price = rows[3]?.price ?? '';
+    vm.store3Name = rows[3]?.name ?? ''; vm.store3Desc = rows[3]?.desc ?? ''; vm.store3Price = rows[3]?.price ?? ''; vm.store3PriceShow = rows[3]?.priceShow ?? false;
     vm.store3Border = rows[3]?.border ?? STOP_CARD_BORDER; vm.store3Dim = rows[3]?.dim ?? STOP_DIM_ON; vm.store3Buy = rows[3]?.buy ?? false; vm.store3Owned = rows[3]?.owned ?? false;
-    vm.store4Name = rows[4]?.name ?? ''; vm.store4Desc = rows[4]?.desc ?? ''; vm.store4Price = rows[4]?.price ?? '';
+    vm.store4Name = rows[4]?.name ?? ''; vm.store4Desc = rows[4]?.desc ?? ''; vm.store4Price = rows[4]?.price ?? ''; vm.store4PriceShow = rows[4]?.priceShow ?? false;
     vm.store4Border = rows[4]?.border ?? STOP_CARD_BORDER; vm.store4Dim = rows[4]?.dim ?? STOP_DIM_ON; vm.store4Buy = rows[4]?.buy ?? false; vm.store4Owned = rows[4]?.owned ?? false;
-    vm.store5Name = rows[5]?.name ?? ''; vm.store5Desc = rows[5]?.desc ?? ''; vm.store5Price = rows[5]?.price ?? '';
+    vm.store5Name = rows[5]?.name ?? ''; vm.store5Desc = rows[5]?.desc ?? ''; vm.store5Price = rows[5]?.price ?? ''; vm.store5PriceShow = rows[5]?.priceShow ?? false;
     vm.store5Border = rows[5]?.border ?? STOP_CARD_BORDER; vm.store5Dim = rows[5]?.dim ?? STOP_DIM_ON; vm.store5Buy = rows[5]?.buy ?? false; vm.store5Owned = rows[5]?.owned ?? false;
-    vm.store6Name = rows[6]?.name ?? ''; vm.store6Desc = rows[6]?.desc ?? ''; vm.store6Price = rows[6]?.price ?? '';
+    vm.store6Name = rows[6]?.name ?? ''; vm.store6Desc = rows[6]?.desc ?? ''; vm.store6Price = rows[6]?.price ?? ''; vm.store6PriceShow = rows[6]?.priceShow ?? false;
     vm.store6Border = rows[6]?.border ?? STOP_CARD_BORDER; vm.store6Dim = rows[6]?.dim ?? STOP_DIM_ON; vm.store6Buy = rows[6]?.buy ?? false; vm.store6Owned = rows[6]?.owned ?? false;
-    vm.store7Name = rows[7]?.name ?? ''; vm.store7Desc = rows[7]?.desc ?? ''; vm.store7Price = rows[7]?.price ?? '';
+    vm.store7Name = rows[7]?.name ?? ''; vm.store7Desc = rows[7]?.desc ?? ''; vm.store7Price = rows[7]?.price ?? ''; vm.store7PriceShow = rows[7]?.priceShow ?? false;
     vm.store7Border = rows[7]?.border ?? STOP_CARD_BORDER; vm.store7Dim = rows[7]?.dim ?? STOP_DIM_ON; vm.store7Buy = rows[7]?.buy ?? false; vm.store7Owned = rows[7]?.owned ?? false;
-    vm.store8Name = rows[8]?.name ?? ''; vm.store8Desc = rows[8]?.desc ?? ''; vm.store8Price = rows[8]?.price ?? '';
+    vm.store8Name = rows[8]?.name ?? ''; vm.store8Desc = rows[8]?.desc ?? ''; vm.store8Price = rows[8]?.price ?? ''; vm.store8PriceShow = rows[8]?.priceShow ?? false;
     vm.store8Border = rows[8]?.border ?? STOP_CARD_BORDER; vm.store8Dim = rows[8]?.dim ?? STOP_DIM_ON; vm.store8Buy = rows[8]?.buy ?? false; vm.store8Owned = rows[8]?.owned ?? false;
-    vm.store9Name = rows[9]?.name ?? ''; vm.store9Desc = rows[9]?.desc ?? ''; vm.store9Price = rows[9]?.price ?? '';
+    vm.store9Name = rows[9]?.name ?? ''; vm.store9Desc = rows[9]?.desc ?? ''; vm.store9Price = rows[9]?.price ?? ''; vm.store9PriceShow = rows[9]?.priceShow ?? false;
     vm.store9Border = rows[9]?.border ?? STOP_CARD_BORDER; vm.store9Dim = rows[9]?.dim ?? STOP_DIM_ON; vm.store9Buy = rows[9]?.buy ?? false; vm.store9Owned = rows[9]?.owned ?? false;
     vm.store9Show = rows.length > 9;
     vm.storeShow = true;
@@ -5164,34 +5187,39 @@ export class DcHud extends Component {
       const shop = offer.kind === 'shop';
       vm.stopTitle = shop ? 'The Goblin Market' : 'The Ember Well';
       vm.stopSub = shop ? 'Spend your gold before the next board.' : 'Pick one. It lasts for this run.';
-      vm.stopGold = `Gold ${hdr.gold}`;
-      vm.stopGems = `Gems ${hdr.gems}`;
-      const cards: Array<{show: boolean; name: string; desc: string; price: string; plate: Maybe<TextureAsset>; dim: string; picked: boolean}> = [];
+      vm.stopBannerShow = shop;
+      vm.stopShiftY = shop ? 0 : -451;
+      vm.stopGold = `${hdr.gold}`;
+      vm.stopGems = `${hdr.gems}`;
+      const cards: Array<{show: boolean; name: string; desc: string; price: string; priceImg: Maybe<TextureAsset>; plate: Maybe<TextureAsset>; dim: string; picked: boolean}> = [];
       for (let i = 0; i < 4; i++) {
         const e = offer.entries[i];
         if (e === undefined) {
-          cards.push({show: false, name: '', desc: '', price: '', plate: dcTexture('uia_card_plate'), dim: STOP_DIM_OFF, picked: false});
+          cards.push({show: false, name: '', desc: '', price: '', priceImg: null, plate: dcTexture('uia_card_plate'), dim: STOP_DIM_OFF, picked: false});
           continue;
         }
         const picked = this.stopPicked === e.id;
-        const price = e.owned ? 'Owned' : e.price <= 0 ? 'Free' : `${e.price} ${e.currency}`;
+        const priced = !e.owned && e.price > 0;
+        const price = e.owned ? 'Owned' : e.price <= 0 ? 'Free' : `${e.price}`;
+        const priceImg = priced ? (e.currency === 'gold' ? dcTexture('runmap_ui_coin') : dcTexture('icon_gem')) : null;
         cards.push({
           show: true,
           name: plain(e.name),
           desc: plain(e.description),
           price,
+          priceImg,
           plate: picked ? dcTexture('uia_card_plate_sel') : dcTexture('uia_card_plate'),
           dim: picked || stopEntrySelectable(e, offer) ? STOP_DIM_OFF : STOP_DIM_ON,
           picked,
         });
       }
-      vm.stop0Show = cards[0]!.show; vm.stop0Name = cards[0]!.name; vm.stop0Desc = cards[0]!.desc; vm.stop0Price = cards[0]!.price;
+      vm.stop0Show = cards[0]!.show; vm.stop0Name = cards[0]!.name; vm.stop0Desc = cards[0]!.desc; vm.stop0Price = cards[0]!.price; vm.stop0PriceImg = cards[0]!.priceImg;
       vm.stop0Plate = cards[0]!.plate; vm.stop0Dim = cards[0]!.dim; vm.stop0Picked = cards[0]!.picked;
-      vm.stop1Show = cards[1]!.show; vm.stop1Name = cards[1]!.name; vm.stop1Desc = cards[1]!.desc; vm.stop1Price = cards[1]!.price;
+      vm.stop1Show = cards[1]!.show; vm.stop1Name = cards[1]!.name; vm.stop1Desc = cards[1]!.desc; vm.stop1Price = cards[1]!.price; vm.stop1PriceImg = cards[1]!.priceImg;
       vm.stop1Plate = cards[1]!.plate; vm.stop1Dim = cards[1]!.dim; vm.stop1Picked = cards[1]!.picked;
-      vm.stop2Show = cards[2]!.show; vm.stop2Name = cards[2]!.name; vm.stop2Desc = cards[2]!.desc; vm.stop2Price = cards[2]!.price;
+      vm.stop2Show = cards[2]!.show; vm.stop2Name = cards[2]!.name; vm.stop2Desc = cards[2]!.desc; vm.stop2Price = cards[2]!.price; vm.stop2PriceImg = cards[2]!.priceImg;
       vm.stop2Plate = cards[2]!.plate; vm.stop2Dim = cards[2]!.dim; vm.stop2Picked = cards[2]!.picked;
-      vm.stop3Show = cards[3]!.show; vm.stop3Name = cards[3]!.name; vm.stop3Desc = cards[3]!.desc; vm.stop3Price = cards[3]!.price;
+      vm.stop3Show = cards[3]!.show; vm.stop3Name = cards[3]!.name; vm.stop3Desc = cards[3]!.desc; vm.stop3Price = cards[3]!.price; vm.stop3PriceImg = cards[3]!.priceImg;
       vm.stop3Plate = cards[3]!.plate; vm.stop3Dim = cards[3]!.dim; vm.stop3Picked = cards[3]!.picked;
       const picked = this.stopPickedEntry(offer);
       const canGo = picked !== null && stopEntrySelectable(picked, offer);
