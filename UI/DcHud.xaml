@@ -2408,14 +2408,14 @@
         <TextBlock Margin="20,0,0,0" Width="992" Height="48" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding lessonText}" FontSize="36" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
       </Grid>
 
-      <!-- Lesson card: big modal for one lesson beat; the scrim does not dismiss, only the Got it button does. Body 44 px, about 34 characters a line, 230 characters fit in 8 lines (height 500). -->
+      <!-- Lesson card: big modal for one lesson beat; the scrim does not dismiss, only the Got it button does. Body 52 px, about 28 characters a line, 120 characters fit in 5 lines (height 380). -->
       <Grid Visibility="{Binding showLessonCard, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#D0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-        <Border Margin="114,744,0,0" Width="852" Height="852" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
-        <Image Margin="90,720,0,0" Width="900" Height="900" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
-        <TextBlock Margin="130,770,0,0" Width="820" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding lessonCardTitle}" FontSize="64" Foreground="#FFFFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="150,880,0,0" Width="780" Height="500" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding lessonCardBody}" FontSize="44" Foreground="#FFFFFFFF" TextAlignment="Center" TextWrapping="Wrap" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcBtn}" Margin="150,1430,0,0" Width="780" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Border Margin="114,844,0,0" Width="852" Height="652" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+        <Image Margin="90,820,0,0" Width="900" Height="700" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+        <TextBlock Margin="130,870,0,0" Width="820" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding lessonCardTitle}" FontSize="64" Foreground="#FFFFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="150,980,0,0" Width="780" Height="340" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding lessonCardBody}" FontSize="52" Foreground="#FFFFFFFF" TextAlignment="Center" TextWrapping="Wrap" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcBtn}" Margin="150,1340,0,0" Width="780" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onLessonCardOk}">
           <Grid Width="780" Height="130">
             <Image Width="780" Height="130" Source="{Binding plateGoldWideImg}" Stretch="Fill" IsHitTestVisible="False"/>

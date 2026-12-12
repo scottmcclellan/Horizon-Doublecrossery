@@ -305,7 +305,7 @@ export const LESSON_SEED = 71;
  * Past the end of the queue the dice rng takes over.
  */
 export const LESSON_DICE: readonly number[] = [
-  1, 2, 2, 6, 2, 6, 2, 4, 5, 4, 5, 6, 4, 2, 6, 6, 6, 5, 4, 6, 6, 5, 3, 6, 4, 1, 2, 6, 1, 1, 1, 1,
+  6, 5, 6, 6, 5, 4, 2, 3, 4, 3, 1, 2, 1, 5, 4, 1, 6, 5, 4, 3, 1, 2, 1, 4, 3, 1, 5, 4, 6, 4, 4, 4,
 ];
 /** The scripted rival bids the minimum plus this much on a bribe prompt (a weak rival wastes gold). */
 export const LESSON_RIVAL_OVERBID = 1;
@@ -319,26 +319,28 @@ export const LESSON_PAYOUT_MARGIN = 2;
 export const LESSON_MIN_PAYOUT: number = Math.min(...POWER_UPS.map((p) => p.price)) + LESSON_PAYOUT_MARGIN;
 
 export const LESSON_DONE_LINE = 'Your dungeon. Go win it.';
-export const DOUBLE_CROSS_LINE = 'Doubles on your own set is a double cross';
+export const DOUBLE_CROSS_LINE = 'Doubles on your own set is a Doublecrossery';
 
-export type LessonBeatId = 'roll' | 'bid' | 'raise' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'thief' | 'crossed' | 'wait' | 'done';
+export type LessonBeatId = 'roll' | 'bid' | 'bid2' | 'keep' | 'raise' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'thief' | 'crossed' | 'wait' | 'done';
 /** Beats that teach something (each has a short line and a card). */
 export type LessonTeachId = Exclude<LessonBeatId, 'wait' | 'done'>;
-/** Which control the beat points at: the Roll / bid / ogre / siege / swing / castle / thief action button, or the event popup's tap area. */
+/** Which control the beat points at: the Roll / bid / pass / ogre / siege / swing / castle / thief action button, or the event popup's tap area. */
 export type LessonHighlight = 'action' | 'popup' | 'none';
 
 export const LESSON_TEXT: Readonly<Record<LessonTeachId, string>> = {
   roll: 'Tap Roll',
   bid: 'Bribe to claim this set. The top bribe wins it',
+  bid2: 'Cheap and you can afford it: claim this one too',
+  keep: 'Pass: keep a gold reserve so you stay in the game',
   raise: 'Outbid! Raise your bribe to win it back',
   settled: 'Bribes settle: the top bribe owns the set',
   toll: 'They pay you a toll for landing on your set',
   ogre: 'Add an ogre to guard it. You need one to attack',
   siege: 'Siege with your ogre: win the dice battle to take it',
-  swing: 'Swing across the board to skip tolls beside you',
+  swing: 'Swing across: skip the rival set and its tolls',
   castle: 'Build a castle. It pays 1 gold once per lap you pass it',
   thief: 'Steal gold from the rival',
-  crossed: 'Double cross! Doubles on your set cost you a guard',
+  crossed: 'Doublecrossery! Doubles on your own set cost you',
 };
 /** The toll beat when the person paid the toll instead of collecting it. */
 export const LESSON_TOLL_PAID_TEXT = 'You pay a toll for landing on their set';
@@ -348,20 +350,22 @@ export interface LessonCard { title: string; body: string }
 
 /** Longest card title and body (characters); the HUD popup is sized for these. */
 export const LESSON_CARD_TITLE_MAX = 24;
-export const LESSON_CARD_BODY_MAX = 230;
+export const LESSON_CARD_BODY_MAX = 120;
 
 export const LESSON_CARDS: Readonly<Record<LessonTeachId, LessonCard>> = {
-  roll: { title: 'Roll the dice', body: 'Each turn you roll two dice and your pawn walks that many chambers around the dungeon. Where you land decides what you can do next. Tap Roll to take your first steps.' },
-  bid: { title: 'Bribe for a set', body: 'You landed on a chamber nobody owns yet. During the first lap you bribe for it instead of buying it, and the top bribe wins the set when the lap ends. Place the minimum bribe now to stake your claim.' },
-  raise: { title: 'You were outbid', body: 'The rival bribed more than you for that set. Outbid bribes are refunded, so fighting for a set costs you nothing if you lose it. Raise to the minimum now to take the lead back.' },
-  settled: { title: 'Bribes settle', body: 'Everyone finished the first lap, so the top bribe on each set won it. The sets you won are yours now and you paid for them with your bribes. Sets you own earn gold from every rival who lands on them.' },
-  toll: { title: 'Tolls', body: 'Landing on a set that someone else owns costs a toll, paid to its owner. Tolls are how sets earn gold, so owning more of the dungeon squeezes your rivals. Watch your purse when you land on their sets.' },
-  ogre: { title: 'Add an ogre', body: 'You landed on your own set, so you can pay gold to station an ogre there. An ogre guards the set, so a rival must beat it in a siege, and you need an ogre to attack any rival set. You are adding one to prepare a siege.' },
-  siege: { title: 'Siege a rival set', body: 'You pay 1 gold and fight a dice battle. Your ogre adds 2 to your die, and ties go to the defender. A win takes an unguarded set like this one, a loss costs your ogre. The odds favor you now.' },
-  swing: { title: 'Swing across', body: 'A swing chamber lets you step one chamber either way, or hop straight across the board. A hop skips every chamber in between, so you dodge their tolls. Choose across to land on your own set.' },
-  castle: { title: 'Build a castle', body: 'A castle costs 3 gold and goes on a chamber of your own set. It raises the toll there by 1 and adds 1 to the set defense in a siege. It pays you 1 gold once per lap when you walk past it.' },
-  thief: { title: 'Use the thief', body: 'A thief chamber lets you steal up to 2 gold from a rival. With one rival there is one target, so your purse grows while theirs shrinks. You land on it now, so take their gold.' },
-  crossed: { title: 'Double cross!', body: 'Rolling doubles on a set you own is a double cross. It removes one ogre or castle from the set, and you lose the whole set only if it has no guard at all. This is why guarding sets matters.' },
+  roll: { title: 'Roll the dice', body: 'Roll two dice and your pawn walks that many chambers. Where it lands decides what you can do.' },
+  bid: { title: 'Bribe for a set', body: 'Nobody owns this set yet, so you bribe for it. The top bribe wins it when the lap ends. Bid the minimum.' },
+  bid2: { title: 'Claim this one too', body: 'Cheap, so claim it too. But never spend your last gold: run out and you lose.' },
+  keep: { title: 'Keep a reserve', body: 'Run out of gold and you lose. Pass here and keep a reserve: gold in hand keeps you in the game.' },
+  raise: { title: 'You were outbid', body: 'The rival bribed more. Outbid bribes are refunded, so raise to the minimum and take the lead back.' },
+  settled: { title: 'Bribes settle', body: 'The lap is over, so the top bribe on each set wins it. Sets you own earn you tolls.' },
+  toll: { title: 'Tolls', body: 'Landing on a set someone else owns costs a toll, paid to its owner. Sets are how you earn gold.' },
+  ogre: { title: 'Add an ogre', body: 'An ogre guards your set, and you need one to attack. Add one now to prepare a siege.' },
+  siege: { title: 'Siege a rival set', body: 'Pay 1 gold and win a dice battle (your ogre adds 2, ties go to the defender) to take an unguarded set.' },
+  swing: { title: 'Swing across', body: 'The rival owns the set just past this chamber. Hop straight across the board to skip it and its tolls.' },
+  castle: { title: 'Build a castle', body: 'A castle costs 3 gold, raises the toll on its chamber by 1 and pays you 1 gold once per lap you walk past it.' },
+  thief: { title: 'Use the thief', body: 'A thief chamber lets you steal up to 2 gold from a rival. You landed on it, so take their gold.' },
+  crossed: { title: 'Doublecrossery!', body: 'Doubles on your own set is a Doublecrossery: you lose one guard there, or the set if it has none.' },
 };
 
 export interface LessonView {
@@ -407,6 +411,11 @@ export class Lesson {
     return id === 'toll' && !this.tollCollected ? LESSON_TOLL_PAID_TEXT : LESSON_TEXT[id];
   }
 
+  /** Sets the person holds the top bribe on right now. */
+  private heldBribes(game: GameState | undefined): number {
+    return game === undefined ? 0 : Object.keys(game.bribes).filter((g) => game.bribes[g].who === this.humanSeat).length;
+  }
+
   /** The beat on offer now (null = nothing to point at). Action beats follow the control's availability; event beats the popup or a waiting card. */
   private offer(popupUp: boolean, game?: GameState): Offer | null {
     const pr = game !== undefined && game.step === 'prompt' && game.turn === this.humanSeat ? game.prompt : null; // only the person's own prompt counts
@@ -419,7 +428,9 @@ export class Lesson {
         return pr !== null && pr.kind === 'bribe' ? act('bid') : act('roll');
       case 'bribes':
         if (pr !== null && pr.kind === 'thief') return act('thief'); // the thief chamber is the board's last: the person reaches it on the first lap
-        return pr !== null && pr.kind === 'bribe' && pr.top !== null && pr.top.who !== this.humanSeat ? act('raise') : null;
+        if (pr === null || pr.kind !== 'bribe') return null;
+        if (pr.top !== null && pr.top.who !== this.humanSeat) return act('raise');
+        return act(this.heldBribes(game) <= 1 ? 'bid2' : 'keep'); // the second set is cheap: claim it. Later sets: pass and keep a reserve
       case 'settled':
         return pop('settled');
       case 'toll':
@@ -479,6 +490,8 @@ export class Lesson {
     if (intent.type === 'roll') return pr === null && !(this.stage === 'siege' && siegeOptions(game, this.humanSeat).length > 0);
     if (intent.type === 'pass' && pr !== null && (pr.kind === 'buy' || (pr.kind === 'reinforce' && this.stage !== 'ogre' && this.stage !== 'castle'))) return true;
     if (intent.type === 'thief') return pr !== null && pr.kind === 'thief'; // a thief chamber off the script still steals (the one rival is the one target)
+    if (pr !== null && pr.kind === 'swing' && this.stage !== 'swing') return intent.type === 'swing' && intent.dir === 1; // a swing chamber before the swing beat: the one plain step ahead
+    if (pr !== null && pr.kind === 'reinforce' && pr.guardOk === false && this.stage === 'ogre') return intent.type === 'pass'; // cannot afford the ogre: pass, nothing else
     switch (this.stage) {
       case 'roll':
         return false;
@@ -487,7 +500,8 @@ export class Lesson {
       case 'bribes':
         if (pr === null || pr.kind !== 'bribe') return false;
         if (pr.top !== null && pr.top.who !== this.humanSeat) return intent.type === 'bribe' && intent.amount === pr.min; // the outbid: raise to the minimum
-        return intent.type === 'pass'; // a bribe on some other set: save the coins
+        if (this.heldBribes(game) <= 1) return intent.type === 'bribe' && intent.amount === pr.min; // the second set: claim it at the minimum
+        return intent.type === 'pass'; // a later set: keep a gold reserve (the keep card says why)
       case 'ogre':
         return intent.type === 'reinforce' && intent.castle !== true;
       case 'siege':

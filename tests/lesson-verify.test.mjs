@@ -124,7 +124,7 @@ test('scripted rival: 40 continuations, beats in order, never a stall, ends in o
     assert.deepEqual(stalls, [], `seed ${s} stalled`);
     assert.ok(matchResult(match) !== null, `seed ${s} ended`);
     assert.ok(lesson.isDone);
-    assert.deepEqual(beats.slice(0, 11), ['roll', 'bid', 'thief', 'raise', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed'], `seed ${s}`);
+    assert.deepEqual(beats.slice(0, 12), ['roll', 'bid', 'thief', 'bid2', 'raise', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed'], `seed ${s}`);
     assert.ok(doneAt > 0);
   }
 });
@@ -242,9 +242,11 @@ test('lesson controls: per beat the shown set equals the non-lesson set and only
   }
   console.log('lesson controls per beat: ' + [...seen].map(([b, v]) => `${b}: shown [${v.shown}] enabled [${v.on}]`).join(' | '));
   assert.ok(cardsSeen >= 7, 'the action beats showed their cards');
-  for (const b of ['roll', 'bid', 'thief', 'raise', 'ogre', 'siege', 'swing', 'castle']) assert.ok(seen.has(b), `beat ${b} visited`);
+  for (const b of ['roll', 'bid', 'thief', 'bid2', 'raise', 'ogre', 'siege', 'swing', 'castle']) assert.ok(seen.has(b), `beat ${b} visited`);
   assert.deepEqual(seen.get('roll').on, ['Roll']);
   assert.deepEqual(seen.get('thief').on, ['thief'], 'thief: the one target');
+  assert.equal(seen.get('bid2').on.length, 1, 'bid2: the one minimum chip');
+  assert.ok(seen.get('bid2').on[0].startsWith('chip') && seen.get('bid2').off.includes('Pass'), 'bid2 keeps Pass, dimmed'); assert.ok(!seen.has('keep'), 'keep never fires on the scripted line');
   assert.equal(seen.get('bid').on.length, 1);
   assert.ok(seen.get('bid').shown.length >= 2 && seen.get('bid').shown.some((l) => l === 'Pass'), 'bid shows every amount chip plus Pass');
   assert.equal(seen.get('raise').on.length, 1, 'raise: the one minimum chip');

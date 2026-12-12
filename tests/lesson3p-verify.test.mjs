@@ -155,7 +155,7 @@ test('2. following every prompt: beats in the stated order, bribe war, toll, ogr
   const { match, lesson, beats, intents, keyEvents } = runLesson({ stopAt: 'end' });
   const g = match.game;
   const h = match.humanSeat;
-  assert.deepEqual(beats, ['roll', 'bid', 'thief', 'raise', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed', 'done']);
+  assert.deepEqual(beats, ['roll', 'bid', 'thief', 'bid2', 'raise', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed', 'done']);
   // independent order check from the human's applied intents: the first intents are the roll, the minimum bribe and a roll to the thief chamber, then the theft
   assert.deepEqual(intents.slice(0, 3), ['roll', 'bribe', 'roll']);
   assert.ok(intents.includes('thief'), 'the thief beat is one intent');
@@ -392,5 +392,6 @@ test('7b. coach text names only controls that exist by that name', () => {
   assert.ok(/Roll/.test(LESSON_TEXT.roll) && !/Tap to roll/.test(LESSON_TEXT.roll));
   assert.ok(/Bribe/.test(LESSON_TEXT.bid) && /Raise/.test(LESSON_TEXT.raise));
   assert.ok(/Siege/.test(LESSON_TEXT.siege) && /ogre/.test(LESSON_TEXT.ogre));
-  assert.ok(/Swing/.test(LESSON_TEXT.swing) && /castle/i.test(LESSON_TEXT.castle) && /Double cross/.test(LESSON_TEXT.crossed));
+  assert.ok(/Swing/.test(LESSON_TEXT.swing) && /castle/i.test(LESSON_TEXT.castle) && /Doublecrossery/.test(LESSON_TEXT.crossed));
+  assert.ok(/Pass/.test(LESSON_TEXT.keep) && /claim/i.test(LESSON_TEXT.bid2));
 });

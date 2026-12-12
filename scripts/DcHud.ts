@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-11-cards-1';
+const BUILD_STAMP = '2026-12-12-cards-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2311,7 +2311,7 @@ function describeEvent(match: Match, m: MatchEvent): string {
     case 'reinforced':
       return `${n(e.seat)} added ${e.castle ? 'a castle' : 'an ogre'} to ${setName(e.set)}`;
     case 'doublecross':
-      return `${n(e.seat)} doublecrossed ${setName(e.set)} (${e.outcome === 'set_lost' ? 'set lost' : 'ogre lost'})`;
+      return `${n(e.seat)} rolled doubles on their own set, ${setName(e.set)} (${e.outcome === 'set_lost' ? 'set lost' : 'ogre lost'})`;
     case 'siege':
       return `${n(e.seat)} besieged ${n(e.defender)} (${setName(e.from)} against ${setName(e.to)}): ${e.win ? 'won' : 'failed'}`;
     case 'phase_ended':
@@ -3332,7 +3332,7 @@ const EVENT_TITLES: Record<string, string> = {
   thief: 'Thief!',
   tribute: 'Tribute',
   fee_paid: 'Fee',
-  doublecross: 'Doublecross!',
+  doublecross: 'Doublecrossery!',
   siege: 'Siege',
   knocked_out: 'Knocked out',
   bribe_raised: 'Outbid',
