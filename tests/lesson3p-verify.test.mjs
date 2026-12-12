@@ -1,4 +1,4 @@
-// Independent verification of the 3-player board-one lesson (written by a verifier, not the author of the change).
+// Independent verification of the board-one lesson, now two seats (the file keeps its old name; written by a verifier, not the author of the change).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyHuman, drainEvents, humanOptions, matchResult, stepAi } from '../scripts/core/matchController.ts';
@@ -9,7 +9,7 @@ import {
 import { netWorth } from '../scripts/core/rules.ts';
 import { createRng } from '../scripts/core/rng.ts';
 
-const SKILLS = { ai1: 'weak', ai2: 'weak' };
+const SKILLS = { ai1: 'weak' };
 const J = (x) => JSON.stringify(x);
 function newMatch() {
   const m = createLessonMatch();
@@ -79,7 +79,7 @@ function runLesson({ stopAt = 'done', onHuman = null } = {}) {
     }
     lesson.observe(events.map((m) => m.event));
     for (const m of events) {
-      keyEvents.push({ kind: m.kind, seat: m.event.seat, owner: m.event.owner, win: m.event.win, captured: m.event.captured, round: match.game.round, dice: m.event.dice });
+      keyEvents.push({ kind: m.kind, seat: m.event.seat, owner: m.event.owner, win: m.event.win, captured: m.event.captured, via: m.event.via, across: m.event.across, to: m.event.to, castle: m.event.castle, round: match.game.round, dice: m.event.dice });
     }
     const popups = events.filter((m) => popupFor(match, m));
     while (popups.length) {
@@ -94,32 +94,38 @@ function runLesson({ stopAt = 'done', onHuman = null } = {}) {
 }
 
 // ---------------------------------------------------------------- 1. config
-test('1. config: 3 players, 20 spaces, siege on; start node of all 3 maps = 2 weak rivals + full board; matchSetup agrees with the lesson', () => {
+test('1. config: 2 players, 20 spaces, siege, castles and swing across on; start node of all 3 maps = 1 weak rival + full board; matchSetup agrees with the lesson', () => {
   const m = createLessonMatch();
-  assert.equal(m.game.players.length, 3);
+  assert.equal(m.game.players.length, 2);
   assert.equal(m.game.spaces.length, 20);
   assert.equal(m.game.config.siege, true);
+  assert.equal(m.game.config.castles, true);
+  assert.equal(m.game.config.swingAcross, true);
+  assert.deepEqual(m.game.config.sideCards, ['tough', 'swing']);
   assert.equal(m.game.config.maxRounds, LESSON_MAX_ROUNDS);
-  assert.equal(m.humanSeat, 2);
-  assert.equal(m.game.players.filter((p) => p.isAi).length, 2);
-  assert.equal(LADDER[0].players, 3);
+  assert.equal(m.humanSeat, 0);
+  assert.equal(m.game.players.filter((p) => p.isAi).length, 1);
+  assert.equal(LADDER[0].players, 2);
+  assert.deepEqual(LADDER[0].rivals, ['cautious']);
   assert.equal(LADDER[0].config.boardLen, 20);
   assert.equal(LADDER[0].config.siege, true);
-  assert.deepEqual(BRANCH_START_PROFILE, { skills: ['weak', 'weak'], boardSize: 'full' });
+  assert.equal(LADDER[0].config.castles, true);
+  assert.equal(LADDER[0].config.swingAcross, true);
+  assert.deepEqual(BRANCH_START_PROFILE, { skills: ['weak'], boardSize: 'full' });
   for (const id of BRANCH_MAP_IDS) {
     for (const seed of [1, 2, 3, 99, 12345]) {
       const map = generateBranchMap(id, seed);
       const start = map.nodes.find((n) => n.id === map.startId);
-      assert.deepEqual(start.rivals.map((r) => r.skill), ['weak', 'weak'], `${id}/${seed}`);
+      assert.deepEqual(start.rivals.map((r) => r.skill), ['weak'], `${id}/${seed}`);
       assert.equal(start.boardSize, 'full');
-      assert.equal(start.rivals.length, 2);
+      assert.equal(start.rivals.length, 1);
       // the run's matchSetup for the start node
       const run = createRun(seed, { mapId: id });
       assert.equal(runNode(run).id, map.startId);
       const set = matchSetup(run, m.humanSeat);
-      assert.equal(set.players, 3);
-      assert.deepEqual(set.personas, [undefined, 'cautious', 'cautious']);
-      assert.deepEqual(set.skills, [undefined, 'weak', 'weak']);
+      assert.equal(set.players, 2);
+      assert.deepEqual(set.personas, [undefined, 'cautious']);
+      assert.deepEqual(set.skills, [undefined, 'weak']);
       assert.equal(set.config.boardLen, 20);
       assert.equal(set.config.siege, true);
       assert.equal(set.config.maxRounds, LESSON_MAX_ROUNDS, 'matchSetup start node cap equals lesson cap');
@@ -134,38 +140,42 @@ test('1. config: 3 players, 20 spaces, siege on; start node of all 3 maps = 2 we
 });
 
 // ---------------------------------------------------------------- 2. beats in order
-test('2. following every prompt: beats in the stated order, set + ogre, siege capture, toll, win by knocking both rivals out in round 6', () => {
+test('2. following every prompt: beats in the stated order, bribe war, toll, ogre, siege capture, swing across, castle, double cross, then a win on the count at the round cap', () => {
   const { match, lesson, beats, intents, keyEvents } = runLesson({ stopAt: 'end' });
   const g = match.game;
   const h = match.humanSeat;
-  assert.deepEqual(beats, ['roll', 'bid', 'roll2', 'skip', 'roll2', 'skip', 'roll2', 'settled', 'ogre', 'siege', 'taken', 'toll', 'done']);
-  // independent order check from the human's applied intents: roll, bribe, roll, pass, roll, pass, roll, reinforce, siege, ...
-  assert.deepEqual(intents.slice(0, 9), ['roll', 'bribe', 'roll', 'pass', 'roll', 'pass', 'roll', 'reinforce', 'siege']);
+  assert.deepEqual(beats, ['roll', 'bid', 'raise', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed', 'done']);
+  // independent order check from the human's applied intents: roll, bribe, roll, pass, roll, raise, roll, pass, roll, ogre, siege, roll, swing, castle, roll (the double cross)
+  assert.deepEqual(intents.slice(0, 15), ['roll', 'bribe', 'roll', 'pass', 'roll', 'bribe', 'roll', 'pass', 'roll', 'reinforce', 'siege', 'roll', 'swing', 'reinforce', 'roll']);
   const idx = (f) => keyEvents.findIndex(f);
   const iSettle = idx((e) => e.kind === 'phase_ended');
-  const iOgre = idx((e) => e.kind === 'reinforced' && e.seat === h);
-  const iSiege = idx((e) => e.kind === 'siege' && e.seat === h && e.win === true && e.captured === true);
   const iToll = idx((e) => e.kind === 'toll_paid' && e.owner === h);
-  assert.ok(iSettle >= 0 && iOgre > iSettle && iSiege > iOgre && iToll > iSiege, `order settle<ogre<siege<toll: ${[iSettle, iOgre, iSiege, iToll]}`);
+  const iOgre = idx((e) => e.kind === 'reinforced' && e.seat === h && e.castle !== true);
+  const iSiege = idx((e) => e.kind === 'siege' && e.seat === h && e.win === true && e.captured === true);
+  const iSwing = idx((e) => e.kind === 'moved' && e.seat === h && e.via === 'swing');
+  const iCastle = idx((e) => e.kind === 'reinforced' && e.seat === h && e.castle === true);
+  const iCross = idx((e) => e.kind === 'doublecross' && e.seat === h);
+  const order = [iSettle, iToll, iOgre, iSiege, iSwing, iCastle, iCross];
+  assert.ok(order.every((v, k) => v >= 0 && (k === 0 || v > order[k - 1])), `order settle<toll<ogre<siege<swing<castle<doublecross: ${order}`);
+  assert.equal(keyEvents[iSwing].across, true, 'the swing is a hop straight across');
   assert.equal(lesson.isDone, true);
   const sets = Object.entries(g.owners).filter(([, o]) => o === h).map(([k]) => k);
-  assert.ok(sets.includes('lblue') && sets.includes('gray'), `owns ${sets}`);
-  assert.equal(g.reinforced.length >= 1, true);
-  assert.ok(g.stats.sieges >= 1); assert.equal(g.stats.siegeLog[0].captured, true); assert.equal(g.stats.siegeLog[0].att, h); // (later sieges come from this driver's post-lesson allowed[0] pick)
+  assert.ok(sets.includes('olive') && sets.includes('sand'), `owns ${sets}`);
+  assert.equal(g.spaces[keyEvents[iSwing].to].g, 'sand', 'the swing lands on a chamber of the captured set');
+  assert.ok(g.castles.includes(keyEvents[iSwing].to), 'the castle stands on the swing landing');
+  assert.ok(g.stats.sieges >= 1); assert.equal(g.stats.siegeLog[0].captured, true); assert.equal(g.stats.siegeLog[0].att, h);
   assert.ok(g.stats.tollGot[h] >= 1);
   const res = matchResult(match);
   assert.equal(res.humanWon, true);
-  assert.equal(res.reason, 'knockout');
-  assert.equal(g.round, 6);
-  assert.ok(g.round < LESSON_MAX_ROUNDS, 'the round cap is only a fail-safe');
-  assert.equal(g.players.filter((p) => p.seat !== h && !p.out).length, 0, 'both rivals knocked out');
+  assert.equal(res.reason, 'rounds');
+  assert.equal(g.round, LESSON_MAX_ROUNDS, 'free play runs to the round cap');
   const margins = g.players.filter((p) => p.seat !== h).map((p) => netWorth(g, h) - netWorth(g, p.seat));
   console.log(`2: final net worth ${g.players.map((p) => netWorth(g, p.seat)).join('/')} (human seat ${h}); margins over rivals ${margins.join(', ')}; coins ${g.players.map((p) => p.coins).join('/')}`);
   assert.ok(Math.min(...margins) > 0);
 });
 
 // ---------------------------------------------------------------- 3. dice
-test('3. dice: queue valid, covers every roll to the last beat, no rng draw before then (state.rng unchanged, two rng seeds identical), no human double', () => {
+test('3. dice: queue valid, covers every roll to the last beat, no rng draw before then (state.rng unchanged, two rng seeds identical), the only human double is the scripted double cross', () => {
   assert.ok(LESSON_DICE.every((d) => Number.isInteger(d) && d >= 1 && d <= 6), 'values in 1..6');
   const a = runLesson({ stopAt: 'done' });
   const queueLeft = a.match.game.diceQueue.length;
@@ -196,11 +206,17 @@ test('3. dice: queue valid, covers every roll to the last beat, no rng draw befo
   // human doubles and out-of-range dice over the whole match (following, then plain 'roll or pass')
   const full = runLesson({ stopAt: 'end', onHuman: (allowed) => allowed.find((o) => o.type === 'roll') ?? allowed[0] });
   const humanRolls = full.keyEvents.filter((e) => e.kind === 'rolled' && e.seat === full.match.humanSeat).map((e) => e.dice);
-  assert.equal(humanRolls.length, 5, "the person rolls in rounds 1 to 5; the match ends in round 6 before their turn");
-  for (const d of humanRolls) { assert.notEqual(d[0], d[1], `human double ${d}`); assert.ok(d.every((x) => x >= 1 && x <= 6)); }
+  // the scripted part's only human double is the one that teaches the double cross, on the person's roll right before the lesson ends
+  const crossAt = full.keyEvents.findIndex((e) => e.kind === 'doublecross' && e.seat === full.match.humanSeat);
+  assert.ok(crossAt > 0, 'the person gets a double cross');
+  const rollsToCross = full.keyEvents.slice(0, crossAt).filter((e) => e.kind === 'rolled' && e.seat === full.match.humanSeat).map((e) => e.dice);
+  assert.equal(rollsToCross.length, 7, 'the person rolls seven times up to the double cross');
+  rollsToCross.slice(0, -1).forEach((d) => assert.notEqual(d[0], d[1], `early human double ${d}`));
+  assert.equal(rollsToCross[rollsToCross.length - 1][0], rollsToCross[rollsToCross.length - 1][1], 'the last scripted roll is the double');
+  for (const d of humanRolls) assert.ok(d.every((x) => x >= 1 && x <= 6));
   const scriptedRolls = full.keyEvents.filter((e) => e.kind === 'rolled').map((e) => e.dice);
   for (const d of scriptedRolls) assert.ok(d.every((x) => x >= 1 && x <= 6));
-  console.log(`3: queue ${LESSON_DICE.length} dice, ${queueLeft} left at lesson end; whole-match human rolls ${humanRolls.length}, no doubles; rolls total ${scriptedRolls.length}`);
+  console.log(`3: queue ${LESSON_DICE.length} dice, ${queueLeft} left at lesson end; whole-match human rolls ${humanRolls.length}; rolls total ${scriptedRolls.length}`);
 });
 
 // ---------------------------------------------------------------- 4. robustness
@@ -286,7 +302,7 @@ test('4b. released-early failsafe (HUD releaseLesson: lesson null, rivals fall b
             ev = r.events;
           }
         }
-        if (!released) lesson.observe(ev.map((m) => m.event));
+        if (!released) { lesson.observe(ev.map((m) => m.event)); lesson.advanceOnPopup(false); }
         steps++;
       }
       n++;
@@ -338,7 +354,7 @@ test('5. save/restore after the ogre beat: snapshot + encodeSave/decodeSave roun
   // what a resumed HUD would see: a fresh Lesson (stage roll) is NOT equal to the saved one
   const fresh = new Lesson(h);
   const mid = restoreMatch(viaJson, SKILLS);
-  console.log(`5: snapshot ${J(viaJson).length} chars, save text ${text.length}/9000; fresh Lesson at the restored mid-lesson state shows beat '${fresh.view(false, mid.game).id}' and allows siege=${fresh.allows({ type: 'siege', from: 'olive', to: 'orange' }, mid.game)}, roll=${fresh.allows({ type: 'roll' }, mid.game)} (lesson stage is not saved)`);
+  console.log(`5: snapshot ${J(viaJson).length} chars, save text ${text.length}/9000; fresh Lesson at the restored mid-lesson state shows beat '${fresh.view(false, mid.game).id}' and allows siege=${fresh.allows({ type: 'siege', from: 'olive', to: 'sand' }, mid.game)}, roll=${fresh.allows({ type: 'roll' }, mid.game)} (lesson stage is not saved)`);
 });
 
 // ---------------------------------------------------------------- 7. text
@@ -346,9 +362,9 @@ test('7. player text', () => {
   const rows = Object.entries(LESSON_TEXT);
   console.log('7: ' + rows.map(([k, v]) => `${k}="${v}"(${v.length})`).join('; '));
   for (const [k, v] of rows) {
-    // 2026-12-06: single-line box width holds ~56 chars; owner asked for the reason in the pass prompt (10 words).
-    assert.ok(v.length <= 56, `${k} too long`);
-    assert.ok(v.split(/\s+/).filter(Boolean).length <= 10, `${k} too many words`);
+    // 2026-12-11: the single-line coach box holds about 90 characters
+    assert.ok(v.length <= 90, `${k} too long`);
+    assert.ok(!/[\r\n]/.test(v), `${k} has a line break`);
     assert.ok(!/colour|favour|honour|armour|centre|grey|realis|judgement|defence/i.test(v), `${k} spelling`);
   }
 });
@@ -356,6 +372,7 @@ test('7. player text', () => {
 // The HUD buttons read 'Roll', 'Pass', a money chip for a bribe, 'Add ogre (Ng)' and 'Siege...' (DcHud.ts ~2240-2262); the coach names them that way.
 test('7b. coach text names only controls that exist by that name', () => {
   assert.ok(/Roll/.test(LESSON_TEXT.roll) && !/Tap to roll/.test(LESSON_TEXT.roll));
-  assert.ok(/coin amount/.test(LESSON_TEXT.bid) && !/chamber/.test(LESSON_TEXT.bid));
-  assert.ok(/Tap Siege/.test(LESSON_TEXT.siege) && !/^Attack/.test(LESSON_TEXT.siege));
+  assert.ok(/Bribe/.test(LESSON_TEXT.bid) && /Raise/.test(LESSON_TEXT.raise));
+  assert.ok(/Siege/.test(LESSON_TEXT.siege) && /ogre/.test(LESSON_TEXT.ogre));
+  assert.ok(/Swing/.test(LESSON_TEXT.swing) && /castle/i.test(LESSON_TEXT.castle) && /Double cross/.test(LESSON_TEXT.crossed));
 });

@@ -6,7 +6,7 @@ import { chooseIntent } from '../scripts/core/ai.ts';
 import { applyIntent, createRng } from '../scripts/core/rules.ts';
 import {
   createRun, runNext, chooseNode, matchResult, leaveStop, matchSetup, matchSkills, runConfig, runMap, runNode, mapIdForSeed, goldForWin, goldFromMatch,
-  stopAfterBoard, stopHeader, stopOffers, takePowerUp, branchNextNodes, branchRewardBonus, branchBoardLen, createLessonMatch,
+  stopAfterBoard, stopHeader, stopOffers, takePowerUp, branchNextNodes, branchRewardBonus, branchBoardLen, createLessonMatch, LESSON_MIN_PAYOUT,
   encodeSave, decodeSave, saveFromRun, defaultProfile, snapshotMatch, restoreMatch, BRANCH_MAP_IDS, RUN_BOARD_COUNT, STOP_AFTER_BOARDS, SAVE_VERSION,
 } from '../scripts/core/runData.ts';
 
@@ -313,29 +313,31 @@ test('3b. the skill that reaches chooseIntent for each AI seat is that rival ski
   console.log(`3b: ${matches} full matches; per skill ${J(stats)}`);
 });
 
-test('3c. start node match equals the board-one setup: 3 seats, two cautious rivals (skill weak), 20 spaces, siege on', () => {
+test('3c. start node match equals the board-one setup: 2 seats, one cautious rival (skill weak), 20 spaces, siege and castles on', () => {
   const b1 = runConfig(1, [], []);
-  assert.equal(b1.players, 3);
-  assert.deepEqual(b1.personas, [undefined, 'cautious', 'cautious']);
+  assert.equal(b1.players, 2);
+  assert.deepEqual(b1.personas, [undefined, 'cautious']);
   assert.equal(b1.config.boardLen, 20);
   assert.equal(b1.config.siege, true);
+  assert.equal(b1.config.castles, true);
+  assert.equal(b1.config.swingAcross, true);
   for (const mapId of BRANCH_MAP_IDS) for (let seed = 1; seed <= 10; seed++) {
     const s = createRun(seed, { mapId });
     const set = matchSetup(s, 0);
     assert.equal(set.players, b1.players);
     assert.deepEqual(set.personas, b1.personas);
     assert.deepEqual(set.config, b1.config, 'config identical to ladder board one');
-    assert.deepEqual(set.skills, [undefined, 'weak', 'weak']);
+    assert.deepEqual(set.skills, [undefined, 'weak']);
     // same dealt board and same seeded play as a no-skill match until a blunder roll can matter
     const a = createMatch({ seed: 3, players: set.players, personas: [...set.personas], config: set.config });
     const b = createMatch({ seed: 3, players: set.players, personas: [...set.personas], skills: set.skills, config: set.config });
     assert.equal(J(a.game), J(b.game), 'the deal is identical');
     assert.equal(a.skills, undefined);
-    assert.deepEqual(b.skills, { ai1: 'weak', ai2: 'weak' });
+    assert.deepEqual(b.skills, { ai1: 'weak' });
   }
   const lm = createLessonMatch();
   assert.equal(lm.skills, undefined, 'the lesson match itself carries no skills (the HUD attaches them)');
-  assert.equal(lm.game.players.filter((p) => p.isAi).map((p) => p.id).sort().join(), 'ai1,ai2');
+  assert.equal(lm.game.players.filter((p) => p.isAi).map((p) => p.id).sort().join(), 'ai1');
 });
 
 // ------------------------------------------------------------------ 4. gold
@@ -345,11 +347,15 @@ test('4. gold: win = goldFromMatch + branchRewardBonus(node), accumulated; nothi
     for (const node of map.nodes) {
       const s = runAtNode(mapId, seed, pathTo(map, node.id));
       for (const coins of [0, 1, 7, 23.9, 40]) {
-        assert.equal(goldForWin(s, coins, true), goldFromMatch(coins, true) + branchRewardBonus(node));
+        const base = goldFromMatch(coins, true) + branchRewardBonus(node);
+        // a won board one never pays less than LESSON_MIN_PAYOUT (the cheapest Goblin Market price plus a margin); every other board pays the plain sum
+        assert.equal(goldForWin(s, coins, true), s.boardIndex === 1 ? Math.max(base, LESSON_MIN_PAYOUT) : base);
         assert.equal(goldForWin(s, coins, false), 0);
       }
       const rich = { ...s, gold: 10 };
-      assert.equal(matchResult(rich, { won: true, goldEarned: goldForWin(rich, 5, true) }).gold, node.boss ? 10 + 5 + branchRewardBonus(node) : 10 + 5 + branchRewardBonus(node));
+      const paid = goldForWin(rich, 5, true);
+      assert.equal(paid, Math.max(goldFromMatch(5, true) + branchRewardBonus(node), rich.boardIndex === 1 ? LESSON_MIN_PAYOUT : 0));
+      assert.equal(matchResult(rich, { won: true, goldEarned: paid }).gold, 10 + paid);
       assert.equal(matchResult(rich, { won: false, goldEarned: goldForWin(rich, 5, false) }).gold, 10);
     }
   }

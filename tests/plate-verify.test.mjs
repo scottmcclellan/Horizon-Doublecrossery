@@ -41,10 +41,10 @@ function* realMatches() {
   }
 }
 
-test('lesson prompts: every LESSON_TEXT string is at most 56 characters', () => {
+test('lesson prompts: every LESSON_TEXT string is at most 90 characters, one line', () => {
   assert.ok(Object.keys(LESSON_TEXT).length >= 9);
-  for (const [id, t] of Object.entries(LESSON_TEXT)) assert.ok(t.length <= 56, `${id} is ${t.length} chars: ${t}`);
-  assert.equal(LESSON_TEXT.skip, "Pass: save your coins. Run out and you're knocked out");
+  for (const [id, t] of Object.entries(LESSON_TEXT)) assert.ok(t.length <= 90 && !/[\r\n]/.test(t), `${id} is ${t.length} chars: ${t}`);
+  assert.equal(LESSON_TEXT.skip, undefined, 'the skip beat is gone');
 });
 
 test('no player-visible string says "space"/"spaces" as prose (scan of 5 TS files + UI/*.xaml Text="")', () => {

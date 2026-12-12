@@ -52,8 +52,9 @@ test('profileBuyItem: all nine, round trip, effects reach the run', () => {
 });
 
 test('each single item changes the config versus none', () => {
+  // board 2: board one already has swingAcross on (the lesson teaches it), so Wide Roads only changes a later board
   for (const it of PERMANENT_ITEMS) {
-    const a = JSON.stringify(runConfig(1, [], []).config), b = JSON.stringify(runConfig(1, [], [it.id]).config);
+    const a = JSON.stringify(runConfig(2, [], []).config), b = JSON.stringify(runConfig(2, [], [it.id]).config);
     assert.notEqual(a, b, it.id);
   }
 });

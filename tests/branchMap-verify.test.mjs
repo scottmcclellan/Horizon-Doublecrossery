@@ -101,7 +101,7 @@ test('fixed nodes: start, boss, gauntlet', () => {
   each((id, seed, m) => {
     const map = byId(m);
     const s = map.get(m.startId), b = map.get(m.bossId), g = map.get('gauntlet');
-    assert.deepEqual(s.rivals.map((r) => r.skill), ['weak', 'weak']);
+    assert.deepEqual(s.rivals.map((r) => r.skill), ['weak']);
     assert.equal(s.boardSize, 'full'); assert.equal(s.rewardTier, 1);
     assert.deepEqual(b.rivals.map((r) => r.skill), ['sharp', 'sharp', 'average'], 'boss: 3 rivals (4 players)');
     assert.equal(b.boardSize, 'full'); assert.equal(b.rewardTier, 3);

@@ -37,7 +37,7 @@ function lessonLegal(lesson, legal, match) {
 /** Drives like DcHud. rival: 'script' (stepRival) or 'ai' (stepAi always). Returns a log. */
 function drive({ rival, rngSeed, freeAfter = true, maxSteps = 4000 }) {
   const match = createLessonMatch();
-  match.skills = { ai1: 'weak', ai2: 'weak' };
+  match.skills = { ai1: 'weak' };
   const lesson = new Lesson(match.humanSeat);
   const rng = createRng(rngSeed);
   const popups = [];
@@ -99,12 +99,11 @@ test('determinism: DcHud path equals node path (same config, seat, board, dice)'
   const a = createLessonMatch();
   const b = createMatch({ seed: LESSON_SEED, players: setup.players, personas: setup.personas, config: setup.config, diceQueue: LESSON_DICE });
   assert.deepEqual(a.game, b.game);
-  assert.equal(a.humanSeat, 2);
+  assert.equal(a.humanSeat, 0);
   assert.equal(a.game.turn, 0);
-  assert.equal(a.game.players.length, 3);
-  assert.equal(a.game.players[0].persona, 'cautious');
+  assert.equal(a.game.players.length, 2);
+  assert.equal(a.game.players[0].persona, undefined);
   assert.equal(a.game.players[1].persona, 'cautious');
-  assert.equal(a.game.players[2].persona, undefined);
   for (let i = 0; i < 5; i++) assert.deepEqual(createLessonMatch().game, a.game);
 });
 
@@ -114,14 +113,14 @@ test('scripted rival: 40 continuations, beats in order, never a stall, ends in o
     assert.deepEqual(stalls, [], `seed ${s} stalled`);
     assert.ok(matchResult(match) !== null, `seed ${s} ended`);
     assert.ok(lesson.isDone);
-    assert.deepEqual(beats.slice(0, 12), ['roll', 'bid', 'roll2', 'skip', 'roll2', 'skip', 'roll2', 'settled', 'ogre', 'siege', 'taken', 'toll'], `seed ${s}`);
+    assert.deepEqual(beats.slice(0, 10), ['roll', 'bid', 'raise', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed'], `seed ${s}`);
     assert.ok(doneAt > 0);
   }
 });
 
-test('end-of-script state: complete set + ogre, one siege won and a set taken, ahead of both rivals', () => {
+test('end-of-script state: a set bought by bribe, a rival set taken by siege, a castle on the swing landing, ahead of the rival', () => {
   const m = createLessonMatch();
-  m.skills = { ai1: 'weak', ai2: 'weak' };
+  m.skills = { ai1: 'weak' };
   const l = new Lesson(m.humanSeat);
   const popups = [];
   while (!l.isDone) {
@@ -137,10 +136,10 @@ test('end-of-script state: complete set + ogre, one siege won and a set taken, a
     for (const e of ev) { const p = popupFor(m, e); if (p) popups.push(p); }
   }
   const g = m.game, h = m.humanSeat;
-  assert.ok(Object.entries(g.owners).filter(([, o]) => o === h).length >= 2, 'the player owns the bought set and the one taken by siege');
-  assert.equal(g.owners.lblue, h);
-  assert.equal(g.owners.gray, h);
-  assert.deepEqual(g.reinforced, [8]);
+  assert.ok(Object.entries(g.owners).filter(([, o]) => o === h).length >= 2, 'the player owns the bribed set and the one taken by siege');
+  assert.equal(g.owners.olive, h);
+  assert.equal(g.owners.sand, h);
+  assert.deepEqual(g.castles, [4], 'the castle stands on the swing landing, a chamber of the captured set');
   assert.equal(g.stats.sieges, 1);
   assert.equal(g.stats.siegeLog[0].captured, true);
   for (const p of g.players) if (p.seat !== h) {
@@ -191,7 +190,7 @@ function enabledOf(lesson, c, game) {
 
 test('lesson controls: per beat the shown set equals the non-lesson set and only the beat control is enabled', () => {
   const match = createLessonMatch();
-  match.skills = { ai1: 'weak', ai2: 'weak' };
+  match.skills = { ai1: 'weak' };
   const lesson = new Lesson(match.humanSeat);
   const popups = [];
   const seen = new Map();
@@ -222,12 +221,18 @@ test('lesson controls: per beat the shown set equals the non-lesson set and only
     feed(r.events);
   }
   console.log('lesson controls per beat: ' + [...seen].map(([b, v]) => `${b}: shown [${v.shown}] enabled [${v.on}]`).join(' | '));
-  for (const b of ['roll', 'bid', 'skip', 'roll2', 'ogre', 'siege']) assert.ok(seen.has(b), `beat ${b} visited`);
+  for (const b of ['roll', 'bid', 'raise', 'ogre', 'siege', 'swing', 'castle']) assert.ok(seen.has(b), `beat ${b} visited`);
   assert.deepEqual(seen.get('roll').on, ['Roll']);
   assert.equal(seen.get('bid').on.length, 1);
   assert.ok(seen.get('bid').shown.length >= 2 && seen.get('bid').shown.some((l) => l === 'Pass'), 'bid shows every amount chip plus Pass');
-  assert.deepEqual(seen.get('skip').on, ['Pass']);
-  assert.ok(seen.get('skip').off.some((l) => l.startsWith('chip')), 'skip beat keeps the amount chips, dimmed');
+  assert.equal(seen.get('raise').on.length, 1, 'raise: the one minimum chip');
+  assert.ok(seen.get('raise').on[0].startsWith('chip'));
+  assert.ok(seen.get('raise').off.includes('Pass'), 'raise beat keeps Pass, dimmed');
   assert.deepEqual(seen.get('ogre').on, ['Add ogre']);
+  assert.ok(seen.get('ogre').off.includes('Add castle') && seen.get('ogre').off.includes('Pass'));
   assert.deepEqual(seen.get('siege').on, ['Siege...']);
+  assert.equal(seen.get('swing').on.length, 1, 'swing: only the across hop (dir 0)');
+  assert.ok(seen.get('swing').shown.length >= 2, 'swing keeps its other directions, dimmed');
+  assert.deepEqual(seen.get('castle').on, ['Add castle']);
+  assert.ok(seen.get('castle').off.includes('Add ogre') && seen.get('castle').off.includes('Pass'));
 });

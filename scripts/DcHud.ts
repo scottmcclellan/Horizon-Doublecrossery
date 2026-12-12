@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-10-pool-1';
+const BUILD_STAMP = '2026-12-11-lesson-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -5832,7 +5832,7 @@ export class DcHud extends Component {
       this.lessonBeatLogged = v.id;
       console.log(`[DcHud] lesson beat=${v.id}`);
     }
-    if (text === '' && this.lessonLineLeft > 0 && this.anim === null) text = this.lessonLine;
+    if (text === '' && this.lessonLineLeft > 0 && this.anim === null && this.battle === null) text = this.lessonLine;
     // single-line lesson box (its own bindings); the tall coach panel stays for the guided tutorial
     vm.coachShow = false;
     vm.coachY = vm.showSiegePick ? COACH_Y_BOTTOM : vm.showChooser ? COACH_Y_ABOVE_CHOOSER : COACH_Y_TOP; // the chooser panel starts at 600: the one-line box sits just above it
@@ -5858,12 +5858,13 @@ export class DcHud extends Component {
     for (const m of events) {
       if (m.event.type === 'doublecross' && m.event.seat === match.humanSeat && !doubleCrossLineShown) {
         doubleCrossLineShown = true;
-        this.showLessonLine(DOUBLE_CROSS_LINE);
+        // while the script runs the 'crossed' beat's popup line says it; the timed line is only for a double cross after the script
+        if (lesson.isDone) this.showLessonLine(DOUBLE_CROSS_LINE);
       }
     }
   }
 
-  /** After a popup was dismissed: the toll popup closes the lesson. */
+  /** After a popup was dismissed: the double cross popup closes the lesson. */
   private lessonAfterPopup(): void {
     const lesson = this.lesson;
     if (lesson !== null && lesson.advanceOnPopup(this.popups.length > 0)) {
