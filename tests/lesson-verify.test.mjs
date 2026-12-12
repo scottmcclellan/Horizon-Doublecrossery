@@ -5,6 +5,7 @@ import { Lesson, LESSON_DICE, LESSON_SEED, createLessonMatch, stepLessonRival } 
 import { runConfig } from '../scripts/core/runData.ts';
 import { createRng } from '../scripts/core/rng.ts';
 import { netWorth } from '../scripts/core/rules.ts';
+import { dismissCards } from './lessonCards.mjs';
 
 // ---- ports of the DcHud.ts pieces the lesson depends on (kept literal) ----
 const OWN_QUIET = new Set(['rolled', 'moved', 'bribed', 'bribe_raised', 'bought', 'reinforced']);
@@ -28,7 +29,7 @@ function lessonLegal(lesson, legal, match) {
     } else if (l.type === 'siege') {
       if (lesson.allows({ type: 'siege', from: l.from, to: l.to }, match.game)) out.push(l);
     } else if (l.type === 'thief') {
-      // dropped
+      if (lesson.allows({ type: 'thief', target: l.target }, match.game)) out.push(l);
     } else if (lesson.allows(l, match.game)) out.push(l);
   }
   return out;
@@ -56,15 +57,23 @@ function drive({ rival, rngSeed, freeAfter = true, maxSteps = 4000 }) {
     const v = lesson.view(popupUp, match.game);
     if (v.text !== '' && beats[beats.length - 1] !== v.id) beats.push(v.id);
   };
+  // the HUD's card step: log the beat the card belongs to, read the card (ackCard, then advanceOnPopup), note the lesson's end
+  const readCards = () => {
+    if (lesson.view(false, match.game).card === null) return;
+    logBeat(false);
+    if (dismissCards(lesson, match.game).ended) doneAt = match.step;
+  };
   while (matchResult(match) === null && steps++ < maxSteps) {
     if (popups.length > 0) {
       logBeat(true);
       popups.shift();
       if (lesson.advanceOnPopup(popups.length > 0)) doneAt = match.step;
+      if (popups.length === 0) readCards();
       continue;
     }
     const a = whoActs(match);
     if (a.human) {
+      readCards();
       const lessonOn = !lesson.isDone;
       const all = humanOptions(match);
       const legal = lessonOn ? lessonLegal(lesson, all, match) : all;
@@ -98,6 +107,8 @@ test('determinism: DcHud path equals node path (same config, seat, board, dice)'
   const setup = runConfig(1, [], []);
   const a = createLessonMatch();
   const b = createMatch({ seed: LESSON_SEED, players: setup.players, personas: setup.personas, config: setup.config, diceQueue: LESSON_DICE });
+  assert.equal(b.game.spaces[19].t, 'swing', 'the raw deal ends in a second swing');
+  b.game.spaces[19] = { t: 'thief', k: 0 }; // createLessonMatch teaches the thief there
   assert.deepEqual(a.game, b.game);
   assert.equal(a.humanSeat, 0);
   assert.equal(a.game.turn, 0);
@@ -113,7 +124,7 @@ test('scripted rival: 40 continuations, beats in order, never a stall, ends in o
     assert.deepEqual(stalls, [], `seed ${s} stalled`);
     assert.ok(matchResult(match) !== null, `seed ${s} ended`);
     assert.ok(lesson.isDone);
-    assert.deepEqual(beats.slice(0, 10), ['roll', 'bid', 'raise', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed'], `seed ${s}`);
+    assert.deepEqual(beats.slice(0, 11), ['roll', 'bid', 'thief', 'raise', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed'], `seed ${s}`);
     assert.ok(doneAt > 0);
   }
 });
@@ -124,9 +135,11 @@ test('end-of-script state: a set bought by bribe, a rival set taken by siege, a 
   const l = new Lesson(m.humanSeat);
   const popups = [];
   while (!l.isDone) {
-    if (popups.length) { popups.shift(); l.advanceOnPopup(popups.length > 0); continue; }
+    if (popups.length) { popups.shift(); l.advanceOnPopup(popups.length > 0); if (popups.length === 0) dismissCards(l, m.game); continue; }
     let ev;
     if (whoActs(m).human) {
+      dismissCards(l, m.game);
+      if (l.isDone) break;
       const legal = lessonLegal(l, humanOptions(m), m);
       assert.ok(legal.length > 0);
       const x = legal[0];
@@ -194,16 +207,23 @@ test('lesson controls: per beat the shown set equals the non-lesson set and only
   const lesson = new Lesson(match.humanSeat);
   const popups = [];
   const seen = new Map();
+  let cardsSeen = 0;
   const feed = (events) => {
     lesson.observe(events.map((m) => m.event));
     for (const m of events) { const p = popupFor(match, m); if (p) popups.push(p); }
   };
   let steps = 0;
   while (matchResult(match) === null && !lesson.isDone && steps++ < 4000) {
-    if (popups.length > 0) { popups.shift(); lesson.advanceOnPopup(popups.length > 0); continue; }
+    if (popups.length > 0) { popups.shift(); lesson.advanceOnPopup(popups.length > 0); if (popups.length === 0) dismissCards(lesson, match.game); continue; }
     if (!whoActs(match).human) { feed(stepLessonRival(match, lesson) ?? stepAi(match)); continue; }
     const all = humanOptions(match);
     const controls = controlsOf(all);
+    if (lesson.view(false, match.game).card !== null) {
+      assert.ok(controls.every((c) => !enabledOf(lesson, c, match.game)), 'while a card waits every control is dimmed');
+      cardsSeen++;
+      dismissCards(lesson, match.game);
+      if (lesson.isDone) break;
+    }
     const beat = lesson.view(false, match.game).id;
     const flags = controls.map((c) => enabledOf(lesson, c, match.game));
     // shown set is the non-lesson set by construction (same builder, nothing filtered); the lesson adds no entries and drops none
@@ -221,8 +241,10 @@ test('lesson controls: per beat the shown set equals the non-lesson set and only
     feed(r.events);
   }
   console.log('lesson controls per beat: ' + [...seen].map(([b, v]) => `${b}: shown [${v.shown}] enabled [${v.on}]`).join(' | '));
-  for (const b of ['roll', 'bid', 'raise', 'ogre', 'siege', 'swing', 'castle']) assert.ok(seen.has(b), `beat ${b} visited`);
+  assert.ok(cardsSeen >= 7, 'the action beats showed their cards');
+  for (const b of ['roll', 'bid', 'thief', 'raise', 'ogre', 'siege', 'swing', 'castle']) assert.ok(seen.has(b), `beat ${b} visited`);
   assert.deepEqual(seen.get('roll').on, ['Roll']);
+  assert.deepEqual(seen.get('thief').on, ['thief'], 'thief: the one target');
   assert.equal(seen.get('bid').on.length, 1);
   assert.ok(seen.get('bid').shown.length >= 2 && seen.get('bid').shown.some((l) => l === 'Pass'), 'bid shows every amount chip plus Pass');
   assert.equal(seen.get('raise').on.length, 1, 'raise: the one minimum chip');

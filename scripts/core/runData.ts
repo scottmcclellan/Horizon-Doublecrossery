@@ -35,7 +35,7 @@ export const LADDER: readonly LadderBoard[] = [
     board: 1, players: 2, rivals: ['cautious'], lesson: true,
     newIdea: 'Buy sets, guard them, take a set',
     config: { ...BASE_RULES, swingAcross: true, boardLen: 20, sideCards: ['tough', 'swing'], layaway: true, refund: true, favor: true, houses: true, maxRounds: LESSON_MAX_ROUNDS, bailout: true },
-    reasoning: 'Full 20-chamber board, two seats (the person and one weak cautious rival), sieges and castles on, and swing chambers may hop straight across (swingAcross is on for this board only, so the lesson can teach it). Core rules plus the tough trap (a chamber that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed deal and dice, see LESSON_DICE): bribe and raise, a toll, an ogre, a siege that takes the rival\'s set, a swing across, a castle and a double cross, then free play to the round cap. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
+    reasoning: 'Full 20-chamber board, two seats (the person and one weak cautious rival), sieges and castles on, and swing chambers may hop straight across (swingAcross is on for this board only, so the lesson can teach it). Core rules plus the tough trap (a chamber that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed deal and dice, see LESSON_DICE): bribe and raise, a toll, an ogre, a siege that takes the rival\'s set, a swing across, a castle and a double cross, with the thief chamber (last chamber of the board) robbed during the first lap, then free play to the round cap. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
   },
   {
     board: 2, players: 3, rivals: ['cautious', 'balanced'], lesson: false,
@@ -284,7 +284,12 @@ export const BOSS_RESTRICTIONS: readonly BossRestriction[] = [
  * changes. At every beat the lesson allows exactly one control (the person never has a free choice before the script ends), so
  * the whole scripted part is one fixed line of play. The beats, in order: roll, place a bribe, get outbid and raise, bribes
  * settle, a toll, add an ogre, siege a rival set and capture it, swing across to dodge tolls (the swing lands on the person's
- * own bare chamber), build a castle, a double cross. Then the match plays on as a normal one until the round cap
+ * own bare chamber), build a castle, a double cross. The thief chamber is the board's last: createLessonMatch swaps the deal's
+ * second swing for a thief (seed and deal stay as dealt). The person reaches it on the first lap, so the thief beat comes right
+ * after the bribe beats (here after the raise, before the bribes settle) and robs the rival of gold. Every beat first shows a big card
+ * (LESSON_CARDS; view().card non-null, the HUD shows it modally and calls ackCard on dismissal): action beats when their
+ * control becomes available, event beats (settled, toll, crossed) after the game's own popup closed. While a card waits,
+ * allows() refuses everything. Then the match plays on as a normal one until the round cap
  * (LESSON_MAX_ROUNDS), with the rival played by its normal weak AI.
  *
  * The scripted rival decides nothing by chance while the lesson runs: it rolls, bids the minimum plus LESSON_RIVAL_OVERBID on its
@@ -300,7 +305,7 @@ export const LESSON_SEED = 71;
  * Past the end of the queue the dice rng takes over.
  */
 export const LESSON_DICE: readonly number[] = [
-  3, 4, 3, 4, 6, 4, 6, 2, 6, 3, 3, 5, 6, 5, 1, 3, 4, 6, 5, 4, 5, 5, 4, 5, 3, 5, 1, 1, 6, 5, 3, 4, 5, 2, 4, 3,
+  1, 2, 2, 6, 2, 6, 2, 4, 5, 4, 5, 6, 4, 2, 6, 6, 6, 5, 4, 6, 6, 5, 3, 6, 4, 1, 2, 6, 1, 1, 1, 1,
 ];
 /** The scripted rival bids the minimum plus this much on a bribe prompt (a weak rival wastes gold). */
 export const LESSON_RIVAL_OVERBID = 1;
@@ -316,11 +321,13 @@ export const LESSON_MIN_PAYOUT: number = Math.min(...POWER_UPS.map((p) => p.pric
 export const LESSON_DONE_LINE = 'Your dungeon. Go win it.';
 export const DOUBLE_CROSS_LINE = 'Doubles on your own set is a double cross';
 
-export type LessonBeatId = 'roll' | 'bid' | 'raise' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'crossed' | 'wait' | 'done';
-/** Which control the beat points at: the Roll / bid / ogre / siege / swing / castle action button, or the event popup's tap area. */
+export type LessonBeatId = 'roll' | 'bid' | 'raise' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'thief' | 'crossed' | 'wait' | 'done';
+/** Beats that teach something (each has a short line and a card). */
+export type LessonTeachId = Exclude<LessonBeatId, 'wait' | 'done'>;
+/** Which control the beat points at: the Roll / bid / ogre / siege / swing / castle / thief action button, or the event popup's tap area. */
 export type LessonHighlight = 'action' | 'popup' | 'none';
 
-export const LESSON_TEXT: Readonly<Record<Exclude<LessonBeatId, 'wait' | 'done'>, string>> = {
+export const LESSON_TEXT: Readonly<Record<LessonTeachId, string>> = {
   roll: 'Tap Roll',
   bid: 'Bribe to claim this set. The top bribe wins it',
   raise: 'Outbid! Raise your bribe to win it back',
@@ -329,26 +336,61 @@ export const LESSON_TEXT: Readonly<Record<Exclude<LessonBeatId, 'wait' | 'done'>
   ogre: 'Add an ogre to guard it. You need one to attack',
   siege: 'Siege with your ogre: win the dice battle to take it',
   swing: 'Swing across the board to skip tolls beside you',
-  castle: 'Build a castle. It pays 1 gold each time you pass it',
+  castle: 'Build a castle. It pays 1 gold once per lap you pass it',
+  thief: 'Steal gold from the rival',
   crossed: 'Double cross! Doubles on your set cost you a guard',
 };
 /** The toll beat when the person paid the toll instead of collecting it. */
 export const LESSON_TOLL_PAID_TEXT = 'You pay a toll for landing on their set';
+
+/** The big popup the HUD shows modally before each teaching beat: what the thing does and why the person does it now. */
+export interface LessonCard { title: string; body: string }
+
+/** Longest card title and body (characters); the HUD popup is sized for these. */
+export const LESSON_CARD_TITLE_MAX = 24;
+export const LESSON_CARD_BODY_MAX = 230;
+
+export const LESSON_CARDS: Readonly<Record<LessonTeachId, LessonCard>> = {
+  roll: { title: 'Roll the dice', body: 'Each turn you roll two dice and your pawn walks that many chambers around the dungeon. Where you land decides what you can do next. Tap Roll to take your first steps.' },
+  bid: { title: 'Bribe for a set', body: 'You landed on a chamber nobody owns yet. During the first lap you bribe for it instead of buying it, and the top bribe wins the set when the lap ends. Place the minimum bribe now to stake your claim.' },
+  raise: { title: 'You were outbid', body: 'The rival bribed more than you for that set. Outbid bribes are refunded, so fighting for a set costs you nothing if you lose it. Raise to the minimum now to take the lead back.' },
+  settled: { title: 'Bribes settle', body: 'Everyone finished the first lap, so the top bribe on each set won it. The sets you won are yours now and you paid for them with your bribes. Sets you own earn gold from every rival who lands on them.' },
+  toll: { title: 'Tolls', body: 'Landing on a set that someone else owns costs a toll, paid to its owner. Tolls are how sets earn gold, so owning more of the dungeon squeezes your rivals. Watch your purse when you land on their sets.' },
+  ogre: { title: 'Add an ogre', body: 'You landed on your own set, so you can pay gold to station an ogre there. An ogre guards the set, so a rival must beat it in a siege, and you need an ogre to attack any rival set. You are adding one to prepare a siege.' },
+  siege: { title: 'Siege a rival set', body: 'You pay 1 gold and fight a dice battle. Your ogre adds 2 to your die, and ties go to the defender. A win takes an unguarded set like this one, a loss costs your ogre. The odds favor you now.' },
+  swing: { title: 'Swing across', body: 'A swing chamber lets you step one chamber either way, or hop straight across the board. A hop skips every chamber in between, so you dodge their tolls. Choose across to land on your own set.' },
+  castle: { title: 'Build a castle', body: 'A castle costs 3 gold and goes on a chamber of your own set. It raises the toll there by 1 and adds 1 to the set defense in a siege. It pays you 1 gold once per lap when you walk past it.' },
+  thief: { title: 'Use the thief', body: 'A thief chamber lets you steal up to 2 gold from a rival. With one rival there is one target, so your purse grows while theirs shrinks. You land on it now, so take their gold.' },
+  crossed: { title: 'Double cross!', body: 'Rolling doubles on a set you own is a double cross. It removes one ogre or castle from the set, and you lose the whole set only if it has no guard at all. This is why guarding sets matters.' },
+};
 
 export interface LessonView {
   id: LessonBeatId;
   /** The one short line ('' = show nothing). */
   text: string;
   highlight: LessonHighlight;
+  /** Non-null exactly while this beat's card waits to be read (the HUD shows it modally; call ackCard when it is dismissed). */
+  card: LessonCard | null;
 }
 
 type Stage = 'roll' | 'bid' | 'bribes' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'cross' | 'crossed' | 'done';
+
+/** The beat on offer: which teaching beat, and whether it points at an action control or at an event popup. */
+interface Offer { id: LessonTeachId; hl: 'action' | 'popup' }
 
 export class Lesson {
   private stage: Stage = 'roll';
   private tollSeen = false;
   private tollCollected = true;
   private crossRolls = 0;
+  /** Beats whose card was already read. */
+  private readonly cardsRead = new Set<LessonTeachId>();
+  /** An event beat's popup was dismissed, so its card is waiting. */
+  private eventCardUp = false;
+  /** The lesson just ended through the last card and advanceOnPopup has not reported it yet. */
+  private endUnreported = false;
+  /** The latest game the lesson saw (ackCard needs it to know which card is up). */
+  private lastGame: GameState | undefined;
 
   readonly humanSeat: Seat;
 
@@ -360,44 +402,83 @@ export class Lesson {
     return this.stage === 'done' || (this.stage === 'cross' && this.crossRolls >= LESSON_CROSS_PATIENCE);
   }
 
-  /** The beat to show now. `popupUp` is true while an event popup is on screen; `game` (optional) tells a prompt from a plain roll. */
-  view(popupUp: boolean, game?: GameState): LessonView {
-    const pr = game !== undefined && game.step === 'prompt' ? game.prompt : null;
-    const wait: LessonView = { id: 'wait', text: '', highlight: 'none' };
-    const act = (id: Exclude<LessonBeatId, 'wait' | 'done'>): LessonView => ({ id, text: LESSON_TEXT[id], highlight: 'action' });
-    const pop = (id: Exclude<LessonBeatId, 'wait' | 'done'>, text: string): LessonView => (popupUp ? { id, text, highlight: 'popup' } : wait);
+  /** The short line of a beat (the toll line differs when the person paid). */
+  private lineOf(id: LessonTeachId): string {
+    return id === 'toll' && !this.tollCollected ? LESSON_TOLL_PAID_TEXT : LESSON_TEXT[id];
+  }
+
+  /** The beat on offer now (null = nothing to point at). Action beats follow the control's availability; event beats the popup or a waiting card. */
+  private offer(popupUp: boolean, game?: GameState): Offer | null {
+    const pr = game !== undefined && game.step === 'prompt' && game.turn === this.humanSeat ? game.prompt : null; // only the person's own prompt counts
+    const act = (id: LessonTeachId): Offer => ({ id, hl: 'action' });
+    const pop = (id: LessonTeachId): Offer | null => (popupUp || this.eventCardUp ? { id, hl: 'popup' } : null);
     switch (this.stage) {
       case 'roll':
         return act('roll');
       case 'bid':
         return pr !== null && pr.kind === 'bribe' ? act('bid') : act('roll');
       case 'bribes':
-        return pr !== null && pr.kind === 'bribe' && pr.top !== null && pr.top.who !== this.humanSeat ? act('raise') : wait;
+        if (pr !== null && pr.kind === 'thief') return act('thief'); // the thief chamber is the board's last: the person reaches it on the first lap
+        return pr !== null && pr.kind === 'bribe' && pr.top !== null && pr.top.who !== this.humanSeat ? act('raise') : null;
       case 'settled':
-        return pop('settled', LESSON_TEXT.settled);
+        return pop('settled');
       case 'toll':
-        return this.tollSeen ? pop('toll', this.tollCollected ? LESSON_TEXT.toll : LESSON_TOLL_PAID_TEXT) : wait;
+        return this.tollSeen ? pop('toll') : null;
       case 'ogre':
-        return pr !== null && pr.kind === 'reinforce' ? act('ogre') : wait;
+        return pr !== null && pr.kind === 'reinforce' ? act('ogre') : null;
       case 'siege':
-        return game === undefined || (pr === null && siegeOptions(game, this.humanSeat).length > 0) ? act('siege') : wait;
+        return game === undefined || (pr === null && game.turn === this.humanSeat && siegeOptions(game, this.humanSeat).length > 0) ? act('siege') : null;
       case 'swing':
-        return pr !== null && pr.kind === 'swing' ? act('swing') : wait;
+        return pr !== null && pr.kind === 'swing' ? act('swing') : null;
       case 'castle':
-        return pr !== null && pr.kind === 'reinforce' && pr.castlePrice !== undefined ? act('castle') : wait;
+        return pr !== null && pr.kind === 'reinforce' && pr.castlePrice !== undefined ? act('castle') : null;
       case 'crossed':
-        return pop('crossed', LESSON_TEXT.crossed);
+        return pop('crossed');
       default:
-        return wait;
+        return null;
     }
   }
 
-  /** True when the lesson lets the person send this intent now. After the double cross beat everything is allowed. */
+  /** The beat whose card is waiting to be read now, or null. */
+  private pendingBeat(game?: GameState): LessonTeachId | null {
+    if (game !== undefined) this.lastGame = game;
+    const o = this.offer(false, game);
+    if (o === null || this.cardsRead.has(o.id)) return null;
+    return o.hl === 'action' || this.eventCardUp ? o.id : null;
+  }
+
+  /** The beat to show now. `popupUp` is true while an event popup is on screen; `game` (optional) tells a prompt from a plain roll. */
+  view(popupUp: boolean, game?: GameState): LessonView {
+    const wait: LessonView = { id: 'wait', text: '', highlight: 'none', card: null };
+    const pending = this.pendingBeat(game);
+    if (pending !== null) return { id: pending, text: this.lineOf(pending), highlight: 'none', card: LESSON_CARDS[pending] };
+    const o = this.offer(popupUp, game);
+    return o === null ? wait : { id: o.id, text: this.lineOf(o.id), highlight: o.hl, card: null };
+  }
+
+  /** The person dismissed the card shown by view(): it is read for good. An event beat's card moves the lesson on (the last one ends it, see advanceOnPopup). */
+  ackCard(): void {
+    const pending = this.pendingBeat(this.lastGame);
+    if (pending === null) return;
+    this.cardsRead.add(pending);
+    if (!this.eventCardUp) return;
+    this.eventCardUp = false;
+    if (this.stage === 'settled') this.stage = 'toll';
+    else if (this.stage === 'toll') this.stage = 'ogre';
+    else if (this.stage === 'crossed') {
+      this.stage = 'done';
+      this.endUnreported = true;
+    }
+  }
+
+  /** True when the lesson lets the person send this intent now. While a card is waiting nothing is allowed. After the double cross beat everything is allowed. */
   allows(intent: Intent, game: GameState): boolean {
+    if (this.pendingBeat(game) !== null) return false;
     const pr = game.step === 'prompt' ? game.prompt : null;
     // fail-soft in every beat: a roll when no prompt is open, and a pass on a purchase prompt the script did not ask for
     if (intent.type === 'roll') return pr === null && !(this.stage === 'siege' && siegeOptions(game, this.humanSeat).length > 0);
     if (intent.type === 'pass' && pr !== null && (pr.kind === 'buy' || (pr.kind === 'reinforce' && this.stage !== 'ogre' && this.stage !== 'castle'))) return true;
+    if (intent.type === 'thief') return pr !== null && pr.kind === 'thief'; // a thief chamber off the script still steals (the one rival is the one target)
     switch (this.stage) {
       case 'roll':
         return false;
@@ -435,6 +516,7 @@ export class Lesson {
       return held >= LESSON_RIVAL_BIDS ? { type: 'pass' } : { type: 'bribe', amount: Math.min(pr.max, pr.min + LESSON_RIVAL_OVERBID) };
     }
     if (pr.kind === 'swing') return { type: 'swing', dir: 1 };
+    if (pr.kind === 'thief') return { type: 'thief', target: pr.preferred }; // the rival on the thief chamber robs the default target (its own AI pick)
     return pr.kind === 'buy' || pr.kind === 'reinforce' ? { type: 'pass' } : null;
   }
 
@@ -481,21 +563,18 @@ export class Lesson {
     }
   }
 
-  /** Call after every popup change. True exactly once: the double cross popup was dismissed and the lesson just ended. */
+  /**
+   * Call after every popup change (and after ackCard). Once no popup is up, an event beat (settled, toll, crossed) puts its
+   * card up (view().card becomes non-null). Returns true exactly once: after the double cross card was acknowledged and
+   * the lesson just ended.
+   */
   advanceOnPopup(popupUp: boolean): boolean {
     if (popupUp) return false;
-    if (this.stage === 'settled') {
-      this.stage = 'toll';
-      return false;
-    }
-    if (this.stage === 'toll' && this.tollSeen) {
-      this.stage = 'ogre';
-      return false;
-    }
-    if (this.stage === 'crossed') {
-      this.stage = 'done';
+    if (this.endUnreported) {
+      this.endUnreported = false;
       return true;
     }
+    if (this.stage === 'settled' || (this.stage === 'toll' && this.tollSeen) || this.stage === 'crossed') this.eventCardUp = !this.cardsRead.has(this.stage);
     return false;
   }
 }
@@ -507,7 +586,11 @@ export class Lesson {
  */
 export function createLessonMatch(seed: number = LESSON_SEED, dice: readonly number[] = LESSON_DICE): Match {
   const setup = runConfig(1, [], []);
-  return createMatch({ seed, players: setup.players, personas: setup.personas, config: setup.config, diceQueue: dice });
+  const match = createMatch({ seed, players: setup.players, personas: setup.personas, config: setup.config, diceQueue: dice });
+  // the deal's last chamber is a second swing; the lesson teaches the thief there instead (the deal and the seed stay as dealt)
+  const last = match.game.spaces.length - 1;
+  if (match.game.spaces[last].t === 'swing') match.game.spaces[last] = { t: 'thief', k: 0 };
+  return match;
 }
 
 /**

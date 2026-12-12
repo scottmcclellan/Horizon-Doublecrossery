@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { applyHuman, humanOptions, matchResult, stepAi } from '../scripts/core/matchController.ts';
 import { Lesson, LESSON_MAX_ROUNDS, createLessonMatch, stepLessonRival } from '../scripts/core/runData.ts';
 import { createRng } from '../scripts/core/rng.ts';
+import { dismissCards } from './lessonCards.mjs';
 
 // Board one's claim (owner decision 2026-12-11): two seats, the scripted part is ONE fixed line of play (the lesson allows exactly one
 // control at every person decision), and the person wins the match whatever they do with the free play that follows.
@@ -29,6 +30,13 @@ function run(choose, gated, override = null) {
   const h = m.humanSeat;
   const out = { gatedWidths: [], bailouts: 0, humanOut: false, humanDoubles: 0, atDone: null, doneRound: null };
   let guard = 0;
+  // the HUD shows each card the moment it waits and reads it (ackCard); the lesson's end is noted when that read ends it
+  const readCards = () => {
+    const was = l.isDone;
+    dismissCards(l, m.game);
+    if (!was && l.isDone) { out.atDone = JSON.stringify(m.game); out.doneRound = m.game.round; }
+  };
+  readCards();
   while (matchResult(m) === null && guard++ < 600) {
     const g = m.game;
     let ev = stepLessonRival(m, l);
@@ -52,10 +60,9 @@ function run(choose, gated, override = null) {
       if (e.type === 'knocked_out' && e.seat === h) out.humanOut = true;
       if (e.type === 'doublecross' && e.seat === h && out.atDone === null) out.humanDoubles++;
     }
-    const was = l.isDone;
     l.observe(ev.map((x) => x.event));
     l.advanceOnPopup(false);
-    if (!was && l.isDone) { out.atDone = JSON.stringify(m.game); out.doneRound = m.game.round; }
+    readCards();
   }
   assert.ok(guard < 600, 'the match ends');
   return { ...out, res: matchResult(m), round: m.game.round, game: m.game, h };
@@ -90,7 +97,7 @@ test('the match runs to the round cap (the rival is never knocked out by the scr
   assert.equal(r.res.humanWon, true);
   assert.equal(r.res.reason, 'rounds');
   assert.equal(r.round, LESSON_MAX_ROUNDS);
-  assert.ok(r.doneRound < LESSON_MAX_ROUNDS, 'the beats fit inside the round cap');
+  assert.ok(r.doneRound <= LESSON_MAX_ROUNDS, 'the beats fit inside the round cap (the double cross card is read in the last round)');
 });
 
 test('fail-soft: passing on the ogre (past the gate) keeps the person safe and winning on the count', () => {

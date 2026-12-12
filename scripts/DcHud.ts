@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-11-lesson-1';
+const BUILD_STAMP = '2026-12-11-cards-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -323,6 +323,7 @@ const onPickRow2 = new UiEvent('DcHud-onPickRow2');
 const onPickRow3 = new UiEvent('DcHud-onPickRow3');
 const onPickCancel = new UiEvent('DcHud-onPickCancel');
 const onPopupContinue = new UiEvent('DcHud-onPopupContinue');
+const onLessonCardOk = new UiEvent('DcHud-onLessonCardOk');
 const onPlayAgain = new UiEvent('DcHud-onPlayAgain');
 const onEndMenu = new UiEvent('DcHud-onEndMenu');
 const onStoreOpen = new UiEvent('DcHud-onStoreOpen');
@@ -1401,6 +1402,9 @@ export class DcHudViewModel extends UiViewModel {
   public coachText: string = '';
   public lessonShow: boolean = false;
   public lessonText: string = '';
+  public showLessonCard: boolean = false;
+  public lessonCardTitle: string = '';
+  public lessonCardBody: string = '';
   public hintText: string = '';
   public hintShow: boolean = false;
   public nextShow: boolean = false;
@@ -2040,6 +2044,7 @@ export class DcHudViewModel extends UiViewModel {
     onPickRow3,
     onPickCancel,
     onPopupContinue,
+    onLessonCardOk,
     onPlayAgain,
     onEndMenu,
     onStoreOpen,
@@ -4158,6 +4163,7 @@ export class DcHud extends Component {
   private lesson: Lesson | null = null;
   /** Last lesson beat logged, and the timed closing / double-cross line with the seconds it has left. */
   private lessonBeatLogged: string = '';
+  private lessonCardLogged: string = '';
   private lessonLine: string = '';
   private lessonLineLeft: number = 0;
   private viewModel: DcHudViewModel = new DcHudViewModel();
@@ -4445,6 +4451,7 @@ export class DcHud extends Component {
     this.tut = null;
     this.lesson = null;
     this.lessonBeatLogged = '';
+    this.lessonCardLogged = '';
     this.lessonLine = '';
     this.lessonLineLeft = 0;
     this.clearMove();
@@ -4911,7 +4918,7 @@ export class DcHud extends Component {
         e.enabled = e.kind === 'bribe' ? allowed({type: 'bribe', amount: this.bribeAmount}) : e.kind === 'chooser' ? choices.rows.some((r) => allowed(r.intent) || (r.group !== undefined && r.group.some((g) => allowed(g)))) : allowed(e.intent);
         if (e.enabled) on++;
       }
-      if (on === 0 && legalAll.length > 0) {
+      if (on === 0 && legalAll.length > 0 && !this.lessonCardPending()) { // a pending card makes allows() false for everything: not a dead end
         this.releaseLesson(`no legal control at beat=${lesson.view(this.popups.length > 0).id}`);
         for (const e of choices.entries) e.enabled = undefined;
       }
@@ -5233,6 +5240,7 @@ export class DcHud extends Component {
       vm.showPopup = false;
       vm.coachShow = false;
       vm.lessonShow = false;
+      vm.showLessonCard = false;
       vm.cardShow = false;
       vm.showChooser = false;
       vm.showSiegePick = false;
@@ -5468,6 +5476,7 @@ export class DcHud extends Component {
       vm.showPopup = false;
       vm.coachShow = false;
       vm.lessonShow = false;
+      vm.showLessonCard = false;
       vm.cardShow = false;
       vm.showChooser = false;
       vm.showSiegePick = false;
@@ -5727,6 +5736,7 @@ export class DcHud extends Component {
     if (tut === null) {
       vm.coachShow = false;
       vm.lessonShow = false;
+      vm.showLessonCard = false;
       vm.hintShow = false;
       vm.nextShow = false;
       vm.skipShow = false;
@@ -5756,6 +5766,7 @@ export class DcHud extends Component {
     const hint = tv.hintText !== null && tv.hintText !== '' ? tv.hintText : tv.notice !== null ? tv.notice : '';
 
     vm.lessonShow = false;
+    vm.showLessonCard = false;
     vm.coachShow = card === null && tv.coachText !== '' && this.anim === null; // hidden while a move animates; shows again on arrival
     // Never cover what the step points at: while the person acts (buttons at the bottom) the coach goes to the top, under the
     // seat strip; a 'board' step or the chooser keeps the board in full view with the coach at the bottom.
@@ -5802,6 +5813,13 @@ export class DcHud extends Component {
     markLessonDone();
   }
 
+  /** True while the lesson has a card waiting to be read (shown or not yet: it waits for popups, battle and moves to clear). */
+  private lessonCardPending(): boolean {
+    const lesson = this.lesson;
+    const match = this.match;
+    return lesson !== null && match !== null && lesson.view(this.popups.length > 0, match.game).card !== null;
+  }
+
   /** Starts the timed line (closing line, double-cross line); its length follows the pace. */
   private showLessonLine(text: string): void {
     this.lessonLine = text;
@@ -5828,11 +5846,26 @@ export class DcHud extends Component {
         hlAction = true;
       }
     }
+    // a pending card is shown big and modal once nothing else is up (intro, move, roll tumble, battle, event popup)
+    const card = v.card;
+    const cardUp = card !== null && !this.introActive && this.anim === null && this.battle === null && this.rollHold === null && this.popups.length === 0 && !this.ended;
+    if (card !== null && cardUp) {
+      text = '';
+      hlPopup = false;
+      hlAction = false;
+      if (v.id !== this.lessonCardLogged) {
+        this.lessonCardLogged = v.id;
+        console.log(`[DcHud] lesson card=${v.id}`);
+      }
+    }
+    vm.showLessonCard = cardUp;
+    vm.lessonCardTitle = card !== null ? card.title : '';
+    vm.lessonCardBody = card !== null ? card.body : '';
     if (text !== '' && v.id !== this.lessonBeatLogged) {
       this.lessonBeatLogged = v.id;
       console.log(`[DcHud] lesson beat=${v.id}`);
     }
-    if (text === '' && this.lessonLineLeft > 0 && this.anim === null && this.battle === null) text = this.lessonLine;
+    if (text === '' && !cardUp && this.lessonLineLeft > 0 && this.anim === null && this.battle === null) text = this.lessonLine;
     // single-line lesson box (its own bindings); the tall coach panel stays for the guided tutorial
     vm.coachShow = false;
     vm.coachY = vm.showSiegePick ? COACH_Y_BOTTOM : vm.showChooser ? COACH_Y_ABOVE_CHOOSER : COACH_Y_TOP; // the chooser panel starts at 600: the one-line box sits just above it
@@ -6041,7 +6074,7 @@ export class DcHud extends Component {
     } else {
       this.popupAge = 0;
     }
-    if (match === null || this.ended || this.halted || this.leaveOpen || this.overlayCard !== null) return;
+    if (match === null || this.ended || this.halted || this.leaveOpen || this.overlayCard !== null || this.lessonCardPending()) return;
     const tut = this.tut;
     const a = tut === null ? whoActs(match) : null;
     // AI waits while a popup is up or the person has to decide (tutorial: until the lesson is on a rivals beat)
@@ -6250,6 +6283,15 @@ export class DcHud extends Component {
     this.render();
   }
 
+  /** The big lesson card was read: it is acknowledged, then the lesson advances (the last card ends it) and the HUD redraws. */
+  private tapLessonCardOk(): void {
+    const lesson = this.lesson;
+    if (lesson === null || this.stopOn || this.mapOn || !this.viewModel.showLessonCard) return;
+    lesson.ackCard();
+    this.lessonAfterPopup();
+    this.render();
+  }
+
   private tapPlayAgain(): void {
     if (!this.ended || this.stopOn || this.mapOn) return;
     if (this.runCanAdvance && this.run !== null) {
@@ -6421,6 +6463,7 @@ export class DcHud extends Component {
     this.overlayCard = null;
     this.viewModel.coachShow = false;
     this.viewModel.lessonShow = false;
+    this.viewModel.showLessonCard = false;
     this.viewModel.skipShow = false;
     this.viewModel.cardShow = false;
     this.popups = [];
@@ -7179,6 +7222,12 @@ export class DcHud extends Component {
   handlePopupContinue(): void {
     dcFeedback('buttonTap');
     this.guard(() => this.tapPopup());
+  }
+
+  @subscribe(onLessonCardOk, {execution: ExecuteOn.Everywhere})
+  handleLessonCardOk(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => this.tapLessonCardOk());
   }
 
   @subscribe(onPlayAgain, {execution: ExecuteOn.Everywhere})

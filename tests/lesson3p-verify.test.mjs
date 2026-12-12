@@ -8,6 +8,7 @@ import {
 } from '../scripts/core/runData.ts';
 import { netWorth } from '../scripts/core/rules.ts';
 import { createRng } from '../scripts/core/rng.ts';
+import { dismissCards } from './lessonCards.mjs';
 
 const SKILLS = { ai1: 'weak' };
 const J = (x) => JSON.stringify(x);
@@ -31,7 +32,7 @@ function gatedOptions(lesson, match) {
   for (const l of humanOptions(match)) {
     if (l.type === 'bribe') { if (lesson.allows({ type: 'bribe', amount: l.min }, match.game)) out.push({ type: 'bribe', amount: l.min }); }
     else if (l.type === 'siege') { if (lesson.allows({ type: 'siege', from: l.from, to: l.to }, match.game)) out.push(toIntent(l)); }
-    else if (l.type === 'thief') { /* never allowed during the lesson */ }
+    else if (l.type === 'thief') { if (lesson.allows({ type: 'thief', target: l.target }, match.game)) out.push(toIntent(l)); }
     else if (lesson.allows(l, match.game)) out.push(l);
   }
   return out;
@@ -60,6 +61,14 @@ function runLesson({ stopAt = 'done', onHuman = null } = {}) {
   const beats = [];
   const keyEvents = [];
   const note = (id, text) => { if (text !== '' && beats[beats.length - 1] !== id) beats.push(id); };
+  /** The HUD's card step: a waiting card names its beat, then is read (ackCard); the last card ends the lesson. */
+  const readCards = () => {
+    const v = lesson.view(false, match.game);
+    if (v.card === null) return;
+    note(v.id, v.text);
+    if (dismissCards(lesson, match.game).ended) beats.push('done');
+  };
+  readCards();
   let guard = 0;
   let stopped = false;
   while (guard++ < 600 && !stopped && !(stopAt !== 'end' && lesson.isDone) && matchResult(match) === null) {
@@ -88,6 +97,8 @@ function runLesson({ stopAt = 'done', onHuman = null } = {}) {
       popups.shift();
       if (lesson.advanceOnPopup(popups.length > 0)) beats.push('done');
     }
+    lesson.advanceOnPopup(false);
+    readCards();
     if (stopAt === 'ogre' && events.some((m) => m.kind === 'reinforced' && m.event.seat === h)) stopped = true;
   }
   return { match, lesson, beats, intents, keyEvents, guard };
@@ -144,10 +155,15 @@ test('2. following every prompt: beats in the stated order, bribe war, toll, ogr
   const { match, lesson, beats, intents, keyEvents } = runLesson({ stopAt: 'end' });
   const g = match.game;
   const h = match.humanSeat;
-  assert.deepEqual(beats, ['roll', 'bid', 'raise', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed', 'done']);
-  // independent order check from the human's applied intents: roll, bribe, roll, pass, roll, raise, roll, pass, roll, ogre, siege, roll, swing, castle, roll (the double cross)
-  assert.deepEqual(intents.slice(0, 15), ['roll', 'bribe', 'roll', 'pass', 'roll', 'bribe', 'roll', 'pass', 'roll', 'reinforce', 'siege', 'roll', 'swing', 'reinforce', 'roll']);
+  assert.deepEqual(beats, ['roll', 'bid', 'thief', 'raise', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed', 'done']);
+  // independent order check from the human's applied intents: the first intents are the roll, the minimum bribe and a roll to the thief chamber, then the theft
+  assert.deepEqual(intents.slice(0, 3), ['roll', 'bribe', 'roll']);
+  assert.ok(intents.includes('thief'), 'the thief beat is one intent');
+  assert.equal(intents.filter((t) => t === 'thief').length, 1, 'stolen exactly once in the script');
+  assert.ok(intents.indexOf('thief') < intents.indexOf('reinforce'), 'the theft comes before the ogre');
+  assert.deepEqual(intents.slice(intents.indexOf('reinforce')), ['reinforce', 'siege', 'roll', 'swing', 'reinforce', 'roll'].concat(intents.slice(intents.indexOf('reinforce') + 6)), 'ogre, siege, roll, swing, castle, roll (the double cross)');
   const idx = (f) => keyEvents.findIndex(f);
+  const iThief = idx((e) => e.kind === 'thief' && e.seat === h);
   const iSettle = idx((e) => e.kind === 'phase_ended');
   const iToll = idx((e) => e.kind === 'toll_paid' && e.owner === h);
   const iOgre = idx((e) => e.kind === 'reinforced' && e.seat === h && e.castle !== true);
@@ -155,8 +171,8 @@ test('2. following every prompt: beats in the stated order, bribe war, toll, ogr
   const iSwing = idx((e) => e.kind === 'moved' && e.seat === h && e.via === 'swing');
   const iCastle = idx((e) => e.kind === 'reinforced' && e.seat === h && e.castle === true);
   const iCross = idx((e) => e.kind === 'doublecross' && e.seat === h);
-  const order = [iSettle, iToll, iOgre, iSiege, iSwing, iCastle, iCross];
-  assert.ok(order.every((v, k) => v >= 0 && (k === 0 || v > order[k - 1])), `order settle<toll<ogre<siege<swing<castle<doublecross: ${order}`);
+  const order = [iThief, iSettle, iToll, iOgre, iSiege, iSwing, iCastle, iCross];
+  assert.ok(order.every((v, k) => v >= 0 && (k === 0 || v > order[k - 1])), `order thief<settle<toll<ogre<siege<swing<castle<doublecross: ${order}`);
   assert.equal(keyEvents[iSwing].across, true, 'the swing is a hop straight across');
   assert.equal(lesson.isDone, true);
   const sets = Object.entries(g.owners).filter(([, o]) => o === h).map(([k]) => k);
@@ -192,9 +208,10 @@ test('3. dice: queue valid, covers every roll to the last beat, no rng draw befo
     let guard = 0;
     while (!lesson.isDone && guard++ < 300) {
       let ev = stepLessonRival(match, lesson);
-      if (ev === null) { const r = applyHuman(match, gatedOptions(lesson, match)[0]); assert.ok(r.ok); ev = r.events; }
+      if (ev === null) { dismissCards(lesson, match.game); const r = applyHuman(match, gatedOptions(lesson, match)[0]); assert.ok(r.ok); ev = r.events; }
       lesson.observe(ev.map((m) => m.event));
       for (const m of ev) if (popupFor(match, m)) lesson.advanceOnPopup(false);
+      dismissCards(lesson, match.game);
       trace.push(J(ev.map((m) => m.event)));
     }
     assert.ok(lesson.isDone, 'lesson finished');
@@ -210,7 +227,7 @@ test('3. dice: queue valid, covers every roll to the last beat, no rng draw befo
   const crossAt = full.keyEvents.findIndex((e) => e.kind === 'doublecross' && e.seat === full.match.humanSeat);
   assert.ok(crossAt > 0, 'the person gets a double cross');
   const rollsToCross = full.keyEvents.slice(0, crossAt).filter((e) => e.kind === 'rolled' && e.seat === full.match.humanSeat).map((e) => e.dice);
-  assert.equal(rollsToCross.length, 7, 'the person rolls seven times up to the double cross');
+  assert.equal(rollsToCross.length, 8, 'the person rolls eight times up to the double cross');
   rollsToCross.slice(0, -1).forEach((d) => assert.notEqual(d[0], d[1], `early human double ${d}`));
   assert.equal(rollsToCross[rollsToCross.length - 1][0], rollsToCross[rollsToCross.length - 1][1], 'the last scripted roll is the double');
   for (const d of humanRolls) assert.ok(d.every((x) => x >= 1 && x <= 6));
@@ -234,7 +251,7 @@ function playout(mode, i) {
     if (steps++ > 1500) return { stalled: true, match, released };
     if (mode === 1 && !released && steps > cut) released = true;
     let events = null;
-    if (!released) events = stepLessonRival(match, lesson);
+    if (!released) { dismissCards(lesson, match.game); events = stepLessonRival(match, lesson); }
     if (events === null) {
       if (match.game.turn !== h) events = stepAi(match);
       else {
@@ -251,7 +268,7 @@ function playout(mode, i) {
         events = r.events;
       }
     }
-    if (!released) { lesson.observe(events.map((m) => m.event)); lesson.advanceOnPopup(false); }
+    if (!released) { lesson.observe(events.map((m) => m.event)); lesson.advanceOnPopup(false); dismissCards(lesson, match.game); }
   }
   return { stalled: false, match, released, releasedByNoControl };
 }
@@ -296,13 +313,13 @@ test('4b. released-early failsafe (HUD releaseLesson: lesson null, rivals fall b
             if (free) {
               const opts = freeOptions(match);
               intent = policy === 'random' ? randomPick(match, opts, rng) : (opts.find((o) => o.type === 'roll') ?? opts.find((o) => o.type === 'pass') ?? opts[0]);
-            } else intent = gatedOptions(lesson, match)[0];
+            } else { dismissCards(lesson, match.game); intent = gatedOptions(lesson, match)[0]; }
             const r = applyHuman(match, intent);
             assert.ok(r.ok, r.reason);
             ev = r.events;
           }
         }
-        if (!released) { lesson.observe(ev.map((m) => m.event)); lesson.advanceOnPopup(false); }
+        if (!released) { lesson.observe(ev.map((m) => m.event)); lesson.advanceOnPopup(false); dismissCards(lesson, match.game); }
         steps++;
       }
       n++;
@@ -332,18 +349,19 @@ test('5. save/restore after the ogre beat: snapshot + encodeSave/decodeSave roun
   assert.deepEqual(restored.game, a.match.game);
   assert.deepEqual(restored.botRng, a.match.botRng);
   // Lesson itself is not part of the save format: report; continue with a clone of the live Lesson on both sides
-  const clone = () => Object.assign(Object.create(Lesson.prototype), a.lesson);
+  const clone = () => { const c = Object.assign(Object.create(Lesson.prototype), a.lesson); c.cardsRead = new Set(a.lesson.cardsRead); return c; };
   const finish = (match, lesson) => {
     let guard = 0;
     while (matchResult(match) === null && guard++ < 600) {
       let ev = stepLessonRival(match, lesson);
       if (ev === null) {
         if (match.game.turn !== h) ev = stepAi(match);
-        else { const opts = lesson.isDone ? freeOptions(match) : gatedOptions(lesson, match); const o = opts.find((x) => x.type === 'siege') ?? opts.find((x) => x.type === 'roll') ?? opts[0]; const r = applyHuman(match, o); assert.ok(r.ok, r.reason); ev = r.events; }
+        else { dismissCards(lesson, match.game); const opts = lesson.isDone ? freeOptions(match) : gatedOptions(lesson, match); const o = opts.find((x) => x.type === 'siege') ?? opts.find((x) => x.type === 'roll') ?? opts[0]; const r = applyHuman(match, o); assert.ok(r.ok, r.reason); ev = r.events; }
       }
       lesson.observe(ev.map((m) => m.event));
       for (const m of ev) if (popupFor(match, m)) lesson.advanceOnPopup(false);
       lesson.advanceOnPopup(false);
+      dismissCards(lesson, match.game);
     }
     return match;
   };
