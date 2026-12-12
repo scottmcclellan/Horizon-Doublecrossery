@@ -92,7 +92,9 @@ function driveRoute(seed, mapId, route, { real = false, loseAt = 0 } = {}) {
       trace.finalStatus = 'lost';
       return { s, trace };
     }
-    assert.equal(g, goldFromMatch(coins, true) + branchRewardBonus(node));
+    // a won board one pays at least LESSON_MIN_PAYOUT (the cheapest Goblin Market item plus a margin)
+    const payout = goldFromMatch(coins, true) + branchRewardBonus(node);
+    assert.equal(g, board === 1 ? Math.max(payout, LESSON_MIN_PAYOUT) : payout);
     trace.goldExpected += g;
     assert.equal(s.gold, trace.goldExpected, 'gold accumulates across boards');
     if (node.boss) {

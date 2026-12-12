@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyHuman, humanOptions, matchResult, stepAi, whoActs, createMatch } from '../scripts/core/matchController.ts';
-import { Lesson, LESSON_DICE, LESSON_SEED, createLessonMatch, stepLessonRival } from '../scripts/core/runData.ts';
+import { LESSON_BOARD, Lesson, LESSON_DICE, LESSON_SEED, createLessonMatch, stepLessonRival } from '../scripts/core/runData.ts';
 import { runConfig } from '../scripts/core/runData.ts';
 import { createRng } from '../scripts/core/rng.ts';
 import { netWorth } from '../scripts/core/rules.ts';
@@ -107,8 +107,8 @@ test('determinism: DcHud path equals node path (same config, seat, board, dice)'
   const setup = runConfig(1, [], []);
   const a = createLessonMatch();
   const b = createMatch({ seed: LESSON_SEED, players: setup.players, personas: setup.personas, config: setup.config, diceQueue: LESSON_DICE });
-  assert.equal(b.game.spaces[19].t, 'swing', 'the raw deal ends in a second swing');
-  b.game.spaces[19] = { t: 'thief', k: 0 }; // createLessonMatch teaches the thief there
+  assert.notDeepEqual(b.game.spaces, LESSON_BOARD, 'the raw deal is not the lesson board');
+  b.game.spaces = LESSON_BOARD.map((c) => ({ ...c })); // createLessonMatch lays the hand-built board
   assert.deepEqual(a.game, b.game);
   assert.equal(a.humanSeat, 0);
   assert.equal(a.game.turn, 0);
@@ -124,7 +124,7 @@ test('scripted rival: 40 continuations, beats in order, never a stall, ends in o
     assert.deepEqual(stalls, [], `seed ${s} stalled`);
     assert.ok(matchResult(match) !== null, `seed ${s} ended`);
     assert.ok(lesson.isDone);
-    assert.deepEqual(beats.slice(0, 12), ['roll', 'bid', 'thief', 'bid2', 'raise', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed'], `seed ${s}`);
+    assert.deepEqual(beats.slice(0, 14), ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'keep', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed'], `seed ${s}`);
     assert.ok(doneAt > 0);
   }
 });
@@ -242,11 +242,11 @@ test('lesson controls: per beat the shown set equals the non-lesson set and only
   }
   console.log('lesson controls per beat: ' + [...seen].map(([b, v]) => `${b}: shown [${v.shown}] enabled [${v.on}]`).join(' | '));
   assert.ok(cardsSeen >= 7, 'the action beats showed their cards');
-  for (const b of ['roll', 'bid', 'thief', 'bid2', 'raise', 'ogre', 'siege', 'swing', 'castle']) assert.ok(seen.has(b), `beat ${b} visited`);
+  for (const b of ['roll', 'bid', 'thief', 'bid2', 'keep', 'raise', 'ogre', 'siege', 'swing', 'castle']) assert.ok(seen.has(b), `beat ${b} visited`);
   assert.deepEqual(seen.get('roll').on, ['Roll']);
   assert.deepEqual(seen.get('thief').on, ['thief'], 'thief: the one target');
   assert.equal(seen.get('bid2').on.length, 1, 'bid2: the one minimum chip');
-  assert.ok(seen.get('bid2').on[0].startsWith('chip') && seen.get('bid2').off.includes('Pass'), 'bid2 keeps Pass, dimmed'); assert.ok(!seen.has('keep'), 'keep never fires on the scripted line');
+  assert.ok(seen.get('bid2').on[0].startsWith('chip') && seen.get('bid2').off.includes('Pass'), 'bid2 keeps Pass, dimmed'); assert.deepEqual(seen.get('keep').on, ['Pass'], 'keep: only Pass is enabled, the chips are dimmed'); assert.ok(seen.get('keep').off.some((l) => l.startsWith('chip')));
   assert.equal(seen.get('bid').on.length, 1);
   assert.ok(seen.get('bid').shown.length >= 2 && seen.get('bid').shown.some((l) => l === 'Pass'), 'bid shows every amount chip plus Pass');
   assert.equal(seen.get('raise').on.length, 1, 'raise: the one minimum chip');

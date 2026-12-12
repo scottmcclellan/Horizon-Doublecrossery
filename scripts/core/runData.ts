@@ -3,8 +3,8 @@
 import { CASTLE_PASS_INCOME, applyHuman, commit, createMatch, loadMatch, saveMatch, stepAi, whoActs } from './matchController';
 import type { Match, MatchEvent } from './matchController';
 import { applyIntent, legalIntents, siegeOptions } from './rules';
-import type { GameEvent, GameState, Intent, Seat } from './types';
-import { DEFAULTS } from './data';
+import type { GameEvent, GameState, Intent, Seat, SetId, Space } from './types';
+import { DEFAULTS, GAME_DATA } from './data';
 import type { Defaults, RivalSkill, SeatMods } from './data';
 
 /** Config fields a ladder board or boss restriction may set (all exist in Defaults). */
@@ -27,15 +27,15 @@ export interface LadderBoard {
 }
 
 const BASE_RULES = { castles: true, siege: true, suddenDeath: false, swingAcross: false } as const;
-/** Round cap of board one (the scripted lesson match: its beats fit in the first six rounds, the rest is free play). */
-export const LESSON_MAX_ROUNDS = 8;
+/** Round cap of board one (the scripted lesson match: its beats fit in the first nine rounds, the last round is free play). */
+export const LESSON_MAX_ROUNDS = 10;
 
 export const LADDER: readonly LadderBoard[] = [
   {
     board: 1, players: 2, rivals: ['cautious'], lesson: true,
     newIdea: 'Buy sets, guard them, take a set',
     config: { ...BASE_RULES, swingAcross: true, boardLen: 20, sideCards: ['tough', 'swing'], layaway: true, refund: true, favor: true, houses: true, maxRounds: LESSON_MAX_ROUNDS, bailout: true },
-    reasoning: 'Full 20-chamber board, two seats (the person and one weak cautious rival), sieges and castles on, and swing chambers may hop straight across (swingAcross is on for this board only, so the lesson can teach it). Core rules plus the tough trap (a chamber that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed deal and dice, see LESSON_DICE): bribe and raise, a toll, an ogre, a siege that takes the rival\'s set, a swing across, a castle and a double cross, with the thief chamber (last chamber of the board) robbed during the first lap, then free play to the round cap. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
+    reasoning: 'Full 20-chamber board, two seats (the person and one weak cautious rival), sieges and castles on, and swing chambers may hop straight across (swingAcross is on for this board only, so the lesson can teach it). Core rules plus the tough trap (a chamber that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed board and dice, see LESSON_BOARD and LESSON_DICE): bribe, get outbid and raise, a second bribe, a reserve kept, the thief chamber (last chamber of the board) robbed during the first lap, a toll, an ogre, a siege that takes the rival\'s set, a swing across, a castle and a double cross, then free play to the round cap. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
   },
   {
     board: 2, players: 3, rivals: ['cautious', 'balanced'], lesson: false,
@@ -278,39 +278,46 @@ export const BOSS_RESTRICTIONS: readonly BossRestriction[] = [
  *
  * Dungeon Run starts on board one (runData LADDER[0]: a full 20-chamber board, two seats: the person and one very weak
  * cautious rival; sieges, castles and swing across on, core rules plus the tough trap). Judges play about ten minutes, so board
- * one teaches every mechanic in a few minutes. The first run on a device plays this scripted match: a fixed seed (the deal) and
- * a fixed dice queue that covers every die of the scripted part (both seats, movement and siege rolls, in the order drawDie
- * consumes them). The only tilt toward the person is the dice and the rival's script: no extra gold, no per-seat bonuses, no rule
- * changes. At every beat the lesson allows exactly one control (the person never has a free choice before the script ends), so
- * the whole scripted part is one fixed line of play. The beats, in order: roll, place a bribe, get outbid and raise, bribes
- * settle, a toll, add an ogre, siege a rival set and capture it, swing across to dodge tolls (the swing lands on the person's
- * own bare chamber), build a castle, a double cross. The thief chamber is the board's last: createLessonMatch swaps the deal's
- * second swing for a thief (seed and deal stay as dealt). The person reaches it on the first lap, so the thief beat comes right
- * after the bribe beats (here after the raise, before the bribes settle) and robs the rival of gold. Every beat first shows a big card
+ * one teaches every mechanic in a few minutes. The first run on a device plays this scripted match: a hand-built board
+ * (LESSON_BOARD: real sets and chambers placed by hand, the thief last) and a fixed dice queue that covers every die of the
+ * scripted part (both seats, movement and siege rolls, in the order drawDie consumes them). The only tilt toward the person is the
+ * board, the dice and the rival's script: no extra gold, no per-seat bonuses, no rule changes. At every beat the lesson allows
+ * exactly one control (the person never has a free choice before the script ends), so the whole scripted part is one fixed line
+ * of play. The beats, in order: roll, place a bribe, get outbid and raise, claim a second cheap set, pass on a third to keep a
+ * reserve, steal at the thief chamber (the board's last, reached on the first lap), bribes settle, a toll (the rival pays), add an
+ * ogre, siege a rival set and capture it, swing across onto the person's own chamber (the rival owns the set just past the swing),
+ * build a castle there, a double cross (it costs the ogre). The person never holds fewer than 4 coins in the
+ * scripted part, so the line also shows that gold in hand keeps you in the game. Every beat first shows a big card
  * (LESSON_CARDS; view().card non-null, the HUD shows it modally and calls ackCard on dismissal): action beats when their
  * control becomes available, event beats (settled, toll, crossed) after the game's own popup closed. While a card waits,
  * allows() refuses everything. Then the match plays on as a normal one until the round cap
  * (LESSON_MAX_ROUNDS), with the rival played by its normal weak AI.
  *
- * The scripted rival decides nothing by chance while the lesson runs: it rolls, bids the minimum plus LESSON_RIVAL_OVERBID on its
- * first LESSON_RIVAL_BIDS bribe prompts (so it starts the main phase poor), and passes on every other prompt (never buys, never
- * adds an ogre, never sieges). Its landings depend only on the dice, so the line is the same every time.
+ * The scripted rival decides nothing by chance while the lesson runs: it rolls, bribes only on the sets of LESSON_RIVAL_PLAN (the
+ * first time it meets each: the minimum plus the plan's overbid) and passes on every other prompt (never buys, never adds an ogre,
+ * never sieges). Its landings depend only on the dice, so the line is the same every time.
  *
  * Gold for the Goblin Market that follows: goldForWin never pays less than LESSON_MIN_PAYOUT for a won board one (see there).
  */
-/** The fixed deal (a seed of createMatch; see the header). */
+/** The seed of createMatch (it fixes the seat shuffle; the board itself is LESSON_BOARD, see the header). */
 export const LESSON_SEED = 71;
 /**
  * The scripted part's dice in the order drawDie consumes them (movement: two per roll; a siege: attacker die, then defender die).
+ * Round by round, person then rival, with the landing chamber: 1 person (1,3) on 3 sand: bid; rival (2,3) on 4 sand: outbids;
+ * 2 person (1,1) on 5 sand: raise; rival (2,6) on 12 dblue: bribe; 3 person (1,2) on 8 olive: second bribe; rival (1,4) on 17 red: bribe;
+ * 4 person (1,2) on 11 teal: pass; rival (1,2) on 0 pink: laps; 5 person (3,5) on 19: thief; rival (1,1) on 2 pink;
+ * 6 person (1,2) on 2 pink: pass, bribes settle; rival (1,2) on 5 sand: pays a toll; 7 person (2,4) on 8 olive: ogre; rival (1,2) on 8 olive: pays a toll;
+ * 8 person siege (5,2) wins, then (3,4) on 15 swing: hops to 4 sand, castle; rival (1,2) on 11 teal; 9 person (2,2) on 8 olive: double cross.
  * Past the end of the queue the dice rng takes over.
  */
 export const LESSON_DICE: readonly number[] = [
-  6, 5, 6, 6, 5, 4, 2, 3, 4, 3, 1, 2, 1, 5, 4, 1, 6, 5, 4, 3, 1, 2, 1, 4, 3, 1, 5, 4, 6, 4, 4, 4,
+  1, 3, 2, 3, 1, 1, 2, 6, 1, 2, 1, 4, 1, 2, 1, 2, 3, 5, 1, 1, 1, 2, 1, 2, 2, 4, 1, 2, 5, 2, 3, 4, 1, 2, 2, 2,
 ];
-/** The scripted rival bids the minimum plus this much on a bribe prompt (a weak rival wastes gold). */
-export const LESSON_RIVAL_OVERBID = 1;
-/** The scripted rival holds bribes on up to this many different sets during the bribe phase, then passes (it starts the main phase poor). */
-export const LESSON_RIVAL_BIDS = 2;
+/**
+ * The scripted rival's bribes: the sets it bribes on, the first time it lands on each (set id to gold above the minimum bribe).
+ * It outbids the person on sand, then claims dblue (the set the person sieges later) and red (the set just past the swing).
+ */
+export const LESSON_RIVAL_PLAN: Readonly<Record<SetId, number>> = { sand: 0, dblue: 0, red: 0 };
 /** Fail-soft: the double cross beat ends by itself after the person rolled this many times without a double cross. */
 export const LESSON_CROSS_PATIENCE = 3;
 /** Gold a won board one is worth at least, on top of the cheapest gold price in the Goblin Market (POWER_UPS), so one purchase is always possible. */
@@ -340,7 +347,7 @@ export const LESSON_TEXT: Readonly<Record<LessonTeachId, string>> = {
   swing: 'Swing across: skip the rival set and its tolls',
   castle: 'Build a castle. It pays 1 gold once per lap you pass it',
   thief: 'Steal gold from the rival',
-  crossed: 'Doublecrossery! Doubles on your own set cost you',
+  crossed: 'Doublecrossery! Doubles on your own set cost you a guard',
 };
 /** The toll beat when the person paid the toll instead of collecting it. */
 export const LESSON_TOLL_PAID_TEXT = 'You pay a toll for landing on their set';
@@ -526,8 +533,9 @@ export class Lesson {
     const pr = game.prompt;
     if (game.step !== 'prompt' || pr === null) return null;
     if (pr.kind === 'bribe') {
-      const held = Object.keys(game.bribes).filter((g) => game.bribes[g].who === game.turn).length;
-      return held >= LESSON_RIVAL_BIDS ? { type: 'pass' } : { type: 'bribe', amount: Math.min(pr.max, pr.min + LESSON_RIVAL_OVERBID) };
+      const over = LESSON_RIVAL_PLAN[pr.set];
+      const bribedBefore = game.stats.bribeLog.some((b) => b.who === game.turn && b.set === pr.set);
+      return over === undefined || bribedBefore ? { type: 'pass' } : { type: 'bribe', amount: Math.min(pr.max, pr.min + over) };
     }
     if (pr.kind === 'swing') return { type: 'swing', dir: 1 };
     if (pr.kind === 'thief') return { type: 'thief', target: pr.preferred }; // the rival on the thief chamber robs the default target (its own AI pick)
@@ -593,17 +601,37 @@ export class Lesson {
   }
 }
 
+/** All tiles of set `g` as the dealer lays them (tile numbers ascending, the size comes from the game data). */
+function lessonSet(g: SetId): Space[] {
+  return Array.from({ length: GAME_DATA.sets[g].size }, (_, k) => ({ t: 'prop' as const, g, k }));
+}
+
 /**
- * The lesson's match: board one from the run ladder with the fixed deal and dice (seed and dice are parameters only so the
- * search tool can try candidates). Human is whichever seat the deal's shuffle gave the person (see LESSON_SEED). Like before, the match
- * carries no rival skills: the caller attaches them (matchSkills of the run, the one rival is weak on the start node).
+ * The lesson's 20 chambers (indexes 0-9 up the left column, 10-19 down the right; chamber i faces chamber 19 - i). Real sets and
+ * side cards of the dungeon edition at their real prices and tolls, sets contiguous as the dealer places them:
+ * 0-2 pink, 3-5 sand (the person bribes, is outbid, raises; the swing lands on 4), 6-8 olive (the second bribe, the ogre), 9 trap (1 gold),
+ * 10-11 teal (the person passes), 12-13 dblue (the rival's, sieged from olive), 14 trap (2 gold), 15 swing (hops across to 4),
+ * 16-18 red (the rival's, just past the swing), 19 thief. See LESSON_DICE for the line of play.
+ */
+export const LESSON_BOARD: readonly Space[] = [
+  ...lessonSet('pink'), ...lessonSet('sand'), ...lessonSet('olive'),
+  { t: 'tough', k: 0, amt: 1 },
+  ...lessonSet('teal'), ...lessonSet('dblue'),
+  { t: 'tough', k: 2, amt: 2 },
+  { t: 'swing', k: 1 },
+  ...lessonSet('red'),
+  { t: 'thief', k: 0 },
+];
+
+/**
+ * The lesson's match: board one from the run ladder with the hand-built board (LESSON_BOARD) and the fixed dice (seed and dice are
+ * parameters only so tools can try candidates). Human is whichever seat the deal's shuffle gave the person (see LESSON_SEED). Like before,
+ * the match carries no rival skills: the caller attaches them (matchSkills of the run, the one rival is weak on the start node).
  */
 export function createLessonMatch(seed: number = LESSON_SEED, dice: readonly number[] = LESSON_DICE): Match {
   const setup = runConfig(1, [], []);
   const match = createMatch({ seed, players: setup.players, personas: setup.personas, config: setup.config, diceQueue: dice });
-  // the deal's last chamber is a second swing; the lesson teaches the thief there instead (the deal and the seed stay as dealt)
-  const last = match.game.spaces.length - 1;
-  if (match.game.spaces[last].t === 'swing') match.game.spaces[last] = { t: 'thief', k: 0 };
+  match.game.spaces = LESSON_BOARD.map((c) => ({ ...c }));
   return match;
 }
 
