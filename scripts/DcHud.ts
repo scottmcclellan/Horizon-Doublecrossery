@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-13-tutorial-2';
+const BUILD_STAMP = '2026-12-13-tutorial-3';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -4969,7 +4969,7 @@ export class DcHud extends Component {
 
     // match-end panel (after any popups are dismissed)
     const result = this.tut !== null ? null : matchResult(match);
-    const endShown = this.ended && result !== null && this.popups.length === 0 && this.anim === null;
+    const endShown = this.ended && result !== null && this.popups.length === 0 && this.anim === null && !this.lessonCardPending(); // the lesson's closing card comes first
     const runOver = this.run !== null && this.variant !== null && this.run.status !== 'playing';
     vm.showEnd = endShown && !runOver;
     vm.runEndShow = endShown && runOver;
@@ -5861,7 +5861,7 @@ export class DcHud extends Component {
     }
     // a pending card is shown big and modal once nothing else is up (intro, move, roll tumble, battle, event popup)
     const card = v.card;
-    const cardUp = card !== null && !this.introActive && this.anim === null && this.battle === null && this.rollHold === null && this.popups.length === 0 && !this.ended;
+    const cardUp = card !== null && !this.introActive && this.anim === null && this.battle === null && this.rollHold === null && this.popups.length === 0;
     if (card !== null && cardUp) {
       text = '';
       hlPopup = false;
@@ -5916,7 +5916,7 @@ export class DcHud extends Component {
     if (lesson !== null && lesson.advanceOnPopup(this.popups.length > 0)) {
       this.noteLessonPlayed();
       console.log('[DcHud] lesson done');
-      this.showLessonLine(LESSON_DONE_LINE);
+      if (!this.ended) this.showLessonLine(LESSON_DONE_LINE); // the scripted ending is the rival's bankruptcy: the end panel follows instead
     }
   }
 

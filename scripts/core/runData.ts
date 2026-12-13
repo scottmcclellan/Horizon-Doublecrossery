@@ -27,7 +27,7 @@ export interface LadderBoard {
 }
 
 const BASE_RULES = { castles: true, siege: true, suddenDeath: false, swingAcross: false } as const;
-/** Round cap of board one (the scripted lesson match: its beats fit in the first eleven rounds, the last round is free play). */
+/** Round cap of board one (the scripted lesson match: it ends in round 11 when the rival goes bankrupt, so the cap never ends it). */
 export const LESSON_MAX_ROUNDS = 12;
 /** Round cap of the normal (randomized) board one, played once the lesson has been seen. */
 export const BOARD_ONE_MAX_ROUNDS = 8;
@@ -37,7 +37,7 @@ export const LADDER: readonly LadderBoard[] = [
     board: 1, players: 2, rivals: ['cautious'], lesson: true,
     newIdea: 'Buy sets, guard them, take a set',
     config: { ...BASE_RULES, boardLen: 20, sideCards: ['tough', 'swing'], layaway: true, refund: true, favor: true, houses: true, maxRounds: BOARD_ONE_MAX_ROUNDS, bailout: true },
-    reasoning: 'Full 20-chamber board, two seats (the person and one weak cautious rival), sieges and castles on, round cap BOARD_ONE_MAX_ROUNDS. The scripted lesson (createLessonMatch) overrides this with swingAcross on and LESSON_MAX_ROUNDS so it can teach the swing hop. Core rules plus the tough trap (a chamber that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed board and dice, see LESSON_BOARD and LESSON_DICE): bribe, get outbid and raise, a second bribe, a reserve kept, the thief chamber (last chamber of the board) robbed during the first lap, a toll, an ogre, a siege that takes the rival\'s set, a swing across, a castle and a double cross, then free play to the round cap. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
+    reasoning: 'Full 20-chamber board, two seats (the person and one weak cautious rival), sieges and castles on, round cap BOARD_ONE_MAX_ROUNDS. The scripted lesson (createLessonMatch) overrides this with swingAcross on and LESSON_MAX_ROUNDS so it can teach the swing hop. Core rules plus the tough trap (a chamber that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed board and dice, see LESSON_BOARD and LESSON_DICE): bribe, get outbid and raise, a second bribe, a reserve kept, the thief chamber (last chamber of the board) robbed during the first lap, a toll, an ogre, a siege that takes the rival\'s set, a swing across, a castle, a double cross, a second swing onto the castle, and the rival going bankrupt. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
   },
   {
     board: 2, players: 3, rivals: ['cautious', 'balanced'], lesson: false,
@@ -289,12 +289,11 @@ export const BOSS_RESTRICTIONS: readonly BossRestriction[] = [
  * would leave the person nearly broke (keep a reserve), steal at the thief chamber (the board's last, reached on the first lap),
  * bribe a fourth set with the gold the theft left (a buffer of LESSON_BUFFER_COINS stays), bribes settle, a toll (the rival pays),
  * add an ogre, siege a rival set and capture it, swing across onto the person's own chamber (the rival owns the set just past the
- * swing), build a castle there, swing across again to land on the castle and collect its gold, a double cross (it costs the ogre).
- * The person never holds fewer than 4 coins in the scripted part, so the line also shows that gold in hand keeps you in the game. Every beat first shows a big card
+ * swing), build a castle there, a double cross (it costs the ogre), swing across again to land on the castle and collect its gold, then the rival's next roll lands on the person's pink set with 1 gold left: it cannot pay the toll and goes bankrupt, the match ends by knockout.
+ * The person never holds fewer than 5 coins in the scripted part, so the line also shows that gold in hand keeps you in the game. Every beat first shows a big card
  * (LESSON_CARDS; view().card non-null, the HUD shows it modally and calls ackCard on dismissal): action beats when their
- * control becomes available, event beats (settled, toll, crossed) after the game's own popup closed. While a card waits,
- * allows() refuses everything. Then the match plays on as a normal one until the round cap
- * (LESSON_MAX_ROUNDS), with the rival played by its normal weak AI.
+ * control becomes available, event beats (settled, toll, crossed, broke) after the game's own popup closed. While a card waits,
+ * allows() refuses everything. The person never has an unscripted decision: the last card (broke) ends the lesson and the match is already over.
  *
  * The scripted rival decides nothing by chance while the lesson runs: it rolls, bribes only on the sets of LESSON_RIVAL_PLAN (the
  * first time it meets each: the minimum plus the plan's overbid) and passes on every other prompt (never buys, never adds an ogre,
@@ -311,11 +310,12 @@ export const LESSON_SEED = 71;
  * 4 person (2,1) on 11 teal: pass; rival (1,3) on 1 pink: laps; 5 person (3,5) on 19: thief; rival (1,2) on 4 sand;
  * 6 person (2,1) on 2 pink: third bribe, bribes settle; rival (2,1) on 7 olive: pays a toll; 7 person (1,3) on 6 lucky; rival (1,1) on 9 olive: pays a toll;
  * 8 person (1,2) on 9 olive: ogre; rival (5,6) on 0 pink: pays a toll; 9 person siege (5,2) wins, then (2,4) on 15 swing: hops to 4 sand, castle;
- * rival (4,2) on 6 lucky; 10 person (5,6) on 15 swing: hops to the castle and collects; rival (1,3) on 10 teal; 11 person (2,2) on 8 olive: double cross.
+ * rival (5,6) on 11 teal; 10 person (2,2) on 8 olive: double cross; rival (2,3) on 16 red (its own set);
+ * 11 person (3,4) on 15 swing: hops to the castle and collects; rival (1,3) on 0 pink: owes 2, holds 1, goes bankrupt (the match ends, the person wins).
  * Past the end of the queue the dice rng takes over.
  */
 export const LESSON_DICE: readonly number[] = [
-  1, 3, 2, 3, 1, 1, 4, 5, 1, 2, 1, 3, 2, 1, 1, 3, 3, 5, 1, 2, 2, 1, 2, 1, 1, 3, 1, 1, 1, 2, 5, 6, 5, 2, 2, 4, 4, 2, 5, 6, 1, 3, 2, 2,
+  1, 3, 2, 3, 1, 1, 4, 5, 1, 2, 1, 3, 2, 1, 1, 3, 3, 5, 1, 2, 2, 1, 2, 1, 1, 3, 1, 1, 1, 2, 5, 6, 5, 2, 2, 4, 5, 6, 2, 2, 2, 3, 3, 4, 1, 3,
 ];
 /** The person is told to bribe a set (not pass) when the bribe still leaves at least this many coins. */
 export const LESSON_BUFFER_COINS = 5;
@@ -334,7 +334,7 @@ export const LESSON_MIN_PAYOUT: number = Math.min(...POWER_UPS.map((p) => p.pric
 export const LESSON_DONE_LINE = 'Your dungeon. Go win it.';
 export const DOUBLE_CROSS_LINE = 'Doubles on your own set is a Doublecrossery';
 
-export type LessonBeatId = 'roll' | 'bid' | 'bid2' | 'bid3' | 'keep' | 'raise' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'swing2' | 'thief' | 'crossed' | 'wait' | 'done';
+export type LessonBeatId = 'roll' | 'bid' | 'bid2' | 'bid3' | 'keep' | 'raise' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'swing2' | 'thief' | 'crossed' | 'broke' | 'wait' | 'done';
 /** Beats that teach something (each has a short line and a card). */
 export type LessonTeachId = Exclude<LessonBeatId, 'wait' | 'done'>;
 /** Which control the beat points at: the Roll / bid / pass / ogre / siege / swing / castle / thief action button, or the event popup's tap area. */
@@ -356,6 +356,7 @@ export const LESSON_TEXT: Readonly<Record<LessonTeachId, string>> = {
   swing2: 'Swing across: land on your castle and collect its gold',
   thief: 'Steal gold from the rival',
   crossed: 'Doublecrossery! Doubles on your own set cost you a guard',
+  broke: 'Bram is broke: the last one standing wins the board',
 };
 /** The toll beat when the person paid the toll instead of collecting it. */
 export const LESSON_TOLL_PAID_TEXT = 'You pay a toll for landing on their set';
@@ -383,6 +384,7 @@ export const LESSON_CARDS: Readonly<Record<LessonTeachId, LessonCard>> = {
   swing2: { title: 'Castle shortcut', body: 'Swing across to land on your castle and collect its gold. A quick way to get paid.' },
   thief: { title: 'Use the thief', body: 'A thief chamber lets you steal up to 2 gold from a rival. You landed on it, so take their gold.' },
   crossed: { title: 'Doublecrossery!', body: 'Doubles on your own set is a Doublecrossery: you lose one guard there, or the set if it has none.' },
+  broke: { title: 'Bram is broke', body: 'He cannot pay your toll, so he is out. Last one standing wins the board.' },
 };
 
 export interface LessonView {
@@ -394,7 +396,7 @@ export interface LessonView {
   card: LessonCard | null;
 }
 
-type Stage = 'roll' | 'bid' | 'bribes' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'swing2' | 'cross' | 'crossed' | 'done';
+type Stage = 'roll' | 'bid' | 'bribes' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'cross' | 'crossed' | 'swing2' | 'rival' | 'broke' | 'done';
 
 /** The beat on offer: which teaching beat, and whether it points at an action control or at an event popup. */
 interface Offer { id: LessonTeachId; hl: 'action' | 'popup' }
@@ -471,6 +473,8 @@ export class Lesson {
         return pr !== null && pr.kind === 'reinforce' && pr.castlePrice !== undefined ? act('castle') : null;
       case 'crossed':
         return pop('crossed');
+      case 'broke':
+        return pop('broke');
       default:
         return null;
     }
@@ -502,7 +506,8 @@ export class Lesson {
     this.eventCardUp = false;
     if (this.stage === 'settled') this.stage = 'toll';
     else if (this.stage === 'toll') this.stage = 'ogre';
-    else if (this.stage === 'crossed') {
+    else if (this.stage === 'crossed') this.stage = 'swing2';
+    else if (this.stage === 'broke') {
       this.stage = 'done';
       this.endUnreported = true;
     }
@@ -541,6 +546,9 @@ export class Lesson {
       case 'settled':
       case 'toll':
       case 'cross':
+      case 'crossed':
+      case 'rival':
+      case 'broke':
         return false;
       default:
         return true;
@@ -594,14 +602,17 @@ export class Lesson {
           if (e.type === 'moved' && e.seat === h && e.via === 'swing') this.stage = 'castle';
           break;
         case 'castle':
-          if (e.type === 'reinforced' && e.seat === h && e.castle === true) this.stage = 'swing2';
-          break;
-        case 'swing2':
-          if (e.type === 'moved' && e.seat === h && e.via === 'swing') this.stage = 'cross';
+          if (e.type === 'reinforced' && e.seat === h && e.castle === true) this.stage = 'cross';
           break;
         case 'cross':
           if (e.type === 'doublecross' && e.seat === h) this.stage = 'crossed';
           else if (e.type === 'rolled' && e.seat === h) this.crossRolls += 1;
+          break;
+        case 'swing2':
+          if (e.type === 'moved' && e.seat === h && e.via === 'swing') this.stage = 'rival';
+          break;
+        case 'rival':
+          if (e.type === 'knocked_out' && e.seat !== h) this.stage = 'broke';
           break;
         default:
           break;
@@ -610,8 +621,8 @@ export class Lesson {
   }
 
   /**
-   * Call after every popup change (and after ackCard). Once no popup is up, an event beat (settled, toll, crossed) puts its
-   * card up (view().card becomes non-null). Returns true exactly once: after the double cross card was acknowledged and
+   * Call after every popup change (and after ackCard). Once no popup is up, an event beat (settled, toll, crossed, broke) puts its
+   * card up (view().card becomes non-null). Returns true exactly once: after the rival's bankruptcy card was acknowledged and
    * the lesson just ended.
    */
   advanceOnPopup(popupUp: boolean): boolean {
@@ -620,7 +631,7 @@ export class Lesson {
       this.endUnreported = false;
       return true;
     }
-    if (this.stage === 'settled' || (this.stage === 'toll' && this.tollSeen) || this.stage === 'crossed') this.eventCardUp = !this.cardsRead.has(this.stage);
+    if (this.stage === 'settled' || (this.stage === 'toll' && this.tollSeen) || this.stage === 'crossed' || this.stage === 'broke') this.eventCardUp = !this.cardsRead.has(this.stage);
     return false;
   }
 }

@@ -100,6 +100,13 @@ function drive({ rival, rngSeed, freeAfter = true, maxSteps = 4000 }) {
       feed(ev);
     }
   }
+  // the match ended on the rival's step (its bankruptcy): the last popups and the closing card are still to be read
+  while (popups.length > 0) {
+    logBeat(true);
+    popups.shift();
+    if (lesson.advanceOnPopup(popups.length > 0)) doneAt = match.step;
+  }
+  readCards();
   return { match, lesson, beats, stalls, doneAt, popups };
 }
 
@@ -124,7 +131,9 @@ test('scripted rival: 40 continuations, beats in order, never a stall, ends in o
     assert.deepEqual(stalls, [], `seed ${s} stalled`);
     assert.ok(matchResult(match) !== null, `seed ${s} ended`);
     assert.ok(lesson.isDone);
-    assert.deepEqual(beats.slice(0, 15), ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'bid3', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'swing2', 'crossed'], `seed ${s}`);
+    assert.deepEqual(beats, ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'bid3', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed', 'swing2', 'broke'], `seed ${s}`);
+    assert.equal(matchResult(match).reason, 'knockout', `seed ${s}: the rival's bankruptcy ends it`);
+    assert.equal(matchResult(match).humanWon, true);
     assert.ok(doneAt > 0);
   }
 });
