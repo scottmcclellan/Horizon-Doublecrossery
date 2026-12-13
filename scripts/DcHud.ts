@@ -93,7 +93,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-13-audio-1';
+const BUILD_STAMP = '2026-12-13-knockout-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -1293,6 +1293,8 @@ export class DcHudViewModel extends UiViewModel {
   public popupArt: Maybe<TextureAsset> = null;
   public popupHeroArt: Maybe<TextureAsset> = null;
   public showPopupHero: boolean = false;
+  /** True while the person's run-ending knockout popup is up: the Main menu and New run buttons show. */
+  public showPopupExit: boolean = false;
   /** Siege battle panel: visibility, title, side names, bonus lines, totals, Victory tags and one 3D die per side. */
   public showBattle: boolean = false;
   public battleTitle: string = '';
@@ -3215,6 +3217,8 @@ interface Popup {
   cardKey: string | null;
   /** Victory painting key for a local human siege win, else null (picked when the popup is queued). */
   heroKey: string | null;
+  /** True for the person's knockout that ended a dungeon run mid-board: the popup offers Main menu and New run instead of Continue. */
+  exit?: boolean;
 }
 
 const SIEGE_WIN_KEYS = ['siege_win_1', 'siege_win_2', 'siege_win_3', 'siege_win_4'] as const;
@@ -4994,16 +4998,28 @@ export class DcHud extends Component {
       dcFeedback('siegeStart');
     }
     const battling = this.battle !== null;
+    const exitPop = pop !== undefined && !battling && pop.exit === true;
     if (pop !== undefined && !battling && pop !== this.popupSounded) {
       this.popupSounded = pop;
-      dcFeedback('popupOpen');
+      if (exitPop) {
+        // the run ended with this knockout: the lost-run sound plays once, in place of the popup and knocked-out sounds
+        if (this.endSoundedFor !== match) {
+          this.endSoundedFor = match;
+          dcFeedback('runLost');
+        }
+      } else {
+        dcFeedback('popupOpen');
+      }
     }
     vm.showBattle = battling;
     if (this.battle !== null) this.pushBattle(this.battle);
     vm.showPopup = pop !== undefined && !battling;
+    vm.showPopupExit = exitPop;
     vm.popupTitle = pop !== undefined ? pop.title : '';
     vm.popupBody = pop !== undefined ? pop.body : '';
-    vm.popupTap = this.popups.length > 1 ? `Tap to continue (${this.popups.length - 1} more)` : 'Tap to continue';
+    vm.popupTap = exitPop
+      ? (this.run !== null ? `Gems earned ${this.run.gemsEarned}   Total ${this.profile.gems}` : 'Your run is over')
+      : this.popups.length > 1 ? `Tap to continue (${this.popups.length - 1} more)` : 'Tap to continue';
     const heroKey = pop !== undefined ? pop.heroKey : null;
     vm.popupArt = pop !== undefined && heroKey === null && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
     vm.showPopupHero = heroKey !== null;
@@ -6007,8 +6023,13 @@ export class DcHud extends Component {
     if (hops.length > 0) events.forEach((m, i) => (lastMoved = m.event.type === 'moved' ? i : lastMoved));
     let held: {ticker: string; sub: string} | null = null;
     const step = events.map((x) => x.event as DcFeedbackMatchEvent);
+    // the person knocked out on a dungeon run board that goes on without them: the run is settled as lost now and the popup offers the exits
+    const exitOut =
+      this.run !== null && this.run.status === 'playing' && this.variant !== null && this.tut === null && this.lesson === null && !this.ended && matchResult(match) === null &&
+      events.some((x) => x.event.type === 'knocked_out' && x.event.seat === match.humanSeat);
     for (let i = 0; i < events.length; i++) {
       const m = events[i]!;
+      const humanOut = exitOut && m.event.type === 'knocked_out' && m.event.seat === match.humanSeat;
       const text = describeEvent(match, m);
       const p = popupFor(match, m, text, events);
       if (p !== null && m.event.type === 'siege') p.battle = battleFor(match, m.event, text);
@@ -6025,12 +6046,13 @@ export class DcHud extends Component {
         if (m.event.dice.length > 1) this.tickerSub = `${m.event.dice.join(' + ')} = ${m.event.total}`;
       }
       if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) this.boardSiegeWins += 1;
-      if (p === null || p.battle === null) {
+      if (!humanOut && (p === null || p.battle === null)) {
         // siege won/lost, bribes, tolls, castles, thief...; events after the move wait for the pawn to arrive
         if (i > lastMoved && lastMoved >= 0) this.heldSounds.push({e: step[i]!, step});
         else dcMatchEventFeedback(step[i]!, match.humanSeat, step);
       }
       if (p !== null) {
+        if (humanOut) p.exit = true; // no knockedOut sound: the lost-run sound plays when this popup shows
         if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) {
           this.lastHeroIdx = pickArtIndex(SIEGE_WIN_KEYS.length, this.lastHeroIdx);
           p.heroKey = SIEGE_WIN_KEYS[this.lastHeroIdx] ?? null;
@@ -6058,6 +6080,12 @@ export class DcHud extends Component {
       // the scripted game ends inside the lesson: no end panel, the finish card takes over
       this.tutorialAfter();
       return;
+    }
+    if (exitOut && this.popups.some((x) => x.exit === true)) {
+      // the normal end path for a lost board, once: the flag stops any later game_over from settling again and holds the rival steps
+      this.ended = true;
+      console.log(`[DcMatch] person knocked out, run settled as lost steps=${match.step}`);
+      this.runOnEnd(false);
     }
     const result = matchResult(match);
     if (result !== null && !this.ended) {
@@ -6154,7 +6182,7 @@ export class DcHud extends Component {
         if (match !== null) this.render();
       }
     }
-    if (match !== null && this.tut === null && !this.lessonActive() && this.popups.length > 0 && this.anim === null && getPace() === 'fast' && !this.leaveOpen) {
+    if (match !== null && this.tut === null && !this.lessonActive() && this.popups.length > 0 && this.popups[0]?.exit !== true && this.anim === null && getPace() === 'fast' && !this.leaveOpen) {
       this.popupAge += ev.deltaTime;
       if (this.popupAge >= FAST_POPUP_SECONDS) {
         this.popupAge = 0;
@@ -6367,6 +6395,7 @@ export class DcHud extends Component {
       this.finishBattle();
       return;
     }
+    if (this.popups[0]?.exit === true) return; // the knockout popup is left only through Main menu or New run
     this.popupAge = 0;
     this.popups.shift();
     this.lessonAfterPopup();

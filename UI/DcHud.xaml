@@ -2350,6 +2350,16 @@
         </Grid>
       </Button>
 
+      <!-- Knockout exits: while showPopupExit (the person is out on a run board; the run is already settled as lost) the popup shows these two buttons over its empty body area; the tap strip below them carries the gems line. Main menu = onEndMenu, New run = onPlayAgain. -->
+      <Button Style="{StaticResource DcPlateMid}" Margin="130,1340,0,0" Width="400" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onEndMenu}" Visibility="{Binding showPopupExit, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="Main menu" FontSize="48" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Button>
+      <Button Style="{StaticResource DcPlateGold}" Margin="550,1340,0,0" Width="400" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onPlayAgain}" Visibility="{Binding showPopupExit, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="New run" FontSize="48" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Button>
+
       <!-- Siege battle panel: plays before the result popup (DcHud.ts BattleRun); the whole scrim is the tap target and jumps to the popup. Dice are drawn by buildDice3D, one surface per side (die centre is at 98,116 inside a 300x200 surface). -->
       <Button Style="{StaticResource DcScrimBtn}" Margin="0,0,0,0" Width="1080" Height="2340" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
               Command="{Binding events.onPopupContinue}" Visibility="{Binding showBattle, Converter={StaticResource BoolToVis}}">
