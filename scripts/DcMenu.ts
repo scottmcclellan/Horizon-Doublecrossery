@@ -135,6 +135,9 @@ export const QUICK_STAGGER_S = 0.07; // quick intro stagger
 export const SLIDE_S = 0.7; // full intro: camera slide from the left column to the right
 export const SETTLE_S = 1.1; // full intro: camera eases to the gameplay pose
 export const INTRO_HUD_FADE_S = 0.4; // the HUD fades in over this long; DcIntroDoneEvent is sent this long before the camera settle ends (full intro)
+/** The intro caption stays this long (seconds), then fades out over CAPTION_FADE_S and is hidden. */
+export const CAPTION_HOLD_S = 3;
+export const CAPTION_FADE_S = 0.4;
 export const INTRO_HUD_FADE_DELAY_S = 0.5; // full intro: the HUD stays hidden this long after DcIntroFadeEvent before its fade starts (fade starts 0.1 s after the camera lands)
 export const INTRO_MAX_S = 10; // tiles are snapped to their slots after this long
 export const BOUNCE_HEIGHT_M = 0.18; // one bounce after first contact
@@ -296,6 +299,7 @@ export class DcMenuViewModel extends UiViewModel {
   public showCaption: boolean = false;
   public captionLine2: string = '';
   public showTint: boolean = true;
+  public captionOpacity: number = 1;
   public players2Sel: boolean = true;
   public players3Sel: boolean = false;
   public players4Sel: boolean = false;
@@ -381,6 +385,7 @@ export class DcMenu extends Component {
   private phraseIdx = -1;
   /** True while the intro caption is up. */
   private captionOn = false;
+  private captionAge = 0;
 
   @subscribe(OnEntityStartEvent, {execution: ExecuteOn.Everywhere})
   onStart(): void {
@@ -442,6 +447,7 @@ export class DcMenu extends Component {
   /** Holds the load screen until the backdrop is ready (or LOAD_MAX_S passes), then fades it out. */
   @subscribe(OnWorldUpdateEvent, {execution: ExecuteOn.Everywhere})
   onLoadUpdate(ev: OnWorldUpdateEventPayload): void {
+    this.tickCaption(ev.deltaTime);
     if (this.loadDone || this.customUi === null) return;
     this.loadT += Math.min(ev.deltaTime, 0.1);
     if (this.loadReadyAt < 0 && this.loadT >= LOAD_MAX_S) {
@@ -538,14 +544,31 @@ export class DcMenu extends Component {
       this.viewModel.showCaption = true;
       this.viewModel.showTint = false;
       this.captionOn = true;
+      this.captionAge = 0;
+      this.viewModel.captionOpacity = 1;
       this.customUi.isVisible = true;
     });
+  }
+
+  /** Caption timer: held CAPTION_HOLD_S, then the bound opacity falls over CAPTION_FADE_S and the layer hides (the intro events hide it sooner and reset this). */
+  private tickCaption(dt: number): void {
+    if (!this.captionOn) return;
+    this.captionAge += Math.min(dt, 0.1);
+    const f = (this.captionAge - CAPTION_HOLD_S) / CAPTION_FADE_S;
+    if (f <= 0) return;
+    if (f >= 1) {
+      this.hideCaption();
+      return;
+    }
+    this.viewModel.captionOpacity = 1 - f;
   }
 
   /** Hides the caption layer; does nothing unless the caption is up, so a visible menu is never touched. */
   private hideCaption(): void {
     if (!this.captionOn || this.customUi === null) return;
     this.captionOn = false;
+    this.captionAge = 0;
+    this.viewModel.captionOpacity = 1;
     this.viewModel.showCaption = false;
     this.viewModel.showTint = true;
     this.customUi.isVisible = false;
