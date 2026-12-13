@@ -132,7 +132,7 @@ test('HUD source: the lesson is served only until it was played; the Tutorial pa
   assert.equal((HUD.match(/this\.noteLessonPlayed\(\)/g) ?? []).length, 3, 'release, script end, board end');
   assert.match(HUD, /setLessonDone\(profile\.lessonDone\)/);
   assert.match(HUD, /setLessonDone\(this\.profile\.lessonDone\)/);
-  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-13-tutorial-3';"));
+  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-13-cardart-1';"));
 });
 
 test('menu source: onTutorial sends the run event with tutorial true, Play with tutorial false; the button follows the flag', () => {
@@ -198,4 +198,72 @@ test('DcMenu.xaml: well formed, exactly one button bound to events.onTutorial, v
   assert.match(buttons[0], /Visibility="\{Binding showTutorial, Converter=\{StaticResource BoolToVis\}\}"/);
   assert.equal((MENU_XAML.match(/events\.onTutorial/g) ?? []).length, 1);
   assert.match(MENU_XAML, /<Button[^>]*Margin="270,2080,0,0"[^>]*Width="540" Height="130"[^>]*events\.onTutorial|<Button[^>]*events\.onTutorial/);
+});
+
+// Lesson cards with a picture: LESSON_CARDS[x].art is a DC_TEXTURES key; the HUD shows the compact card or the taller picture card, never both.
+const ART_CARDS = { raise: 'outbid_1', settled: 'bribe_settled_1', siege: 'siege_win_1', ogre: 'ogre', castle: 'castle', swing: 'cards_side_swing_640', swing2: 'cards_side_swing_640', thief: 'cards_side_thief_640' };
+const PLAIN_CARDS = ['roll', 'bid', 'bid2', 'bid3', 'keep', 'toll', 'crossed', 'broke'];
+
+test('lesson card art: eight cards carry an art key that exists in DC_TEXTURES, the other eight carry none', async () => {
+  const { LESSON_CARDS } = await import('../scripts/core/runData.ts');
+  const assets = read('scripts/DcAssets.ts');
+  const tex = assets.slice(assets.indexOf('export const DC_TEXTURES'), assets.indexOf('} as const', assets.indexOf('export const DC_TEXTURES')));
+  const keys = new Set([...tex.matchAll(/^\s*['"]?([A-Za-z0-9_]+)['"]?\s*:\s*new TextureAsset/gm)].map((m) => m[1]));
+  assert.ok(keys.size > 50, 'parsed the texture table');
+  assert.equal(Object.keys(LESSON_CARDS).length, 16);
+  for (const [id, art] of Object.entries(ART_CARDS)) {
+    assert.equal(LESSON_CARDS[id].art, art, id);
+    assert.ok(keys.has(art), `${id}: art ${art} is not in DC_TEXTURES`);
+  }
+  for (const id of PLAIN_CARDS) assert.equal(LESSON_CARDS[id].art, undefined, id);
+  assert.equal(Object.keys(ART_CARDS).length + PLAIN_CARDS.length, 16);
+});
+
+test('lesson card XAML: compact and picture cards are gated by their own flags, each with a Got it button on onLessonCardOk; the picture shows whole', () => {
+  const xaml = read('UI/DcHud.xaml');
+  const grab = (flag) => {
+    const start = xaml.indexOf(`<Grid Visibility="{Binding ${flag}, Converter={StaticResource BoolToVis}}">`);
+    assert.ok(start >= 0, `${flag} block exists`);
+    assert.equal(xaml.split(`Binding ${flag},`).length - 1, 1, `${flag} gates exactly one block`);
+    return xaml.slice(start, xaml.indexOf('\n      </Grid>', start));
+  };
+  const plain = grab('lessonCardPlainShow');
+  const art = grab('lessonCardArtShow');
+  for (const block of [plain, art]) {
+    assert.match(block, /<Rectangle Fill="#D0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"\/>/, 'scrim');
+    assert.equal((block.match(/events\.onLessonCardOk/g) ?? []).length, 1);
+    assert.match(block, /<Button[^>]*Command="\{Binding events\.onLessonCardOk\}"[^>]*>[\s\S]*Got it/);
+    assert.match(block, /Text="\{Binding lessonCardTitle\}"/);
+    assert.match(block, /Text="\{Binding lessonCardBody\}"/);
+  }
+  assert.doesNotMatch(plain, /lessonCardArt\b/);
+  const pic = [...art.matchAll(/<Image\b[^>]*>/g)].map((m) => m[0]).filter((t) => t.includes('Source="{Binding lessonCardArt}"'));
+  assert.equal(pic.length, 1);
+  assert.match(pic[0], /Stretch="Uniform"/);
+  assert.doesNotMatch(pic[0], /Stretch="(UniformToFill|Fill|None)"/);
+  assert.equal((xaml.match(/events\.onLessonCardOk/g) ?? []).length, 2, 'only the two cards bind it');
+  assert.equal(xaml.includes('Binding showLessonCard,'), false, 'the old flag no longer gates a block directly');
+  // the taller card stays inside the 2340 design height
+  const frame = art.match(/<Image Margin="(\d+),(\d+),0,0" Width="(\d+)" Height="(\d+)"[^>]*Source="\{Binding panelFrameImg\}"/);
+  assert.ok(frame);
+  assert.ok(Number(frame[2]) + Number(frame[4]) <= 2340);
+});
+
+test('lesson card HUD source: setLessonCard is the only writer of the four card fields, both gates follow cardUp and are never both true', () => {
+  const m = HUD.match(/function setLessonCard\(vm: DcHudViewModel, cardUp: boolean, card: LessonCard \| null\): void \{([\s\S]*?)\n\}/);
+  assert.ok(m, 'helper exists');
+  assert.equal(
+    m[1].replace(/\s+/g, ' ').trim(),
+    'const cardArt = card !== null && card.art !== undefined ? dcTexture(card.art) : null; vm.lessonCardArt = cardArt; vm.showLessonCard = cardUp; vm.lessonCardArtShow = cardUp && cardArt !== null; vm.lessonCardPlainShow = cardUp && cardArt === null;',
+  );
+  const outside = HUD.replace(m[0], '');
+  for (const f of ['showLessonCard', 'lessonCardArtShow', 'lessonCardPlainShow', 'lessonCardArt']) {
+    const assign = new RegExp(String.raw`\.${f}\s*(=[^=]|\+\+|--)`);
+    assert.equal(assign.test(outside), false, f + ' assigned outside the helper');
+  }
+  // every clear site (new board, new match, tutorial off, tutorial render, goToMenu) clears through the helper; the lesson render sets it
+  assert.equal((HUD.match(/setLessonCard\([^,]+, false, null\);/g) ?? []).length, 5);
+  assert.equal((HUD.match(/setLessonCard\(vm, cardUp, card\);/g) ?? []).length, 1);
+  assert.match(HUD, /setLessonCard\(this\.viewModel, false, null\);/);
+  assert.equal((HUD.match(/setLessonCard\(/g) ?? []).length, 7, 'declaration + 5 clears + 1 set');
 });

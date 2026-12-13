@@ -41,7 +41,7 @@ import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
 import {BOSS_RESTRICTIONS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchRewardBonus, buyItem, buyPawnSkin, buyPowerUp, chooseNode, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runMap, runNext, runNode, stopHeader, stopOffers, takePowerUp} from './core/runData';
-import type {BranchNode, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
+import type {BranchNode, LessonCard, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {Intent, LegalIntent, Seat} from './core/types';
 import {confirmSkipCard} from './core/tutorial/coach-text';
@@ -49,6 +49,16 @@ import type {TutorialCard} from './core/tutorial/coach-text';
 import {memoryStorage} from './core/tutorial/controller';
 import {clearProgress, resumeCard, startTutorialSession} from './core/tutorial/session';
 import type {TutorialSession} from './core/tutorial/session';
+
+/** The one place that sets the lesson card gates: both layout flags always follow showLessonCard, so a clear can never leave a card stuck. */
+function setLessonCard(vm: DcHudViewModel, cardUp: boolean, card: LessonCard | null): void {
+  const cardArt = card !== null && card.art !== undefined ? dcTexture(card.art) : null;
+  vm.lessonCardArt = cardArt;
+  vm.showLessonCard = cardUp;
+  vm.lessonCardArtShow = cardUp && cardArt !== null;
+  vm.lessonCardPlainShow = cardUp && cardArt === null;
+}
+
 
 /** The fixed opening of the FIRST scrimmage started in a session, one entry per player count (2 to 4).
  *  Chosen by simulation on 2026-11-25 (seeds 1..20000 per player count): with five different AI personas standing in for the human, each seed gives a win in 5 of 5 runs, no early knockout, and a won bribe, a completed set, a toll received and a siege chance within the first 8 rounds. Runner-ups: 2p 23, 60; 3p 44, 69; 4p 100, 124. Re-run the search if LIVE_MATCH_CONFIG, the AI or the default opponent line-up changes. */
@@ -83,7 +93,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-13-tutorial-3';
+const BUILD_STAMP = '2026-12-13-cardart-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -1405,6 +1415,9 @@ export class DcHudViewModel extends UiViewModel {
   public showLessonCard: boolean = false;
   public lessonCardTitle: string = '';
   public lessonCardBody: string = '';
+  public lessonCardPlainShow: boolean = false;
+  public lessonCardArtShow: boolean = false;
+  public lessonCardArt: Maybe<TextureAsset> = null;
   public hintText: string = '';
   public hintShow: boolean = false;
   public nextShow: boolean = false;
@@ -5245,7 +5258,7 @@ export class DcHud extends Component {
       vm.showPopup = false;
       vm.coachShow = false;
       vm.lessonShow = false;
-      vm.showLessonCard = false;
+      setLessonCard(vm, false, null);
       vm.cardShow = false;
       vm.showChooser = false;
       vm.showSiegePick = false;
@@ -5481,7 +5494,7 @@ export class DcHud extends Component {
       vm.showPopup = false;
       vm.coachShow = false;
       vm.lessonShow = false;
-      vm.showLessonCard = false;
+      setLessonCard(vm, false, null);
       vm.cardShow = false;
       vm.showChooser = false;
       vm.showSiegePick = false;
@@ -5741,7 +5754,7 @@ export class DcHud extends Component {
     if (tut === null) {
       vm.coachShow = false;
       vm.lessonShow = false;
-      vm.showLessonCard = false;
+      setLessonCard(vm, false, null);
       vm.hintShow = false;
       vm.nextShow = false;
       vm.skipShow = false;
@@ -5771,7 +5784,7 @@ export class DcHud extends Component {
     const hint = tv.hintText !== null && tv.hintText !== '' ? tv.hintText : tv.notice !== null ? tv.notice : '';
 
     vm.lessonShow = false;
-    vm.showLessonCard = false;
+    setLessonCard(vm, false, null);
     vm.coachShow = card === null && tv.coachText !== '' && this.anim === null; // hidden while a move animates; shows again on arrival
     // Never cover what the step points at: while the person acts (buttons at the bottom) the coach goes to the top, under the
     // seat strip; a 'board' step or the chooser keeps the board in full view with the coach at the bottom.
@@ -5871,9 +5884,9 @@ export class DcHud extends Component {
         console.log(`[DcHud] lesson card=${v.id}`);
       }
     }
-    vm.showLessonCard = cardUp;
     vm.lessonCardTitle = card !== null ? card.title : '';
     vm.lessonCardBody = card !== null ? card.body : '';
+    setLessonCard(vm, cardUp, card);
     if (text !== '' && v.id !== this.lessonBeatLogged) {
       this.lessonBeatLogged = v.id;
       console.log(`[DcHud] lesson beat=${v.id}`);
@@ -6478,7 +6491,7 @@ export class DcHud extends Component {
     this.overlayCard = null;
     this.viewModel.coachShow = false;
     this.viewModel.lessonShow = false;
-    this.viewModel.showLessonCard = false;
+    setLessonCard(this.viewModel, false, null);
     this.viewModel.skipShow = false;
     this.viewModel.cardShow = false;
     this.popups = [];
