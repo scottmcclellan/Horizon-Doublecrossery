@@ -2,7 +2,7 @@
  * DcFeedback: Doublecrossery's shared feedback helper. Game code calls dcFeedback('<event name>') and the matching
  * phone haptic and sound effect play together, honouring the Options settings (Music and Sound volume sliders, Haptics toggle).
  *
- * Event names (DcFeedbackName): introTileLanded, buttonTap, siegeWon, siegeLost, setBought, doublecross, dieRoll, pawnStep.
+ * Event names (DcFeedbackName): the eight with haptics (introTileLanded ... pawnStep) and the sound-only ones (diceSettle ... sideChamber).
  * An unknown name does nothing and never throws.
  *
  * Settings live here (module state, client side); DcAudio.ts plays the music loop and saves the settings in a player variable.
@@ -11,7 +11,11 @@
 import {AudioEmitterType, AudioService, HapticLocation, HapticsService, SoundAsset} from 'meta/worlds';
 import type {HapticClip, Vec3} from 'meta/worlds';
 
-export type DcFeedbackName = 'introTileLanded' | 'buttonTap' | 'siegeWon' | 'siegeLost' | 'setBought' | 'doublecross' | 'dieRoll' | 'pawnStep';
+export type DcFeedbackName =
+  | 'introTileLanded' | 'buttonTap' | 'siegeWon' | 'siegeLost' | 'setBought' | 'doublecross' | 'dieRoll' | 'pawnStep'
+  | 'diceSettle' | 'bribe' | 'outbid' | 'bribesSettle' | 'tollPaid' | 'tollEarned' | 'castleIncome' | 'ogreAdded' | 'castleBuilt'
+  | 'siegeStart' | 'thief' | 'robbed' | 'chainSwing' | 'lucky' | 'knockedOut' | 'boardWon' | 'runLost' | 'popupOpen' | 'payout'
+  | 'marketBuy' | 'powerUp' | 'roundStart' | 'mapOpen' | 'bailout' | 'sideChamber';
 
 // ---- Tuning: sound volumes (linear, 1 = as recorded). The music sits at DC_MUSIC_VOLUME (DcAudio.ts), well under these. ----
 const VOL_THUD = 1.0;
@@ -24,11 +28,27 @@ const VOL_DOUBLECROSS = 1.0;
 const VOL_DIE_ROLL = 1.4;
 /** Pawn hop tap: kept subtle, it plays on every tile a pawn crosses. */
 const VOL_PAWN_STEP = 0.35;
+/** Short ticks. */
+const VOL_DICE_SETTLE = 0.7;
+const VOL_ROUND_START = 0.7;
+const VOL_SIDE_CHAMBER = 0.7;
+/** Rendered 1-2 dB quiet by the owner, so lifted by about 15 percent. */
+const VOL_POPUP_OPEN = 0.8;
+const VOL_BRIBE = 1.15;
+const VOL_MARKET_BUY = 1.15;
+const VOL_CASTLE_INCOME = 1.15;
+const VOL_MAP_OPEN = 1.15;
+/** Coins and actions. */
+const VOL_ACTION = 1.0;
+/** Big moments. */
+const VOL_BIG = 1.1;
+/** A rival's action plays at this share of the person's volume. */
+export const DC_RIVAL_VOLUME_SCALE = 0.45;
 /** Spatial range of the intro thud at its tile (m). */
 const THUD_MIN_MAX_M = {x: 4, y: 40};
 
 // ---- Haptic clips: six distinct feels (time in ms, amplitude and frequency 0..1). ----
-const HAPTICS: Record<DcFeedbackName, HapticClip> = {
+const HAPTICS: Partial<Record<DcFeedbackName, HapticClip>> = {
   // Heavy low thud: one hard low transient with a short body that dies fast.
   introTileLanded: {
     amplitudeEnvelope: [{timeMs: 0, value: 0.9}, {timeMs: 60, value: 0.5}, {timeMs: 140, value: 0}],
@@ -229,6 +249,81 @@ function soundFor(name: DcFeedbackName): SoundAsset {
     case 'pawnStep':
       s = new SoundAsset('@Audio/Sfx/PawnStep/meta/sfxlib_rck_PebbleHit_01/sfxlib_rck_PebbleHit_01.wav');
       break;
+    case 'diceSettle':
+      s = new SoundAsset('@Audio/Sfx/DiceSettle.wav');
+      break;
+    case 'bribe':
+      s = new SoundAsset('@Audio/Sfx/Bribe.wav');
+      break;
+    case 'outbid':
+      s = new SoundAsset('@Audio/Sfx/Outbid.wav');
+      break;
+    case 'bribesSettle':
+      s = new SoundAsset('@Audio/Sfx/BribesSettle.wav');
+      break;
+    case 'tollPaid':
+      s = new SoundAsset('@Audio/Sfx/TollPaid.wav');
+      break;
+    case 'tollEarned':
+      s = new SoundAsset('@Audio/Sfx/TollEarned.wav');
+      break;
+    case 'castleIncome':
+      s = new SoundAsset('@Audio/Sfx/CastleIncome.wav');
+      break;
+    case 'ogreAdded':
+      s = new SoundAsset('@Audio/Sfx/OgreAdded.wav');
+      break;
+    case 'castleBuilt':
+      s = new SoundAsset('@Audio/Sfx/CastleBuilt.wav');
+      break;
+    case 'siegeStart':
+      s = new SoundAsset('@Audio/Sfx/SiegeStart.wav');
+      break;
+    case 'thief':
+      s = new SoundAsset('@Audio/Sfx/Thief.wav');
+      break;
+    case 'robbed':
+      s = new SoundAsset('@Audio/Sfx/Robbed.wav');
+      break;
+    case 'chainSwing':
+      s = new SoundAsset('@Audio/Sfx/ChainSwing.wav');
+      break;
+    case 'lucky':
+      s = new SoundAsset('@Audio/Sfx/Lucky.wav');
+      break;
+    case 'knockedOut':
+      s = new SoundAsset('@Audio/Sfx/KnockedOut.wav');
+      break;
+    case 'boardWon':
+      s = new SoundAsset('@Audio/Sfx/BoardWon.wav');
+      break;
+    case 'runLost':
+      s = new SoundAsset('@Audio/Sfx/RunLost.wav');
+      break;
+    case 'popupOpen':
+      s = new SoundAsset('@Audio/Sfx/PopupOpen.wav');
+      break;
+    case 'payout':
+      s = new SoundAsset('@Audio/Sfx/Payout.wav');
+      break;
+    case 'marketBuy':
+      s = new SoundAsset('@Audio/Sfx/MarketBuy.wav');
+      break;
+    case 'powerUp':
+      s = new SoundAsset('@Audio/Sfx/PowerUp.wav');
+      break;
+    case 'roundStart':
+      s = new SoundAsset('@Audio/Sfx/RoundStart.wav');
+      break;
+    case 'mapOpen':
+      s = new SoundAsset('@Audio/Sfx/MapOpen.wav');
+      break;
+    case 'bailout':
+      s = new SoundAsset('@Audio/Sfx/Bailout.wav');
+      break;
+    case 'sideChamber':
+      s = new SoundAsset('@Audio/Sfx/SideChamber.wav');
+      break;
     default:
       s = new SoundAsset('@Audio/Sfx/Doublecross.wav');
       break;
@@ -246,6 +341,31 @@ const VOLUMES: Record<DcFeedbackName, number> = {
   doublecross: VOL_DOUBLECROSS,
   dieRoll: VOL_DIE_ROLL,
   pawnStep: VOL_PAWN_STEP,
+  diceSettle: VOL_DICE_SETTLE,
+  bribe: VOL_BRIBE,
+  outbid: VOL_ACTION,
+  bribesSettle: VOL_ACTION,
+  tollPaid: VOL_ACTION,
+  tollEarned: VOL_ACTION,
+  castleIncome: VOL_CASTLE_INCOME,
+  ogreAdded: VOL_ACTION,
+  castleBuilt: VOL_ACTION,
+  siegeStart: VOL_ACTION,
+  thief: VOL_ACTION,
+  robbed: VOL_ACTION,
+  chainSwing: VOL_ACTION,
+  lucky: VOL_ACTION,
+  knockedOut: VOL_BIG,
+  boardWon: VOL_BIG,
+  runLost: VOL_BIG,
+  popupOpen: VOL_POPUP_OPEN,
+  payout: VOL_ACTION,
+  marketBuy: VOL_MARKET_BUY,
+  powerUp: VOL_ACTION,
+  roundStart: VOL_ROUND_START,
+  mapOpen: VOL_MAP_OPEN,
+  bailout: VOL_ACTION,
+  sideChamber: VOL_SIDE_CHAMBER,
 };
 
 /** Options for one feedback call. */
@@ -256,17 +376,20 @@ export interface DcFeedbackOptions {
   sound?: boolean;
   /** false plays the sound only (the haptic fires separately, e.g. at the tile's actual contact). */
   haptic?: boolean;
+  /** Multiplies the sound volume (a rival's action plays at DC_RIVAL_VOLUME_SCALE). Default 1. */
+  volumeScale?: number;
 }
 
 /**
  * Plays the named event's haptic and sound together. Unknown names do nothing. Never throws.
  */
 export function dcFeedback(name: string, options?: DcFeedbackOptions): void {
-  if (!Object.prototype.hasOwnProperty.call(HAPTICS, name)) return;
+  if (!Object.prototype.hasOwnProperty.call(VOLUMES, name)) return;
   const key = name as DcFeedbackName;
-  if (options?.haptic !== false && isFxOn('haptics')) {
+  const clip = HAPTICS[key];
+  if (clip !== undefined && options?.haptic !== false && isFxOn('haptics')) {
     try {
-      HapticsService.get().playOneShot(HapticLocation.BothHands, HAPTICS[key]);
+      HapticsService.get().playOneShot(HapticLocation.BothHands, clip);
     } catch (error: unknown) {
       logOnce(error);
     }
@@ -274,10 +397,11 @@ export function dcFeedback(name: string, options?: DcFeedbackOptions): void {
   if (options?.sound !== false && isFxOn('sfx') && !soundFailed) {
     try {
       const pos = options?.position;
+      const vol = VOLUMES[key] * (options?.volumeScale ?? 1) * fxLevelFraction('sfx');
       AudioService.get().playOneShotAsset(
         pos != null
-          ? {soundAsset: soundFor(key), emitterType: AudioEmitterType.Spatial, position: pos, minMaxDistance: THUD_MIN_MAX_M as never, playVolume: VOLUMES[key] * fxLevelFraction('sfx')}
-          : {soundAsset: soundFor(key), emitterType: AudioEmitterType.NonSpatial, playVolume: VOLUMES[key] * fxLevelFraction('sfx')},
+          ? {soundAsset: soundFor(key), emitterType: AudioEmitterType.Spatial, position: pos, minMaxDistance: THUD_MIN_MAX_M as never, playVolume: vol}
+          : {soundAsset: soundFor(key), emitterType: AudioEmitterType.NonSpatial, playVolume: vol},
       );
     } catch (error: unknown) {
       soundFailed = true; // a failed sound never blocks the game
@@ -299,21 +423,79 @@ export interface DcFeedbackMatchEvent {
   seat?: number | null;
   defender?: number | null;
   win?: boolean;
+  owner?: number | null;
+  previous?: number | null;
+  target?: number | null;
+  set?: string;
+  castle?: boolean;
+  across?: boolean;
+  settled?: readonly unknown[];
+  payers?: ReadonlyArray<{seat: number}>;
+}
+
+/** True when this seat was knocked out or bailed out in the step (that sound outranks its toll, fee or theft sound). */
+function wentOut(step: readonly DcFeedbackMatchEvent[], seat: number | null | undefined): boolean {
+  return step.some((x) => (x.type === 'knocked_out' || x.type === 'bailout') && x.seat === seat);
+}
+
+/** Plays a sound for the person at full volume, or for a rival at DC_RIVAL_VOLUME_SCALE and without a haptic. */
+function playFor(name: DcFeedbackName, mine: boolean): void {
+  if (mine) dcFeedback(name);
+  else dcFeedback(name, {volumeScale: DC_RIVAL_VOLUME_SCALE, haptic: false});
 }
 
 /**
- * Maps one match event to its feedback for the human player: siege won or lost on either side of the siege,
- * the human buying a set, and a doublecrossery on the human's set. Other events play nothing.
+ * Maps one match event to its feedback. `step` is every event of the same step (default: just this one); it keeps
+ * one moment to one sound: a toll, fee or theft that knocks a player out plays KnockedOut only, a game_over in the
+ * step leaves the end sound to the end panel, and an own bribe that outbids the person plays Outbid instead of Bribe.
+ * The person gets siege, set, bribe, toll, castle, thief, lucky, bailout and side-chamber sounds; a rival's bribe, set,
+ * ogre, castle, thief and toll play at DC_RIVAL_VOLUME_SCALE. Other events play nothing.
  */
-export function dcMatchEventFeedback(e: DcFeedbackMatchEvent, humanSeat: number): void {
+export function dcMatchEventFeedback(e: DcFeedbackMatchEvent, humanSeat: number, step?: readonly DcFeedbackMatchEvent[]): void {
   try {
+    const all = step ?? [e];
+    const mine = e.seat === humanSeat;
     if (e.type === 'siege') {
       if (e.seat === humanSeat) dcFeedback(e.win === true ? 'siegeWon' : 'siegeLost');
       else if (e.defender === humanSeat) dcFeedback(e.win === true ? 'siegeLost' : 'siegeWon');
     } else if (e.type === 'bought') {
-      if (e.seat === humanSeat) dcFeedback('setBought');
+      playFor('setBought', mine);
     } else if (e.type === 'doublecross') {
-      if (e.seat === humanSeat) dcFeedback('doublecross');
+      if (mine) dcFeedback('doublecross');
+    } else if (e.type === 'bribed') {
+      const raised = all.find((x) => x.type === 'bribe_raised' && x.seat === e.seat && x.set === e.set);
+      if (!mine && raised !== undefined && raised.previous === humanSeat) dcFeedback('outbid');
+      else playFor('bribe', mine);
+    } else if (e.type === 'phase_ended') {
+      if (e.settled !== undefined && e.settled.length > 0) dcFeedback('bribesSettle');
+    } else if (e.type === 'toll_paid') {
+      if (wentOut(all, e.seat)) return;
+      if (mine) dcFeedback('tollPaid');
+      else if (e.owner === humanSeat) dcFeedback('tollEarned');
+      else playFor('tollEarned', false);
+    } else if (e.type === 'fee_paid') {
+      if (mine && !wentOut(all, e.seat)) dcFeedback('tollPaid');
+    } else if (e.type === 'castle_income') {
+      if (mine) dcFeedback('castleIncome');
+    } else if (e.type === 'reinforced') {
+      playFor(e.castle === true ? 'castleBuilt' : 'ogreAdded', mine);
+    } else if (e.type === 'thief') {
+      if (e.target === null || e.target === undefined || wentOut(all, e.target)) return;
+      if (e.target === humanSeat) dcFeedback('robbed');
+      else playFor('thief', mine);
+    } else if (e.type === 'lucky') {
+      if (mine) dcFeedback('lucky');
+    } else if (e.type === 'tribute') {
+      const involved = mine || (e.payers !== undefined && e.payers.some((p) => p.seat === humanSeat));
+      if (involved && !all.some((x) => x.type === 'knocked_out' || x.type === 'bailout')) dcFeedback('sideChamber');
+    } else if (e.type === 'tough') {
+      if (mine && !wentOut(all, e.seat)) dcFeedback('sideChamber');
+    } else if (e.type === 'moved') {
+      if (e.across === true) dcFeedback('chainSwing');
+    } else if (e.type === 'bailout') {
+      if (mine) dcFeedback('bailout');
+    } else if (e.type === 'knocked_out') {
+      if (!all.some((x) => x.type === 'game_over')) dcFeedback('knockedOut');
     }
   } catch (error: unknown) {
     logOnce(error);

@@ -93,7 +93,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-13-cardart-1';
+const BUILD_STAMP = '2026-12-13-audio-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -248,6 +248,8 @@ const ROLL_PULSE_HZ = 15;
 const ROLL_PULSE_EPS = 0.02;
 /** Fast pace: seconds a scrimmage event popup stays before it dismisses itself. */
 const FAST_POPUP_SECONDS = 1.2;
+/** Seconds after the end panel's win sound before the payout sound plays. */
+const PAYOUT_DELAY_S = 0.9;
 /** Siege battle panel (seconds at normal pace; fast pace runs the same timeline at double speed): both dice idle for BATTLE_INTRO_S,
  *  the attacker die tumbles alone for BATTLE_TUMBLE_S and lands, BATTLE_PAUSE_S later the defender die tumbles alone for the same length,
  *  the Victory tag shows BATTLE_TAG_DELAY_S after the second landing and the panel closes BATTLE_HOLD_S after the tag (5.65 s in all). */
@@ -4307,6 +4309,18 @@ export class DcHud extends Component {
   /** Hop sounds already played for the running move (counted apart from animLastShown, since each sound leads its hop). */
   private animSounds: number = 0;
   private heldTicker: {ticker: string; sub: string} | null = null;
+  /** Landing sounds (toll, castle income, theft...) held until the pawn has arrived; played by finishMove. */
+  private heldSounds: Array<{e: DcFeedbackMatchEvent; step: DcFeedbackMatchEvent[]}> = [];
+  /** The event popup (or lesson card) whose open sound already played, so a redraw never repeats it. */
+  private popupSounded: object | null = null;
+  private tutCardKey: string = '';
+  /** The match whose end sound (BoardWon or RunLost) already played. */
+  private endSoundedFor: Match | null = null;
+  /** Highest round that has been announced (RoundStart plays when it rises). */
+  private roundSeen: number = 0;
+  /** A run board paid out: the payout sound follows the end sound after PAYOUT_DELAY_S (payoutDelay counts down, below 0 = idle). */
+  private payoutDue: boolean = false;
+  private payoutDelay: number = -1;
   private dbgFrames: number = 0;
   private dbgSum: number = 0;
   private dbgMax: number = 0;
@@ -4472,6 +4486,9 @@ export class DcHud extends Component {
     this.lessonCardLogged = '';
     this.lessonLine = '';
     this.lessonLineLeft = 0;
+    this.payoutDue = false;
+    this.payoutDelay = -1;
+    this.tutCardKey = '';
     this.clearMove();
     this.overlayCard = null;
     this.lastBeat = '';
@@ -4490,6 +4507,7 @@ export class DcHud extends Component {
       // a resumed board (restored) or a plain scrimmage
       this.match = restored ?? (diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players}));
     }
+    this.roundSeen = this.match.game.round;
     console.log(`[DcMenu] start ${variant !== null ? variant.label : 'scrimmage'} players=${players} seed=${this.seed}`);
     this.ticker = 'Match starting';
     this.tickerSub = '';
@@ -4545,7 +4563,11 @@ export class DcHud extends Component {
     this.lesson = null;
     this.lessonLine = '';
     this.lessonLineLeft = 0;
+    this.payoutDue = false;
+    this.payoutDelay = -1;
     this.match = this.tut.match;
+    this.roundSeen = this.match.game.round;
+    this.tutCardKey = '';
     this.clearMove();
     this.variant = null;
     this.resendTicks = CAMERA_RESEND_TICKS;
@@ -4743,13 +4765,16 @@ export class DcHud extends Component {
     this.animLastShown = 0;
     this.animSounds = 0;
     this.heldTicker = null;
+    this.heldSounds = [];
   }
 
   /** Ends a running move at once and shows the real state (ticker, pop-ups, prompts). */
   private finishMove(): void {
     if (this.anim === null) return;
     const held = this.heldTicker;
+    const sounds = this.heldSounds;
     this.clearMove();
+    for (const hs of sounds) dcMatchEventFeedback(hs.e, this.match !== null ? this.match.humanSeat : -1, hs.step);
     if (held !== null) {
       this.ticker = held.ticker;
       this.tickerSub = held.sub;
@@ -4814,6 +4839,7 @@ export class DcHud extends Component {
     vm.dShade0 = 0;
     vm.dShade1 = 0;
     console.log(`[DcHud] roll settled dice=${h.dice.join(',')}`);
+    dcFeedback('diceSettle');
     try {
       this.afterStep(h.match, h.events, h.before);
     } catch (e) {
@@ -4962,8 +4988,16 @@ export class DcHud extends Component {
     // event popup
     const pop = this.anim === null ? this.popups[0] : undefined; // a landing's pop-up waits for the pawn to arrive
     if (this.battle !== null && pop !== this.battle.pop) this.battle = null;
-    if (this.battle === null && pop !== undefined && pop.battle !== null) this.battle = {pop, info: pop.battle, t: 0, attRollSound: false, defRollSound: false, attLanded: false, defLanded: false};
+    if (this.battle === null && pop !== undefined && pop.battle !== null) {
+      this.battle = {pop, info: pop.battle, t: 0, attRollSound: false, defRollSound: false, attLanded: false, defLanded: false};
+      this.popupSounded = pop; // the battle has its own sounds: its result popup stays silent
+      dcFeedback('siegeStart');
+    }
     const battling = this.battle !== null;
+    if (pop !== undefined && !battling && pop !== this.popupSounded) {
+      this.popupSounded = pop;
+      dcFeedback('popupOpen');
+    }
     vm.showBattle = battling;
     if (this.battle !== null) this.pushBattle(this.battle);
     vm.showPopup = pop !== undefined && !battling;
@@ -4983,6 +5017,14 @@ export class DcHud extends Component {
     // match-end panel (after any popups are dismissed)
     const result = this.tut !== null ? null : matchResult(match);
     const endShown = this.ended && result !== null && this.popups.length === 0 && this.anim === null && !this.lessonCardPending(); // the lesson's closing card comes first
+    if (endShown && result !== null && this.endSoundedFor !== match) {
+      this.endSoundedFor = match;
+      dcFeedback(result.humanWon ? 'boardWon' : 'runLost');
+      if (this.payoutDue) {
+        this.payoutDue = false;
+        this.payoutDelay = PAYOUT_DELAY_S;
+      }
+    }
     const runOver = this.run !== null && this.variant !== null && this.run.status !== 'playing';
     vm.showEnd = endShown && !runOver;
     vm.runEndShow = endShown && runOver;
@@ -5313,6 +5355,7 @@ export class DcHud extends Component {
       if (offer.kind === 'powerup') {
         this.run = takePowerUp(run, e.id);
         this.sessionEconomy = true;
+        dcFeedback('powerUp');
         console.log(`[DcRun] stop take id=${e.id}`);
         this.stopLeave();
         return;
@@ -5322,6 +5365,7 @@ export class DcHud extends Component {
       this.sessionEconomy = true;
       this.saveRun();
       this.stopPicked = null;
+      dcFeedback(e.kind === 'powerup' ? 'powerUp' : 'marketBuy');
       console.log(`[DcRun] stop buy id=${e.id} gold=${next.gold} gems=${next.gems}`);
       this.render();
     } catch (err) {
@@ -5525,6 +5569,7 @@ export class DcHud extends Component {
       this.hideMap();
       this.mapScreensOk = false;
     }
+    if (this.mapOn) dcFeedback('mapOpen');
     return this.mapOn;
   }
 
@@ -5778,6 +5823,11 @@ export class DcHud extends Component {
       console.log(`[DcTutorial] beat=${tv.beatId} chapter=${tv.chapter} awaiting=${awaiting}`);
     }
     const card = this.overlayCard !== null ? this.overlayCard : tv.card;
+    const cardKey = card !== null ? `${this.overlayCard !== null ? 'overlay' : tv.beatId}|${card.title}` : '';
+    if (cardKey !== this.tutCardKey) {
+      this.tutCardKey = cardKey;
+      if (cardKey !== '') dcFeedback('popupOpen');
+    }
     const hl: ReadonlySet<string> = this.overlayCard !== null ? none : new Set<string>(tv.highlights);
     let inAction = hl.has('popup');
     for (const h of hl) if (h.startsWith('action:')) inAction = true;
@@ -5881,6 +5931,7 @@ export class DcHud extends Component {
       hlAction = false;
       if (v.id !== this.lessonCardLogged) {
         this.lessonCardLogged = v.id;
+        dcFeedback('popupOpen');
         console.log(`[DcHud] lesson card=${v.id}`);
       }
     }
@@ -5955,6 +6006,7 @@ export class DcHud extends Component {
     let lastMoved = -1;
     if (hops.length > 0) events.forEach((m, i) => (lastMoved = m.event.type === 'moved' ? i : lastMoved));
     let held: {ticker: string; sub: string} | null = null;
+    const step = events.map((x) => x.event as DcFeedbackMatchEvent);
     for (let i = 0; i < events.length; i++) {
       const m = events[i]!;
       const text = describeEvent(match, m);
@@ -5973,7 +6025,11 @@ export class DcHud extends Component {
         if (m.event.dice.length > 1) this.tickerSub = `${m.event.dice.join(' + ')} = ${m.event.total}`;
       }
       if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) this.boardSiegeWins += 1;
-      if (p === null || p.battle === null) dcMatchEventFeedback(m.event as DcFeedbackMatchEvent, match.humanSeat); // siege won/lost, set bought, doublecrossery
+      if (p === null || p.battle === null) {
+        // siege won/lost, bribes, tolls, castles, thief...; events after the move wait for the pawn to arrive
+        if (i > lastMoved && lastMoved >= 0) this.heldSounds.push({e: step[i]!, step});
+        else dcMatchEventFeedback(step[i]!, match.humanSeat, step);
+      }
       if (p !== null) {
         if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) {
           this.lastHeroIdx = pickArtIndex(SIEGE_WIN_KEYS.length, this.lastHeroIdx);
@@ -5991,6 +6047,10 @@ export class DcHud extends Component {
       }
     }
     if (hops.length > 0 && before !== null) this.beginMove(match, before, hops, held);
+    if (match.game.round > this.roundSeen) {
+      this.roundSeen = match.game.round;
+      dcFeedback('roundStart');
+    }
     drainEvents(match);
     this.chooserOpen = false;
     this.chooserPage = 0;
@@ -6070,6 +6130,10 @@ export class DcHud extends Component {
         this.finishIntro();
       }
       return;
+    }
+    if (this.payoutDelay >= 0) {
+      this.payoutDelay -= ev.deltaTime;
+      if (this.payoutDelay < 0 && this.match !== null && this.ended && !this.stopOn && !this.mapOn && (this.viewModel.showEnd || this.viewModel.runEndShow)) dcFeedback('payout');
     }
     this.tickMove(ev.deltaTime);
     this.tickRollPulse(ev.deltaTime);
@@ -6352,7 +6416,9 @@ export class DcHud extends Component {
       const board = run.boardIndex;
       const match = this.match;
       const humanCoins = match !== null ? (match.game.players[match.humanSeat]?.coins ?? 0) : 0;
-      this.run = runMatchResult(run, {won: humanWon, siegeWins: this.boardSiegeWins, goldEarned: goldForWin(run, humanCoins, humanWon)});
+      const goldEarned = goldForWin(run, humanCoins, humanWon);
+      this.run = runMatchResult(run, {won: humanWon, siegeWins: this.boardSiegeWins, goldEarned});
+      this.payoutDue = goldEarned > 0 || (this.run.status !== 'playing' && this.run.gemsEarned > 0);
       console.log(`[DcRun] result board=${board} won=${humanWon} gems=${this.run.gems} status=${this.run.status}`);
       this.runCanAdvance = humanWon && this.run.status === 'playing';
       this.liveSnap = null;
@@ -6469,6 +6535,8 @@ export class DcHud extends Component {
 
   /** Hides the HUD and shows the menu; the running match (if any) is discarded. */
   private goToMenu(): void {
+    this.payoutDue = false;
+    this.payoutDelay = -1;
     const left = this.run;
     if (left !== null && left.status === 'playing' && this.variant !== null && this.tut === null) {
       // leaving a run in progress keeps it: the Dungeon Run button continues it (the stored save already holds this state)
