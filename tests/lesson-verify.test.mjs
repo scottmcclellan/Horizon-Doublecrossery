@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyHuman, humanOptions, matchResult, stepAi, whoActs, createMatch } from '../scripts/core/matchController.ts';
-import { LESSON_BOARD, Lesson, LESSON_DICE, LESSON_SEED, createLessonMatch, stepLessonRival } from '../scripts/core/runData.ts';
+import { LESSON_BOARD, LESSON_MAX_ROUNDS, Lesson, LESSON_DICE, LESSON_SEED, createLessonMatch, stepLessonRival } from '../scripts/core/runData.ts';
 import { runConfig } from '../scripts/core/runData.ts';
 import { createRng } from '../scripts/core/rng.ts';
 import { netWorth } from '../scripts/core/rules.ts';
@@ -106,7 +106,7 @@ function drive({ rival, rngSeed, freeAfter = true, maxSteps = 4000 }) {
 test('determinism: DcHud path equals node path (same config, seat, board, dice)', () => {
   const setup = runConfig(1, [], []);
   const a = createLessonMatch();
-  const b = createMatch({ seed: LESSON_SEED, players: setup.players, personas: setup.personas, config: setup.config, diceQueue: LESSON_DICE });
+  const b = createMatch({ seed: LESSON_SEED, players: setup.players, personas: setup.personas, config: { ...setup.config, swingAcross: true, maxRounds: LESSON_MAX_ROUNDS }, diceQueue: LESSON_DICE });
   assert.notDeepEqual(b.game.spaces, LESSON_BOARD, 'the raw deal is not the lesson board');
   b.game.spaces = LESSON_BOARD.map((c) => ({ ...c })); // createLessonMatch lays the hand-built board
   assert.deepEqual(a.game, b.game);

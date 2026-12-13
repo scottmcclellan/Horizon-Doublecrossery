@@ -29,7 +29,7 @@ import {dcFeedback, dcMatchEventFeedback, fxLabel, fxLevel, onFxChanged, setFxLe
 import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
 import {buildDice3D} from './DcDice3D';
-import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {seatMod, unitBonus} from './core/rules';
@@ -74,16 +74,16 @@ interface MatchVariant {
   lessonBoard: boolean;
 }
 /** Dungeon Run, board one (the run's start node): the config and rival come from runData.ts, the one source of truth. */
-function boardOneVariant(run: RunState | null): MatchVariant {
+function boardOneVariant(run: RunState | null, forceLesson: boolean = false): MatchVariant {
   const setup = run !== null ? matchSetup(run, 0) : runConfig(1, [], []);
-  return {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, skills: setup.skills ?? [], lessonBoard: true};
+  return {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, skills: setup.skills ?? [], lessonBoard: forceLesson || LESSON_EVERY_TIME || !isLessonDone()};
 }
 /** Board one as a playable lesson (plan p3-t11, core/lesson.ts): Dungeon Run starts with a fixed deal and fixed early dice, one coach line per
  *  beat and only the one control the beat names, then plays on normally. false = Dungeon Run is a plain board one match with no prompts. */
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-12-cards-5';
+const BUILD_STAMP = '2026-12-12-tutorial-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -167,8 +167,8 @@ function newRunSeed(): number {
 function runBoardTotal(run: RunState): number {
   return run.visited.includes('gauntlet') ? RUN_BOARD_COUNT - 1 : RUN_BOARD_COUNT;
 }
-/** true = the lesson plays on every Dungeon Run start (testing; persistence is session-only for now). false = only until it was completed once. */
-export const LESSON_EVERY_TIME = true;
+/** true = the lesson plays on every Dungeon Run start (testing). false = Play serves it only until it was played once (profile.lessonDone); the Tutorial button replays it. */
+export const LESSON_EVERY_TIME = false;
 /** true = a board in progress is saved after every applied step and a resumed run continues at the same turn; false = only the run is saved and resume restarts the board. (Measured: a 20-space 3-4 seat late-game save is about 3.8k-5.5k characters wrapped, limit 10,000.) */
 const SAVE_SNAPSHOT_ENABLED: boolean = true;
 /** A save whose stored form {v:1,d:text} is longer than this is written without the board snapshot (the storage limit is 10,000 characters, quotes inside the text count double). */
@@ -4464,7 +4464,7 @@ export class DcHud extends Component {
     this.lastBeat = '';
     this.leaveOpen = false;
     this.viewModel.showLeave = false;
-    if (variant !== null && variant.lessonBoard && LESSON_ENABLED && (LESSON_EVERY_TIME || !isLessonDone())) {
+    if (variant !== null && variant.lessonBoard && LESSON_ENABLED) {
       this.match = createLessonMatch();
       const lessonSkills: Record<string, RivalSkill> = {};
       variant.skills.forEach((k, i) => { if (i > 0 && k !== undefined) lessonSkills[`ai${i}`] = k; });
@@ -5815,7 +5815,15 @@ export class DcHud extends Component {
     this.lesson = null;
     this.lessonLine = '';
     this.lessonLineLeft = 0;
+    this.noteLessonPlayed();
+  }
+
+  /** The lesson was played (script finished, released or its board ended): sets the menu flag and stores profile.lessonDone once. Quitting mid-lesson never gets here. */
+  private noteLessonPlayed(): void {
     markLessonDone();
+    if (this.profile.lessonDone) return;
+    this.profile = {...this.profile, lessonDone: true};
+    this.saveAfterLateLoad();
   }
 
   /** True while the lesson has a card waiting to be read (shown or not yet: it waits for popups, battle and moves to clear). */
@@ -5906,7 +5914,7 @@ export class DcHud extends Component {
   private lessonAfterPopup(): void {
     const lesson = this.lesson;
     if (lesson !== null && lesson.advanceOnPopup(this.popups.length > 0)) {
-      markLessonDone();
+      this.noteLessonPlayed();
       console.log('[DcHud] lesson done');
       this.showLessonLine(LESSON_DONE_LINE);
     }
@@ -6326,6 +6334,7 @@ export class DcHud extends Component {
   private runOnEnd(humanWon: boolean): void {
     const run = this.run;
     if (run === null) return;
+    if (this.lesson !== null) this.noteLessonPlayed(); // the tutorial board ended (win or lose)
     try {
       const board = run.boardIndex;
       const match = this.match;
@@ -6588,8 +6597,9 @@ export class DcHud extends Component {
         this.mergeLateLoad(res.data.profile);
         return;
       }
-      const profile = res.data.profile;
+      const profile = res.data.profile.lessonDone || !isLessonDone() ? res.data.profile : {...res.data.profile, lessonDone: true};
       this.profile = profile;
+      setLessonDone(profile.lessonDone);
       const live = this.run;
       if (this.sessionRunStarted) {
         // late load, nothing earned or spent yet: the profile applies to the run already started, its own parts are dropped
@@ -6620,7 +6630,8 @@ export class DcHud extends Component {
     for (const id of loaded.ownedItemIds) if (!items.includes(id)) items.push(id);
     const skins = [...this.profile.ownedPawnSkinIds];
     for (const id of loaded.ownedPawnSkinIds) if (!skins.includes(id)) skins.push(id);
-    this.profile = {...this.profile, gems: this.profile.gems + loaded.gems, ownedItemIds: items, ownedPawnSkinIds: skins};
+    this.profile = {...this.profile, gems: this.profile.gems + loaded.gems, ownedItemIds: items, ownedPawnSkinIds: skins, lessonDone: this.profile.lessonDone || loaded.lessonDone};
+    setLessonDone(this.profile.lessonDone);
     const live = this.run;
     if (live !== null) {
       const runItems = [...live.ownedItemIds];
@@ -6649,7 +6660,7 @@ export class DcHud extends Component {
       if (run.position.phase === 'match') {
         const setup = matchSetup(run, 0);
         const restored = snap !== null ? restoreMatch(snap, matchSkills(run)) : null;
-        const variant: MatchVariant = {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, skills: setup.skills ?? [], lessonBoard: restored === null && run.boardIndex === 1};
+        const variant: MatchVariant = {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, skills: setup.skills ?? [], lessonBoard: restored === null && run.boardIndex === 1 && !isLessonDone()};
         this.logRunNode(run);
         console.log(`[DcSave] hud resume board=${run.boardIndex} snapshot=${restored !== null ? 'yes' : 'no'}`);
         this.startMatch(setup.players, variant, restored);
@@ -6699,14 +6710,14 @@ export class DcHud extends Component {
     }
   }
 
-  /** DcMenu -> here: Dungeon Run tapped. Board one (see boardOneVariant); the first run plays the lesson (LESSON_ENABLED). */
+  /** DcMenu -> here: Play or Tutorial tapped. Board one (see boardOneVariant); Play serves the lesson only until it was played once, Tutorial (p.tutorial) always starts a fresh run on the lesson and drops any saved run in progress. */
   @subscribe(DcStartDungeonRunEvent, {execution: ExecuteOn.Everywhere})
-  onStartDungeonRun(): void {
+  onStartDungeonRun(p: DcStartDungeonRunPayload): void {
     if (this.customUi === null) return;
     try {
       this.run = null;
-      const pending = this.pendingRun;
-      const snap = this.pendingMatch;
+      const pending = p.tutorial ? null : this.pendingRun;
+      const snap = p.tutorial ? null : this.pendingMatch;
       this.pendingRun = null;
       this.pendingMatch = null;
       if (pending === null || !this.resumeRun(pending, snap)) {
@@ -6719,7 +6730,7 @@ export class DcHud extends Component {
         } catch (e) {
           console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
         }
-        const board = boardOneVariant(this.run);
+        const board = boardOneVariant(this.run, p.tutorial);
         this.startMatch(board.players, board);
       }
       this.customUi.isVisible = !this.introActive;

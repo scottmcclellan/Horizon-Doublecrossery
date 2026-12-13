@@ -322,7 +322,8 @@ test('3c. start node match equals the board-one setup: 2 seats, one cautious riv
   assert.equal(b1.config.boardLen, 20);
   assert.equal(b1.config.siege, true);
   assert.equal(b1.config.castles, true);
-  assert.equal(b1.config.swingAcross, true);
+  assert.equal(b1.config.swingAcross, false, 'the normal board one has no swing hop (only the lesson match turns it on)');
+  assert.equal(b1.config.maxRounds, 8);
   for (const mapId of BRANCH_MAP_IDS) for (let seed = 1; seed <= 10; seed++) {
     const s = createRun(seed, { mapId });
     const set = matchSetup(s, 0);

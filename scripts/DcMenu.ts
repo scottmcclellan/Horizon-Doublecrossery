@@ -42,8 +42,12 @@ export class DcMenuEmptyPayload {}
 export const DcStartScrimmageEvent = new LocalEvent('Dc-StartScrimmage', DcStartScrimmagePayload);
 /** DcMenu -> DcHud: start the guided tutorial. */
 export const DcStartTutorialEvent = new LocalEvent('Dc-StartTutorial', DcMenuEmptyPayload);
-/** DcMenu -> DcHud: start the Dungeon Run board one test match. */
-export const DcStartDungeonRunEvent = new LocalEvent('Dc-StartDungeonRun', DcMenuEmptyPayload);
+/** DcMenu -> DcHud: start a Dungeon Run; tutorial = board one is forced to the scripted lesson. */
+@serializable()
+export class DcStartDungeonRunPayload {
+  @property() readonly tutorial: boolean = false;
+}
+export const DcStartDungeonRunEvent = new LocalEvent('Dc-StartDungeonRun', DcStartDungeonRunPayload);
 /** DcHud -> DcGameComponent: the board length (spaces) of the match now showing, so the 3D tiles fill only the slots in use. */
 @serializable()
 export class DcBoardLenPayload {
@@ -248,13 +252,27 @@ export function markTutorialHandled(): void {
  *  which teaches by playing; the guided tutorial stays under the Tutorial / How to play entry. true restores the offer. */
 export const TUTORIAL_OFFER_ENABLED = false;
 
-/** True once board one's lesson was played to its end on this device (session-only for now, like tutorialHandled; p3-t4 makes it persistent). */
+const lessonListeners: Array<() => void> = [];
+
+/** True once board one's lesson was played on this device (DcHud saves it in profile.lessonDone and restores it on load). */
 export function isLessonDone(): boolean {
   return lessonDone;
 }
 
 export function markLessonDone(): void {
-  lessonDone = true;
+  setLessonDone(true);
+}
+
+/** Sets the lesson flag and tells the menu so the Tutorial button follows it. */
+export function setLessonDone(v: boolean): void {
+  if (lessonDone === v) return;
+  lessonDone = v;
+  for (const fn of lessonListeners) fn();
+}
+
+/** Registers a callback run after the lesson flag changes. */
+export function onLessonDoneChanged(fn: () => void): void {
+  lessonListeners.push(fn);
 }
 
 export function paceLabel(): string {
@@ -264,6 +282,7 @@ export function paceLabel(): string {
 const onScrimmage = new UiEvent('DcMenu-onScrimmage');
 const onDungeonRun = new UiEvent('DcMenu-onDungeonRun');
 const onOptions = new UiEvent('DcMenu-onOptions');
+const onTutorial = new UiEvent('DcMenu-onTutorial');
 const onBack = new UiEvent('DcMenu-onBack');
 const onStart = new UiEvent('DcMenu-onStart');
 const onOptionsBack = new UiEvent('DcMenu-onOptionsBack');
@@ -294,6 +313,8 @@ export class DcMenuViewModel extends UiViewModel {
   public loadBarWidth: number = 0;
   public showScrimmage: boolean = false;
   public showOptions: boolean = false;
+  /** Tutorial button on the main screen: visible once the lesson has been played. */
+  public showTutorial: boolean = false;
   public showHow: boolean = false;
   /** Intro caption over the falling tiles (DcIntroCaptionEvent); the backdrop tint is off while it shows so the tiles stay bright. */
   public showCaption: boolean = false;
@@ -353,6 +374,7 @@ export class DcMenuViewModel extends UiViewModel {
     onScrimmage,
     onDungeonRun,
     onOptions,
+    onTutorial,
     onBack,
     onStart,
     onOptionsBack,
@@ -430,6 +452,10 @@ export class DcMenu extends Component {
       this.customUi.dataContext = this.viewModel;
       this.refreshFxLabels();
       onFxChanged(() => this.refreshFxLabels());
+      this.viewModel.showTutorial = isLessonDone();
+      onLessonDoneChanged(() => {
+        this.viewModel.showTutorial = isLessonDone();
+      });
       this.showMenu();
       console.log('[DcLoad] load screen shown');
     } catch (e) {
@@ -647,7 +673,20 @@ export class DcMenu extends Component {
       setPace('normal'); // the run is always played at normal pace, even after a Fast scrimmage
       this.customUi.isVisible = false;
       this.viewModel.showHow = false;
-      EventService.sendLocally(DcStartDungeonRunEvent, {});
+      EventService.sendLocally(DcStartDungeonRunEvent, {tutorial: false});
+    });
+  }
+
+  /** Tutorial (shown after the lesson was played): a fresh run whose board one is the scripted lesson. */
+  @subscribe(onTutorial, {execution: ExecuteOn.Everywhere})
+  handleTutorial(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => {
+      if (this.customUi === null) return;
+      setPace('normal');
+      this.customUi.isVisible = false;
+      this.viewModel.showHow = false;
+      EventService.sendLocally(DcStartDungeonRunEvent, {tutorial: true});
     });
   }
 

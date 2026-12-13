@@ -29,13 +29,15 @@ export interface LadderBoard {
 const BASE_RULES = { castles: true, siege: true, suddenDeath: false, swingAcross: false } as const;
 /** Round cap of board one (the scripted lesson match: its beats fit in the first eleven rounds, the last round is free play). */
 export const LESSON_MAX_ROUNDS = 12;
+/** Round cap of the normal (randomized) board one, played once the lesson has been seen. */
+export const BOARD_ONE_MAX_ROUNDS = 8;
 
 export const LADDER: readonly LadderBoard[] = [
   {
     board: 1, players: 2, rivals: ['cautious'], lesson: true,
     newIdea: 'Buy sets, guard them, take a set',
-    config: { ...BASE_RULES, swingAcross: true, boardLen: 20, sideCards: ['tough', 'swing'], layaway: true, refund: true, favor: true, houses: true, maxRounds: LESSON_MAX_ROUNDS, bailout: true },
-    reasoning: 'Full 20-chamber board, two seats (the person and one weak cautious rival), sieges and castles on, and swing chambers may hop straight across (swingAcross is on for this board only, so the lesson can teach it). Core rules plus the tough trap (a chamber that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed board and dice, see LESSON_BOARD and LESSON_DICE): bribe, get outbid and raise, a second bribe, a reserve kept, the thief chamber (last chamber of the board) robbed during the first lap, a toll, an ogre, a siege that takes the rival\'s set, a swing across, a castle and a double cross, then free play to the round cap. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
+    config: { ...BASE_RULES, boardLen: 20, sideCards: ['tough', 'swing'], layaway: true, refund: true, favor: true, houses: true, maxRounds: BOARD_ONE_MAX_ROUNDS, bailout: true },
+    reasoning: 'Full 20-chamber board, two seats (the person and one weak cautious rival), sieges and castles on, round cap BOARD_ONE_MAX_ROUNDS. The scripted lesson (createLessonMatch) overrides this with swingAcross on and LESSON_MAX_ROUNDS so it can teach the swing hop. Core rules plus the tough trap (a chamber that costs the lander 1 gold, no owner). Board one is a scripted lesson (fixed board and dice, see LESSON_BOARD and LESSON_DICE): bribe, get outbid and raise, a second bribe, a reserve kept, the thief chamber (last chamber of the board) robbed during the first lap, a toll, an ogre, a siege that takes the rival\'s set, a swing across, a castle and a double cross, then free play to the round cap. The cautious persona keeps the most cash and sieges only at 60 percent odds, so it is the gentlest rival.',
   },
   {
     board: 2, players: 3, rivals: ['cautious', 'balanced'], lesson: false,
@@ -651,7 +653,8 @@ export const LESSON_BOARD: readonly Space[] = [
  */
 export function createLessonMatch(seed: number = LESSON_SEED, dice: readonly number[] = LESSON_DICE): Match {
   const setup = runConfig(1, [], []);
-  const match = createMatch({ seed, players: setup.players, personas: setup.personas, config: setup.config, diceQueue: dice });
+  const config = { ...setup.config, swingAcross: true, maxRounds: LESSON_MAX_ROUNDS };
+  const match = createMatch({ seed, players: setup.players, personas: setup.personas, config, diceQueue: dice });
   match.game.spaces = LESSON_BOARD.map((c) => ({ ...c }));
   return match;
 }

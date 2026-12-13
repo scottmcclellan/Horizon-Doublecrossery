@@ -326,6 +326,10 @@
                 Command="{Binding events.onScrimmage}"/>
         <Button Style="{StaticResource DcPaintOptions}" Margin="270,1920,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onOptions}"/>
+        <Button Style="{StaticResource DcPlateBtn}" Margin="270,2080,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showTutorial, Converter={StaticResource BoolToVis}}"
+                Command="{Binding events.onTutorial}">
+          <TextBlock Text="Tutorial" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
         <Button Style="{StaticResource DcPaintAch}" Margin="300,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showAchievements, Converter={StaticResource BoolToVis}}"/>
         <Button Style="{StaticResource DcPaintLb}" Margin="560,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showLeaderboard, Converter={StaticResource BoolToVis}}"/>
       </Grid>
