@@ -1,3 +1,39 @@
 {
-  "packages": {}
+  "packages": {
+    "meta/FBsfx_Dice_ShakeCup/0.0.1": {
+      "author": "meta",
+      "folderName": "Audio/Sfx/DiceRoll/meta/FBsfx_Dice_ShakeCup",
+      "name": "FBsfx_Dice_ShakeCup",
+      "vcsHeldBack": true,
+      "version": "0.0.1"
+    },
+    "meta/FBsfx_UI_Click_Warm/0.0.1": {
+      "author": "meta",
+      "folderName": "Audio/Sfx/Click/meta/FBsfx_UI_Click_Warm",
+      "name": "FBsfx_UI_Click_Warm",
+      "vcsHeldBack": true,
+      "version": "0.0.1"
+    },
+    "meta/scale_QZAAJ2203934/0.0.1": {
+      "author": "meta",
+      "folderName": "Audio/Music/meta/scale_QZAAJ2203934",
+      "name": "scale_QZAAJ2203934",
+      "vcsHeldBack": true,
+      "version": "0.0.1"
+    },
+    "meta/sfxlib_rck_PebbleHit_01/0.0.1": {
+      "author": "meta",
+      "folderName": "Audio/Sfx/PawnStep/meta/sfxlib_rck_PebbleHit_01",
+      "name": "sfxlib_rck_PebbleHit_01",
+      "vcsHeldBack": true,
+      "version": "0.0.1"
+    },
+    "meta/whimsy_and_wonder_QZAAJ1900488/0.0.1": {
+      "author": "meta",
+      "folderName": "Audio/Music/meta/meta/whimsy_and_wonder_QZAAJ1900488",
+      "name": "whimsy_and_wonder_QZAAJ1900488",
+      "vcsHeldBack": true,
+      "version": "0.0.1"
+    }
+  }
 }
