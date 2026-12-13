@@ -29,7 +29,7 @@ import {dcFeedback, dcMatchEventFeedback, fxLabel, fxLevel, onFxChanged, setFxLe
 import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
 import {buildDice3D} from './DcDice3D';
-import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, setSavedRunPending, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {seatMod, unitBonus} from './core/rules';
@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-12-tutorial-1';
+const BUILD_STAMP = '2026-12-13-tutorial-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -6460,6 +6460,7 @@ export class DcHud extends Component {
     if (left !== null && left.status === 'playing' && this.variant !== null && this.tut === null) {
       // leaving a run in progress keeps it: the Dungeon Run button continues it (the stored save already holds this state)
       this.pendingRun = left;
+      setSavedRunPending(true);
       this.pendingMatch = this.liveSnap;
     }
     this.liveSnap = null;
@@ -6615,6 +6616,7 @@ export class DcHud extends Component {
       const run = res.data.run;
       const resumable = run !== null && run.status === 'playing' && run.position.phase !== 'done' ? run : null;
       this.pendingRun = resumable;
+      setSavedRunPending(resumable !== null);
       this.pendingMatch = resumable !== null && resumable.position.phase === 'match' ? res.data.match : null;
       console.log(`[DcSave] hud restored gems=${profile.gems} items=${profile.ownedItemIds.length} run=${resumable === null ? 'none' : `board ${resumable.boardIndex}`}`);
     } catch (e) {
@@ -6719,6 +6721,7 @@ export class DcHud extends Component {
       const pending = p.tutorial ? null : this.pendingRun;
       const snap = p.tutorial ? null : this.pendingMatch;
       this.pendingRun = null;
+      setSavedRunPending(false);
       this.pendingMatch = null;
       if (pending === null || !this.resumeRun(pending, snap)) {
         try {

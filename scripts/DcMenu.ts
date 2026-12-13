@@ -220,6 +220,7 @@ export type DcPace = 'normal' | 'fast';
 let paceSetting: DcPace = 'normal';
 let tutorialHandled = false;
 let lessonDone = false;
+let savedRunPending = false;
 const paceListeners: Array<() => void> = [];
 
 export function getPace(): DcPace {
@@ -273,6 +274,13 @@ export function setLessonDone(v: boolean): void {
 /** Registers a callback run after the lesson flag changes. */
 export function onLessonDoneChanged(fn: () => void): void {
   lessonListeners.push(fn);
+}
+
+/** Tells the menu whether a saved dungeon run is waiting for Play to resume it; the Tutorial button hides meanwhile. */
+export function setSavedRunPending(v: boolean): void {
+  if (savedRunPending === v) return;
+  savedRunPending = v;
+  for (const fn of lessonListeners) fn();
 }
 
 export function paceLabel(): string {
@@ -452,9 +460,9 @@ export class DcMenu extends Component {
       this.customUi.dataContext = this.viewModel;
       this.refreshFxLabels();
       onFxChanged(() => this.refreshFxLabels());
-      this.viewModel.showTutorial = isLessonDone();
+      this.viewModel.showTutorial = isLessonDone() && !savedRunPending;
       onLessonDoneChanged(() => {
-        this.viewModel.showTutorial = isLessonDone();
+        this.viewModel.showTutorial = isLessonDone() && !savedRunPending;
       });
       this.showMenu();
       console.log('[DcLoad] load screen shown');

@@ -132,7 +132,7 @@ test('HUD source: the lesson is served only until it was played; the Tutorial pa
   assert.equal((HUD.match(/this\.noteLessonPlayed\(\)/g) ?? []).length, 3, 'release, script end, board end');
   assert.match(HUD, /setLessonDone\(profile\.lessonDone\)/);
   assert.match(HUD, /setLessonDone\(this\.profile\.lessonDone\)/);
-  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-12-tutorial-1';"));
+  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-13-tutorial-2';"));
 });
 
 test('menu source: onTutorial sends the run event with tutorial true, Play with tutorial false; the button follows the flag', () => {
@@ -144,8 +144,31 @@ test('menu source: onTutorial sends the run event with tutorial true, Play with 
   assert.equal((MENU.match(/DcStartDungeonRunEvent, \{tutorial: false\}/g) ?? []).length, 1, 'Play sends false');
   assert.match(MENU, /@subscribe\(onTutorial, \{execution: ExecuteOn\.Everywhere\}\)/);
   assert.match(MENU, /public showTutorial: boolean = false;/);
-  assert.match(MENU, /this\.viewModel\.showTutorial = isLessonDone\(\);\s*onLessonDoneChanged\(\(\) => \{\s*this\.viewModel\.showTutorial = isLessonDone\(\);/);
+  assert.match(MENU, /this\.viewModel\.showTutorial = isLessonDone\(\) && !savedRunPending;\s*onLessonDoneChanged\(\(\) => \{\s*this\.viewModel\.showTutorial = isLessonDone\(\) && !savedRunPending;/);
   assert.match(MENU, /export function setLessonDone\(v: boolean\): void \{\s*if \(lessonDone === v\) return;\s*lessonDone = v;\s*for \(const fn of lessonListeners\) fn\(\);/);
+});
+
+test('menu source: the Tutorial button is hidden while a saved run is pending (gate truth table)', () => {
+  assert.match(MENU, /let savedRunPending = false;/);
+  assert.match(MENU, /export function setSavedRunPending\(v: boolean\): void \{\s*if \(savedRunPending === v\) return;\s*savedRunPending = v;\s*for \(const fn of lessonListeners\) fn\(\);/);
+  const gates = MENU.match(/this\.viewModel\.showTutorial = [^;]+;/g) ?? [];
+  assert.equal(gates.length, 2, 'initial assignment and the listener');
+  for (const g of gates) assert.ok(g.includes('isLessonDone() && !savedRunPending'), g);
+  const shown = (lessonDone, pending) => lessonDone && !pending;
+  assert.equal(shown(true, true), false, 'lesson done, saved run pending: hidden');
+  assert.equal(shown(true, false), true, 'lesson done, no saved run: shown');
+  assert.equal(shown(false, true), false, 'lesson not done: hidden');
+  assert.equal(shown(false, false), false, 'lesson not done: hidden');
+});
+
+test('HUD source: every this.pendingRun assignment is followed by its setSavedRunPending call', () => {
+  const lines = HUD.split('\n');
+  const idx = lines.map((l, i) => (/this\.pendingRun = /.test(l) ? i : -1)).filter((i) => i >= 0);
+  assert.equal(idx.length, 3, 'goToMenu, onSaveLoaded, onStartDungeonRun');
+  const expected = [/setSavedRunPending\(true\);/, /setSavedRunPending\(resumable !== null\);/, /setSavedRunPending\(false\);/];
+  idx.forEach((i, k) => assert.match(lines[i + 1], expected[k], `line after assignment ${k}`));
+  assert.equal((HUD.match(/setSavedRunPending\(/g) ?? []).length, 3, 'three calls');
+  assert.match(HUD, /setSavedRunPending, markTutorialHandled/, 'imported');
 });
 
 /** A small well-formedness check (no XML parser in node's core): tags nest and close, attribute values are quoted. */
