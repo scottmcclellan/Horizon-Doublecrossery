@@ -27,8 +27,8 @@ export interface LadderBoard {
 }
 
 const BASE_RULES = { castles: true, siege: true, suddenDeath: false, swingAcross: false } as const;
-/** Round cap of board one (the scripted lesson match: its beats fit in the first nine rounds, the last round is free play). */
-export const LESSON_MAX_ROUNDS = 10;
+/** Round cap of board one (the scripted lesson match: its beats fit in the first eleven rounds, the last round is free play). */
+export const LESSON_MAX_ROUNDS = 12;
 
 export const LADDER: readonly LadderBoard[] = [
   {
@@ -283,11 +283,12 @@ export const BOSS_RESTRICTIONS: readonly BossRestriction[] = [
  * scripted part (both seats, movement and siege rolls, in the order drawDie consumes them). The only tilt toward the person is the
  * board, the dice and the rival's script: no extra gold, no per-seat bonuses, no rule changes. At every beat the lesson allows
  * exactly one control (the person never has a free choice before the script ends), so the whole scripted part is one fixed line
- * of play. The beats, in order: roll, place a bribe, get outbid and raise, claim a second cheap set, pass on a third to keep a
- * reserve, steal at the thief chamber (the board's last, reached on the first lap), bribes settle, a toll (the rival pays), add an
- * ogre, siege a rival set and capture it, swing across onto the person's own chamber (the rival owns the set just past the swing),
- * build a castle there, a double cross (it costs the ogre). The person never holds fewer than 4 coins in the
- * scripted part, so the line also shows that gold in hand keeps you in the game. Every beat first shows a big card
+ * of play. The beats, in order: roll, place a bribe, get outbid and raise, claim a second cheap set, pass on a third whose bribe
+ * would leave the person nearly broke (keep a reserve), steal at the thief chamber (the board's last, reached on the first lap),
+ * bribe a fourth set with the gold the theft left (a buffer of LESSON_BUFFER_COINS stays), bribes settle, a toll (the rival pays),
+ * add an ogre, siege a rival set and capture it, swing across onto the person's own chamber (the rival owns the set just past the
+ * swing), build a castle there, swing across again to land on the castle and collect its gold, a double cross (it costs the ogre).
+ * The person never holds fewer than 4 coins in the scripted part, so the line also shows that gold in hand keeps you in the game. Every beat first shows a big card
  * (LESSON_CARDS; view().card non-null, the HUD shows it modally and calls ackCard on dismissal): action beats when their
  * control becomes available, event beats (settled, toll, crossed) after the game's own popup closed. While a card waits,
  * allows() refuses everything. Then the match plays on as a normal one until the round cap
@@ -304,20 +305,23 @@ export const LESSON_SEED = 71;
 /**
  * The scripted part's dice in the order drawDie consumes them (movement: two per roll; a siege: attacker die, then defender die).
  * Round by round, person then rival, with the landing chamber: 1 person (1,3) on 3 sand: bid; rival (2,3) on 4 sand: outbids;
- * 2 person (1,1) on 5 sand: raise; rival (2,6) on 12 dblue: bribe; 3 person (1,2) on 8 olive: second bribe; rival (1,4) on 17 red: bribe;
- * 4 person (1,2) on 11 teal: pass; rival (1,2) on 0 pink: laps; 5 person (3,5) on 19: thief; rival (1,1) on 2 pink;
- * 6 person (1,2) on 2 pink: pass, bribes settle; rival (1,2) on 5 sand: pays a toll; 7 person (2,4) on 8 olive: ogre; rival (1,2) on 8 olive: pays a toll;
- * 8 person siege (5,2) wins, then (3,4) on 15 swing: hops to 4 sand, castle; rival (1,2) on 11 teal; 9 person (2,2) on 8 olive: double cross.
+ * 2 person (1,1) on 5 sand: raise; rival (4,5) on 13 purple: bribe; 3 person (1,2) on 8 olive: second bribe; rival (1,3) on 17 red: bribe;
+ * 4 person (2,1) on 11 teal: pass; rival (1,3) on 1 pink: laps; 5 person (3,5) on 19: thief; rival (1,2) on 4 sand;
+ * 6 person (2,1) on 2 pink: third bribe, bribes settle; rival (2,1) on 7 olive: pays a toll; 7 person (1,3) on 6 lucky; rival (1,1) on 9 olive: pays a toll;
+ * 8 person (1,2) on 9 olive: ogre; rival (5,6) on 0 pink: pays a toll; 9 person siege (5,2) wins, then (2,4) on 15 swing: hops to 4 sand, castle;
+ * rival (4,2) on 6 lucky; 10 person (5,6) on 15 swing: hops to the castle and collects; rival (1,3) on 10 teal; 11 person (2,2) on 8 olive: double cross.
  * Past the end of the queue the dice rng takes over.
  */
 export const LESSON_DICE: readonly number[] = [
-  1, 3, 2, 3, 1, 1, 2, 6, 1, 2, 1, 4, 1, 2, 1, 2, 3, 5, 1, 1, 1, 2, 1, 2, 2, 4, 1, 2, 5, 2, 3, 4, 1, 2, 2, 2,
+  1, 3, 2, 3, 1, 1, 4, 5, 1, 2, 1, 3, 2, 1, 1, 3, 3, 5, 1, 2, 2, 1, 2, 1, 1, 3, 1, 1, 1, 2, 5, 6, 5, 2, 2, 4, 4, 2, 5, 6, 1, 3, 2, 2,
 ];
+/** The person is told to bribe a set (not pass) when the bribe still leaves at least this many coins. */
+export const LESSON_BUFFER_COINS = 5;
 /**
  * The scripted rival's bribes: the sets it bribes on, the first time it lands on each (set id to gold above the minimum bribe).
- * It outbids the person on sand, then claims dblue (the set the person sieges later) and red (the set just past the swing).
+ * It outbids the person on sand, then claims purple (the set the person sieges later) and red (the set just past the swing).
  */
-export const LESSON_RIVAL_PLAN: Readonly<Record<SetId, number>> = { sand: 0, dblue: 0, red: 0 };
+export const LESSON_RIVAL_PLAN: Readonly<Record<SetId, number>> = { sand: 0, purple: 0, red: 0 };
 /** Fail-soft: the double cross beat ends by itself after the person rolled this many times without a double cross. */
 export const LESSON_CROSS_PATIENCE = 3;
 /** Gold a won board one is worth at least, on top of the cheapest gold price in the Goblin Market (POWER_UPS), so one purchase is always possible. */
@@ -328,7 +332,7 @@ export const LESSON_MIN_PAYOUT: number = Math.min(...POWER_UPS.map((p) => p.pric
 export const LESSON_DONE_LINE = 'Your dungeon. Go win it.';
 export const DOUBLE_CROSS_LINE = 'Doubles on your own set is a Doublecrossery';
 
-export type LessonBeatId = 'roll' | 'bid' | 'bid2' | 'keep' | 'raise' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'thief' | 'crossed' | 'wait' | 'done';
+export type LessonBeatId = 'roll' | 'bid' | 'bid2' | 'bid3' | 'keep' | 'raise' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'swing2' | 'thief' | 'crossed' | 'wait' | 'done';
 /** Beats that teach something (each has a short line and a card). */
 export type LessonTeachId = Exclude<LessonBeatId, 'wait' | 'done'>;
 /** Which control the beat points at: the Roll / bid / pass / ogre / siege / swing / castle / thief action button, or the event popup's tap area. */
@@ -338,7 +342,8 @@ export const LESSON_TEXT: Readonly<Record<LessonTeachId, string>> = {
   roll: 'Tap Roll',
   bid: 'Bribe to claim this set. The top bribe wins it',
   bid2: 'Cheap and you can afford it: claim this one too',
-  keep: 'Pass: keep a gold reserve so you stay in the game',
+  bid3: 'You can afford it and keep a buffer: bribe',
+  keep: 'Pass: this bribe would leave you nearly broke',
   raise: 'Outbid! Raise your bribe to win it back',
   settled: 'Bribes settle: the top bribe owns the set',
   toll: 'They pay you a toll for landing on your set',
@@ -346,6 +351,7 @@ export const LESSON_TEXT: Readonly<Record<LessonTeachId, string>> = {
   siege: 'Siege with your ogre: win the dice battle to take it',
   swing: 'Swing across: skip the rival set and its tolls',
   castle: 'Build a castle. It pays 1 gold once per lap you pass it',
+  swing2: 'Swing across: land on your castle and collect its gold',
   thief: 'Steal gold from the rival',
   crossed: 'Doublecrossery! Doubles on your own set cost you a guard',
 };
@@ -363,7 +369,8 @@ export const LESSON_CARDS: Readonly<Record<LessonTeachId, LessonCard>> = {
   roll: { title: 'Roll the dice', body: 'Roll two dice and your pawn walks that many chambers. Where it lands decides what you can do.' },
   bid: { title: 'Bribe for a set', body: 'Nobody owns this set yet, so you bribe for it. The top bribe wins it when the lap ends. Bid the minimum.' },
   bid2: { title: 'Claim this one too', body: 'Cheap, so claim it too. But never spend your last gold: run out and you lose.' },
-  keep: { title: 'Keep a reserve', body: 'Run out of gold and you lose. Pass here and keep a reserve: gold in hand keeps you in the game.' },
+  bid3: { title: 'Gold to spare', body: 'You have gold to spare after the thief, and this bribe still leaves a buffer. Claim the set.' },
+  keep: { title: 'Keep a reserve', body: 'This bribe would leave you nearly broke. Pass: never let one bad roll knock you out of the game.' },
   raise: { title: 'You were outbid', body: 'The rival bribed more. Outbid bribes are refunded, so raise to the minimum and take the lead back.' },
   settled: { title: 'Bribes settle', body: 'The lap is over, so the top bribe on each set wins it. Sets you own earn you tolls.' },
   toll: { title: 'Tolls', body: 'Landing on a set someone else owns costs a toll, paid to its owner. Sets are how you earn gold.' },
@@ -371,6 +378,7 @@ export const LESSON_CARDS: Readonly<Record<LessonTeachId, LessonCard>> = {
   siege: { title: 'Siege a rival set', body: 'Pay 1 gold and win a dice battle (your ogre adds 2, ties go to the defender) to take an unguarded set.' },
   swing: { title: 'Swing across', body: 'The rival owns the set just past this chamber. Hop straight across the board to skip it and its tolls.' },
   castle: { title: 'Build a castle', body: 'A castle costs 3 gold, raises the toll on its chamber by 1 and pays you 1 gold once per lap you walk past it.' },
+  swing2: { title: 'Castle shortcut', body: 'Swing across to land on your castle and collect its gold. A quick way to get paid.' },
   thief: { title: 'Use the thief', body: 'A thief chamber lets you steal up to 2 gold from a rival. You landed on it, so take their gold.' },
   crossed: { title: 'Doublecrossery!', body: 'Doubles on your own set is a Doublecrossery: you lose one guard there, or the set if it has none.' },
 };
@@ -384,7 +392,7 @@ export interface LessonView {
   card: LessonCard | null;
 }
 
-type Stage = 'roll' | 'bid' | 'bribes' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'cross' | 'crossed' | 'done';
+type Stage = 'roll' | 'bid' | 'bribes' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'swing2' | 'cross' | 'crossed' | 'done';
 
 /** The beat on offer: which teaching beat, and whether it points at an action control or at an event popup. */
 interface Offer { id: LessonTeachId; hl: 'action' | 'popup' }
@@ -423,6 +431,12 @@ export class Lesson {
     return game === undefined ? 0 : Object.keys(game.bribes).filter((g) => game.bribes[g].who === this.humanSeat).length;
   }
 
+  /** True when a bribe of `min` still leaves the person at least LESSON_BUFFER_COINS. */
+  private leavesBuffer(game: GameState | undefined, min: number): boolean {
+    const coins = game?.players?.[this.humanSeat]?.coins;
+    return coins !== undefined && coins - min >= LESSON_BUFFER_COINS;
+  }
+
   /** The beat on offer now (null = nothing to point at). Action beats follow the control's availability; event beats the popup or a waiting card. */
   private offer(popupUp: boolean, game?: GameState): Offer | null {
     const pr = game !== undefined && game.step === 'prompt' && game.turn === this.humanSeat ? game.prompt : null; // only the person's own prompt counts
@@ -437,7 +451,8 @@ export class Lesson {
         if (pr !== null && pr.kind === 'thief') return act('thief'); // the thief chamber is the board's last: the person reaches it on the first lap
         if (pr === null || pr.kind !== 'bribe') return null;
         if (pr.top !== null && pr.top.who !== this.humanSeat) return act('raise');
-        return act(this.heldBribes(game) <= 1 ? 'bid2' : 'keep'); // the second set is cheap: claim it. Later sets: pass and keep a reserve
+        if (this.heldBribes(game) <= 1) return act('bid2'); // the second set is cheap: claim it
+        return act(this.leavesBuffer(game, pr.min) ? 'bid3' : 'keep'); // later sets: bribe while a buffer stays, else pass and keep a reserve
       case 'settled':
         return pop('settled');
       case 'toll':
@@ -448,6 +463,8 @@ export class Lesson {
         return game === undefined || (pr === null && game.turn === this.humanSeat && siegeOptions(game, this.humanSeat).length > 0) ? act('siege') : null;
       case 'swing':
         return pr !== null && pr.kind === 'swing' ? act('swing') : null;
+      case 'swing2':
+        return pr !== null && pr.kind === 'swing' ? act('swing2') : null;
       case 'castle':
         return pr !== null && pr.kind === 'reinforce' && pr.castlePrice !== undefined ? act('castle') : null;
       case 'crossed':
@@ -497,7 +514,7 @@ export class Lesson {
     if (intent.type === 'roll') return pr === null && !(this.stage === 'siege' && siegeOptions(game, this.humanSeat).length > 0);
     if (intent.type === 'pass' && pr !== null && (pr.kind === 'buy' || (pr.kind === 'reinforce' && this.stage !== 'ogre' && this.stage !== 'castle'))) return true;
     if (intent.type === 'thief') return pr !== null && pr.kind === 'thief'; // a thief chamber off the script still steals (the one rival is the one target)
-    if (pr !== null && pr.kind === 'swing' && this.stage !== 'swing') return intent.type === 'swing' && intent.dir === 1; // a swing chamber before the swing beat: the one plain step ahead
+    if (pr !== null && pr.kind === 'swing' && this.stage !== 'swing' && this.stage !== 'swing2') return intent.type === 'swing' && intent.dir === 1; // a swing chamber before the swing beat: the one plain step ahead
     if (pr !== null && pr.kind === 'reinforce' && pr.guardOk === false && this.stage === 'ogre') return intent.type === 'pass'; // cannot afford the ogre: pass, nothing else
     switch (this.stage) {
       case 'roll':
@@ -508,12 +525,14 @@ export class Lesson {
         if (pr === null || pr.kind !== 'bribe') return false;
         if (pr.top !== null && pr.top.who !== this.humanSeat) return intent.type === 'bribe' && intent.amount === pr.min; // the outbid: raise to the minimum
         if (this.heldBribes(game) <= 1) return intent.type === 'bribe' && intent.amount === pr.min; // the second set: claim it at the minimum
-        return intent.type === 'pass'; // a later set: keep a gold reserve (the keep card says why)
+        if (this.leavesBuffer(game, pr.min)) return intent.type === 'bribe' && intent.amount === pr.min; // a buffer stays: claim it too
+        return intent.type === 'pass'; // else keep a gold reserve (the keep card says why)
       case 'ogre':
         return intent.type === 'reinforce' && intent.castle !== true;
       case 'siege':
         return intent.type === 'siege' && siegeOptions(game, this.humanSeat).some((o) => o.from === intent.from && o.to === intent.to);
       case 'swing':
+      case 'swing2':
         return intent.type === 'swing' && intent.dir === 0;
       case 'castle':
         return intent.type === 'reinforce' && intent.castle === true;
@@ -573,7 +592,10 @@ export class Lesson {
           if (e.type === 'moved' && e.seat === h && e.via === 'swing') this.stage = 'castle';
           break;
         case 'castle':
-          if (e.type === 'reinforced' && e.seat === h && e.castle === true) this.stage = 'cross';
+          if (e.type === 'reinforced' && e.seat === h && e.castle === true) this.stage = 'swing2';
+          break;
+        case 'swing2':
+          if (e.type === 'moved' && e.seat === h && e.via === 'swing') this.stage = 'cross';
           break;
         case 'cross':
           if (e.type === 'doublecross' && e.seat === h) this.stage = 'crossed';
@@ -609,15 +631,14 @@ function lessonSet(g: SetId): Space[] {
 /**
  * The lesson's 20 chambers (indexes 0-9 up the left column, 10-19 down the right; chamber i faces chamber 19 - i). Real sets and
  * side cards of the dungeon edition at their real prices and tolls, sets contiguous as the dealer places them:
- * 0-2 pink, 3-5 sand (the person bribes, is outbid, raises; the swing lands on 4), 6-8 olive (the second bribe, the ogre), 9 trap (1 gold),
- * 10-11 teal (the person passes), 12-13 dblue (the rival's, sieged from olive), 14 trap (2 gold), 15 swing (hops across to 4),
- * 16-18 red (the rival's, just past the swing), 19 thief. See LESSON_DICE for the line of play.
+ * 0-2 pink (the third bribe), 3-5 sand (the person bribes, is outbid, raises; the swing lands on 4 and the castle stands there),
+ * 6 lucky (2 gold), 7-9 olive (the second bribe, the ogre), 10-11 teal (the person passes), 12-14 purple (the rival's, sieged from olive),
+ * 15 swing (hops across to 4), 16-18 red (the rival's, just past the swing), 19 thief. See LESSON_DICE for the line of play.
  */
 export const LESSON_BOARD: readonly Space[] = [
-  ...lessonSet('pink'), ...lessonSet('sand'), ...lessonSet('olive'),
-  { t: 'tough', k: 0, amt: 1 },
-  ...lessonSet('teal'), ...lessonSet('dblue'),
-  { t: 'tough', k: 2, amt: 2 },
+  ...lessonSet('pink'), ...lessonSet('sand'),
+  { t: 'lucky', k: 2, amt: 2 },
+  ...lessonSet('olive'), ...lessonSet('teal'), ...lessonSet('purple'),
   { t: 'swing', k: 1 },
   ...lessonSet('red'),
   { t: 'thief', k: 0 },

@@ -83,7 +83,7 @@ function boardOneVariant(run: RunState | null): MatchVariant {
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-12-cards-3';
+const BUILD_STAMP = '2026-12-12-cards-4';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -3343,9 +3343,14 @@ const EVENT_TITLES: Record<string, string> = {
 /** The human's own routine actions go to the ticker; everything else that involves the human blocks with a popup. */
 const OWN_QUIET = new Set<string>(['rolled', 'moved', 'bribed', 'bribe_raised', 'bought', 'reinforced', 'castle_income']);
 
-function popupFor(match: Match, m: MatchEvent, text: string): Popup | null {
+function popupFor(match: Match, m: MatchEvent, text: string, step: readonly MatchEvent[]): Popup | null {
   if (!m.involvesHuman || m.kind === 'game_over' || text === '') return null;
   const seat = (m.event as {seat?: number}).seat;
+  // castle gold the person gets from a swing landing on their own castle shows (walking past stays quiet)
+  if (m.event.type === 'castle_income' && seat === match.humanSeat && step.some((x) => x.event.type === 'moved' && x.event.via === 'swing' && x.event.seat === match.humanSeat)) {
+    const at = match.game.spaces[m.event.space];
+    return {title: 'Castle gold', body: `Your castle at ${plain(chamberNameAt(match.game, m.event.space))} paid you ${m.event.amount} gold`, battle: null, cardKey: at !== undefined ? cardSpriteKey(at) : null, heroKey: null};
+  }
   if (seat === match.humanSeat && OWN_QUIET.has(m.kind)) return null;
   const tile = (m.event as {tile?: number}).tile;
   const sp = tile !== undefined ? match.game.spaces[tile] : undefined;
@@ -5932,7 +5937,7 @@ export class DcHud extends Component {
     for (let i = 0; i < events.length; i++) {
       const m = events[i]!;
       const text = describeEvent(match, m);
-      const p = popupFor(match, m, text);
+      const p = popupFor(match, m, text, events);
       if (p !== null && m.event.type === 'siege') p.battle = battleFor(match, m.event, text);
       // a siege with a battle panel holds its line (and sound) until the reveal
       if (text !== '' && (p === null || p.battle === null)) {

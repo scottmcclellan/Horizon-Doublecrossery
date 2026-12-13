@@ -414,6 +414,21 @@ export function createGame(opts: CreateGameOptions): GameState {
 /* ---------- movement ---------- */
 
 /**
+ * Castle income: with `castlePassIncome` on, standing on a castle chamber of a set `seat` owns pays that castle's income once per lap
+ * (the `castlePaid` marks are cleared when `seat` crosses the start space). Returns the payout, or null when none is due.
+ */
+function castleIncomeAt(s: GameState, seat: Seat, tile: number): { tile: number; amount: number } | null {
+  const n = s.config.castlePassIncome;
+  if (!n || n <= 0 || !s.castles || !s.castles.includes(tile) || s.owners[s.spaces[tile].g as SetId] !== seat) return null;
+  const paid = s.castlePaid ?? (s.castlePaid = []);
+  for (let i = paid.length; i <= seat; i++) paid.push([]);
+  if (paid[seat].includes(tile)) return null;
+  paid[seat].push(tile);
+  s.players[seat].coins += n;
+  return { tile, amount: n };
+}
+
+/**
  * Forward movement. Crossing the start space (prev === L-1) clears `seat`'s castle-pass marks. With `pay` set (roll
  * movement only) and `castlePassIncome` on, entering a space holding a castle of a set `seat` owns pays that castle's
  * income once per lap; each payout is returned so the caller can emit it after the `moved` event.
@@ -423,7 +438,6 @@ function advance(s: GameState, seat: Seat, steps: number, pay = false): { path: 
   const L = s.spaces.length;
   const path: number[] = [];
   const income: { tile: number; amount: number }[] = [];
-  const n = pay ? s.config.castlePassIncome : undefined;
   let lapped = false;
   for (let k = 0; k < steps; k++) {
     const prev = p.pos;
@@ -434,15 +448,8 @@ function advance(s: GameState, seat: Seat, steps: number, pay = false): { path: 
       lapped = true;
       if (s.castlePaid && s.castlePaid[seat]) s.castlePaid[seat] = [];
     }
-    if (n && n > 0 && s.castles && s.castles.includes(p.pos) && s.owners[s.spaces[p.pos].g as SetId] === seat) {
-      const paid = s.castlePaid ?? (s.castlePaid = []);
-      for (let i = paid.length; i <= seat; i++) paid.push([]);
-      if (!paid[seat].includes(p.pos)) {
-        paid[seat].push(p.pos);
-        p.coins += n;
-        income.push({ tile: p.pos, amount: n });
-      }
-    }
+    const c = pay ? castleIncomeAt(s, seat, p.pos) : null;
+    if (c) income.push(c);
   }
   return { path, lapped, income };
 }
@@ -465,6 +472,8 @@ function stepOnce(ctx: Ctx, seat: Seat, dir: 1 | -1, via: MoveKind): void {
     path = [p.pos];
   }
   ev.push({ type: 'moved', seat, via, from, to: p.pos, path, lapped, laps: p.laps });
+  const income = castleIncomeAt(s, seat, p.pos);
+  if (income) ev.push({ type: 'castle_income', seat, space: income.tile, amount: income.amount });
 }
 
 /* ---------- money, knockouts ---------- */
@@ -762,6 +771,8 @@ function hopAcross(ctx: Ctx, seat: Seat, to: number): void {
   const from = p.pos;
   p.pos = to;
   ev.push({ type: 'moved', seat, via: 'swing', from, to, path: [to], lapped: false, laps: p.laps, across: true });
+  const income = castleIncomeAt(s, seat, to);
+  if (income) ev.push({ type: 'castle_income', seat, space: income.tile, amount: income.amount });
 }
 
 /** Landing after a swing / move_choice step: move and swing spaces do nothing further. */

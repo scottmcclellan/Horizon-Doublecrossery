@@ -7,7 +7,8 @@ import { encodeSave, decodeSave, saveFromRun, createRun, defaultProfile, snapsho
 
 // Castle income (owner decision 2026-12-07): castlePassIncome N pays the owner N gold when their pawn, moving by a roll, enters a
 // space holding a castle of a set they own; once per castle per lap (a forward crossing of the start clears the marks); never for a
-// swing / move-chamber step or a hop across; never for starting on or leaving the castle.
+// swing / move-chamber step or a hop across (changed 2026-12-12: a swing, a one-step move or a hop that LANDS on your castle pays under the
+// same once-per-lap marks; passing over it never pays by a swing); never for starting on or leaving the castle.
 
 const J = JSON.stringify;
 const PLAYERS = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }];
@@ -140,23 +141,81 @@ test('a captured / crumbled castle (no longer in castles) and a rival\'s castle 
   assert.deepEqual(o.s.castlePaid, [[], [3]]);
 });
 
-test('swing hops, swing steps and move-chamber steps never pay, so back-and-forth cannot farm', () => {
-  // seat 0 stands on a swing tile (5) with castles it owns on 6 (ahead), 4 (back) and 14 (across)
-  const s = build({ castles: [4, 6, 14], pos: 5 });
+/** A swing prompt on tile 5 (ahead 6, back 4, across 14) for seat 0. */
+function swingState(over = {}) {
+  const s = build({ castles: [4, 6, 14], pos: 5, ...over });
   s.spaces[5] = { t: 'swing', k: 0 };
-  const prompt = (st) => ({ ...st, step: 'prompt', prompt: { kind: 'swing', seat: 0, tile: 5, ahead: 6, back: 4, across: 14 } });
-  let t = prompt(s);
-  const coins = t.players[0].coins;
-  for (const dir of [1, -1, 1, -1, 0, 0]) {
-    t.players[0].pos = 5; t.prompt = { kind: 'swing', seat: 0, tile: 5, ahead: 6, back: 4, across: 14 }; t.step = 'prompt'; t.turn = 0;
-    const r = applyIntent(t, 0, { type: 'swing', dir });
-    assert.ok(r.ok, r.reason);
-    assert.deepEqual(incomes(r.events), [], `swing dir ${dir} paid`);
-    t = r.state;
+  s.step = 'prompt'; s.turn = 0;
+  s.prompt = { kind: 'swing', seat: 0, tile: 5, ahead: 6, back: 4, across: 14 };
+  return s;
+}
+const reprompt = (t) => { t.players[0].pos = 5; t.prompt = { kind: 'swing', seat: 0, tile: 5, ahead: 6, back: 4, across: 14 }; t.step = 'prompt'; t.turn = 0; return t; };
+const swing = (t, dir) => { const r = applyIntent(t, 0, { type: 'swing', dir }); assert.ok(r.ok, r.reason); return r; };
+
+test('a swing that lands on a castle of your own set pays once: across, one step ahead, one step back; the income follows the moved event', () => {
+  for (const [dir, tile] of [[0, 14], [1, 6], [-1, 4]]) {
+    const s = swingState();
+    const coins = s.players[0].coins;
+    const r = swing(s, dir);
+    assert.deepEqual(incomes(r.events), [{ type: 'castle_income', seat: 0, space: tile, amount: 1 }], `dir ${dir}`);
+    const types = r.events.map((e) => e.type);
+    assert.equal(types.indexOf('castle_income'), types.indexOf('moved') + 1, 'the income follows the swing moved event');
+    assert.equal(r.events.find((e) => e.type === 'moved').via, 'swing');
+    assert.equal(r.state.players[0].coins, coins + 1);
+    assert.deepEqual(r.state.castlePaid, [[tile]]);
   }
-  assert.equal(t.players[0].coins, coins);
-  assert.equal(t.castlePaid, undefined, 'no payout, no mark');
-  // a move chamber that pushes the pawn onto a castle
+});
+
+test('a second swing landing on the same castle in the same lap pays nothing; walking onto it after a swing payout pays nothing; a new lap pays again', () => {
+  let t = swingState();
+  const first = swing(t, 0);
+  assert.equal(incomes(first.events).length, 1);
+  t = reprompt(first.state);
+  const coins = t.players[0].coins;
+  const second = swing(t, 0);
+  assert.deepEqual(incomes(second.events), [], 'the same lap, the same castle');
+  assert.equal(second.state.players[0].coins, coins);
+  // after the swing payout on 14, a roll that walks onto 14 pays nothing
+  const w = structuredClone(first.state);
+  w.players[0].pos = 12; w.turn = 0; w.step = 'await_action'; w.prompt = null;
+  const walk = roll(w, 0, 1, 1); // 12 -> 14
+  assert.equal(walk.s.players[0].pos, 14);
+  assert.deepEqual(incomes(walk.ev), []);
+  assert.equal(walk.gain, 0);
+  // the other way round: a roll onto the castle pays, then a swing onto it pays nothing
+  const rolled = roll(build({ castles: [14], pos: 12 }), 0, 1, 1);
+  assert.equal(incomes(rolled.ev).length, 1);
+  const sw = swingState({ castles: [14] });
+  sw.castlePaid = rolled.s.castlePaid;
+  assert.deepEqual(incomes(swing(sw, 0).events), []);
+  // crossing the start clears the mark: a swing onto the castle pays again in the next lap
+  const lap = swingState({ castles: [14] });
+  lap.castlePaid = [[14]];
+  lap.castlePaid[0] = [];
+  assert.equal(incomes(swing(lap, 0).events).length, 1);
+});
+
+test('a swing onto a rival castle, or with castlePassIncome off or 0, pays nothing and leaves no mark', () => {
+  const rival = swingState({ owner: 1 });
+  for (const dir of [0, 1, -1]) {
+    const r = swing(reprompt(structuredClone(rival)), dir);
+    assert.deepEqual(incomes(r.events), [], `rival castle, dir ${dir}`);
+    assert.equal(r.state.castlePaid, undefined);
+  }
+  for (const income of [0, 'absent']) {
+    for (const dir of [0, 1, -1]) {
+      const r = swing(swingState({ income }), dir);
+      assert.deepEqual(incomes(r.events), [], `income ${income}, dir ${dir}`);
+      assert.equal(r.state.castlePaid, undefined);
+    }
+  }
+  // an unowned set under a castle (no owner) pays nothing either
+  const none = swingState();
+  for (const t of [4, 6, 14]) none.owners[none.spaces[t].g] = null;
+  assert.deepEqual(incomes(swing(none, 0).events), []);
+});
+
+test('a move-chamber step onto your own castle pays too (it shares the one-step move with the swing); roll-path pays are unchanged', () => {
   const m = build({ castles: [6], pos: 5 });
   m.spaces[5] = { t: 'move', k: 0, dir: 1 };
   m.step = 'prompt'; m.prompt = { kind: 'move_choice', seat: 0, tile: 5, dir: 1, cost: 2, dest: 6 };
@@ -165,8 +224,17 @@ test('swing hops, swing steps and move-chamber steps never pay, so back-and-fort
   const before = m.players[0].coins;
   const r = applyIntent(m, 0, go);
   assert.ok(r.ok, r.reason);
-  assert.deepEqual(incomes(r.events), []);
-  assert.ok(r.state.players[0].coins <= before);
+  assert.deepEqual(incomes(r.events), [{ type: 'castle_income', seat: 0, space: 6, amount: 1 }]);
+  const off = build({ castles: [6], pos: 5, income: 0 });
+  off.spaces[5] = { t: 'move', k: 0, dir: 1 };
+  off.step = 'prompt'; off.prompt = { kind: 'move_choice', seat: 0, tile: 5, dir: 1, cost: 2, dest: 6 };
+  const ro = applyIntent(off, 0, go);
+  assert.ok(ro.ok, ro.reason);
+  assert.equal(r.state.players[0].coins - ro.state.players[0].coins, 1, 'the castle adds exactly its 1 gold to the same move');
+  assert.ok(before >= 0);
+  // roll movement as before: a pass-by pays once, the same castle again in the same lap pays nothing
+  const a = roll(build({ castles: [3] }), 0, 2, 3);
+  assert.deepEqual(incomes(a.ev), [{ type: 'castle_income', seat: 0, space: 3, amount: 1 }]);
 });
 
 test('a forward step over the start clears the marks even when it is a swing step; a roll after it pays again', () => {
@@ -264,6 +332,12 @@ test('payout oracle over 60 seeded AI games: income events equal an independent 
           if (prev === Ls - 1) m.clear();
           if (e.via === 'roll' && (pre.castles ?? []).includes(tile) && pre.owners[pre.spaces[tile].g] === seat && !m.has(tile)) { m.add(tile); expect.push(tile); }
         }
+      }
+      // a swing or move-chamber step (one step or the hop across) pays on the landing chamber, under the same marks
+      for (const e of events) {
+        if (e.type !== 'moved' || e.via === 'roll') continue;
+        if (e.across !== true && e.to === (e.from + 1) % Ls && e.from === Ls - 1) m.clear();
+        if ((pre.castles ?? []).includes(e.to) && pre.owners[pre.spaces[e.to].g] === seat && !m.has(e.to)) { m.add(e.to); expect.push(e.to); }
       }
       const got = r.events.filter((e) => e.type === 'castle_income');
       assert.deepEqual(got.map((e) => e.space), expect, `seed ${seed} n ${players}: ${J(intent)}`);

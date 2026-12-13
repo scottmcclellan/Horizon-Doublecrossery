@@ -155,13 +155,13 @@ test('2. following every prompt: beats in the stated order, bribe war, toll, ogr
   const { match, lesson, beats, intents, keyEvents } = runLesson({ stopAt: 'end' });
   const g = match.game;
   const h = match.humanSeat;
-  assert.deepEqual(beats, ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'keep', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed', 'done']);
+  assert.deepEqual(beats, ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'bid3', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'swing2', 'crossed', 'done']);
   // independent order check from the human's applied intents: the first intents are the roll, the minimum bribe and a roll to the thief chamber, then the theft
   assert.deepEqual(intents.slice(0, 3), ['roll', 'bribe', 'roll']);
   assert.ok(intents.includes('thief'), 'the thief beat is one intent');
   assert.equal(intents.filter((t) => t === 'thief').length, 1, 'stolen exactly once in the script');
   assert.ok(intents.indexOf('thief') < intents.indexOf('reinforce'), 'the theft comes before the ogre');
-  assert.deepEqual(intents.slice(intents.indexOf('reinforce')), ['reinforce', 'siege', 'roll', 'swing', 'reinforce', 'roll'].concat(intents.slice(intents.indexOf('reinforce') + 6)), 'ogre, siege, roll, swing, castle, roll (the double cross)');
+  assert.deepEqual(intents.slice(intents.indexOf('reinforce')), ['reinforce', 'siege', 'roll', 'swing', 'reinforce', 'roll', 'swing', 'roll'].concat(intents.slice(intents.indexOf('reinforce') + 8)), 'ogre, siege, roll, swing, castle, roll, swing again onto the castle, roll (Doublecrossery)');
   const idx = (f) => keyEvents.findIndex(f);
   const iThief = idx((e) => e.kind === 'thief' && e.seat === h);
   const iSettle = idx((e) => e.kind === 'phase_ended');
@@ -227,8 +227,8 @@ test('3. dice: queue valid, covers every roll to the last beat, no rng draw befo
   const crossAt = full.keyEvents.findIndex((e) => e.kind === 'doublecross' && e.seat === full.match.humanSeat);
   assert.ok(crossAt > 0, 'the person gets a double cross');
   const rollsToCross = full.keyEvents.slice(0, crossAt).filter((e) => e.kind === 'rolled' && e.seat === full.match.humanSeat).map((e) => e.dice);
-  assert.equal(rollsToCross.length, 9, 'the person rolls nine times up to the double cross (one per round)');
-  // an early double (the round 2 raise lands on sand, a set nobody owns yet) costs nothing: the first double cross event is the scripted one at crossAt
+  assert.equal(rollsToCross.length, 11, 'the person rolls eleven times up to the double cross (one per round)');
+  // an early double (the round 2 raise lands on sand, a set nobody owns yet; no double cross event comes before the scripted one) costs nothing: the first double cross event is the scripted one at crossAt
   assert.equal(full.keyEvents.filter((e) => e.kind === 'doublecross' && e.seat === full.match.humanSeat).length >= 1, true);
   assert.equal(rollsToCross[rollsToCross.length - 1][0], rollsToCross[rollsToCross.length - 1][1], 'the last scripted roll is the double');
   for (const d of humanRolls) assert.ok(d.every((x) => x >= 1 && x <= 6));

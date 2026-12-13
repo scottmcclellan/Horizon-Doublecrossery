@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyHuman, createMatch, humanOptions, matchResult, stepAi, whoActs } from '../scripts/core/matchController.ts';
 import {
-  LADDER, Lesson, LESSON_CROSS_PATIENCE, LESSON_DICE, LESSON_MAX_ROUNDS, LESSON_BOARD, LESSON_MIN_PAYOUT, LESSON_RIVAL_PLAN, LESSON_SEED, LESSON_TEXT, LESSON_TOLL_PAID_TEXT,
+  LADDER, Lesson, LESSON_CROSS_PATIENCE, LESSON_DICE, LESSON_MAX_ROUNDS, LESSON_BOARD, LESSON_BUFFER_COINS, LESSON_MIN_PAYOUT, LESSON_RIVAL_PLAN, LESSON_SEED, LESSON_TEXT, LESSON_TOLL_PAID_TEXT,
   DOUBLE_CROSS_LINE, LESSON_CARDS, LESSON_CARD_BODY_MAX, LESSON_CARD_TITLE_MAX,
   POWER_UPS, createLessonMatch, createRun, goldForWin, runConfig, stepLessonRival,
 } from '../scripts/core/runData.ts';
@@ -76,6 +76,9 @@ function playthrough() {
   let thiefCoins = null;
   let bid2 = null;
   let swingState = null;
+  let bid3 = null;
+  let swing2 = null;
+  const keeps = [];
   const minCoins = { value: Infinity, at: '' };
   const trackCoins = (tag) => {
     const c = match.game.players[h].coins;
@@ -135,9 +138,13 @@ function playthrough() {
       if (v.id !== 'wait') seq.push(`act:${v.id}`);
       const before = match.game.players.map((p) => p.coins);
       const bid2Min = match.game.prompt?.min;
+      const promptSet = match.game.prompt?.set;
       const r = applyHuman(match, allowed[0]);
       assert.ok(r.ok, r.reason);
       events = r.events;
+      if (v.id === 'swing2') swing2 = { events: r.events.map((m) => ({ kind: m.kind, ...m.event })), castles: [...match.game.castles], coinsBefore: before[h], coinsAfter: match.game.players[h].coins };
+      if (v.id === 'bid3') bid3 = { intent: allowed[0], min: bid2Min, set: promptSet, coinsBefore: before[h] };
+      if (v.id === 'keep') keeps.push({ intent: allowed[0], min: bid2Min, coins: before[h] });
       if (v.id === 'bid2') bid2 = { intent: allowed[0], min: bid2Min };
       if (v.id === 'swing') swingState = { owners: { ...match.game.owners }, spaces: match.game.spaces.map((c) => ({ ...c })) };
       if (v.id === 'thief') thiefCoins = { before, after: match.game.players.map((p) => p.coins), intent: allowed[0] };
@@ -164,7 +171,7 @@ function playthrough() {
     lesson.advanceOnPopup(false);
     while (readCard());
   }
-  return { match, lesson, beats, beatRound, widths, kinds, log, doneRound, doneCount, seq, cardsShown, cardRound, thiefCoins, eventCardTurns, bid2, swingState, minCoins, bailouts };
+  return { match, lesson, beats, beatRound, widths, kinds, log, doneRound, doneCount, seq, cardsShown, cardRound, thiefCoins, eventCardTurns, bid2, swingState, minCoins, bailouts, bid3, swing2, keeps };
 }
 
 /** From the lesson's end, plays the person with `pick(options)` and the AI for the rival, to the match end. */
@@ -197,19 +204,20 @@ test('board one lesson config: 20 chambers, two seats (the person and one cautio
   assert.ok(m.game.config.castlePassIncome > 0, 'castles are on, so castle income applies');
   assert.equal(m.game.config.bailout, true);
   assert.equal(m.game.config.maxRounds, LESSON_MAX_ROUNDS);
-  assert.equal(m.game.config.maxRounds, 10);
-  assert.equal(LADDER[0].config.maxRounds, 10);
+  assert.equal(m.game.config.maxRounds, 12);
+  assert.equal(LADDER[0].config.maxRounds, 12);
+  assert.equal(LESSON_BUFFER_COINS, 5);
   assert.equal(m.game.config.layaway, true);
   assert.equal(m.game.phase, 'bribe');
   assert.deepEqual(m.game.config.sideCards, ['tough', 'swing']);
-  assert.ok(m.game.spaces.every((c) => c.t === 'prop' || c.t === 'tough' || c.t === 'swing' || c.t === 'thief'), 'only the tough trap, swing and thief chambers besides set tiles');
+  assert.ok(m.game.spaces.every((c) => c.t === 'prop' || c.t === 'tough' || c.t === 'swing' || c.t === 'thief' || c.t === 'lucky'), 'only the lucky, swing and thief chambers besides set tiles');
   const swings = m.game.spaces.map((c, i) => (c.t === 'swing' ? i : -1)).filter((i) => i >= 0);
   assert.deepEqual(swings, [15], 'exactly one swing chamber is left, at chamber 15');
   assert.deepEqual(m.game.spaces[19], { t: 'thief', k: 0 }, 'the last chamber is the thief');
   assert.equal(m.game.spaces.filter((c) => c.t === 'thief').length, 1);
   // the explicit layout: sets contiguous, the swing at 15, the thief at 19
   const layout = m.game.spaces.map((c) => c.g ?? c.t);
-  assert.deepEqual(layout, ['pink', 'pink', 'pink', 'sand', 'sand', 'sand', 'olive', 'olive', 'olive', 'tough', 'teal', 'teal', 'dblue', 'dblue', 'tough', 'swing', 'red', 'red', 'red', 'thief']);
+  assert.deepEqual(layout, ['pink', 'pink', 'pink', 'sand', 'sand', 'sand', 'lucky', 'olive', 'olive', 'olive', 'teal', 'teal', 'purple', 'purple', 'purple', 'swing', 'red', 'red', 'red', 'thief']);
   assert.deepEqual(m.game.spaces, LESSON_BOARD, 'createLessonMatch lays LESSON_BOARD');
   assert.notEqual(m.game.spaces, LESSON_BOARD, 'the match holds copies');
   assert.deepEqual(LADDER[0].config.sideCards, ['tough', 'swing'], 'the ladder config of board one is unchanged');
@@ -221,8 +229,8 @@ test('board one lesson config: 20 chambers, two seats (the person and one cautio
   assert.equal(m.game.turn, 0);
   assert.deepEqual(createLessonMatch().game.spaces, m.game.spaces, 'the deal is fixed');
   assert.equal(LESSON_SEED, 71);
-  assert.deepEqual(LESSON_RIVAL_PLAN, { sand: 0, dblue: 0, red: 0 });
-  assert.equal(LESSON_DICE.length, 36);
+  assert.deepEqual(LESSON_RIVAL_PLAN, { sand: 0, purple: 0, red: 0 });
+  assert.equal(LESSON_DICE.length, 44);
 });
 
 test('other ladder boards deal as before: no lesson board, no thief swap, fixed fingerprints', () => {
@@ -246,17 +254,18 @@ test('castles and siege stay on for every ladder board', () => {
 });
 
 test('full playthrough: every card shows once before its beat, one intent per scripted step, keep, thief, siege won, swing across onto the own chamber, castle, Doublecrossery, the person wins', () => {
-  const { match, lesson, beats, beatRound, widths, kinds, log, doneRound, doneCount, seq, cardsShown, cardRound, thiefCoins, bid2, swingState, minCoins, bailouts } = playthrough();
+  const { match, lesson, beats, beatRound, widths, kinds, log, doneRound, doneCount, seq, cardsShown, cardRound, thiefCoins, bid2, swingState, minCoins, bailouts, bid3, swing2, keeps } = playthrough();
   const h = match.humanSeat;
-  const ORDER = ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed'];
-  assert.deepEqual(beats, ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'keep', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed', 'done']);
-  assert.deepEqual(beatRound, { roll: 1, bid: 1, raise: 2, bid2: 3, keep: 6, thief: 5, settled: 6, toll: 7, ogre: 7, siege: 8, swing: 8, castle: 8, crossed: 9 });
+  const ORDER = ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'bid3', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'swing2', 'crossed'];
+  assert.deepEqual(beats, [...ORDER, 'done']);
+  assert.deepEqual(beatRound, { roll: 1, bid: 1, raise: 2, bid2: 3, keep: 4, thief: 5, bid3: 6, settled: 6, toll: 7, ogre: 8, siege: 9, swing: 9, castle: 9, swing2: 10, crossed: 11 });
   assert.equal(cardRound.keep, 4, 'the keep card shows in round 4');
-  // cards: all thirteen, each exactly once, in beat order; an action beat's card before its action, an event beat's card after its popup
+  // cards: all fifteen, each exactly once, in beat order; an action beat's card before its action, an event beat's card after its popup
   assert.deepEqual(cardsShown, ORDER, 'every card shows exactly once, in beat order');
-  assert.equal(cardsShown.length, 13, 'thirteen cards on the line');
+  assert.equal(cardsShown.length, 15, 'fifteen cards on the line');
+  assert.equal(Object.keys(LESSON_CARDS).length, 15);
   assert.deepEqual([...cardsShown].sort(), Object.keys(LESSON_CARDS).sort());
-  for (const id of ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'ogre', 'siege', 'swing', 'castle']) {
+  for (const id of ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'bid3', 'ogre', 'siege', 'swing', 'castle', 'swing2']) {
     assert.ok(seq.indexOf(`card:${id}`) >= 0 && seq.indexOf(`card:${id}`) < seq.indexOf(`act:${id}`), `${id}: the card comes before the action`);
     assert.equal(seq.filter((x) => x === `card:${id}`).length, 1);
   }
@@ -272,9 +281,16 @@ test('full playthrough: every card shows once before its beat, one intent per sc
   // the board: one swing at 15, the thief at 19, sets contiguous
   assert.deepEqual(match.game.spaces.map((c, i) => (c.t === 'swing' ? i : -1)).filter((i) => i >= 0), [15]);
   assert.equal(match.game.spaces[19].t, 'thief');
-  // keep: the person passes (Pass with its card) on teal in round 4 and on pink in round 6
-  const passes = seq.filter((x) => x === 'act:keep').length;
-  assert.equal(passes, 2, 'two keep passes on the line');
+  // keep: the person passes (Pass with its card) once, on teal in round 4, because the minimum bribe would leave fewer than LESSON_BUFFER_COINS
+  assert.equal(keeps.length, 1, 'one keep pass on the line');
+  assert.equal(keeps[0].intent.type, 'pass');
+  assert.ok(keeps[0].coins - keeps[0].min < LESSON_BUFFER_COINS, `the bribe (${keeps[0].min} of ${keeps[0].coins}) would leave fewer than ${LESSON_BUFFER_COINS}`);
+  // bid3: the third bribe goes in at the minimum on pink and leaves at least LESSON_BUFFER_COINS
+  assert.equal(bid3.intent.type, 'bribe');
+  assert.equal(bid3.intent.amount, bid3.min, 'bid3 bribes the minimum');
+  assert.equal(bid3.set, 'pink');
+  assert.ok(bid3.coinsBefore - bid3.min >= LESSON_BUFFER_COINS, 'bid3 leaves a buffer');
+  assert.ok(seq.indexOf('card:thief') < seq.indexOf('card:bid3'), 'the buffer comes from the theft: thief before bid3');
   // the thief beat: the person steals 2 on the first lap; the rival never takes gold from the person at the thief
   const thief = log.find((e) => e.kind === 'thief' && e.seat === h);
   assert.ok(thief, 'the person steals');
@@ -295,12 +311,12 @@ test('full playthrough: every card shows once before its beat, one intent per sc
   console.log('scripted line: minimum person coins', minCoins.value, 'at', minCoins.at, '; person bailouts on the line', bailouts);
   assert.ok(minCoins.value >= 4, `the person never holds fewer than 4 coins: ${minCoins.value} at ${minCoins.at}`);
   assert.equal(bailouts, 0, 'no bailout on the scripted line');
-  // siege: wins outright, captures dblue
+  // siege: wins outright, captures purple
   const siege = log.find((e) => e.kind === 'siege' && e.seat === h);
   assert.ok(siege, 'the person sieges');
   assert.equal(siege.win, true);
   assert.equal(siege.captured, true);
-  assert.equal(siege.to, 'dblue');
+  assert.equal(siege.to, 'purple');
   assert.equal(siege.from, 'olive');
   assert.equal(match.game.owners[siege.to], h, 'the captured set belongs to the person');
   assert.equal(match.game.stats.siegeLog[0].captured, true);
@@ -326,11 +342,27 @@ test('full playthrough: every card shows once before its beat, one intent per sc
   assert.equal(castle.tile, swing.to, 'the castle stands where the swing landed');
   assert.ok(match.game.castles.includes(swing.to));
   assert.ok(log.indexOf(castle) > log.indexOf(swing));
+  // swing2: a second swing across lands on the castle chamber and the person collects 1 gold in that step; the castle still stands
+  const hops = log.filter((e) => e.kind === 'moved' && e.seat === h && e.via === 'swing');
+  assert.equal(hops.length, 2, 'two swings on the line');
+  assert.equal(hops[1].across, true);
+  assert.equal(hops[1].from, 15);
+  assert.equal(hops[1].to, castle.tile, 'swing2 lands on the castle chamber');
+  assert.ok(log.indexOf(hops[1]) > log.indexOf(castle));
+  const mv = swing2.events.findIndex((e) => e.kind === 'moved');
+  const inc = swing2.events.findIndex((e) => e.kind === 'castle_income' && e.seat === h);
+  assert.ok(mv >= 0 && inc === mv + 1, 'a castle_income for the person follows the swing2 move');
+  assert.equal(swing2.events[inc].amount, 1);
+  assert.equal(swing2.events[inc].space, castle.tile);
+  assert.equal(swing2.coinsAfter - swing2.coinsBefore, 1, 'the person gains exactly the 1 gold');
+  assert.ok(swing2.castles.includes(castle.tile), 'the castle still stands at swing2');
+  assert.ok(match.game.castles.includes(castle.tile), 'and at the end');
   // Doublecrossery: costs the ogre only, the person keeps the set
   const cross = log.find((e) => e.kind === 'doublecross' && e.seat === h);
   assert.ok(cross, 'a double cross event for the person');
   assert.equal(cross.outcome, 'reinforcement_lost', 'it costs the guard, not the set');
   assert.equal(cross.set, 'olive');
+  assert.equal(cross.removedTile, 9, 'the ogre on chamber 9 is the piece lost');
   assert.equal(match.game.owners.olive, h, 'the person keeps the set');
   assert.ok(log.indexOf(cross) > log.indexOf(castle));
   // beats fit in the round cap, in nondecreasing rounds
@@ -340,8 +372,8 @@ test('full playthrough: every card shows once before its beat, one intent per sc
   assert.ok(Object.values(cardRound).every((r) => r <= LESSON_MAX_ROUNDS));
   // free play to the end (when the lesson ends on the last round it is already over): the person wins, rounds within the cap
   const scriptedCoins = match.game.players.map((p) => p.coins);
-  assert.deepEqual(scriptedCoins, [5, 2], 'coins at the lesson end: 5 to 2');
-  assert.deepEqual([netWorth(match.game, h), netWorth(match.game, 1 - h)], [15, 4], 'net worth at the lesson end: 15 to 4');
+  assert.deepEqual(scriptedCoins, [6, 3], 'coins at the lesson end: 6 to 3');
+  assert.deepEqual([netWorth(match.game, h), netWorth(match.game, 1 - h)], [17, 5], 'net worth at the lesson end: 17 to 5');
   const res = matchResult(match) ?? finish(match, rollOrPass);
   assert.equal(res.humanWon, true);
   assert.equal(res.winner, h);
@@ -429,7 +461,7 @@ test('coach lines: at most 90 characters, one line, American English; the toll-p
     assert.ok(!/colour|favour|honour/i.test(t));
   }
   assert.ok(LESSON_TOLL_PAID_TEXT.length <= 90 && !/[\r\n]/.test(LESSON_TOLL_PAID_TEXT));
-  assert.deepEqual(Object.keys(LESSON_TEXT).sort(), ['bid', 'bid2', 'castle', 'crossed', 'keep', 'ogre', 'raise', 'roll', 'settled', 'siege', 'swing', 'thief', 'toll']);
+  assert.deepEqual(Object.keys(LESSON_TEXT).sort(), ['bid', 'bid2', 'bid3', 'castle', 'crossed', 'keep', 'ogre', 'raise', 'roll', 'settled', 'siege', 'swing', 'swing2', 'thief', 'toll']);
   assert.equal(LESSON_TEXT.roll, 'Tap Roll');
   assert.equal(LESSON_TEXT.skip, undefined);
 });
@@ -437,7 +469,7 @@ test('coach lines: at most 90 characters, one line, American English; the toll-p
 test('card text: one per beat, title and body within the limits, one line, no double quote, American English', () => {
   assert.equal(LESSON_CARD_TITLE_MAX, 24);
   assert.equal(LESSON_CARD_BODY_MAX, 120);
-  assert.deepEqual(Object.keys(LESSON_CARDS).sort(), ['bid', 'bid2', 'castle', 'crossed', 'keep', 'ogre', 'raise', 'roll', 'settled', 'siege', 'swing', 'thief', 'toll']);
+  assert.deepEqual(Object.keys(LESSON_CARDS).sort(), ['bid', 'bid2', 'bid3', 'castle', 'crossed', 'keep', 'ogre', 'raise', 'roll', 'settled', 'siege', 'swing', 'swing2', 'thief', 'toll']);
   assert.deepEqual(Object.keys(LESSON_CARDS).sort(), Object.keys(LESSON_TEXT).sort(), 'a short line for every card');
   for (const [id, c] of Object.entries(LESSON_CARDS)) {
     assert.ok(c.title.length > 0 && c.title.length <= LESSON_CARD_TITLE_MAX, `${id} title: ${c.title.length} chars`);
@@ -484,10 +516,10 @@ test('card contract: event beats raise their card only after the popup, advanceO
 });
 
 /** A bribe prompt for the person holding `held` set bribes already, as the lesson's gate sees it (a constructed state). */
-function bribeState(held) {
+function bribeState(held, coins = 7) {
   const bribes = {};
   for (let i = 0; i < held; i++) bribes[`set${i}`] = { who: 0, amount: 2 + i };
-  return { step: 'prompt', turn: 0, bribes, prompt: { kind: 'bribe', seat: 0, min: 5, max: 9, top: null } };
+  return { step: 'prompt', turn: 0, bribes, players: [{ coins }, { coins: 9 }], prompt: { kind: 'bribe', seat: 0, min: 5, max: 9, top: null } };
 }
 
 test('keep: holding two set bribes and facing a third bribe prompt shows the keep card, then only Pass is allowed', () => {
@@ -519,6 +551,23 @@ test('keep: holding two set bribes and facing a third bribe prompt shows the kee
   assert.equal(l1.allows({ type: 'bribe', amount: 5 }, g1), true);
   assert.equal(l1.allows({ type: 'bribe', amount: 6 }, g1), false);
   assert.equal(l1.allows({ type: 'pass' }, g1), false);
+  // the third bribe: with gold to spare (the minimum leaves at least LESSON_BUFFER_COINS) it is bid3 and the one control is the minimum bribe
+  const rich = bribeState(2, 5 + LESSON_BUFFER_COINS);
+  const l3 = new Lesson(0);
+  l3.stage = 'bribes';
+  assert.equal(l3.view(false, rich).id, 'bid3');
+  assert.deepEqual(l3.view(false, rich).card, LESSON_CARDS.bid3);
+  l3.ackCard();
+  assert.equal(l3.allows({ type: 'bribe', amount: 5 }, rich), true);
+  assert.equal(l3.allows({ type: 'pass' }, rich), false);
+  // one coin less and the same bribe would leave fewer than the buffer: keep, Pass only
+  const poor = bribeState(2, 5 + LESSON_BUFFER_COINS - 1);
+  const lk = new Lesson(0);
+  lk.stage = 'bribes';
+  assert.equal(lk.view(false, poor).id, 'keep');
+  lk.ackCard();
+  assert.equal(lk.allows({ type: 'pass' }, poor), true);
+  assert.equal(lk.allows({ type: 'bribe', amount: 5 }, poor), false);
   // the rival's prompt never raises a card
   const gr = { ...bribeState(2), turn: 1 };
   assert.equal(l.view(false, gr).card, null);
