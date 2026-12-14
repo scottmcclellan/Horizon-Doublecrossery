@@ -374,6 +374,8 @@ export class DcMenuViewModel extends UiViewModel {
   public tileFastOnImg: Maybe<TextureAsset> = null;
   public plateWideImg: Maybe<TextureAsset> = null;
   public plateWidePressedImg: Maybe<TextureAsset> = null;
+  /** The game's framed panel image (the lesson cards' frame), used by the intro caption. */
+  public panelFrameImg: Maybe<TextureAsset> = null;
   /** Achievements / leaderboard icons on the main screen: hidden until those features exist. */
   public showAchievements: boolean = false;
   public showLeaderboard: boolean = false;
@@ -457,6 +459,7 @@ export class DcMenu extends Component {
       this.viewModel.tileFastOnImg = dcTexture('uia_tile_fast_on');
       this.viewModel.plateWideImg = dcTexture('uia_plate_wide');
       this.viewModel.plateWidePressedImg = dcTexture('uia_plate_wide_pressed');
+      this.viewModel.panelFrameImg = dcTexture('uia_panel_frame');
       this.customUi.dataContext = this.viewModel;
       this.refreshFxLabels();
       onFxChanged(() => this.refreshFxLabels());

@@ -424,17 +424,23 @@ test('plaque and coin boxes of every node stay clear of every other node (icon, 
   }
 });
 
-test('info panel, legend and Enter dungeon button stay inside the 1080 x 2340 root; header carries gold then gems on the right; edge frames treat both sides alike', () => {
+test('info panel, legend and Enter dungeon button stay inside the 1080 x 2340 root; header is one centered row: board, gold, Favors, gems; edge frames treat both sides alike', () => {
   const panel = boxOf(/<Border Margin="60,\d+,0,0" Width="960" Height="\d+"[^>]*Background="#F0101018"/.exec(XAML)[0]);
   const btn = boxOf(/<Button Style="\{StaticResource DcBtn\}" Margin="60,\d+,0,0" Width="960" Height="\d+"[^>]*>\s*[^>]*onMapPrimary|<Button Style="\{StaticResource DcBtn\}" Margin="60,\d+,0,0" Width="960" Height="\d+"/.exec(XAML)[0].replace(/\s+Command.*/s, ''));
   assert.ok(panel.l >= 0 && panel.r <= 1080 && panel.b <= 2340, 'panel inside the root');
   assert.ok(btn.l >= 0 && btn.r <= 1080 && btn.b <= 2340, `button inside the root (bottom ${btn.b})`);
   assert.ok(btn.t >= panel.b, 'button below the panel');
-  // header: nothing on the left, gold stack + number then gems in one right-aligned row
+  // header (2026-12-14): one centered row of separate items: board text, gold stack + number, Favors icon slot + text, gem icon + number
   const hdr = XAML.slice(XAML.indexOf('Binding mapBoard'), XAML.indexOf('mapUiPanel}"'));
-  const order = [...hdr.matchAll(/Binding (mapUiGoldstack|mapGold|mapGems)/g)].map((m) => m[1]);
-  assert.deepEqual(order, ['mapUiGoldstack', 'mapGold', 'mapGems']);
-  assert.ok(/<StackPanel Orientation="Horizontal" Margin="0,\d+,\d+,0" HorizontalAlignment="Right"/.test(hdr));
+  const order = [...hdr.matchAll(/Binding (mapBoard|mapUiGoldstack|mapGold|mapUiFavorsIcon|mapFavors|gemIconImg|mapGems)\}/g)].map((m) => m[1]);
+  assert.deepEqual(order, ['mapBoard', 'mapUiGoldstack', 'mapGold', 'mapUiFavorsIcon', 'mapFavors', 'gemIconImg', 'mapGems']);
+  assert.ok(/<StackPanel Orientation="Horizontal" HorizontalAlignment="Center"/.test(XAML.slice(XAML.indexOf('Binding mapBoard') - 400, XAML.indexOf('Binding mapBoard'))), 'items sit in a centered row');
+  assert.ok(!/HorizontalAlignment="Right"/.test(hdr), 'nothing right-aligned any more');
+  const rowItems = [...XAML.slice(XAML.indexOf('Binding mapBoard') - 300, XAML.indexOf('mapUiPanel}"')).matchAll(/<(?:Image|TextBlock)[^>]*>/g)].map((m) => m[0]).filter((t) => /Binding (mapBoard|mapUiGoldstack|mapGold|mapUiFavorsIcon|mapFavors|gemIconImg|mapGems)\}/.test(t));
+  assert.equal(rowItems.length, 7);
+  const rowW = rowItems.reduce((n, t) => n + Number(/ Width="(\d+)"/.exec(t)[1]) + Number((/ Margin="(\d+),0,0,0"/.exec(t) ?? [0, 0])[1]), 0);
+  assert.ok(rowW <= 1080 - 2 * 60, `header row ${rowW} wide fits inside the root with margins`);
+  assert.ok(/Text="\{Binding mapUiFavorsIcon\}"|Source="\{Binding mapUiFavorsIcon\}"/.test(hdr));
   // edges: no mirrored copies and no dark side frames; one un-mirrored background Image 1316 wide (9:16 art at the 2340 root height) at margin -118 so the art itself fills the side strips
   assert.ok(!/ScaleX="-1"/.test(XAML));
   assert.ok(!/#B0060A06/.test(XAML));

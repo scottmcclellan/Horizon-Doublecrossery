@@ -33,7 +33,7 @@ import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionE
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {netWorth, seatMod, unitBonus} from './core/rules';
-import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, matchSkills, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
+import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, matchSkills, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
 import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
@@ -93,7 +93,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-14-endpanel-2';
+const BUILD_STAMP = '2026-12-14-welcome-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -1593,6 +1593,15 @@ export class DcHudViewModel extends UiViewModel {
   public mapGrpSharp: boolean = false;
   public mapGrpSharpTxt: string = '';
   public mapPrimaryText: string = '';
+  /** Enter dungeon button: the gold plate when a node is chosen, the dark wide plate otherwise; the matching label shows. */
+  public mapPlateImg: Maybe<TextureAsset> = null;
+  public mapPrimaryOn: boolean = false;
+  public mapPrimaryOffShow: boolean = true;
+  /** Optional Favors icon before the Favors text on the run map header and the market header (null until the art exists; Image with a null source draws nothing). */
+  public mapUiFavorsIcon: Maybe<TextureAsset> = null;
+  public mapFavors: string = '';
+  public stopFavorsIcon: Maybe<TextureAsset> = null;
+  public stopFavors: string = '';
   public mapPrimaryBg: string = STOP_PRIMARY_OFF;
   public mapPrimaryDim: string = STOP_DIM_ON;
   public mapUiPlaque: Maybe<TextureAsset> = null;
@@ -4188,6 +4197,8 @@ export class DcHud extends Component {
   /** Last lesson beat logged, and the timed closing / double-cross line with the seconds it has left. */
   private lessonBeatLogged: string = '';
   private lessonCardLogged: string = '';
+  /** The lesson's welcome card (LESSON_WELCOME_CARD) was dismissed; false from the lesson's start until then. */
+  private welcomeRead: boolean = true;
   private lessonLine: string = '';
   private lessonLineLeft: number = 0;
   private viewModel: DcHudViewModel = new DcHudViewModel();
@@ -4504,6 +4515,7 @@ export class DcHud extends Component {
       variant.skills.forEach((k, i) => { if (i > 0 && k !== undefined) lessonSkills[`ai${i}`] = k; });
       if (Object.keys(lessonSkills).length > 0) this.match.skills = lessonSkills;
       this.lesson = new Lesson(this.match.humanSeat);
+      this.welcomeRead = false;
       this.seed = LESSON_SEED;
     } else if (variant !== null && restored === null) {
       this.match = createMatch({seed: this.seed, players, personas: [...variant.personas], skills: [...variant.skills], config: variant.config});
@@ -4537,7 +4549,7 @@ export class DcHud extends Component {
     this.viewModel.hudOpacity = 1;
     if (this.customUi !== null) this.customUi.isVisible = false;
     EventService.sendLocally(DcIntroStartEvent, {full});
-    if (introTotalS(full) >= INTRO_CAPTION_MIN_S) EventService.sendLocally(DcIntroCaptionEvent, {line2: `${this.match.game.spaces.length} chambers drawn from ${dungeonPoolSize()}`});
+    if (this.lesson === null && introTotalS(full) >= INTRO_CAPTION_MIN_S) EventService.sendLocally(DcIntroCaptionEvent, {line2: `${this.match.game.spaces.length} chambers dealt at random from ${dungeonPoolSize()}`});
     this.render();
     console.log(`[DcMatch] started seed=${this.seed} players=${players}`);
   }
@@ -5277,7 +5289,8 @@ export class DcHud extends Component {
       vm.stopSub = 'Spend your Favors before the next board.';
       vm.stopBannerShow = true;
       vm.stopShiftY = 0;
-      vm.stopGold = `${hdr.gold}   Favors ${hdr.favors}`;
+      vm.stopGold = `${hdr.gold}`;
+      vm.stopFavors = `Favors ${hdr.favors}`;
       vm.stopGems = `${hdr.gems}`;
       const cards: Array<{show: boolean; name: string; desc: string; price: string; priceImg: Maybe<TextureAsset>; plate: Maybe<TextureAsset>; dim: string; picked: boolean}> = [];
       for (let i = 0; i < 4; i++) {
@@ -5514,8 +5527,9 @@ export class DcHud extends Component {
       vm.mapUiGoldstack = dcTexture('runmap_ui_goldstack');
       vm.mapUiPanel = dcTexture('runmap_ui_panel');
       vm.mapBoard = `Board ${Math.min(runBoardTotal(run), run.boardIndex + 1)} of ${runBoardTotal(run)}`;
-      vm.mapGold = `${run.gold}   Favors ${run.favors}`;
-      vm.mapGems = `Gems ${run.gems}`;
+      vm.mapGold = `${run.gold}`;
+      vm.mapFavors = `Favors ${run.favors}`;
+      vm.mapGems = `${run.gems}`;
       const chosen = options.find((o) => o.id === picked);
       vm.mapLegendShow = chosen === undefined;
       vm.mapSelShow = chosen !== undefined;
@@ -5543,6 +5557,9 @@ export class DcHud extends Component {
       vm.mapUiButton = dcTexture(chosen !== undefined ? 'runmap_ui_button' : 'runmap_ui_button_off');
       vm.mapPrimaryBg = chosen !== undefined ? STOP_PRIMARY_ON : STOP_PRIMARY_OFF;
       vm.mapPrimaryDim = chosen !== undefined ? STOP_DIM_OFF : STOP_DIM_ON;
+      vm.mapPlateImg = dcTexture(chosen !== undefined ? 'uia_plate_gold_wide' : 'uia_plate_wide');
+      vm.mapPrimaryOn = chosen !== undefined;
+      vm.mapPrimaryOffShow = chosen === undefined;
       vm.mapShow = true;
       vm.stopShow = false;
       vm.showEnd = false;
@@ -5904,7 +5921,7 @@ export class DcHud extends Component {
   private lessonCardPending(): boolean {
     const lesson = this.lesson;
     const match = this.match;
-    return lesson !== null && match !== null && lesson.view(this.popups.length > 0, match.game).card !== null;
+    return lesson !== null && match !== null && (!this.welcomeRead || lesson.view(this.popups.length > 0, match.game).card !== null);
   }
 
   /** Starts the timed line (closing line, double-cross line); its length follows the pace. */
@@ -5934,16 +5951,18 @@ export class DcHud extends Component {
       }
     }
     // a pending card is shown big and modal once nothing else is up (intro, move, roll tumble, battle, event popup)
-    const card = v.card;
+    const welcome = !this.welcomeRead && !lesson.isDone;
+    const card = welcome ? LESSON_WELCOME_CARD : v.card;
     const cardUp = card !== null && !this.introActive && this.anim === null && this.battle === null && this.rollHold === null && this.popups.length === 0;
     if (card !== null && cardUp) {
       text = '';
       hlPopup = false;
       hlAction = false;
-      if (v.id !== this.lessonCardLogged) {
-        this.lessonCardLogged = v.id;
+      const cardId = welcome ? 'welcome' : v.id;
+      if (cardId !== this.lessonCardLogged) {
+        this.lessonCardLogged = cardId;
         dcFeedback('popupOpen');
-        console.log(`[DcHud] lesson card=${v.id}`);
+        console.log(`[DcHud] lesson card=${cardId}`);
       }
     }
     vm.lessonCardTitle = card !== null ? card.title : '';
@@ -6401,6 +6420,11 @@ export class DcHud extends Component {
   private tapLessonCardOk(): void {
     const lesson = this.lesson;
     if (lesson === null || this.stopOn || this.mapOn || !this.viewModel.showLessonCard) return;
+    if (!this.welcomeRead) {
+      this.welcomeRead = true;
+      this.render();
+      return;
+    }
     lesson.ackCard();
     this.lessonAfterPopup();
     this.render();

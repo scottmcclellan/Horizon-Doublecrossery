@@ -2421,11 +2421,11 @@
       <!-- Lesson card: big modal for one lesson beat; the scrim does not dismiss, only the Got it button does. Body 52 px, about 28 characters a line, 120 characters fit in 5 lines (height 380). -->
       <Grid Visibility="{Binding lessonCardPlainShow, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#D0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-        <Border Margin="114,844,0,0" Width="852" Height="652" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
-        <Image Margin="90,820,0,0" Width="900" Height="700" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
-        <TextBlock Margin="130,870,0,0" Width="820" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding lessonCardTitle}" FontSize="64" Foreground="#FFFFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="150,980,0,0" Width="780" Height="340" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding lessonCardBody}" FontSize="52" Foreground="#FFFFFFFF" TextAlignment="Center" TextWrapping="Wrap" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcBtn}" Margin="150,1340,0,0" Width="780" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Border Margin="114,824,0,0" Width="852" Height="712" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+        <Image Margin="90,800,0,0" Width="900" Height="760" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+        <TextBlock Margin="130,850,0,0" Width="820" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding lessonCardTitle}" FontSize="64" Foreground="#FFFFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="150,950,0,0" Width="780" Height="380" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding lessonCardBody}" FontSize="52" Foreground="#FFFFFFFF" TextAlignment="Center" TextWrapping="Wrap" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcBtn}" Margin="150,1390,0,0" Width="780" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onLessonCardOk}">
           <Grid Width="780" Height="130">
             <Image Width="780" Height="130" Source="{Binding plateGoldWideImg}" Stretch="Fill" IsHitTestVisible="False"/>
@@ -2740,11 +2740,13 @@
       <Grid Visibility="{Binding stopShow, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#FF0A0A10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
         <Border Margin="40,150,0,0" Width="1000" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
-        <TextBlock Margin="72,172,0,0" Width="480" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopTitle}" FontSize="44" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Image Margin="570,174,0,0" Width="52" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding actCoinImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <TextBlock Margin="630,176,0,0" Width="160" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopGold}" FontSize="40" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Image Margin="800,174,0,0" Width="52" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" IsHitTestVisible="False"/>
-        <TextBlock Margin="860,176,0,0" Width="150" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopGems}" FontSize="40" Foreground="#5FE3F0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,172,0,0" Width="400" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopTitle}" FontSize="44" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Image Margin="480,174,0,0" Width="52" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding actCoinImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <TextBlock Margin="538,176,0,0" Width="100" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopGold}" FontSize="40" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Image Margin="650,174,0,0" Width="48" Height="48" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding stopFavorsIcon}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <TextBlock Margin="704,176,0,0" Width="190" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopFavors}" FontSize="36" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Image Margin="900,174,0,0" Width="52" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <TextBlock Margin="958,176,0,0" Width="80" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding stopGems}" FontSize="40" Foreground="#5FE3F0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         <Image Margin="40,264,0,0" Width="1000" Height="439" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding marketBannerImg}" Stretch="UniformToFill" Visibility="{Binding stopBannerShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
         <Border Margin="40,264,0,0" Width="1000" Height="439" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" Visibility="{Binding stopBannerShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
         <Grid>
@@ -3623,11 +3625,18 @@
         <Border Margin="0,0,0,0" Width="1080" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0301010" IsHitTestVisible="False"/>
         <Image Margin="0,0,0,0" Width="1080" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiHeader}" Stretch="Fill" IsHitTestVisible="False"/>
         <TextBlock Margin="0,22,0,0" Width="1080" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Dungeon Run" FontSize="76" Foreground="#FFF3DDA0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="0,126,0,0" Width="1080" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding mapBoard}" FontSize="44" Foreground="#FFF3DDA0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <StackPanel Orientation="Horizontal" Margin="0,124,64,0" HorizontalAlignment="Right" VerticalAlignment="Top">
-          <Image Width="64" Height="64" Source="{Binding mapUiGoldstack}" Stretch="Uniform" IsHitTestVisible="False"/>
-          <TextBlock Margin="6,0,0,0" Text="{Binding mapGold}" FontSize="42" Foreground="#FFF3DDA0" VerticalAlignment="Center" IsHitTestVisible="False"/>
-          <TextBlock Margin="26,0,0,0" Text="{Binding mapGems}" FontSize="34" Foreground="#FF5FE3F0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <StackPanel Orientation="Horizontal" Margin="0,126,0,0" Width="1080" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Width="1080" Height="64">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+              <TextBlock Width="250" Text="{Binding mapBoard}" FontSize="38" Foreground="#FFF3DDA0" TextAlignment="Center" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsHitTestVisible="False"/>
+              <Image Margin="16,0,0,0" Width="56" Height="56" Source="{Binding mapUiGoldstack}" Stretch="Uniform" IsHitTestVisible="False"/>
+              <TextBlock Margin="6,0,0,0" Width="96" Text="{Binding mapGold}" FontSize="38" Foreground="#FFF3DDA0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsHitTestVisible="False"/>
+              <Image Margin="16,0,0,0" Width="48" Height="48" Source="{Binding mapUiFavorsIcon}" Stretch="Uniform" IsHitTestVisible="False"/>
+              <TextBlock Margin="6,0,0,0" Width="196" Text="{Binding mapFavors}" FontSize="38" Foreground="#FFF3DDA0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsHitTestVisible="False"/>
+              <Image Margin="16,0,0,0" Width="52" Height="52" Source="{Binding gemIconImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+              <TextBlock Margin="6,0,0,0" Width="96" Text="{Binding mapGems}" FontSize="38" Foreground="#FF5FE3F0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            </StackPanel>
+          </Grid>
         </StackPanel>
         <Border Margin="60,2032,0,0" Width="960" Height="172" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
         <Image Margin="60,2032,0,0" Width="960" Height="172" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding mapUiPanel}" Stretch="Fill" IsHitTestVisible="False"/>
@@ -3670,10 +3679,9 @@
         <Button Style="{StaticResource DcBtn}" Margin="60,2210,0,0" Width="960" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onMapPrimary}">
           <Grid Width="960" Height="120">
-            <Border Background="{Binding mapPrimaryBg}" CornerRadius="16" IsHitTestVisible="False"/>
-            <Image Width="960" Height="120" Source="{Binding mapUiButton}" Stretch="Fill" IsHitTestVisible="False"/>
-            <TextBlock Text="{Binding mapPrimaryText}" FontSize="60" Foreground="#FFF3E3C0" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
-            <Border Background="{Binding mapPrimaryDim}" CornerRadius="16" IsHitTestVisible="False"/>
+            <Image Width="960" Height="120" Source="{Binding mapPlateImg}" Stretch="Fill" IsHitTestVisible="False"/>
+            <TextBlock Text="{Binding mapPrimaryText}" FontSize="60" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding mapPrimaryOn, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+            <TextBlock Text="{Binding mapPrimaryText}" FontSize="60" Foreground="#FFF3E3C0" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding mapPrimaryOffShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           </Grid>
         </Button>
       </Grid>

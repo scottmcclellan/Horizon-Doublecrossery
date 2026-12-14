@@ -383,6 +383,12 @@ export const LESSON_CARDS: Readonly<Record<LessonTeachId, LessonCard>> = {
   broke: { title: 'Bram is broke', body: 'He cannot pay your toll, so he is out. Last one standing wins the board.', art: 'lesson_broke' },
 };
 
+/** The very first card of the guided lesson board, shown before the roll card (the HUD owns it, the scripted beats do not). Add `art: 'lesson_welcome'` here when the picture exists. */
+export const LESSON_WELCOME_CARD: LessonCard = {
+  title: 'Welcome to Doublecrossery',
+  body: 'Every board is dealt at random from 52 chambers. The game opens with a bribe phase, which lasts until every player has walked once around the dungeon.',
+};
+
 export interface LessonView {
   id: LessonBeatId;
   /** The one short line ('' = show nothing). */
