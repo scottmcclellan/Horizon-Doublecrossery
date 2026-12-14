@@ -132,7 +132,7 @@ test('HUD source: the lesson is served only until it was played; the Tutorial pa
   assert.equal((HUD.match(/this\.noteLessonPlayed\(\)/g) ?? []).length, 3, 'release, script end, board end');
   assert.match(HUD, /setLessonDone\(profile\.lessonDone\)/);
   assert.match(HUD, /setLessonDone\(this\.profile\.lessonDone\)/);
-  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-14-endpanel-1';"));
+  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-14-endpanel-2';"));
 });
 
 test('menu source: onTutorial sends the run event with tutorial true, Play with tutorial false; the button follows the flag', () => {
@@ -201,7 +201,7 @@ test('DcMenu.xaml: well formed, exactly one button bound to events.onTutorial, v
 });
 
 // Lesson cards with a picture: LESSON_CARDS[x].art is a DC_TEXTURES key; the HUD shows the compact card or the taller picture card, never both.
-const ART_CARDS = { roll: 'lesson_roll', bid: 'lesson_bribe', keep: 'lesson_keep2', toll: 'lesson_toll', crossed: 'lesson_crossed2', broke: 'lesson_broke', raise: 'outbid_1', settled: 'bribe_settled_1', siege: 'siege_win_1', ogre: 'ogre', castle: 'castle', swing: 'cards_side_swing_640', swing2: 'cards_side_swing_640', thief: 'lesson_thief' };
+const ART_CARDS = { roll: 'lesson_roll', bid: 'lesson_bribe', keep: 'lesson_keep2', toll: 'lesson_toll', crossed: 'lesson_crossed2', broke: 'lesson_broke', raise: 'lesson_outbid', settled: 'bribe_settled_1', siege: 'lesson_siege', ogre: 'lesson_ogre', castle: 'lesson_castle', swing: 'lesson_swing', swing2: 'lesson_castle_swing', thief: 'lesson_thief' };
 const PLAIN_CARDS = ['bid2', 'bid3'];
 
 test('lesson card art: fourteen cards carry an art key that exists in DC_TEXTURES, bid2 and bid3 carry none', async () => {

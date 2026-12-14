@@ -93,7 +93,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-14-endpanel-1';
+const BUILD_STAMP = '2026-12-14-endpanel-2';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -5035,6 +5035,10 @@ export class DcHud extends Component {
     const endShown = this.ended && result !== null && this.popups.length === 0 && this.anim === null && !this.lessonCardPending(); // the lesson's closing card comes first
     if (endShown && result !== null && this.endSoundedFor !== match) {
       this.endSoundedFor = match;
+      if (this.variant !== null && result.humanWon && !this.runCanAdvance) {
+        const runState = this.run === null ? 'null' : `${this.run.status}/${this.run.position.phase}`;
+        console.log(`[DcRun] end panel without advance: run=${runState} ended=${String(this.ended)} lesson=${this.lesson === null ? 'none' : this.lesson.isDone ? 'done' : 'active'}`);
+      }
       dcFeedback(result.humanWon ? 'boardWon' : 'runLost');
       if (this.payoutDue) {
         this.payoutDue = false;
