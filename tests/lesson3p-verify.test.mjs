@@ -104,6 +104,16 @@ function runLesson({ stopAt = 'done', onHuman = null } = {}) {
   return { match, lesson, beats, intents, keyEvents, guard };
 }
 
+/** A run config without the per-seat startBase the run economy adds (what the config was before it). */
+function noBase(cfg) {
+  const out = { ...cfg };
+  if (cfg.seatMods === undefined) return out;
+  const mods = {};
+  for (const [k, m] of Object.entries(cfg.seatMods)) { const { startBase, ...rest } = m; if (Object.keys(rest).length > 0) mods[k] = rest; }
+  if (Object.keys(mods).length > 0) out.seatMods = mods; else delete out.seatMods;
+  return out;
+}
+
 // ---------------------------------------------------------------- 1. config
 test('1. config: 2 players, 20 spaces, siege, castles and swing across on; start node of all 3 maps = 1 weak rival + full board; matchSetup agrees with the lesson', () => {
   const m = createLessonMatch();
@@ -144,7 +154,7 @@ test('1. config: 2 players, 20 spaces, siege, castles and swing across on; start
       assert.equal(set.config.swingAcross, false);
       // same config as the ladder board one; the lesson match differs only in the swing hop and the round cap
       const lessonCfg = runConfig(1, [], [], m.humanSeat).config;
-      assert.deepEqual(set.config, lessonCfg, `${id}/${seed}: matchSetup config === ladder board one config`);
+      assert.deepEqual(noBase(set.config), lessonCfg, `${id}/${seed}: matchSetup config === ladder board one config`);
       assert.equal(m.game.config.swingAcross, true, 'the lesson match turns the swing hop on');
       assert.equal(m.game.config.maxRounds, LESSON_MAX_ROUNDS);
       for (const k of ['boardLen', 'siege', 'bailout', 'layaway', 'castles', 'suddenDeath']) {

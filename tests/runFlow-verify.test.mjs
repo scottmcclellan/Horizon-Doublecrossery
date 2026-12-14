@@ -31,6 +31,23 @@ test('slot mapping is a bijection onto distinct slots 0..19 for 12, 16, 20', () 
   }
 });
 
+/** A run config without the per-seat startBase the run economy adds (what the config was before it). */
+function noBase(cfg) {
+  const out = { ...cfg };
+  if (cfg.seatMods === undefined) return out;
+  const mods = {};
+  for (const [k, m] of Object.entries(cfg.seatMods)) { const { startBase, ...rest } = m; if (Object.keys(rest).length > 0) mods[k] = rest; }
+  if (Object.keys(mods).length > 0) out.seatMods = mods; else delete out.seatMods;
+  return out;
+}
+
+/** The config with only the per-seat starting base kept (no power-up start mods): the plain board the mods are measured against. */
+function onlyBase(cfg) {
+  const mods = {};
+  for (const [k, m] of Object.entries(cfg.seatMods ?? {})) mods[k] = { startBase: m.startBase };
+  return { ...cfg, seatMods: mods };
+}
+
 function hudViewChecks(m, L, seats) {
   const view = buildMatchView(m.game, m.humanSeat);
   assert.equal(view.spaces.length, L);
@@ -108,7 +125,7 @@ test('whole run replay: 24 seeds x (first-listed route, last-listed route incl. 
       if (board === 1) {
         m = createLessonMatch();
         const setup = matchSetup(s, 0);
-        assert.deepEqual(setup.config, runConfig(1, [], []).config, 'start node keeps the board-one config');
+        assert.deepEqual(noBase(setup.config), runConfig(1, [], []).config, 'start node keeps the board-one config');
         L = setup.config.boardLen; seats = setup.players;
       } else {
         const setup = matchSetup(s, 0);
@@ -117,7 +134,7 @@ test('whole run replay: 24 seeds x (first-listed route, last-listed route incl. 
         L = setup.config.boardLen; seats = setup.players;
         m = createMatch({ seed: 5000 + seed * 10 + board, players: setup.players, personas: [...setup.personas], config: setup.config });
         if (s.ownedPowerUpIds.length) {
-          const plain = createMatch({ seed: 5000 + seed * 10 + board, players: setup.players, personas: [...setup.personas], config: { ...setup.config, seatMods: undefined } });
+          const plain = createMatch({ seed: 5000 + seed * 10 + board, players: setup.players, personas: [...setup.personas], config: onlyBase(setup.config) });
           assert.equal(m.humanSeat, plain.humanSeat);
           if (s.ownedPowerUpIds.includes('fat-purse')) {
             assert.equal(m.game.players[m.humanSeat].coins, plain.game.players[plain.humanSeat].coins + 4, 'fat-purse on human');
@@ -161,9 +178,12 @@ test('seatMods: fat-purse +4 start coins on the human seat only, boards 2..6', (
     s = { ...s, ownedPowerUpIds: ['fat-purse', 'cheap-ogres'] };
     const setup = matchSetup(s, 0);
     const mk = (cfg) => createMatch({ seed: 77 + b, players: setup.players, personas: [...setup.personas], config: cfg });
-    const m = mk(setup.config), plain = mk({ ...setup.config, seatMods: undefined });
+    const m = mk(setup.config), plain = mk(onlyBase(setup.config));
     assert.equal(m.game.players[m.humanSeat].coins, plain.game.players[plain.humanSeat].coins + 4);
-    assert.equal(Object.keys(m.game.config.seatMods ?? {}).join(), String(m.humanSeat));
+    for (const p of m.game.players) {
+      const mod = m.game.config.seatMods?.[p.seat] ?? {};
+      assert.equal(mod.startCoins, p.seat === m.humanSeat ? 4 : undefined, `fat-purse startCoins only on the human seat (seat ${p.seat})`);
+    }
   }
 });
 

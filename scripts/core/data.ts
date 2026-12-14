@@ -9,6 +9,8 @@ export type EditionId = 'dungeon' | 'pirates' | 'gangs';
  * `Defaults.seatMods` plays by the table-wide rules. Price fields are deltas (a price never goes below 0).
  */
 export interface SeatMods {
+  /** Starting coins for this seat in place of `Defaults.start` (the run's per-board starts); startCoins still adds on top. */
+  startBase?: number;
   /** Extra coins this seat starts with. */
   startCoins?: number;
   /** Delta on this seat's ogre (guard) price. */

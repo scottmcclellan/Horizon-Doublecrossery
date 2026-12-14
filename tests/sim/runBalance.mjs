@@ -86,9 +86,8 @@ function playBoard(run, matchSeed, rivalCoinsPlan, humanBase) {
   const g = m.game;
   const hs = m.humanSeat;
   const engineStart = g.players[hs].coins; // config.start + seatMods.startCoins
-  const mods = g.config.seatMods?.[hs]?.startCoins ?? 0;
-  const startBase = g.config.start; // 14 (13/11... under a boss restriction)
-  // Per-seat start coins: the engine has a per-seat field for the human only (seatMods.startCoins); rivals get direct edits.
+  const mods = g.config.seatMods?.[hs]?.startCoins ?? 0; // the person's power-up bonus inside engineStart
+  // Per-seat start coins come from matchSetup (RUN_ECONOMY via seatMods.startBase); the variant knobs below edit on top of them.
   // Edited before the first step; stats.minCash is filled lazily, and nothing else caches coins (netWorth reads players[].coins).
   const wantHuman = (humanBase === null ? engineStart : humanBase + mods) + K.humanEdge;
   g.players[hs].coins = wantHuman;
@@ -97,11 +96,12 @@ function playBoard(run, matchSeed, rivalCoinsPlan, humanBase) {
   for (const p of g.players) {
     if (p.seat === hs) continue;
     const idx = Number(p.id.slice(2)) - 1; // ai<i>, i = pre-shuffle index (rivals 1..)
-    const c = rivalCoinsPlan(idx, startBase);
+    const c = rivalCoinsPlan(idx, p.coins); // p.coins = the rival's engine start from matchSetup
     p.coins = c.coins;
     rivalStarts.push(c.coins);
     if (c.rich) richStart = c.coins;
   }
+  if (richStart === null && rivalStarts.length > 1 && Math.max(...rivalStarts) > Math.min(...rivalStarts)) richStart = Math.max(...rivalStarts); // the real game's rich rival
   const humanStart = g.players[hs].coins;
   const brng = createRng(0);
   let steps = 0, kos = 0, kosOwn = 0, kosUnattributed = 0, humanOut = false, hitLimit = false;
@@ -141,7 +141,7 @@ function playBoard(run, matchSeed, rivalCoinsPlan, humanBase) {
     won, reason, hitLimit, humanOut, node, siegeWins, steps,
     humanStart, rivalStarts, richStart, mods,
     endReason: g2.endReason, rounds: g2.round,
-    endCoins, endNet: netWorth(g2, hs), kos, kosOwn, kosUnattributed,
+    endCoins, endNet: netWorth(g2, hs), kos, kosOwn, kosUnattributed, kosOwnReal: R.ownKnockouts(g2, hs),
     nRivals: set.players - 1,
     skillMix: node.rivals.map((r) => r.skill),
     humanStartEngine: engineStart,
@@ -227,9 +227,10 @@ function playRun(runIdx, S) {
     if (node.boss) out.reachedBoss = true;
     T.reached++;
     if (b.hitLimit) S.stepLimitHits.push({ run: runIdx, board, seed: hashStr(`${K.seed}:match:${runIdx}:${board}`) });
-    // sanity: default-mode human start coins equal the engine's own (14 + startCoins mods)
+    // sanity: with no start knob the person starts with max(playerStartFloor, run gold) + power-up bonuses, as the real game sets it up
     if (!CARRY && humanBase === null && !K.humanEdge && b.humanStart !== b.humanStartEngine) S.check.startMismatch++;
-    if (!CARRY && K.start1 === BASE && !node.boss && !K.playerStartByBoard && !K.humanEdge && !K.capByBoard && b.humanStart - b.mods !== BASE) S.check.startNot14++;
+    if (!CARRY && humanBase === null && !K.humanEdge && b.humanStart - b.mods !== Math.max(R.RUN_ECONOMY.playerStartFloor, Math.floor(goldBefore))) S.check.startNotPurse++;
+    if (b.kosOwn !== b.kosOwnReal && !b.humanOut) S.check.koCount++;
     T.nRivals.push(b.nRivals);
     for (const sk of b.skillMix) T.skillMix[sk]++;
     T.humanStart.push(b.humanStart);
@@ -249,22 +250,21 @@ function playRun(runIdx, S) {
     T.wins++;
     T.endCoinsWin.push(b.endCoins); T.endNetWin.push(b.endNet);
     // gold for the win: the real function (default) or the carried amount plus bonuses (carry modes)
-    const realGold = R.goldForWin(run, b.endCoins, true);
+    const realAfter = R.goldAfterWin(run, b.endNet, b.kosOwnReal, true); // new run gold: net worth + bounty + knockouts (it replaces the purse)
     const bonus = K.winBonus + K.koOwn * b.kosOwn + K.koAny * b.kos;
-    let goldEarned = realGold;
+    let goldAfter = realAfter + bonus;
     let newPurse = null;
     if (CARRY) {
       newPurse = (K.carry === 'networth' ? b.endCoins + Math.floor(K.carryShare * (b.endNet - b.endCoins)) : b.endCoins) + bonus;
-      goldEarned = 0;
+      goldAfter = 0;
     } else {
-      goldEarned = realGold + bonus; // koOwn/koAny/winBonus on top of today's formula
-      // sanity against the documented formula: coins at end + 2 + difficulty (board 1: at least LESSON_MIN_PAYOUT)
-      const expect = b.endCoins + R.BRANCH_BONUS_BASE + R.BRANCH_BONUS_PER_POINT * R.branchDifficulty(node.rivals);
-      if (realGold !== (board === 1 ? Math.max(expect, R.LESSON_MIN_PAYOUT) : expect)) S.check.goldFormula++;
+      // sanity against the documented formula: net worth at end + 2 + difficulty + knockoutBonus per own knockout (board 1: at least LESSON_MIN_PAYOUT)
+      const expect = b.endNet + R.BRANCH_BONUS_BASE + R.BRANCH_BONUS_PER_POINT * R.branchDifficulty(node.rivals) + R.RUN_ECONOMY.knockoutBonus * b.kosOwnReal;
+      if (realAfter !== (board === 1 ? Math.max(expect, R.LESSON_MIN_PAYOUT) : expect)) S.check.goldFormula++;
     }
-    run = R.matchResult(run, { won: true, siegeWins: b.siegeWins, goldEarned });
+    run = R.matchResult(run, { won: true, siegeWins: b.siegeWins, goldAfter });
     if (CARRY) run = { ...run, gold: newPurse };
-    else if (run.gold !== goldBefore + realGold + bonus) S.check.goldReal++;
+    else if (run.gold !== realAfter + bonus) S.check.goldReal++;
     purse = run.gold;
     T.purseAfter.push(run.gold);
     if (run.status === 'won') { out.status = 'won'; out.endKind = 'won'; break; }
@@ -303,7 +303,7 @@ function newBoardStats(board, node) {
 }
 
 // ------------------------------------------------------------------ main
-const S = { purseStart: [], boards: {}, stepLimitHits: [], check: { startMismatch: 0, startNot14: 0, goldFormula: 0, goldReal: 0 } };
+const S = { purseStart: [], boards: {}, stepLimitHits: [], check: { startMismatch: 0, startNotPurse: 0, koCount: 0, goldFormula: 0, goldReal: 0 } };
 const runs = [];
 const t0 = Date.now();
 for (let i = 0; i < K.runs; i++) runs.push(playRun(i, S));

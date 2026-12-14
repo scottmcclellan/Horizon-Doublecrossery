@@ -373,7 +373,7 @@ export function createGame(opts: CreateGameOptions): GameState {
       name: p.name,
       color: p.color,
       isAi: p.isAi,
-      coins: config.start + (mods?.startCoins ?? 0),
+      coins: (mods?.startBase ?? config.start) + (mods?.startCoins ?? 0),
       pos: -1,
       laps: 0,
       out: false,

@@ -32,7 +32,7 @@ import {buildDice3D} from './DcDice3D';
 import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, setSavedRunPending, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
-import {seatMod, unitBonus} from './core/rules';
+import {netWorth, seatMod, unitBonus} from './core/rules';
 import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, matchSkills, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
@@ -40,7 +40,7 @@ import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchRewardBonus, buyItem, buyPawnSkin, buyPowerUp, chooseNode, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, runConfig, runMap, runNext, runNode, stopHeader, stopOffers, takePowerUp} from './core/runData';
+import {BOSS_RESTRICTIONS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchRewardBonus, buyItem, buyPawnSkin, buyPowerUp, chooseNode, goldAfterWin, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers, takePowerUp} from './core/runData';
 import type {BranchNode, LessonCard, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {Intent, LegalIntent, Seat} from './core/types';
@@ -93,7 +93,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-14-market-1';
+const BUILD_STAMP = '2026-12-14-economy-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -6445,9 +6445,13 @@ export class DcHud extends Component {
       const board = run.boardIndex;
       const match = this.match;
       const humanCoins = match !== null ? (match.game.players[match.humanSeat]?.coins ?? 0) : 0;
-      const goldEarned = goldForWin(run, humanCoins, humanWon);
-      this.run = runMatchResult(run, {won: humanWon, siegeWins: this.boardSiegeWins, goldEarned});
-      this.payoutDue = goldEarned > 0 || (this.run.status !== 'playing' && this.run.gemsEarned > 0);
+      // the tutorial board keeps the coin payout; every other won board refunds what the person owns (net worth) and pays knockouts
+      const goldAfter = this.lesson !== null
+        ? run.gold + goldForWin(run, humanCoins, humanWon)
+        : goldAfterWin(run, match !== null ? netWorth(match.game, match.humanSeat) : humanCoins, match !== null ? ownKnockouts(match.game, match.humanSeat) : 0, humanWon);
+      this.run = runMatchResult(run, {won: humanWon, siegeWins: this.boardSiegeWins, goldAfter});
+      // goldAfter replaces the purse; the payout sound plays when the person came out ahead (a smaller purse is not shown as a gain)
+      this.payoutDue = (humanWon && goldAfter > run.gold) || (this.run.status !== 'playing' && this.run.gemsEarned > 0);
       console.log(`[DcRun] result board=${board} won=${humanWon} gems=${this.run.gems} status=${this.run.status}`);
       this.runCanAdvance = humanWon && this.run.status === 'playing';
       this.liveSnap = null;

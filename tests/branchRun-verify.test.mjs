@@ -315,6 +315,16 @@ test('3b. the skill that reaches chooseIntent for each AI seat is that rival ski
   console.log(`3b: ${matches} full matches; per skill ${J(stats)}`);
 });
 
+/** A run config without the per-seat startBase the run economy adds (what the config was before it). */
+function noBase(cfg) {
+  const out = { ...cfg };
+  if (cfg.seatMods === undefined) return out;
+  const mods = {};
+  for (const [k, m] of Object.entries(cfg.seatMods)) { const { startBase, ...rest } = m; if (Object.keys(rest).length > 0) mods[k] = rest; }
+  if (Object.keys(mods).length > 0) out.seatMods = mods; else delete out.seatMods;
+  return out;
+}
+
 test('3c. start node match equals the board-one setup: 2 seats, one cautious rival (skill weak), 20 spaces, siege and castles on', () => {
   const b1 = runConfig(1, [], []);
   assert.equal(b1.players, 2);
@@ -329,7 +339,7 @@ test('3c. start node match equals the board-one setup: 2 seats, one cautious riv
     const set = matchSetup(s, 0);
     assert.equal(set.players, b1.players);
     assert.deepEqual(set.personas, b1.personas);
-    assert.deepEqual(set.config, b1.config, 'config identical to ladder board one');
+    assert.deepEqual(noBase(set.config), b1.config, 'config identical to ladder board one (apart from the run economy starting coins)');
     assert.deepEqual(set.skills, [undefined, 'weak']);
     // same dealt board and same seeded play as a no-skill match until a blunder roll can matter
     const a = createMatch({ seed: 3, players: set.players, personas: [...set.personas], config: set.config });

@@ -57,6 +57,16 @@ test('a choice must be one of the cleared node links; the pick extends the path'
   }
 });
 
+/** A run config without the per-seat startBase the run economy adds (what the config was before it). */
+function noBase(cfg) {
+  const out = { ...cfg };
+  if (cfg.seatMods === undefined) return out;
+  const mods = {};
+  for (const [k, m] of Object.entries(cfg.seatMods)) { const { startBase, ...rest } = m; if (Object.keys(rest).length > 0) mods[k] = rest; }
+  if (Object.keys(mods).length > 0) out.seatMods = mods; else delete out.seatMods;
+  return out;
+}
+
 test('boss match: 4 players (3 rivals sharp, sharp, average) with the boss restriction, 3 maps x 20 seeds', () => {
   for (const mapId of BRANCH_MAP_IDS) for (let seed = 0; seed < 20; seed++) {
     let s = createRun(seed, { mapId });
@@ -67,7 +77,7 @@ test('boss match: 4 players (3 rivals sharp, sharp, average) with the boss restr
     assert.deepEqual(setup.skills, [undefined, 'sharp', 'sharp', 'average']);
     assert.equal(setup.personas.length, 4);
     assert.deepEqual(Object.values(matchSkills(s)), ['sharp', 'sharp', 'average']);
-    assert.deepEqual(setup.config, runConfig(8, [], [], 0, bossRestrictionIdsFor(s.seed)).config, 'boss restriction still applies');
+    assert.deepEqual(noBase(setup.config), runConfig(8, [], [], 0, bossRestrictionIdsFor(s.seed)).config, 'boss restriction still applies');
     const ps = Array.from({ length: 4 }, (_, k) => ({ id: 'p' + k, name: 'P' + k, isAi: k > 0, ...(setup.personas[k] ? { persona: setup.personas[k] } : {}) }));
     assert.equal(createGame({ seed: 11, players: ps, config: setup.config }).players.length, 4);
   }
@@ -193,7 +203,7 @@ test('matchSetup follows the node: rivals, personas, skills, board length; start
     s = { ...s, ownedPowerUpIds: ['fat-purse'] };
     const start = matchSetup(s);
     const board1 = runConfig(1, ['fat-purse'], ['deep-pockets']);
-    assert.deepEqual(start.config, board1.config, 'start node config equals ladder board one');
+    assert.deepEqual(noBase(start.config), board1.config, 'start node config equals ladder board one');
     assert.deepEqual(start.personas, board1.personas);
     assert.deepEqual(start.skills, [undefined, 'weak']);
     let bossSeen = false;
@@ -212,7 +222,7 @@ test('matchSetup follows the node: rivals, personas, skills, board length; start
         bossSeen = true;
         const id = bossRestrictionIdsFor(seed)[0];
         assert.ok(BOSS_RESTRICTIONS.some((r) => r.id === id));
-        assert.deepEqual(config, runConfig(8, ['fat-purse'], ['deep-pockets'], 0, [id]).config, 'boss node: ladder board 8 rules plus the restriction');
+        assert.deepEqual(noBase(config), runConfig(8, ['fat-purse'], ['deep-pockets'], 0, [id]).config, 'boss node: ladder board 8 rules plus the restriction');
       }
       s = matchResult(s, { won: true });
     }

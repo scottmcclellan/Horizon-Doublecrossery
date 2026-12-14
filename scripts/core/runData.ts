@@ -906,7 +906,8 @@ export function chooseNode(s: RunState, nodeId: string): RunState {
   return n;
 }
 
-export function matchResult(s: RunState, r: { won: boolean; siegeWins?: number; goldEarned?: number }): RunState {
+/** goldAfter (a win only) sets the run gold outright (goldAfterWin); otherwise goldEarned is added as before. */
+export function matchResult(s: RunState, r: { won: boolean; siegeWins?: number; goldEarned?: number; goldAfter?: number }): RunState {
   assertPlaying(s, 'matchResult');
   if (s.position.phase !== 'match') throw new Error(`matchResult: no match is being played (phase ${s.position.phase})`);
   const n = cloneState(s);
@@ -922,7 +923,7 @@ export function matchResult(s: RunState, r: { won: boolean; siegeWins?: number; 
   const award = GEM_REWARDS.matchWin + siegeWins * GEM_REWARDS.siegeWin + (boss ? GEM_REWARDS.boss : 0);
   n.gems += award;
   n.gemsEarned += award;
-  n.gold = (GOLD_CARRIES_BETWEEN_BOARDS ? n.gold : 0) + goldEarned;
+  n.gold = r.goldAfter !== undefined && Number.isFinite(r.goldAfter) ? Math.max(0, Math.floor(r.goldAfter)) : (GOLD_CARRIES_BETWEEN_BOARDS ? n.gold : 0) + goldEarned;
   if (boss) {
     n.status = 'won';
     n.position = { ...n.position, phase: 'done', nodeId: '' };
@@ -938,10 +939,30 @@ export function matchResult(s: RunState, r: { won: boolean; siegeWins?: number; 
   return n;
 }
 
-/** Gold for a won board on the run's current node: goldFromMatch plus the node's reward bonus (0 for a loss); a won board one pays at least LESSON_MIN_PAYOUT. */
+/** Gold for a won board on the run's current node: goldFromMatch plus the node's reward bonus (0 for a loss); a won board one pays at least LESSON_MIN_PAYOUT. The scripted lesson's payout; other boards use goldAfterWin. */
 export function goldForWin(s: RunState, humanCoinsAtEnd: number, won: boolean): number {
   if (!won) return 0;
   const gold = goldFromMatch(humanCoinsAtEnd, true) + branchRewardBonus(runNode(s));
+  return s.boardIndex === 1 ? Math.max(gold, LESSON_MIN_PAYOUT) : gold;
+}
+
+/** Rival knockouts the person on `humanSeat` caused (they were the creditor) in a finished or running game. */
+export function ownKnockouts(game: GameState, humanSeat: Seat): number {
+  let n = 0;
+  for (const p of game.players) if (p.ko !== undefined && p.ko.creditor === humanSeat && p.seat !== humanSeat) n++;
+  return n;
+}
+
+/**
+ * Run gold after a board: 0 for a loss; for a win the person's net worth at the end of the board (the purse came onto the board
+ * as starting coins, so this REPLACES run gold; owned sets are refunded at face value) plus the node's bounty (branchRewardBonus)
+ * plus RUN_ECONOMY.knockoutBonus per rival knocked out by the person. A won board one pays at least LESSON_MIN_PAYOUT.
+ * Pass the person's plain coins as `worthAtEnd` for the scripted lesson (it keeps the old coin payout).
+ */
+export function goldAfterWin(s: RunState, worthAtEnd: number, ownKos: number, won: boolean): number {
+  if (!won) return 0;
+  if (!Number.isFinite(worthAtEnd)) return s.gold;
+  const gold = Math.floor(Math.max(0, worthAtEnd) * GOLD_PER_COIN) + branchRewardBonus(runNode(s)) + RUN_ECONOMY.knockoutBonus * Math.max(0, Math.floor(ownKos));
   return s.boardIndex === 1 ? Math.max(gold, LESSON_MIN_PAYOUT) : gold;
 }
 
@@ -984,6 +1005,53 @@ export function leaveStop(s: RunState): RunState {
 }
 
 /**
+ * Every number of the run's gold economy (from the headless balance simulation). Boards are counted 1-based by position in
+ * the run; the last entry of a per-board list repeats.
+ */
+export const RUN_ECONOMY: {
+  /** The person starts a board with at least this many coins (their run gold when higher). */
+  readonly playerStartFloor: number;
+  /** Each rival's starting coins by board. */
+  readonly rivalStartByBoard: readonly number[];
+  /** Starting coins of the ONE rich rival (the highest-skill one) by board; 0 = none. */
+  readonly richRivalByBoard: readonly number[];
+  readonly gauntletRich: number;
+  readonly bossRich: number;
+  /** Run gold per rival the person knocked out on a won board. */
+  readonly knockoutBonus: number;
+} = {
+  playerStartFloor: 14,
+  rivalStartByBoard: [10, 12, 14, 18, 22, 26],
+  richRivalByBoard: [0, 0, 0, 36, 48],
+  gauntletRich: 30,
+  bossRich: 70,
+  knockoutBonus: 2,
+};
+
+function lastOrAt(list: readonly number[], i: number): number {
+  return list[Math.min(Math.max(i, 0), list.length - 1)] ?? 0;
+}
+
+/** Starting coins of each seat, by input index (0 = the person at `humanSeat`'s index, then the node's rivals), before power-up bonuses. */
+export function boardStarts(s: RunState, node: BranchNode, humanSeat = 0): number[] {
+  const board = s.boardIndex - 1;
+  const rivalStart = lastOrAt(RUN_ECONOMY.rivalStartByBoard, board);
+  const rich = node.boss ? RUN_ECONOMY.bossRich : node.gauntlet ? RUN_ECONOMY.gauntletRich : lastOrAt(RUN_ECONOMY.richRivalByBoard, board);
+  let richIdx = -1;
+  if (rich > 0) {
+    let best = -1;
+    node.rivals.forEach((r, i) => { if (BRANCH_SKILL_POINTS[r.skill] > best) { best = BRANCH_SKILL_POINTS[r.skill]; richIdx = i; } });
+  }
+  const out: number[] = [];
+  let r = 0;
+  for (let i = 0; i < 1 + node.rivals.length; i++) {
+    if (i === humanSeat) out.push(Math.max(RUN_ECONOMY.playerStartFloor, Math.floor(s.gold)));
+    else { out.push(r === richIdx ? rich : rivalStart); r++; }
+  }
+  return out;
+}
+
+/**
  * The setup for the match now awaiting play, from its node: one seat for the person plus one per rival (persona and skill
  * from the node), board length from the node's size, owned power-ups and items, the boss restriction on the boss node. The
  * rules come from RULES_BOARD_BY_BOARD; the start node is ladder board 1 exactly.
@@ -997,6 +1065,12 @@ export function matchSetup(s: RunState, humanSeat = 0): LadderSetup {
   const base = runConfig(node.boss ? BOSS_RULES_BOARD : node.gauntlet ? GAUNTLET_RULES_BOARD : ruleBoard, s.ownedPowerUpIds, s.ownedItemIds, humanSeat, restrictions);
   const config: RunConfig = { ...base.config, boardLen: branchBoardLen(node) };
   if (s.boardIndex > 1) config.maxRounds = Math.max(config.maxRounds ?? 0, NODE_MIN_ROUNDS[node.boardSize]);
+  // per-seat starting coins (input index: the person at humanSeat, rivals in node order); the person's power-up bonuses stay on top
+  const starts = boardStarts(s, node, humanSeat);
+  const mods: { [seat: number]: SeatMods } = { ...(config.seatMods ?? {}) };
+  const startDelta = (config.start ?? DEFAULTS.start) - DEFAULTS.start; // a boss restriction (Lean Purses) lowers config.start; startBase bypasses it, so apply it here
+  starts.forEach((coins, i) => { mods[i] = { ...(mods[i] ?? {}), startBase: Math.max(1, coins + startDelta) }; });
+  config.seatMods = mods;
   return {
     players: 1 + node.rivals.length,
     personas: [undefined, ...node.rivals.map((r) => r.persona)],
