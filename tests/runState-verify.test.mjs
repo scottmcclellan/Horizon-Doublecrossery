@@ -26,8 +26,8 @@ function drive(seed, winAll, json = false) {
     } else if (nx.kind === 'choose') {
       s = chooseNode(s, nx.options[Math.floor(rng() * nx.options.length)].id);
     } else if (nx.kind === 'shop') {
-      const aff = stopOffers(s).entries.filter((p) => p.kind === 'powerup' && !p.owned && p.price <= s.gold);
-      if (aff.length && rng() < 0.7) { const g0 = s.gold; s = buyPowerUp(s, aff[Math.floor(rng() * aff.length)].id); assert.ok(s.gold >= 0 && s.gold < g0); }
+      const aff = stopOffers(s).entries.filter((p) => p.kind === 'powerup' && !p.owned && p.price <= s.favors);
+      if (aff.length && rng() < 0.7) { const f0 = s.favors, g0 = s.gold; s = buyPowerUp(s, aff[Math.floor(rng() * aff.length)].id); assert.ok(s.favors >= 0 && s.favors < f0 && s.gold === g0); }
       s = leaveStop(s);
     } else if (nx.kind === 'powerup') {
       if (rng() < 0.8) { s = takePowerUp(s, stopOffers(s).entries[0].id); }
@@ -127,10 +127,12 @@ test('illegal calls throw; frozen inputs never mutated', () => {
     keep(t1, () => takePowerUp(t1, offer[0]));
     s = t1;
   } else {
-    const buy = stopOffers(s).entries.find((e) => e.kind === 'powerup' && e.price <= s.gold);
-    assert.ok(buy, 'shop offers an affordable power-up at 100 gold');
+    s = freeze({ ...s, favors: 100 });
+    const buy = stopOffers(s).entries.find((e) => e.kind === 'powerup' && e.price <= s.favors);
+    assert.ok(buy, 'shop offers an affordable power-up at 100 Favors');
     const b1 = freeze(buyPowerUp(s, buy.id));
-    assert.equal(b1.gold, s.gold - buy.price);
+    assert.equal(b1.favors, s.favors - buy.price);
+    assert.equal(b1.gold, s.gold, 'gold is not spent at a stop');
     keep(b1, () => buyPowerUp(b1, buy.id));
     s = b1;
   }
@@ -149,9 +151,9 @@ test('gold edge cases', () => {
   s = matchResult(s, { won: true, goldEarned: 6 });
   while (runNext(s).kind !== 'shop') s = runNext(s).kind === 'match' ? matchResult(s, { won: true }) : runNext(s).kind === 'choose' ? chooseNode(s, runNext(s).options[0].id) : leaveStop(s);
   const first = stopOffers(s).entries.find((e) => e.kind === 'powerup');
-  s = { ...s, gold: first.price };
+  s = { ...s, favors: first.price };
   s = buyPowerUp(s, first.id);
-  assert.equal(s.gold, 0);
+  assert.equal(s.favors, 0);
   assert.throws(() => buyPowerUp(s, stopOffers(s).entries.find((e) => e.kind === 'powerup' && !e.owned).id));
   const n = matchResult(createRun(1), { won: true, goldEarned: -5, siegeWins: -3 });
   assert.equal(n.gold, 0); assert.equal(n.gems, GEM_REWARDS.matchWin);
@@ -164,7 +166,7 @@ test('gold edge cases', () => {
 test('matchSetup for every node of a run with power-ups; matches play to the end with the node skills', () => {
   for (let seed = 0; seed < 12; seed++) {
     let s = createRun(seed);
-    s.ownedPowerUpIds = ['fat-purse', 'free-ogre', 'second-wind'].slice(0, 1 + (seed % 3));
+    s.ownedPowerUpIds = ['cheap-ogres', 'free-ogre', 'second-wind'].slice(0, 1 + (seed % 3));
     const rng = mulberry32(seed + 99);
     let b = 0;
     while (s.status === 'playing') {
@@ -212,10 +214,9 @@ function toFirstStop(seed) {
 }
 const seedFor = (kind) => { for (let seed = 0; seed < 200; seed++) if (stopAfterBoard(seed, 2).kind === kind) return seed; throw new Error('no seed'); };
 
-test('poor gold: an offered power-up is unaffordable at 0 gold; unknown ids are rejected at both stop kinds', () => {
-  const poor = toFirstStop(seedFor('shop'));
+test('poor Favors: an offered power-up is unaffordable at 0 Favors; unknown ids are rejected at both stop kinds', () => {
+  const poor = { ...toFirstStop(seedFor('shop')), favors: 0, gold: 500 };
   assert.equal(runNext(poor).kind, 'shop');
-  assert.equal(poor.gold, 0);
   const before = JSON.stringify(poor);
   assert.throws(() => buyPowerUp(poor, stopOffers(poor).entries.find((e) => e.kind === 'powerup').id), /costs/);
   assert.throws(() => buyPowerUp(poor, 'nope'), /unknown power-up/);

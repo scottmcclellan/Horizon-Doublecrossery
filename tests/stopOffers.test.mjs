@@ -49,7 +49,7 @@ test('power-up stop offers 3 unique, free, unowned power-ups; fewer if fewer rem
 test('nothing owned is offered at a power-up stop; offer is stable after the pick', () => {
   for (let seed = 1; seed <= 30; seed++) {
     let s = toStop(seed, 'powerup');
-    s = { ...s, ownedPowerUpIds: ['fat-purse', 'free-ogre'] };
+    s = { ...s, ownedPowerUpIds: ['cheap-ogres', 'free-ogre'] };
     const o = stopOffers(s);
     for (const e of o.entries) assert.ok(!s.ownedPowerUpIds.includes(e.id));
     const pick = o.entries[0].id;
@@ -76,31 +76,32 @@ test('takePowerUp rejects ids outside the offer, owned ids and a second pick', (
 test('shop has 4 entries with flags, at most one gem entry, complete fields', () => {
   for (let seed = 1; seed <= 20; seed++) {
     const s = toStop(seed, 'shop');
-    const o = stopOffers({ ...s, gold: 7 });
+    const o = stopOffers({ ...s, favors: 2 });
     assert.equal(o.kind, 'shop');
     assert.equal(o.entries.length, SHOP_OFFER_COUNT);
     assert.equal(new Set(o.entries.map((e) => e.id)).size, SHOP_OFFER_COUNT);
     assert.ok(o.entries.filter((e) => e.currency === 'gems').length <= 1);
     for (const e of o.entries) {
       assert.ok(['powerup', 'item', 'pawn'].includes(e.kind));
-      assert.equal(e.currency, e.kind === 'powerup' ? 'gold' : 'gems');
+      assert.equal(e.currency, e.kind === 'powerup' ? 'favors' : 'gems');
       assert.ok(e.name && e.description && e.price > 0);
       assert.equal(e.owned, false);
-      assert.equal(e.affordable, e.price <= (e.currency === 'gold' ? 7 : s.gems));
+      assert.equal(e.affordable, e.price <= (e.currency === 'favors' ? 2 : s.gems));
     }
   }
 });
 
-test('buyPowerUp deducts gold and marks owned; rejects outside-offer, unaffordable, owned', () => {
+test('buyPowerUp deducts Favors (not gold) and marks owned; rejects outside-offer, unaffordable, owned', () => {
   const s0 = find('shop');
-  const s = { ...s0, gold: 100 };
+  const s = { ...s0, favors: 100, gold: 100 };
   const o = stopOffers(s);
   const pu = o.entries.find((e) => e.kind === 'powerup');
   const outside = POWER_UPS.find((x) => !o.entries.some((e) => e.id === x.id));
   assert.throws(() => buyPowerUp(s, outside.id), /not in this shop's offer/);
-  assert.throws(() => buyPowerUp({ ...s, gold: pu.price - 1 }, pu.id), /costs/);
+  assert.throws(() => buyPowerUp({ ...s, favors: pu.price - 1 }, pu.id), /costs/);
   const b = buyPowerUp(s, pu.id);
-  assert.equal(b.gold, 100 - pu.price);
+  assert.equal(b.favors, 100 - pu.price);
+  assert.equal(b.gold, 100, 'gold is untouched');
   assert.ok(b.ownedPowerUpIds.includes(pu.id));
   assert.equal(stopOffers(b).entries.find((e) => e.id === pu.id).owned, true);
   assert.deepEqual(stopOffers(b).entries.map((e) => e.id), o.entries.map((e) => e.id));
@@ -136,14 +137,14 @@ test('gem entries: buyItem deducts gems and marks owned; buyPawnSkin has nothing
   }
 });
 
-test('stopOffers throws outside a stop; stopHeader reports gold, gems and the next board', () => {
+test('stopOffers throws outside a stop; stopHeader reports gold, Favors, gems and the next board', () => {
   const s = createRun(3);
   assert.throws(() => stopOffers(s), /not at a stop/);
   const won = matchResult(s, { won: true, goldEarned: 5 });
   if (runNext(won).kind === 'choose') assert.throws(() => stopOffers(won), /not at a stop/);
   const at = find('shop');
   const h = stopHeader(at);
-  assert.deepEqual(h, { gold: at.gold, gems: at.gems, boardIndexNext: at.boardIndex + 1, boardCount: RUN_BOARD_COUNT });
+  assert.deepEqual(h, { gold: at.gold, favors: at.favors, gems: at.gems, boardIndexNext: at.boardIndex + 1, boardCount: RUN_BOARD_COUNT });
   assert.throws(() => stopOffers(matchResult(createRun(1), { won: false })), /run is over/);
 });
 

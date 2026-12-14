@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createMatch, whoActs, humanOptions, applyHuman, stepAi, drainEvents, matchResult as playResult } from '../scripts/core/matchController.ts';
 import {
   createRun, runNext, chooseNode, matchResult, buyPowerUp, takePowerUp, buyItem, buyPawnSkin, leaveStop, matchSetup, stopOffers, mulberry32,
-  createLessonMatch, encodeSave, decodeSave, defaultSave, defaultProfile, snapshotMatch, restoreMatch, saveFromRun, profileAfterRun, createRunFromProfile,
+  createLessonMatch, encodeSave, decodeSave, defaultSave, defaultProfile, snapshotMatch, restoreMatch, saveFromRun, profileAfterRun, createRunFromProfile, favorGems,
   SAVE_MAX_CHARS, PERMANENT_ITEMS, PAWN_SKINS, POWER_UPS, matchSkills, RUN_BOARD_COUNT, mapIdForSeed, runMap, runNode, stopAfterBoard, SAVE_VERSION,
 } from '../scripts/core/runData.ts';
 
@@ -449,7 +449,7 @@ test('6. profileAfterRun and createRunFromProfile', () => {
   }
   assert.equal(s.status, 'won');
   const prof1 = profileAfterRun(p0, s);
-  assert.equal(prof1.gems, s.gems);
+  assert.equal(prof1.gems, s.gems + favorGems(s.favors), 'leftover Favors became gems');
   for (const id of bought) assert.ok(prof1.ownedItemIds.includes(id) || prof1.ownedPawnSkinIds.includes(id), `carried ${id}`);
   assert.equal(prof1.runsStarted, 1); assert.equal(prof1.runsWon, 1);
   console.log(`bought in won run: ${bought.join(',') || '(none)'}; carried items ${prof1.ownedItemIds}, skins ${prof1.ownedPawnSkinIds}, equipped ${prof1.pawnSkinId}`);

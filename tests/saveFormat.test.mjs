@@ -48,7 +48,7 @@ function randomRuns(count) {
       else {
         const offers = stopOffers(s).entries;
         for (const e of offers) {
-          if (rng() < 0.5 && !e.owned && e.affordable) {
+          if (rng() < 0.5 && !e.owned && e.affordable && (e.kind !== 'powerup' || s.favors >= e.price)) {
             if (nx.kind === 'powerup') { if (s.position.picks < 1) s = takePowerUp(s, e.id); }
             else s = e.kind === 'powerup' ? buyPowerUp(s, e.id) : e.kind === 'item' ? buyItem(s, e.id) : buyPawnSkin(s, e.id);
           }

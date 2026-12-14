@@ -40,7 +40,7 @@ import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchRewardBonus, buyItem, buyPawnSkin, buyPowerUp, chooseNode, goldAfterWin, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers, takePowerUp} from './core/runData';
+import {BOSS_RESTRICTIONS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyItem, buyPawnSkin, buyPowerUp, chooseNode, favorGems, goldAfterWin, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers, takePowerUp} from './core/runData';
 import type {BranchNode, LessonCard, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {Intent, LegalIntent, Seat} from './core/types';
@@ -93,7 +93,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-14-economy-1';
+const BUILD_STAMP = '2026-12-14-favors-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -5018,7 +5018,7 @@ export class DcHud extends Component {
     vm.popupTitle = pop !== undefined ? pop.title : '';
     vm.popupBody = pop !== undefined ? pop.body : '';
     vm.popupTap = exitPop
-      ? (this.run !== null ? `Gems earned ${this.run.gemsEarned}   Total ${this.profile.gems}` : 'Your run is over')
+      ? (this.run !== null ? `Gems earned ${this.run.gemsEarned + favorGems(this.run.favors)}   Favors earned ${this.run.favorsEarned}   Total ${this.profile.gems}` : 'Your run is over')
       : this.popups.length > 1 ? `Tap to continue (${this.popups.length - 1} more)` : 'Tap to continue';
     const heroKey = pop !== undefined ? pop.heroKey : null;
     vm.popupArt = pop !== undefined && heroKey === null && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
@@ -5055,7 +5055,7 @@ export class DcHud extends Component {
         ? `You defeated ${rivals.join(' and ')}`
         : result.winner === null ? `Nobody took board ${run.boardIndex} of ${total}` : `${winnerName} took board ${run.boardIndex} of ${total}`;
       vm.runEndBoards = `Boards cleared ${cleared} of ${total}`;
-      vm.runEndGems = `Gems earned ${run.gemsEarned}   Total ${this.profile.gems}`;
+      vm.runEndGems = `Gems earned ${run.gemsEarned + favorGems(run.favors)}   Favors earned ${run.favorsEarned}   Total ${this.profile.gems}`;
     }
     if (endShown && result !== null) {
       const winnerName = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : '';
@@ -5271,10 +5271,10 @@ export class DcHud extends Component {
       const hdr = stopHeader(run);
       const shop = offer.kind === 'shop';
       vm.stopTitle = shop ? 'The Goblin Market' : 'The Ember Well';
-      vm.stopSub = shop ? 'Spend your gold before the next board.' : 'Pick one. It lasts for this run.';
+      vm.stopSub = shop ? 'Spend your Favors before the next board.' : 'Pick one. It lasts for your next board.';
       vm.stopBannerShow = shop;
       vm.stopShiftY = shop ? 0 : -451;
-      vm.stopGold = `${hdr.gold}`;
+      vm.stopGold = `${hdr.gold}   Favors ${hdr.favors}`;
       vm.stopGems = `${hdr.gems}`;
       const cards: Array<{show: boolean; name: string; desc: string; price: string; priceImg: Maybe<TextureAsset>; plate: Maybe<TextureAsset>; dim: string; picked: boolean}> = [];
       for (let i = 0; i < 4; i++) {
@@ -5285,8 +5285,8 @@ export class DcHud extends Component {
         }
         const picked = this.stopPicked === e.id;
         const priced = !e.owned && e.price > 0;
-        const price = e.owned ? 'Owned' : e.price <= 0 ? 'Free' : `${e.price}`;
-        const priceImg = priced ? (e.currency === 'gold' ? dcTexture('runmap_ui_coin') : dcTexture('icon_gem')) : null;
+        const price = e.owned ? 'Owned' : e.price <= 0 ? 'Free' : e.currency === 'favors' ? `${e.price} Favors` : `${e.price}`;
+        const priceImg = priced ? (e.currency === 'favors' ? dcTexture('runmap_ui_coin') : dcTexture('icon_gem')) : null;
         cards.push({
           show: true,
           name: plain(e.name),
@@ -5382,7 +5382,7 @@ export class DcHud extends Component {
       this.saveRun();
       this.stopPicked = null;
       dcFeedback(e.kind === 'powerup' ? 'powerUp' : 'marketBuy');
-      console.log(`[DcRun] stop buy id=${e.id} gold=${next.gold} gems=${next.gems}`);
+      console.log(`[DcRun] stop buy id=${e.id} favors=${next.favors} gems=${next.gems}`);
       this.render();
     } catch (err) {
       this.stopFail(err);
@@ -5519,7 +5519,7 @@ export class DcHud extends Component {
       vm.mapUiGoldstack = dcTexture('runmap_ui_goldstack');
       vm.mapUiPanel = dcTexture('runmap_ui_panel');
       vm.mapBoard = `Board ${Math.min(runBoardTotal(run), run.boardIndex + 1)} of ${runBoardTotal(run)}`;
-      vm.mapGold = `${run.gold}`;
+      vm.mapGold = `${run.gold}   Favors ${run.favors}`;
       vm.mapGems = `Gems ${run.gems}`;
       const chosen = options.find((o) => o.id === picked);
       vm.mapLegendShow = chosen === undefined;
@@ -5540,7 +5540,7 @@ export class DcHud extends Component {
         vm.mapGrpAverageTxt = `${cnt('average')} average`;
         vm.mapGrpSharp = cnt('sharp') > 0;
         vm.mapGrpSharpTxt = `${cnt('sharp')} sharp`;
-        vm.mapSelGold = `+${branchRewardBonus(chosen)} gold`;
+        vm.mapSelGold = `+${branchDifficulty(chosen.rivals)} Favors`;
         const rule = chosen.boss ? BOSS_RESTRICTIONS.find((r) => r.id === bossRestrictionIdsFor(run.seed)[0]) : undefined;
         if (rule !== undefined) vm.mapSelRule = `Boss rule: ${plain(rule.name)} - ${plain(rule.text)}`;
       }
@@ -6445,11 +6445,13 @@ export class DcHud extends Component {
       const board = run.boardIndex;
       const match = this.match;
       const humanCoins = match !== null ? (match.game.players[match.humanSeat]?.coins ?? 0) : 0;
-      // the tutorial board keeps the coin payout; every other won board refunds what the person owns (net worth) and pays knockouts
+      // the tutorial board keeps the coin payout; every other won board refunds what the person owns (net worth); Favors pay the rivals' skill and knockouts
       const goldAfter = this.lesson !== null
         ? run.gold + goldForWin(run, humanCoins, humanWon)
-        : goldAfterWin(run, match !== null ? netWorth(match.game, match.humanSeat) : humanCoins, match !== null ? ownKnockouts(match.game, match.humanSeat) : 0, humanWon);
-      this.run = runMatchResult(run, {won: humanWon, siegeWins: this.boardSiegeWins, goldAfter});
+        : goldAfterWin(run, match !== null ? netWorth(match.game, match.humanSeat) : humanCoins, humanWon);
+      const ownKos = match !== null ? ownKnockouts(match.game, match.humanSeat) : 0;
+      const bailoutUsed = match !== null && (match.game.bailouts ?? []).includes(match.humanSeat);
+      this.run = runMatchResult(run, {won: humanWon, siegeWins: this.boardSiegeWins, goldAfter, ownKnockouts: ownKos, bailoutUsed});
       // goldAfter replaces the purse; the payout sound plays when the person came out ahead (a smaller purse is not shown as a gain)
       this.payoutDue = (humanWon && goldAfter > run.gold) || (this.run.status !== 'playing' && this.run.gemsEarned > 0);
       console.log(`[DcRun] result board=${board} won=${humanWon} gems=${this.run.gems} status=${this.run.status}`);

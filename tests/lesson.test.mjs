@@ -383,7 +383,7 @@ test('full playthrough: every card shows once before its beat, one intent per sc
   assert.ok(goldForWin(createRun(1), match.game.players[h].coins, true) >= cheapest);
   assert.ok(goldForWin(createRun(1), 0, true) >= cheapest, 'even a bankrupt win pays at least the cheapest item');
   assert.equal(goldForWin(createRun(1), 0, false), 0);
-  assert.equal(LESSON_MIN_PAYOUT, cheapest + 2);
+  assert.equal(LESSON_MIN_PAYOUT, 6, 'the lesson floor is the pre-Favors 6, independent of power-up prices');
   console.log('playthrough: lesson ended round', doneRound, 'coins at lesson end', scriptedCoins.join('/'), 'final round', match.game.round, 'result', JSON.stringify(res), 'beat rounds', JSON.stringify(beatRound));
 });
 

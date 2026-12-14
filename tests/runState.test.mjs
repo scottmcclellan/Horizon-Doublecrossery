@@ -155,14 +155,15 @@ test('shop buying: unaffordable, owned, unknown, no picks left and wrong phase a
   assert.throws(() => takePowerUp(s, 'fat-purse'), /not at a power-up stop/);
   assert.throws(() => chooseNode(s, 'n2a'), /not at a choice/);
   const dear = stopOffers(s).entries.find((p) => p.kind === 'powerup' && !p.owned);
-  assert.throws(() => buyPowerUp({ ...s, gold: dear.price - 1 }, dear.id), /costs/);
+  assert.throws(() => buyPowerUp({ ...s, favors: dear.price - 1, gold: 500 }, dear.id), /costs/, 'gold cannot pay for a power-up');
   assert.throws(() => buyPowerUp(s, 'nope'), /unknown power-up nope/);
-  const cheap = stopOffers(s).entries.find((p) => p.kind === 'powerup' && p.price <= s.gold);
-  const rich = { ...s, gold: 100 };
+  const cheap = stopOffers(s).entries.find((p) => p.kind === 'powerup' && p.price <= s.favors);
+  const rich = { ...s, favors: 100 };
   const pick = cheap ?? stopOffers(rich).entries.find((p) => p.kind === 'powerup' && !p.owned);
   const base = cheap ? s : rich;
   const bought = buyPowerUp(base, pick.id);
-  assert.equal(bought.gold, base.gold - POWER_UPS.find((p) => p.id === pick.id).price);
+  assert.equal(bought.favors, base.favors - POWER_UPS.find((p) => p.id === pick.id).price);
+  assert.equal(bought.gold, base.gold, 'gold is not spent');
   assert.throws(() => buyPowerUp(bought, pick.id), /already owned/);
 
   // power-up stop after board 2 (different seed): one pick only
@@ -200,9 +201,9 @@ test('transitions do not mutate their input', () => {
 test('matchSetup follows the node: rivals, personas, skills, board length; start node is ladder board one', () => {
   for (let seed = 0; seed < 20; seed++) {
     let s = createRun(seed, { ownedItemIds: ['deep-pockets'] });
-    s = { ...s, ownedPowerUpIds: ['fat-purse'] };
+    s = { ...s, ownedPowerUpIds: ['free-ogre'] };
     const start = matchSetup(s);
-    const board1 = runConfig(1, ['fat-purse'], ['deep-pockets']);
+    const board1 = runConfig(1, ['free-ogre'], ['deep-pockets']);
     assert.deepEqual(noBase(start.config), board1.config, 'start node config equals ladder board one');
     assert.deepEqual(start.personas, board1.personas);
     assert.deepEqual(start.skills, [undefined, 'weak']);
@@ -222,7 +223,7 @@ test('matchSetup follows the node: rivals, personas, skills, board length; start
         bossSeen = true;
         const id = bossRestrictionIdsFor(seed)[0];
         assert.ok(BOSS_RESTRICTIONS.some((r) => r.id === id));
-        assert.deepEqual(noBase(config), runConfig(8, ['fat-purse'], ['deep-pockets'], 0, [id]).config, 'boss node: ladder board 8 rules plus the restriction');
+        assert.deepEqual(noBase(config), runConfig(8, [], ['deep-pockets'], 0, [id]).config, 'boss node: ladder board 8 rules plus the restriction (the power-up expired after board 1)');
       }
       s = matchResult(s, { won: true });
     }

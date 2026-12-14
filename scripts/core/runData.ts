@@ -144,7 +144,7 @@ export interface RunItem {
   changes: ConfigChange[];
   /** Per-seat bonuses for the person's seat only (SeatMods); rivals are unaffected. */
   seat?: SeatMods;
-  /** Gold for shop power-ups, gems for permanent items (proposal). */
+  /** Favors for run power-ups, gems for permanent items. */
   price: number;
   /** 'table' = a config switch rivals feel too. 'person' = only the person's seat feels it. */
   scope: 'table' | 'person';
@@ -154,18 +154,17 @@ export interface RunItem {
   missing?: string;
 }
 
-/** Session power-ups: bought in the shop with gold or picked free at a power-up stop; lost when the run ends. */
+/** Run power-ups: bought in the shop with Favors (never gold) or picked free at a power-up stop; each lasts for the NEXT board only (second-wind until its bailout is used). */
 export const POWER_UPS: readonly RunItem[] = [
-  { id: 'fat-purse', name: 'Fat Purse', effect: 'Start each match with 4 extra gold.', changes: [], seat: { startCoins: 4 }, price: 6, scope: 'person' },
-  { id: 'free-ogre', name: 'Free Ogre', effect: 'Your first ogre each match costs nothing.', changes: [], seat: { freeOgres: 1 }, price: 8, scope: 'person' },
-  { id: 'free-castle', name: 'Free Castle', effect: 'Your first castle each match costs nothing.', changes: [], seat: { freeCastles: 1 }, price: 10, scope: 'person' },
-  { id: 'thief-card', name: 'Thief Card', effect: 'Your first landing on a rival-owned chamber also lets you steal from someone.', changes: [], seat: { thiefCards: 1 }, price: 7, scope: 'person' },
-  { id: 'cheap-ogres', name: 'Cheap Ogres', effect: 'Your ogres cost 1 less.', changes: [], seat: { housePriceDelta: -1 }, price: 5, scope: 'person' },
-  { id: 'cheap-sieges', name: 'Cheap Sieges', effect: 'Your siege fee drops by 1.', changes: [], seat: { siegeFeeDelta: -1 }, price: 4, scope: 'person' },
-  { id: 'easy-stays', name: 'Easy Stays', effect: 'Staying on a move chamber costs you 1 less.', changes: [], seat: { moveCostDelta: -1 }, price: 4, scope: 'person' },
-  { id: 'second-wind', name: 'Second Wind', effect: 'A one-time bailout with 10 gold, on any board.', changes: [{ field: 'bailout', op: 'set', value: true }, { field: 'bailoutCoins', op: 'set', value: 10 }], price: 6, scope: 'person' },
-  { id: 'toll-collector', name: 'Toll Collector', effect: 'Every toll you collect is 1 higher.', changes: [], seat: { tollBonus: 1 }, price: 10, scope: 'person' },
-  { id: 'tribute-rights', name: 'Tribute Rights', effect: 'Tribute cards pay you 1 more per rival.', changes: [], seat: { tributeBonus: 1 }, price: 6, scope: 'person' },
+  { id: 'free-ogre', name: 'Free Ogre', effect: 'On your next board, your first ogre costs nothing.', changes: [], seat: { freeOgres: 1 }, price: 2, scope: 'person' },
+  { id: 'free-castle', name: 'Free Castle', effect: 'On your next board, your first castle costs nothing.', changes: [], seat: { freeCastles: 1 }, price: 2, scope: 'person' },
+  { id: 'thief-card', name: 'Thief Card', effect: 'On your next board, your first landing on a rival-owned chamber also lets you steal from someone.', changes: [], seat: { thiefCards: 1 }, price: 2, scope: 'person' },
+  { id: 'cheap-ogres', name: 'Cheap Ogres', effect: 'On your next board, your ogres cost 1 less.', changes: [], seat: { housePriceDelta: -1 }, price: 1, scope: 'person' },
+  { id: 'cheap-sieges', name: 'Cheap Sieges', effect: 'On your next board, your siege fee drops by 1.', changes: [], seat: { siegeFeeDelta: -1 }, price: 1, scope: 'person' },
+  { id: 'easy-stays', name: 'Easy Stays', effect: 'On your next board, staying on a move chamber costs you 1 less.', changes: [], seat: { moveCostDelta: -1 }, price: 1, scope: 'person' },
+  { id: 'second-wind', name: 'Second Wind', effect: 'A one-time bailout with 10 gold. It stays until you use it.', changes: [{ field: 'bailout', op: 'set', value: true }, { field: 'bailoutCoins', op: 'set', value: 10 }], price: 3, scope: 'person' },
+  { id: 'toll-collector', name: 'Toll Collector', effect: 'On your next board, every toll you collect is 1 higher.', changes: [], seat: { tollBonus: 1 }, price: 3, scope: 'person' },
+  { id: 'tribute-rights', name: 'Tribute Rights', effect: 'On your next board, tribute cards pay you 1 more per rival.', changes: [], seat: { tributeBonus: 1 }, price: 2, scope: 'person' },
 ];
 
 /** Permanent items: bought with gems, last forever (owner-stated for this task; consumed-on-use stays open in HANDOFF). */
@@ -325,10 +324,8 @@ export const LESSON_BUFFER_COINS = 5;
 export const LESSON_RIVAL_PLAN: Readonly<Record<SetId, number>> = { sand: 0, purple: 0, red: 0 };
 /** Fail-soft: the double cross beat ends by itself after the person rolled this many times without a double cross. */
 export const LESSON_CROSS_PATIENCE = 3;
-/** Gold a won board one is worth at least, on top of the cheapest gold price in the Goblin Market (POWER_UPS), so one purchase is always possible. */
-export const LESSON_PAYOUT_MARGIN = 2;
-/** Fewest gold goldForWin pays for a won board one. */
-export const LESSON_MIN_PAYOUT: number = Math.min(...POWER_UPS.map((p) => p.price)) + LESSON_PAYOUT_MARGIN;
+/** Fewest gold goldForWin and goldAfterWin pay for a won board one (a plain constant: power-ups now cost Favors, not gold). */
+export const LESSON_MIN_PAYOUT = 6;
 
 export const LESSON_DONE_LINE = 'Your dungeon. Go win it.';
 export const DOUBLE_CROSS_LINE = 'Doubles on your own set is a Doublecrossery';
@@ -807,6 +804,10 @@ export interface RunState {
   /** Boards entered so far (1-based number of the board being played, or of the one just cleared). */
   boardIndex: number;
   gold: number;
+  /** Favors: run-only currency for power-ups (never gold); leftovers become gems when the run is settled. */
+  favors: number;
+  /** Favors won on boards in this run (spending does not reduce it). */
+  favorsEarned: number;
   gems: number;
   /** Gems awarded by boards won in this run (shop spending does not reduce it). */
   gemsEarned: number;
@@ -846,6 +847,8 @@ export function createRun(seed: number, opts: CreateRunOptions = {}): RunState {
     position: { phase: 'match', nodeId: map.startId, picks: 0 },
     boardIndex: 1,
     gold: RUN_START_GOLD,
+    favors: 0,
+    favorsEarned: 0,
     gems: 0,
     gemsEarned: 0,
     ownedPowerUpIds: [],
@@ -906,12 +909,28 @@ export function chooseNode(s: RunState, nodeId: string): RunState {
   return n;
 }
 
-/** goldAfter (a win only) sets the run gold outright (goldAfterWin); otherwise goldEarned is added as before. */
-export function matchResult(s: RunState, r: { won: boolean; siegeWins?: number; goldEarned?: number; goldAfter?: number }): RunState {
+/** Favors a won board pays: the rivals' skill points (weak 1, average 2, sharp 3) plus RUN_ECONOMY.favorPerOwnKnockout per rival the person knocked out. */
+export function favorsForWin(s: RunState, ownKos: number): number {
+  return branchDifficulty(runNode(s).rivals) + RUN_ECONOMY.favorPerOwnKnockout * Math.max(0, Math.floor(Number.isFinite(ownKos) ? ownKos : 0));
+}
+
+/** Gems that leftover Favors turn into when a run is settled. */
+export function favorGems(favors: number): number {
+  return Math.floor(Math.max(0, favors) / RUN_ECONOMY.favorsPerGem);
+}
+
+/**
+ * goldAfter (a win only) sets the run gold outright (goldAfterWin); otherwise goldEarned is added as before. A win also pays
+ * Favors (favorsForWin, ownKnockouts = rivals the person knocked out). Every power-up expires once the board it was for ends
+ * (win or loss); second-wind stays until `bailoutUsed` says its bailout was used on this board.
+ */
+export function matchResult(s: RunState, r: { won: boolean; siegeWins?: number; goldEarned?: number; goldAfter?: number; ownKnockouts?: number; bailoutUsed?: boolean }): RunState {
   assertPlaying(s, 'matchResult');
   if (s.position.phase !== 'match') throw new Error(`matchResult: no match is being played (phase ${s.position.phase})`);
   const n = cloneState(s);
   n.history.push({ type: 'match', boardIndex: s.boardIndex, won: r.won });
+  if (r.bailoutUsed === true) n.bailoutUsed = true;
+  n.ownedPowerUpIds = n.ownedPowerUpIds.filter((id) => id === 'second-wind' && r.bailoutUsed !== true);
   if (!r.won) {
     n.status = 'lost';
     n.position = { ...n.position, phase: 'done', nodeId: '' };
@@ -923,6 +942,9 @@ export function matchResult(s: RunState, r: { won: boolean; siegeWins?: number; 
   const award = GEM_REWARDS.matchWin + siegeWins * GEM_REWARDS.siegeWin + (boss ? GEM_REWARDS.boss : 0);
   n.gems += award;
   n.gemsEarned += award;
+  const favorAward = favorsForWin(s, r.ownKnockouts ?? 0);
+  n.favors += favorAward;
+  n.favorsEarned += favorAward;
   n.gold = r.goldAfter !== undefined && Number.isFinite(r.goldAfter) ? Math.max(0, Math.floor(r.goldAfter)) : (GOLD_CARRIES_BETWEEN_BOARDS ? n.gold : 0) + goldEarned;
   if (boss) {
     n.status = 'won';
@@ -954,15 +976,15 @@ export function ownKnockouts(game: GameState, humanSeat: Seat): number {
 }
 
 /**
- * Run gold after a board: 0 for a loss; for a win the person's net worth at the end of the board (the purse came onto the board
- * as starting coins, so this REPLACES run gold; owned sets are refunded at face value) plus the node's bounty (branchRewardBonus)
- * plus RUN_ECONOMY.knockoutBonus per rival knocked out by the person. A won board one pays at least LESSON_MIN_PAYOUT.
- * Pass the person's plain coins as `worthAtEnd` for the scripted lesson (it keeps the old coin payout).
+ * Run gold after a board: 0 for a loss; for a win exactly the person's net worth at the end of the board (the purse came onto the board
+ * as starting coins, so this REPLACES run gold; owned sets are refunded at face value). No bounty and no knockout bonus (those pay Favors).
+ * A won board one pays at least LESSON_MIN_PAYOUT. Pass the person's plain coins as `worthAtEnd` for the scripted lesson (it keeps the old
+ * coin payout).
  */
-export function goldAfterWin(s: RunState, worthAtEnd: number, ownKos: number, won: boolean): number {
+export function goldAfterWin(s: RunState, worthAtEnd: number, won: boolean): number {
   if (!won) return 0;
   if (!Number.isFinite(worthAtEnd)) return s.gold;
-  const gold = Math.floor(Math.max(0, worthAtEnd) * GOLD_PER_COIN) + branchRewardBonus(runNode(s)) + RUN_ECONOMY.knockoutBonus * Math.max(0, Math.floor(ownKos));
+  const gold = Math.floor(Math.max(0, worthAtEnd) * GOLD_PER_COIN);
   return s.boardIndex === 1 ? Math.max(gold, LESSON_MIN_PAYOUT) : gold;
 }
 
@@ -973,9 +995,9 @@ export function buyPowerUp(s: RunState, id: string): RunState {
   if (!item) throw new Error(`buyPowerUp: unknown power-up ${id}`);
   if (s.ownedPowerUpIds.includes(id)) throw new Error(`buyPowerUp: ${id} is already owned`);
   if (!stopOffers(s).entries.some((e) => e.kind === 'powerup' && e.id === id)) throw new Error(`buyPowerUp: ${id} is not in this shop's offer`);
-  if (s.gold < item.price) throw new Error(`buyPowerUp: ${id} costs ${item.price} gold, you have ${s.gold}`);
+  if (s.favors < item.price) throw new Error(`buyPowerUp: ${id} costs ${item.price} Favors, you have ${s.favors}`);
   const n = cloneState(s);
-  n.gold -= item.price;
+  n.favors -= item.price;
   n.ownedPowerUpIds.push(id);
   n.history.push({ type: 'buy', boardIndex: s.boardIndex, ref: id });
   return n;
@@ -1017,15 +1039,18 @@ export const RUN_ECONOMY: {
   readonly richRivalByBoard: readonly number[];
   readonly gauntletRich: number;
   readonly bossRich: number;
-  /** Run gold per rival the person knocked out on a won board. */
-  readonly knockoutBonus: number;
+  /** Favors per rival the person knocked out on a won board. */
+  readonly favorPerOwnKnockout: number;
+  /** Leftover Favors per gem when a run is settled (rounded down). */
+  readonly favorsPerGem: number;
 } = {
   playerStartFloor: 14,
-  rivalStartByBoard: [10, 12, 14, 18, 22, 26],
-  richRivalByBoard: [0, 0, 0, 36, 48],
-  gauntletRich: 30,
-  bossRich: 70,
-  knockoutBonus: 2,
+  rivalStartByBoard: [10, 12, 13, 15, 17, 19],
+  richRivalByBoard: [0, 0, 0, 22, 30],
+  gauntletRich: 20,
+  bossRich: 40,
+  favorPerOwnKnockout: 1,
+  favorsPerGem: 2,
 };
 
 function lastOrAt(list: readonly number[], i: number): number {
@@ -1095,7 +1120,7 @@ export function matchSkills(s: RunState): Record<string, RivalSkill> {
 
 /** Power-ups offered at a power-up stop (free, pick POWERUP_PICKS_PER_STOP). */
 export const POWERUP_OFFER_COUNT = 3;
-/** Entries in a shop: power-ups for gold, plus up to SHOP_GEM_ENTRIES for gems. */
+/** Entries in a shop: power-ups for Favors, plus up to SHOP_GEM_ENTRIES for gems. */
 export const SHOP_OFFER_COUNT = 4;
 /** Shop slots given to one permanent item or pawn skin sold for gems. */
 export const SHOP_GEM_ENTRIES = 1;
@@ -1109,7 +1134,7 @@ export function goldFromMatch(humanCoinsAtEnd: number, won: boolean): number {
 }
 
 export type OfferKind = 'powerup' | 'item' | 'pawn';
-export type OfferCurrency = 'gold' | 'gems';
+export type OfferCurrency = 'favors' | 'gems';
 
 export interface OfferEntry {
   id: string;
@@ -1132,6 +1157,7 @@ export interface StopOffer {
 
 export interface StopHeader {
   gold: number;
+  favors: number;
   gems: number;
   /** The board played after this stop (1-based). */
   boardIndexNext: number;
@@ -1172,7 +1198,7 @@ function refsAtThisStop(s: RunState): string[] {
 function powerUpEntry(s: RunState, it: RunItem, priced: boolean): OfferEntry {
   const owned = s.ownedPowerUpIds.includes(it.id);
   const price = priced ? it.price : 0;
-  return { id: it.id, kind: 'powerup', name: it.name, description: it.effect, price, currency: 'gold', affordable: !owned && s.gold >= price, owned };
+  return { id: it.id, kind: 'powerup', name: it.name, description: it.effect, price, currency: 'favors', affordable: !owned && s.favors >= price, owned };
 }
 
 /** What the current stop shows. Throws when the run is not at a stop. */
@@ -1191,7 +1217,7 @@ export function stopOffers(s: RunState): StopOffer {
       picksLeft: Math.max(0, POWERUP_PICKS_PER_STOP - s.position.picks),
     };
   }
-  // Shop: one gem entry (item) if any is left, the rest power-ups for gold.
+  // Shop: one gem entry (item) if any is left, the rest power-ups for Favors.
   type Gem = { kind: 'item'; it: RunItem } | { kind: 'pawn'; sk: PawnSkin };
   const gems: Gem[] = [];
   for (const it of PERMANENT_ITEMS) if (!s.ownedItemIds.includes(it.id) || here.includes(it.id)) gems.push({ kind: 'item', it });
@@ -1213,7 +1239,7 @@ export function stopOffers(s: RunState): StopOffer {
 
 /** Header numbers for a stop screen ("Board N of 8", N = the board played next). */
 export function stopHeader(s: RunState): StopHeader {
-  return { gold: s.gold, gems: s.gems, boardIndexNext: Math.min(RUN_BOARD_COUNT, s.boardIndex + 1), boardCount: RUN_BOARD_COUNT };
+  return { gold: s.gold, favors: s.favors, gems: s.gems, boardIndexNext: Math.min(RUN_BOARD_COUNT, s.boardIndex + 1), boardCount: RUN_BOARD_COUNT };
 }
 
 function atShopEntry(s: RunState, what: string, kind: OfferKind, id: string): OfferEntry {
@@ -1368,7 +1394,7 @@ function encodeRun(r: RunState): unknown[] {
   if (r.boardIndex !== r.visited.length) throw new Error('encodeSave: the run path does not fit its board index');
   return [
     r.seed, r.mapId, r.visited, PHASE_CODE[r.position.phase], r.position.phase === 'stop' ? r.position.nodeId : '', r.position.picks,
-    r.gold, r.gems, r.ownedPowerUpIds, r.ownedItemIds, r.pawnSkinId, r.bailoutUsed ? 1 : 0, STATUS_CODE[r.status], r.history.map(encodeHistory), r.ownedPawnSkinIds, r.runNo, r.gemsEarned,
+    r.gold, r.gems, r.ownedPowerUpIds, r.ownedItemIds, r.pawnSkinId, r.bailoutUsed ? 1 : 0, STATUS_CODE[r.status], r.history.map(encodeHistory), r.ownedPawnSkinIds, r.runNo, r.gemsEarned, r.favors, r.favorsEarned,
   ];
 }
 
@@ -1449,6 +1475,7 @@ function strList(x: unknown, what: string): string[] {
 
 const GOLD_MAX = 1e9;
 const GEMS_MAX = 1e9;
+const FAVORS_MAX = 1e9;
 const COUNT_MAX = 1e9;
 
 function keepKnown(ids: string[], known: ReadonlySet<string>): string[] {
@@ -1493,8 +1520,8 @@ function drop(reason: string): never {
 }
 
 function decodeRun(x: unknown): RunState {
-  if (Array.isArray(x) && x.length === 16) x = [...x, 0];
-  const a = arrOf(x, 17, 'run');
+  if (Array.isArray(x) && x.length >= 16 && x.length <= 18) x = [...x, ...new Array<number>(19 - x.length).fill(0)]; // older saves lack gemsEarned, favors, favorsEarned
+  const a = arrOf(x, 19, 'run');
   const seed = numIn(a[0], 0, 4294967295, 'run.seed');
   const mapId = strOf(a[1], 'run.mapId');
   const visited = strList(a[2], 'run.visited');
@@ -1503,7 +1530,7 @@ function decodeRun(x: unknown): RunState {
   const picks = numIn(a[5], 0, POWERUP_PICKS_PER_STOP, 'run.picks');
   const gold = numIn(a[6], 0, GOLD_MAX, 'run.gold', false);
   const gems = numIn(a[7], 0, GEMS_MAX, 'run.gems');
-  const powerUps = strList(a[8], 'run.powerUps');
+  const rawPowerUps = strList(a[8], 'run.powerUps');
   const items = keepKnown(strList(a[9], 'run.items'), new Set(PERMANENT_ITEMS.map((i) => i.id)));
   const knownSkins = new Set<string>(PAWN_SKINS.map((i) => i.id));
   const rawPawn = strOf(a[10], 'run.pawnSkinId');
@@ -1517,6 +1544,8 @@ function decodeRun(x: unknown): RunState {
   const pawn = knownSkins.has(rawPawn) ? rawPawn : 'basic';
   const runNo = numIn(a[15], 0, COUNT_MAX, 'run.runNo');
   const gemsEarned = numIn(a[16], 0, GEMS_MAX, 'run.gemsEarned');
+  const favors = numIn(a[17], 0, FAVORS_MAX, 'run.favors');
+  const favorsEarned = numIn(a[18], 0, FAVORS_MAX, 'run.favorsEarned');
 
   if (!(BRANCH_MAP_IDS as readonly string[]).includes(mapId)) drop(`unknown map ${mapId}`);
   const map = generateBranchMap(mapId as BranchMapId, seed);
@@ -1532,6 +1561,8 @@ function decodeRun(x: unknown): RunState {
   const known = new Set<string>([...POWER_UPS.map((i) => i.id), ...PERMANENT_ITEMS.map((i) => i.id), ...PAWN_SKINS.map((i) => i.id)]);
   const nodeIds = new Set<string>(STOP_AFTER_BOARDS.map((b) => `s${b}`));
 
+  // a power-up that no longer exists (fat-purse was retired) is dropped quietly; an id that was never a power-up still drops the run
+  const powerUps = rawPowerUps.filter((id) => id !== 'fat-purse');
   for (const id of powerUps) if (!POWER_UPS.some((i) => i.id === id)) drop(`unknown power-up ${id}`);
   if (!PAWN_SKINS.some((i) => i.id === pawn)) drop(`unknown pawn skin ${pawn}`);
   for (const id of skins) if (!PAWN_SKINS.some((i) => i.id === id)) drop(`unknown pawn skin ${id}`);
@@ -1551,7 +1582,7 @@ function decodeRun(x: unknown): RunState {
       if (m[3] !== undefined || m[4] === undefined) bad(`run.history: bad token ${t}`);
       e.ref = m[4];
       if ((type === 'stop' || type === 'leave') && !nodeIds.has(e.ref)) drop(`unknown stop ${e.ref}`);
-      if ((type === 'buy' || type === 'take') && !known.has(e.ref) && RETIRED_ITEM_PRICES[e.ref] === undefined && e.ref !== 'minotaur') drop(`unknown item ${e.ref}`);
+      if ((type === 'buy' || type === 'take') && !known.has(e.ref) && RETIRED_ITEM_PRICES[e.ref] === undefined && e.ref !== 'minotaur' && e.ref !== 'fat-purse') drop(`unknown item ${e.ref}`);
     }
     return e;
   });
@@ -1569,7 +1600,7 @@ function decodeRun(x: unknown): RunState {
   else if (status === 'won' && !last.boss) drop('a won run must end on the boss');
 
   return {
-    seed, mapId: mapId as BranchMapId, visited, position: { phase, nodeId, picks }, boardIndex, gold, gems, gemsEarned,
+    seed, mapId: mapId as BranchMapId, visited, position: { phase, nodeId, picks }, boardIndex, gold, favors, favorsEarned, gems, gemsEarned,
     ownedPowerUpIds: powerUps, ownedItemIds: items, pawnSkinId: pawn, ownedPawnSkinIds: skins, runNo, bailoutUsed, status, history,
   };
 }
@@ -1683,7 +1714,7 @@ export function profileAfterRun(profile: Profile, run: RunState): Profile {
   const id = `${run.seed}:${run.runNo}`;
   if (p.settledRun === id) return p;
   p.settledRun = id;
-  p.gems = run.gems;
+  p.gems = run.gems + favorGems(run.favors); // leftover Favors become gems
   for (const id of run.ownedItemIds) if (!p.ownedItemIds.includes(id)) p.ownedItemIds.push(id);
   const skins = [...run.ownedPawnSkinIds];
   for (const id of skins) if (id !== 'basic' && !p.ownedPawnSkinIds.includes(id)) p.ownedPawnSkinIds.push(id);

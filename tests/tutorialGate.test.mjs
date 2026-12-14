@@ -108,7 +108,7 @@ test('normal board one: random-policy playouts finish within 8 rounds with a win
 test('goldForWin: a won board one pays at least LESSON_MIN_PAYOUT (the floor still applies to the normal board one), a loss pays 0', () => {
   const run = createRun(3);
   assert.equal(run.boardIndex, 1);
-  assert.equal(LESSON_MIN_PAYOUT, Math.min(...POWER_UPS.map((p) => p.price)) + 2);
+  assert.equal(LESSON_MIN_PAYOUT, 6, 'the lesson floor is the pre-Favors 6, independent of power-up prices');
   for (const coins of [0, 1, 2, 5, 9]) assert.ok(goldForWin(run, coins, true) >= LESSON_MIN_PAYOUT, `coins ${coins}`);
   assert.equal(goldForWin(run, 14, false), 0);
   assert.ok(Object.keys(matchSkills(run)).length >= 1);
@@ -132,7 +132,7 @@ test('HUD source: the lesson is served only until it was played; the Tutorial pa
   assert.equal((HUD.match(/this\.noteLessonPlayed\(\)/g) ?? []).length, 3, 'release, script end, board end');
   assert.match(HUD, /setLessonDone\(profile\.lessonDone\)/);
   assert.match(HUD, /setLessonDone\(this\.profile\.lessonDone\)/);
-  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-14-economy-1';"));
+  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-14-favors-1';"));
 });
 
 test('menu source: onTutorial sends the run event with tutorial true, Play with tutorial false; the button follows the flag', () => {

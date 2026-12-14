@@ -79,7 +79,7 @@ test('source: popup is not dismissed by tap or fast pace; sounds', () => {
   assert.match(HUD, /const exitPop = pop !== undefined && !battling && pop\.exit === true;/);
   assert.match(HUD, /if \(exitPop\) \{\s*\/\/[^\n]*\n\s*if \(this\.endSoundedFor !== match\) \{\s*this\.endSoundedFor = match;\s*dcFeedback\('runLost'\);\s*\}\s*\} else \{\s*dcFeedback\('popupOpen'\);/);
   assert.match(HUD, /vm\.showPopupExit = exitPop;/);
-  assert.match(HUD, /`Gems earned \$\{this\.run\.gemsEarned\}   Total \$\{this\.profile\.gems\}`/);
+  assert.match(HUD, /`Gems earned \$\{this\.run\.gemsEarned \+ favorGems\(this\.run\.favors\)\}   Favors earned \$\{this\.run\.favorsEarned\}   Total \$\{this\.profile\.gems\}`/);
   // payout sound only fires from the end panel, which a null matchResult never shows
   assert.match(HUD, /const endShown = this\.ended && result !== null && /);
   assert.match(HUD, /const BUILD_STAMP = '\d{4}-\d{2}-\d{2}-[a-z]+-\d+';/);

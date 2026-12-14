@@ -77,8 +77,8 @@ test('2 parity vs HEAD: createGame + 80-step walk identical, seeds 1-6, 2/3/4 pl
 test('3 bounds: negative deltas floor at 0, free counts down, unknown seat harmless, stacking sums', () => {
   const s = createGame({ seed: 5, players: mk(2), config: { seatMods: { 7: ALL, 0: { housePriceDelta: -99, castlePriceDelta: -99, siegeFeeDelta: -99, moveCostDelta: -99 } } } });
   assert.deepEqual(Object.keys(s.config.seatMods), [String(s.players.find((p) => !p.isAi).seat)]);
-  const r = runConfig(2, ['cheap-ogres', 'cheap-ogres', 'cheap-ogres', 'fat-purse', 'fat-purse', 'free-ogre', 'free-ogre'], ['ogre-discount', 'deep-pockets']);
-  assert.deepEqual(r.config.seatMods[0], { housePriceDelta: -4, startCoins: 10, freeOgres: 2 });
+  const r = runConfig(2, ['cheap-ogres', 'cheap-ogres', 'cheap-ogres', 'free-ogre', 'free-ogre'], ['ogre-discount', 'deep-pockets']);
+  assert.deepEqual(r.config.seatMods[0], { housePriceDelta: -4, startCoins: 2, freeOgres: 2 });
   assert.doesNotThrow(() => createGame({ seed: 1, players: mk(2), config: { seatMods: { 9: ALL } } }));
 });
 

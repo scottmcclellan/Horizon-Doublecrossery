@@ -136,10 +136,8 @@ test('whole run replay: 24 seeds x (first-listed route, last-listed route incl. 
         if (s.ownedPowerUpIds.length) {
           const plain = createMatch({ seed: 5000 + seed * 10 + board, players: setup.players, personas: [...setup.personas], config: onlyBase(setup.config) });
           assert.equal(m.humanSeat, plain.humanSeat);
-          if (s.ownedPowerUpIds.includes('fat-purse')) {
-            assert.equal(m.game.players[m.humanSeat].coins, plain.game.players[plain.humanSeat].coins + 4, 'fat-purse on human');
-            for (const p of m.game.players) if (p.seat !== m.humanSeat) assert.equal(p.coins, plain.game.players[p.seat].coins, 'rivals unmodded');
-          }
+          // no power-up changes starting coins any more (fat-purse is gone): every seat starts as on the plain board
+          for (const p of m.game.players) assert.equal(p.coins, plain.game.players[p.seat].coins, 'power-ups leave start coins alone');
         }
       }
       assert.equal(m.game.spaces.length, L);
@@ -171,18 +169,19 @@ test('auto-picks across the map reach the boss board with accepted ids', () => {
   console.log('stops passed', log.join(','), 'owned', s.ownedPowerUpIds.join(','));
 });
 
-test('seatMods: fat-purse +4 start coins on the human seat only, boards 2..6', () => {
+test('seatMods: power-up mods sit on the human seat only and change no start coins, boards 2..6', () => {
   for (let b = 2; b <= RUN_BOARD_COUNT; b++) {
     let s = createRun(3);
     for (let k = 1; k < b; k++) { s = runMatchResult(s, { won: true }); s = advance(s, []); }
-    s = { ...s, ownedPowerUpIds: ['fat-purse', 'cheap-ogres'] };
+    s = { ...s, ownedPowerUpIds: ['free-ogre', 'cheap-ogres'] };
     const setup = matchSetup(s, 0);
     const mk = (cfg) => createMatch({ seed: 77 + b, players: setup.players, personas: [...setup.personas], config: cfg });
     const m = mk(setup.config), plain = mk(onlyBase(setup.config));
-    assert.equal(m.game.players[m.humanSeat].coins, plain.game.players[plain.humanSeat].coins + 4);
+    assert.equal(m.game.players[m.humanSeat].coins, plain.game.players[plain.humanSeat].coins);
     for (const p of m.game.players) {
       const mod = m.game.config.seatMods?.[p.seat] ?? {};
-      assert.equal(mod.startCoins, p.seat === m.humanSeat ? 4 : undefined, `fat-purse startCoins only on the human seat (seat ${p.seat})`);
+      assert.equal(mod.freeOgres, p.seat === m.humanSeat ? 1 : undefined, `free-ogre only on the human seat (seat ${p.seat})`);
+      assert.equal(mod.housePriceDelta, p.seat === m.humanSeat ? -1 : undefined, `cheap-ogres only on the human seat (seat ${p.seat})`);
     }
   }
 });
