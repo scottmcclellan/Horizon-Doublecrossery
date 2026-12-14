@@ -369,7 +369,7 @@ export const LESSON_CARDS: Readonly<Record<LessonTeachId, LessonCard>> = {
   bid: { title: 'Bribe for a set', body: 'Nobody owns this set yet, so you bribe for it. The top bribe wins it when the lap ends. Bid the minimum.', art: 'lesson_bribe' },
   bid2: { title: 'Claim this one too', body: 'Cheap, so claim it too. But never spend your last gold: run out and you lose.' },
   bid3: { title: 'Gold to spare', body: 'You have gold to spare after the thief, and this bribe still leaves a buffer. Claim the set.' },
-  keep: { title: 'Keep a reserve', body: 'This bribe would leave you nearly broke. Pass: never let one bad roll knock you out of the game.', art: 'lesson_keep' },
+  keep: { title: 'Keep a reserve', body: 'This bribe would leave you nearly broke. Pass: never let one bad roll knock you out of the game.', art: 'lesson_keep2' },
   raise: { title: 'You were outbid', body: 'The rival bribed more. Outbid bribes are refunded, so raise to the minimum and take the lead back.', art: 'outbid_1' },
   settled: { title: 'Bribes settle', body: 'The lap is over, so the top bribe on each set wins it. Sets you own earn you tolls.', art: 'bribe_settled_1' },
   toll: { title: 'Tolls', body: 'Landing on a set someone else owns costs a toll, paid to its owner. Sets are how you earn gold.', art: 'lesson_toll' },
@@ -378,8 +378,8 @@ export const LESSON_CARDS: Readonly<Record<LessonTeachId, LessonCard>> = {
   swing: { title: 'Swing across', body: 'The rival owns the set just past this chamber. Hop straight across the board to skip it and its tolls.', art: 'cards_side_swing_640' },
   castle: { title: 'Build a castle', body: 'A castle costs 3 gold, raises the toll on its chamber by 1 and pays you 1 gold once per lap you walk past it.', art: 'castle' },
   swing2: { title: 'Castle shortcut', body: 'Swing across to land on your castle and collect its gold. A quick way to get paid.', art: 'cards_side_swing_640' },
-  thief: { title: 'Use the thief', body: 'A thief chamber lets you steal up to 2 gold from a rival. You landed on it, so take their gold.', art: 'cards_side_thief_640' },
-  crossed: { title: 'Doublecrossery!', body: 'Doubles on your own set is a Doublecrossery: you lose one guard there, or the set if it has none.', art: 'lesson_crossed' },
+  thief: { title: 'Use the thief', body: 'A thief chamber lets you steal up to 2 gold from a rival. You landed on it, so take their gold.', art: 'lesson_thief' },
+  crossed: { title: 'Doublecrossery!', body: 'Doubles on your own set is a Doublecrossery: you lose one guard there, or the set if it has none.', art: 'lesson_crossed2' },
   broke: { title: 'Bram is broke', body: 'He cannot pay your toll, so he is out. Last one standing wins the board.', art: 'lesson_broke' },
 };
 

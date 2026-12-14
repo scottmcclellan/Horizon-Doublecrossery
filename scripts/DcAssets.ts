@@ -242,6 +242,9 @@ export const DC_TEXTURES = {
   lesson_broke: new TextureAsset("trashbyrdsteam/lesson_broke_png_e15164e7@lesson_broke.png"),
   lesson_crossed: new TextureAsset("trashbyrdsteam/lesson_crossed_png_1a9ef585@lesson_crossed.png"),
   lesson_keep: new TextureAsset("trashbyrdsteam/lesson_keep_png_d250dd67@lesson_keep.png"),
+  lesson_crossed2: new TextureAsset("trashbyrdsteam/lesson_crossed2_png_8fc64052@lesson_crossed2.png"),
+  lesson_keep2: new TextureAsset("trashbyrdsteam/lesson_keep2_png_a5b7eb63@lesson_keep2.png"),
+  lesson_thief: new TextureAsset("trashbyrdsteam/lesson_thief_png_c32ed30f@lesson_thief.png"),
   lesson_roll: new TextureAsset("trashbyrdsteam/lesson_roll_png_1b41e3ab@lesson_roll.png"),
   lesson_toll: new TextureAsset("trashbyrdsteam/lesson_toll_png_c6a09638@lesson_toll.png"),
 };
