@@ -82,7 +82,7 @@ test('source: popup is not dismissed by tap or fast pace; sounds', () => {
   assert.match(HUD, /`Gems earned \$\{this\.run\.gemsEarned\}   Total \$\{this\.profile\.gems\}`/);
   // payout sound only fires from the end panel, which a null matchResult never shows
   assert.match(HUD, /const endShown = this\.ended && result !== null && /);
-  assert.match(HUD, /BUILD_STAMP = '2026-12-13-knockout-1'/);
+  assert.match(HUD, /const BUILD_STAMP = '\d{4}-\d{2}-\d{2}-[a-z]+-\d+';/);
 });
 
 test('source: both exits reset state (popups cleared by goToMenu and startMatch; ended reset)', () => {

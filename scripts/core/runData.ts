@@ -238,7 +238,6 @@ export interface PawnSkin {
 
 export const PAWN_SKINS: readonly PawnSkin[] = [
   { id: 'basic', name: 'Basic Pawn', description: 'The plain pawn, tinted in your seat color.', price: 0, model: 'pawn_basic' },
-  { id: 'minotaur', name: 'Minotaur Miniature', description: 'A snorting pewter minotaur, horns lowered.', price: 8, model: 'pawn_minotaur' },
   { id: 'wyrm', name: 'Wyrm Miniature', description: 'A coiled metal wyrm with a tiny silver fang.', price: 10, model: 'pawn_wyrm' },
   { id: 'goblin', name: 'Goblin Miniature', description: 'A grinning pewter goblin clutching a stolen coin.', price: 6, model: 'pawn_goblin' },
   { id: 'ogre', name: 'Ogre Miniature', description: 'A hulking metal ogre with a spiked club.', price: 8, model: 'pawn_ogre' },
@@ -1118,15 +1117,11 @@ export function stopOffers(s: RunState): StopOffer {
       picksLeft: Math.max(0, POWERUP_PICKS_PER_STOP - s.position.picks),
     };
   }
-  // Shop: one gem entry (item or pawn skin) if any is left, the rest power-ups for gold.
+  // Shop: one gem entry (item) if any is left, the rest power-ups for gold.
   type Gem = { kind: 'item'; it: RunItem } | { kind: 'pawn'; sk: PawnSkin };
   const gems: Gem[] = [];
   for (const it of PERMANENT_ITEMS) if (!s.ownedItemIds.includes(it.id) || here.includes(it.id)) gems.push({ kind: 'item', it });
-  for (const sk of PAWN_SKINS) {
-    if (sk.price <= 0) continue;
-    const had = s.ownedPawnSkinIds.includes(sk.id);
-    if (!had || here.includes(sk.id)) gems.push({ kind: 'pawn', sk });
-  }
+  // Pawn figurines are sold only in the out-of-run gem store, never in the in-run market.
   const gemPick = shuffled(gems, s.seed, salt + ':g').slice(0, SHOP_GEM_ENTRIES);
   const entries: OfferEntry[] = [];
   for (const g of gemPick) {
@@ -1436,14 +1431,16 @@ function decodeRun(x: unknown): RunState {
   const gems = numIn(a[7], 0, GEMS_MAX, 'run.gems');
   const powerUps = strList(a[8], 'run.powerUps');
   const items = keepKnown(strList(a[9], 'run.items'), new Set(PERMANENT_ITEMS.map((i) => i.id)));
-  const pawn = strOf(a[10], 'run.pawnSkinId');
+  const knownSkins = new Set<string>(PAWN_SKINS.map((i) => i.id));
+  const rawPawn = strOf(a[10], 'run.pawnSkinId');
   const bailoutUsed = flag(a[11], 'run.bailoutUsed');
   const status = STATUS_BY_CODE[strOf(a[12], 'run.status')];
   if (!phase) bad('run.phase: unknown code');
   if (!status) bad('run.status: unknown code');
   if (!Array.isArray(a[13]) || a[13].length > 200) bad('run.history: expected a list');
   const tokens = a[13].map((t, i) => strOf(t, `run.history[${i}]`));
-  const skins = strList(a[14], 'run.pawnSkins');
+  const skins = keepKnown(strList(a[14], 'run.pawnSkins'), knownSkins);
+  const pawn = knownSkins.has(rawPawn) ? rawPawn : 'basic';
   const runNo = numIn(a[15], 0, COUNT_MAX, 'run.runNo');
   const gemsEarned = numIn(a[16], 0, GEMS_MAX, 'run.gemsEarned');
 
@@ -1480,7 +1477,7 @@ function decodeRun(x: unknown): RunState {
       if (m[3] !== undefined || m[4] === undefined) bad(`run.history: bad token ${t}`);
       e.ref = m[4];
       if ((type === 'stop' || type === 'leave') && !nodeIds.has(e.ref)) drop(`unknown stop ${e.ref}`);
-      if ((type === 'buy' || type === 'take') && !known.has(e.ref) && RETIRED_ITEM_PRICES[e.ref] === undefined) drop(`unknown item ${e.ref}`);
+      if ((type === 'buy' || type === 'take') && !known.has(e.ref) && RETIRED_ITEM_PRICES[e.ref] === undefined && e.ref !== 'minotaur') drop(`unknown item ${e.ref}`);
     }
     return e;
   });

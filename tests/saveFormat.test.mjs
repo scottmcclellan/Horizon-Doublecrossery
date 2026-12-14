@@ -190,7 +190,7 @@ test('unknown ids: profile ids dropped, run with unknown item ids stripped, othe
   assert.deepEqual(r.data.run.ownedItemIds, [PERMANENT_ITEMS[1].id], 'the unknown id is stripped');
   assert.equal(matchSetup(r.data.run).players >= 2, true, 'a stripped run still sets up its match');
 
-  const bads = [[8, ['ghost']], [10, 'ghost'], [13, ['b1:ghost']], [13, ['s1:ghost']]];
+  const bads = [[8, ['ghost']], [13, ['b1:ghost']], [13, ['s1:ghost']]];
   for (const [i, v] of bads) {
     const p = rt(o); p.r[i] = v;
     r = decodeSave(seal(p));
@@ -214,32 +214,17 @@ test('helpers: profileAfterRun, createRunFromProfile', () => {
   let s = createRunFromProfile(2, { ...p0, runsStarted: 1, gems: 30, ownedItemIds: [PERMANENT_ITEMS[0].id], pawnSkinId: 'basic' });
   assert.equal(s.gems, 30);
   assert.deepEqual(s.ownedItemIds, [PERMANENT_ITEMS[0].id]);
-  // drive to a shop where a pawn skin / item is sold (any seed) and buy what is offered for gems
-  for (let seed = 1; seed < 60; seed++) {
-    let r = createRunFromProfile(seed, { ...p0, runsStarted: 1, gems: 100 });
-    let bought = false;
-    for (let i = 0; i < 40 && r.status === 'playing'; i++) {
-      const nx = runNext(r);
-      if (nx.kind === 'match') r = matchResult(r, { won: true, goldEarned: 3 });
-      else if (nx.kind === 'choose') r = chooseNode(r, nx.options[0].id);
-      else if (nx.kind === 'shop') {
-        const e = stopOffers(r).entries.find((x) => x.kind === 'pawn' && !x.owned);
-        if (e && !bought) { r = buyPawnSkin(r, e.id); bought = true; }
-        r = leaveStop(r);
-      } else r = leaveStop(r);
-    }
-    if (bought) {
-      const after = profileAfterRun({ ...p0, runsStarted: 1, gems: 100 }, r);
-      assert.equal(after.gems, r.gems);
-      assert.equal(after.pawnSkinId, r.pawnSkinId);
-      assert.ok(after.ownedPawnSkinIds.includes(r.pawnSkinId));
-      assert.equal(after.runsStarted, 2);
-      assert.equal(after.runsWon, 1);
-      assert.deepEqual(decodeSave(encodeSave(saveFromRun(after, null, null))).data.profile, after);
-      return;
-    }
-  }
-  assert.fail('no pawn skin shop found');
+  // pawn skins owned out of run carry into the run and back into the profile
+  const base = { ...p0, runsStarted: 1, gems: 100, ownedPawnSkinIds: ['wyrm'], pawnSkinId: 'wyrm' };
+  const r = createRunFromProfile(3, base);
+  assert.equal(r.pawnSkinId, 'wyrm');
+  assert.deepEqual(r.ownedPawnSkinIds, ['basic', 'wyrm']);
+  const after = profileAfterRun(base, r);
+  assert.equal(after.gems, r.gems);
+  assert.equal(after.pawnSkinId, 'wyrm');
+  assert.ok(after.ownedPawnSkinIds.includes('wyrm'));
+  assert.equal(after.runsStarted, 2);
+  assert.deepEqual(decodeSave(encodeSave(saveFromRun(after, null, null))).data.profile, after);
 });
 
 test('match snapshot: restore + continue is identical for 30 matches incl. the lesson', () => {
@@ -390,4 +375,36 @@ test('a saved run stores only seed, mapId, visited path and the pending choice',
   const bad = rt(o); bad.r[2] = ['n1', 'n6'];
   const r = decodeSave(seal(bad));
   assert.equal(r.ok, true); assert.equal(r.data.run, null); assert.ok(r.notes.length);
+});
+
+test('a saved run holding the retired minotaur skin id is kept with the basic pawn', () => {
+  const base = encodeSaveObj(createRun(5), { ...defaultProfile(), gems: 9 });
+  const variants = {
+    current: (o) => { o.r[10] = 'minotaur'; o.r[14] = ['basic', 'minotaur']; },
+    owned: (o) => { o.r[14] = ['basic', 'minotaur', 'wyrm']; },
+    history: (o) => { o.r[13] = ['b1:minotaur']; },
+    all: (o) => { o.r[10] = 'minotaur'; o.r[14] = ['basic', 'minotaur']; o.r[13] = ['b1:minotaur', 't1:minotaur']; o.p[2] = ['minotaur']; o.p[3] = 'minotaur'; },
+  };
+  for (const [name, edit] of Object.entries(variants)) {
+    const o = rt(base); edit(o);
+    const r = decodeSave(seal(o));
+    assert.equal(r.ok, true, name);
+    assert.notEqual(r.data.run, null, `${name}: run kept`);
+    assert.equal(r.data.run.pawnSkinId, 'basic', name);
+    assert.equal(r.data.run.ownedPawnSkinIds.includes('minotaur'), false, name);
+    assert.ok(r.data.run.ownedPawnSkinIds.includes('basic'), name);
+    assert.equal(r.data.run.gems, createRun(5).gems, `${name}: run gems unchanged`);
+    assert.equal(r.data.profile.gems, 9, `${name}: profile gems unchanged`);
+    assert.equal(r.data.profile.pawnSkinId, 'basic', name);
+    assert.deepEqual(r.data.profile.ownedPawnSkinIds, [], name);
+    // re-encoding the decoded save round-trips
+    const again = decodeSave(encodeSave(r.data));
+    assert.equal(again.ok, true, name);
+    assert.deepEqual(again.data, r.data, name);
+  }
+  const owned = rt(base); variants.owned(owned);
+  assert.deepEqual(decodeSave(seal(owned)).data.run.ownedPawnSkinIds, ['basic', 'wyrm'], 'other skins stay');
+  // other unknown history refs still drop the run
+  const bad = rt(base); bad.r[13] = ['b1:ghost'];
+  assert.equal(decodeSave(seal(bad)).data.run, null);
 });

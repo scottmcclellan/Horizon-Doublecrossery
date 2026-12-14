@@ -108,16 +108,15 @@ test('buyPowerUp deducts gold and marks owned; rejects outside-offer, unaffordab
   assert.throws(() => buyPowerUp(toStop(1, 'powerup'), pu.id), /not at a shop/);
 });
 
-test('gem entries: buyItem / buyPawnSkin deduct gems, mark owned, set the skin', () => {
-  let item = null, pawn = null;
-  for (let seed = 1; seed <= 200 && !(item && pawn); seed++) {
+test('gem entries: buyItem deducts gems and marks owned; buyPawnSkin has nothing to buy in the market', () => {
+  let item = null;
+  for (let seed = 1; seed <= 200 && !item; seed++) {
     const s = toStop(seed, 'shop');
     if (!s) continue;
     const e = stopOffers(s).entries.find((x) => x.currency === 'gems');
-    if (e?.kind === 'item' && !item) item = { s, e };
-    if (e?.kind === 'pawn' && !pawn) pawn = { s, e };
+    if (e?.kind === 'item') item = { s, e };
   }
-  assert.ok(item && pawn, 'both gem kinds appear across seeds');
+  assert.ok(item, 'an item gem entry appears across seeds');
   {
     const s = { ...item.s, gems: 50 };
     assert.throws(() => buyItem({ ...s, gems: item.e.price - 1 }, item.e.id), /costs/);
@@ -131,15 +130,9 @@ test('gem entries: buyItem / buyPawnSkin deduct gems, mark owned, set the skin',
     assert.throws(() => buyItem(s, other.id), /not in this shop's offer/);
   }
   {
-    const s = { ...pawn.s, gems: 50 };
-    assert.throws(() => buyPawnSkin({ ...s, gems: pawn.e.price - 1 }, pawn.e.id), /costs/);
-    assert.throws(() => buyPawnSkin(s, 'basic'), /not in this shop's offer/);
-    const b = buyPawnSkin(s, pawn.e.id);
-    assert.equal(b.pawnSkinId, pawn.e.id);
-    assert.equal(b.gems, 50 - pawn.e.price);
-    assert.equal(stopOffers(b).entries.find((x) => x.id === pawn.e.id).owned, true);
-    assert.throws(() => buyPawnSkin(b, pawn.e.id), /already owned/);
-    assert.ok(PAWN_SKINS.some((x) => x.id === pawn.e.id));
+    // pawn figurines are not sold in the market: every skin id is refused as not offered
+    const s = { ...item.s, gems: 50 };
+    for (const sk of PAWN_SKINS) assert.throws(() => buyPawnSkin(s, sk.id), /not in this shop's offer/);
   }
 });
 
@@ -185,5 +178,32 @@ test('200 seeds: a won run with random legal picks at every stop ends won', () =
     }
     assert.equal(s.status, 'won', `seed ${seed}`);
     assert.equal(new Set(s.ownedPowerUpIds).size, s.ownedPowerUpIds.length);
+  }
+});
+
+test('the market never offers a pawn figurine; no minotaur figurine exists', () => {
+  let shops = 0;
+  for (let seed = 1; seed <= 150; seed++) {
+    let s = createRun(seed, { ownedItemIds: seed % 3 === 0 ? PERMANENT_ITEMS.map((i) => i.id) : [] });
+    for (let g = 0; g < 40 && s.status === 'playing'; g++) {
+      const nx = runNext(s);
+      if (nx.kind === 'match') s = matchResult(s, { won: true });
+      else if (nx.kind === 'choose') s = chooseNode(s, nx.options[0].id);
+      else {
+        if (nx.kind === 'shop') {
+          shops++;
+          const o = stopOffers(s);
+          assert.equal(o.entries.some((e) => e.kind === 'pawn'), false, `seed ${seed}`);
+          assert.ok(o.entries.length > 0);
+        }
+        s = leaveStop(s);
+      }
+    }
+  }
+  assert.ok(shops >= 100, `shops visited: ${shops}`);
+  for (const sk of PAWN_SKINS) {
+    assert.doesNotMatch(sk.id, /minotaur/i);
+    assert.doesNotMatch(sk.name, /minotaur/i);
+    assert.doesNotMatch(sk.model, /minotaur/i);
   }
 });
