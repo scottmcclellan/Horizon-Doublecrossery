@@ -201,10 +201,10 @@ test('DcMenu.xaml: well formed, exactly one button bound to events.onTutorial, v
 });
 
 // Lesson cards with a picture: LESSON_CARDS[x].art is a DC_TEXTURES key; the HUD shows the compact card or the taller picture card, never both.
-const ART_CARDS = { raise: 'outbid_1', settled: 'bribe_settled_1', siege: 'siege_win_1', ogre: 'ogre', castle: 'castle', swing: 'cards_side_swing_640', swing2: 'cards_side_swing_640', thief: 'cards_side_thief_640' };
-const PLAIN_CARDS = ['roll', 'bid', 'bid2', 'bid3', 'keep', 'toll', 'crossed', 'broke'];
+const ART_CARDS = { roll: 'lesson_roll', bid: 'lesson_bribe', keep: 'lesson_keep', toll: 'lesson_toll', crossed: 'lesson_crossed', broke: 'lesson_broke', raise: 'outbid_1', settled: 'bribe_settled_1', siege: 'siege_win_1', ogre: 'ogre', castle: 'castle', swing: 'cards_side_swing_640', swing2: 'cards_side_swing_640', thief: 'cards_side_thief_640' };
+const PLAIN_CARDS = ['bid2', 'bid3'];
 
-test('lesson card art: eight cards carry an art key that exists in DC_TEXTURES, the other eight carry none', async () => {
+test('lesson card art: fourteen cards carry an art key that exists in DC_TEXTURES, bid2 and bid3 carry none', async () => {
   const { LESSON_CARDS } = await import('../scripts/core/runData.ts');
   const assets = read('scripts/DcAssets.ts');
   const tex = assets.slice(assets.indexOf('export const DC_TEXTURES'), assets.indexOf('} as const', assets.indexOf('export const DC_TEXTURES')));

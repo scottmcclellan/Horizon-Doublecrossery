@@ -184,7 +184,7 @@ test('the broke card closes the lesson: it waits after the match is over and its
   assert.equal(l.advanceOnPopup(false), false);
   const v = l.view(false, m.game);
   assert.equal(v.id, 'broke');
-  assert.deepEqual(v.card, { title: 'Bram is broke', body: 'He cannot pay your toll, so he is out. Last one standing wins the board.' });
+  assert.deepEqual(v.card, { title: 'Bram is broke', body: 'He cannot pay your toll, so he is out. Last one standing wins the board.', art: 'lesson_broke' });
   assert.equal(l.allows({ type: 'roll' }, m.game), false);
   l.ackCard();
   assert.equal(l.isDone, true);
