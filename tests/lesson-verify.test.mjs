@@ -131,7 +131,7 @@ test('scripted rival: 40 continuations, beats in order, never a stall, ends in o
     assert.deepEqual(stalls, [], `seed ${s} stalled`);
     assert.ok(matchResult(match) !== null, `seed ${s} ended`);
     assert.ok(lesson.isDone);
-    assert.deepEqual(beats, ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'bid3', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed', 'swing2', 'broke'], `seed ${s}`);
+    assert.deepEqual(beats, ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'bid3', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed', 'swing2', 'broke'], `seed ${s}`);
     assert.equal(matchResult(match).reason, 'knockout', `seed ${s}: the rival's bankruptcy ends it`);
     assert.equal(matchResult(match).humanWon, true);
     assert.ok(doneAt > 0);

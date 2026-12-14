@@ -169,7 +169,7 @@ test('2. following every prompt: beats in the stated order, bribe war, toll, ogr
   const { match, lesson, beats, intents, keyEvents } = runLesson({ stopAt: 'end' });
   const g = match.game;
   const h = match.humanSeat;
-  assert.deepEqual(beats, ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'bid3', 'settled', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed', 'swing2', 'broke', 'done']);
+  assert.deepEqual(beats, ['roll', 'bid', 'raise', 'bid2', 'keep', 'thief', 'bid3', 'toll', 'ogre', 'siege', 'swing', 'castle', 'crossed', 'swing2', 'broke', 'done']);
   // independent order check from the human's applied intents: the first intents are the roll, the minimum bribe and a roll to the thief chamber, then the theft
   assert.deepEqual(intents.slice(0, 3), ['roll', 'bribe', 'roll']);
   assert.ok(intents.includes('thief'), 'the thief beat is one intent');

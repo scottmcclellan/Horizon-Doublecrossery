@@ -285,12 +285,12 @@ export const BOSS_RESTRICTIONS: readonly BossRestriction[] = [
  * exactly one control (the person never has a free choice before the script ends), so the whole scripted part is one fixed line
  * of play. The beats, in order: roll, place a bribe, get outbid and raise, claim a second cheap set, pass on a third whose bribe
  * would leave the person nearly broke (keep a reserve), steal at the thief chamber (the board's last, reached on the first lap),
- * bribe a fourth set with the gold the theft left (a buffer of LESSON_BUFFER_COINS stays), bribes settle, a toll (the rival pays),
+ * bribe a fourth set with the gold the theft left (a buffer of LESSON_BUFFER_COINS stays), bribes settle (the game's own popup, no card), a toll (the rival pays),
  * add an ogre, siege a rival set and capture it, swing across onto the person's own chamber (the rival owns the set just past the
  * swing), build a castle there, a double cross (it costs the ogre), swing across again to land on the castle and collect its gold, then the rival's next roll lands on the person's pink set with 1 gold left: it cannot pay the toll and goes bankrupt, the match ends by knockout.
  * The person never holds fewer than 5 coins in the scripted part, so the line also shows that gold in hand keeps you in the game. Every beat first shows a big card
  * (LESSON_CARDS; view().card non-null, the HUD shows it modally and calls ackCard on dismissal): action beats when their
- * control becomes available, event beats (settled, toll, crossed, broke) after the game's own popup closed. While a card waits,
+ * control becomes available, event beats (toll, crossed, broke) after the game's own popup closed. While a card waits,
  * allows() refuses everything. The person never has an unscripted decision: the last card (broke) ends the lesson and the match is already over.
  *
  * The scripted rival decides nothing by chance while the lesson runs: it rolls, bribes only on the sets of LESSON_RIVAL_PLAN (the
@@ -330,7 +330,7 @@ export const LESSON_MIN_PAYOUT = 6;
 export const LESSON_DONE_LINE = 'Your dungeon. Go win it.';
 export const DOUBLE_CROSS_LINE = 'Doubles on your own set is a Doublecrossery';
 
-export type LessonBeatId = 'roll' | 'bid' | 'bid2' | 'bid3' | 'keep' | 'raise' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'swing2' | 'thief' | 'crossed' | 'broke' | 'wait' | 'done';
+export type LessonBeatId = 'roll' | 'bid' | 'bid2' | 'bid3' | 'keep' | 'raise' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'swing2' | 'thief' | 'crossed' | 'broke' | 'wait' | 'done';
 /** Beats that teach something (each has a short line and a card). */
 export type LessonTeachId = Exclude<LessonBeatId, 'wait' | 'done'>;
 /** Which control the beat points at: the Roll / bid / pass / ogre / siege / swing / castle / thief action button, or the event popup's tap area. */
@@ -343,7 +343,6 @@ export const LESSON_TEXT: Readonly<Record<LessonTeachId, string>> = {
   bid3: 'You can afford it and keep a buffer: bribe',
   keep: 'Pass: this bribe would leave you nearly broke',
   raise: 'Outbid! Raise your bribe to win it back',
-  settled: 'Bribes settle: the top bribe owns the set',
   toll: 'They pay you a toll for landing on your set',
   ogre: 'Add an ogre to guard it. You need one to attack',
   siege: 'Siege with your ogre: win the dice battle to take it',
@@ -371,7 +370,6 @@ export const LESSON_CARDS: Readonly<Record<LessonTeachId, LessonCard>> = {
   bid3: { title: 'Gold to spare', body: 'You have gold to spare after the thief, and this bribe still leaves a buffer. Claim the set.' },
   keep: { title: 'Keep a reserve', body: 'This bribe would leave you nearly broke. Pass: never let one bad roll knock you out of the game.', art: 'lesson_keep2' },
   raise: { title: 'You were outbid', body: 'The rival bribed more. Outbid bribes are refunded, so raise to the minimum and take the lead back.', art: 'lesson_outbid' },
-  settled: { title: 'Bribes settle', body: 'The lap is over, so the top bribe on each set wins it. Sets you own earn you tolls.', art: 'bribe_settled_1' },
   toll: { title: 'Tolls', body: 'Landing on a set someone else owns costs a toll, paid to its owner. Sets are how you earn gold.', art: 'lesson_toll' },
   ogre: { title: 'Add an ogre', body: 'An ogre guards your set, and you need one to attack. Add one now to prepare a siege.', art: 'lesson_ogre' },
   siege: { title: 'Siege a rival set', body: 'Pay 1 gold and win a dice battle (your ogre adds 2, ties go to the defender) to take an unguarded set.', art: 'lesson_siege' },
@@ -398,7 +396,7 @@ export interface LessonView {
   card: LessonCard | null;
 }
 
-type Stage = 'roll' | 'bid' | 'bribes' | 'settled' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'cross' | 'crossed' | 'swing2' | 'rival' | 'broke' | 'done';
+type Stage = 'roll' | 'bid' | 'bribes' | 'toll' | 'ogre' | 'siege' | 'swing' | 'castle' | 'cross' | 'crossed' | 'swing2' | 'rival' | 'broke' | 'done';
 
 /** The beat on offer: which teaching beat, and whether it points at an action control or at an event popup. */
 interface Offer { id: LessonTeachId; hl: 'action' | 'popup' }
@@ -459,8 +457,6 @@ export class Lesson {
         if (pr.top !== null && pr.top.who !== this.humanSeat) return act('raise');
         if (this.heldBribes(game) <= 1) return act('bid2'); // the second set is cheap: claim it
         return act(this.leavesBuffer(game, pr.min) ? 'bid3' : 'keep'); // later sets: bribe while a buffer stays, else pass and keep a reserve
-      case 'settled':
-        return pop('settled');
       case 'toll':
         return this.tollSeen ? pop('toll') : null;
       case 'ogre':
@@ -506,8 +502,7 @@ export class Lesson {
     this.cardsRead.add(pending);
     if (!this.eventCardUp) return;
     this.eventCardUp = false;
-    if (this.stage === 'settled') this.stage = 'toll';
-    else if (this.stage === 'toll') this.stage = 'ogre';
+    if (this.stage === 'toll') this.stage = 'ogre';
     else if (this.stage === 'crossed') this.stage = 'swing2';
     else if (this.stage === 'broke') {
       this.stage = 'done';
@@ -545,7 +540,6 @@ export class Lesson {
         return intent.type === 'swing' && intent.dir === 0;
       case 'castle':
         return intent.type === 'reinforce' && intent.castle === true;
-      case 'settled':
       case 'toll':
       case 'cross':
       case 'crossed':
@@ -585,8 +579,8 @@ export class Lesson {
           if (e.type === 'bribed' && e.seat === h) this.stage = 'bribes';
           break;
         case 'bribes':
-          // the lap-ending landing settles every bribe; no set for the person means nothing more to teach about sets
-          if (e.type === 'phase_ended') this.stage = e.settled.some((x) => x.who === h) ? 'settled' : 'toll';
+          // the lap-ending landing settles every bribe; the game's own "Bribes settled" popup is the only thing shown for it
+          if (e.type === 'phase_ended') this.stage = 'toll';
           break;
         case 'toll':
           if (e.type === 'toll_paid' && (e.owner === h || e.seat === h)) {
@@ -623,7 +617,7 @@ export class Lesson {
   }
 
   /**
-   * Call after every popup change (and after ackCard). Once no popup is up, an event beat (settled, toll, crossed, broke) puts its
+   * Call after every popup change (and after ackCard). Once no popup is up, an event beat (toll, crossed, broke) puts its
    * card up (view().card becomes non-null). Returns true exactly once: after the rival's bankruptcy card was acknowledged and
    * the lesson just ended.
    */
@@ -633,7 +627,7 @@ export class Lesson {
       this.endUnreported = false;
       return true;
     }
-    if (this.stage === 'settled' || (this.stage === 'toll' && this.tollSeen) || this.stage === 'crossed' || this.stage === 'broke') this.eventCardUp = !this.cardsRead.has(this.stage);
+    if ((this.stage === 'toll' && this.tollSeen) || this.stage === 'crossed' || this.stage === 'broke') this.eventCardUp = !this.cardsRead.has(this.stage);
     return false;
   }
 }
