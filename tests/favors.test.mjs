@@ -487,10 +487,10 @@ test('a full simulated run through the real functions keeps the Favor invariants
         assert.equal(s.status, 'lost');
         assert.equal(s.favors, before.favors);
         assert.equal(s.favorsEarned, before.favorsEarned);
-        assert.deepEqual(s.ownedPowerUpIds, []);
+        assert.deepEqual(s.ownedPowerUpIds, bailoutUsed ? [] : before.ownedPowerUpIds.filter((id) => id === 'second-wind'), 'a lost run keeps only an unused second-wind');
         break;
       }
-      if (s.status === 'won') { assert.deepEqual(s.ownedPowerUpIds, []); break; }
+      if (s.status === 'won') { assert.deepEqual(s.ownedPowerUpIds, bailoutUsed ? [] : before.ownedPowerUpIds.filter((id) => id === 'second-wind'), 'a won run keeps only an unused second-wind'); break; }
       assert.deepEqual(roundTrip(s), s, 'save round trip after the board');
       if (s.position.phase === 'stop') {
         const o = stopOffers(s);

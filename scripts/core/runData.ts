@@ -1045,10 +1045,10 @@ export const RUN_ECONOMY: {
   readonly favorsPerGem: number;
 } = {
   playerStartFloor: 14,
-  rivalStartByBoard: [10, 12, 13, 15, 17, 19],
-  richRivalByBoard: [0, 0, 0, 22, 30],
-  gauntletRich: 20,
-  bossRich: 40,
+  rivalStartByBoard: [9, 10, 12, 15, 20, 24],
+  richRivalByBoard: [0, 0, 0, 24, 36],
+  gauntletRich: 22,
+  bossRich: 50,
   favorPerOwnKnockout: 1,
   favorsPerGem: 2,
 };
@@ -1620,6 +1620,58 @@ function smokePlay(m: Match): void {
   }
 }
 
+function finiteNum(x: unknown): boolean {
+  return typeof x === 'number' && Number.isFinite(x);
+}
+
+/** An object whose every value passes `ok` (the engine's keyed stat records). */
+function recordOf(x: unknown, ok: (v: unknown) => boolean, what: string): void {
+  if (!isObj(x)) bad(`${what}: expected an object`);
+  for (const k of Object.keys(x)) if (!ok(x[k])) bad(`${what}.${k}: bad value`);
+}
+
+function listOf(x: unknown, ok: (v: unknown) => boolean, what: string): void {
+  if (!Array.isArray(x)) bad(`${what}: expected a list`);
+  for (let i = 0; i < x.length; i++) if (!ok(x[i])) bad(`${what}[${i}]: bad entry`);
+}
+
+/** Checks the shape of a saved engine stats block (every field the engine indexes, pushes to or adds to). */
+function checkStats(x: unknown, seats: number): void {
+  if (!isObj(x)) bad('match.g.stats: not an object');
+  const seatOk = (v: unknown): boolean => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < seats;
+  const seatOrNull = (v: unknown): boolean => v === null || seatOk(v);
+  const isBool = (v: unknown): boolean => typeof v === 'boolean';
+  for (const k of ['reinforcements', 'tributes', 'saves', 'setsLost', 'sieges', 'knockouts']) {
+    if (!finiteNum(x[k])) bad(`match.g.stats.${k}: not a number`);
+  }
+  for (const k of ['toll', 'buys', 'builds', 'luckyHits', 'toughHits', 'dxSave', 'dxLost', 'tollHits', 'tollGot', 'tollPaid', 'postTurns', 'minCash']) {
+    recordOf(x[k], finiteNum, `match.g.stats.${k}`);
+  }
+  recordOf(x.dxSetLost, isBool, 'match.g.stats.dxSetLost');
+  recordOf(x.touched, isBool, 'match.g.stats.touched');
+  recordOf(x.lost, (v) => isObj(v) && seatOk(v.from) && seatOk(v.by), 'match.g.stats.lost');
+  listOf(x.bribeLog, (v) => isObj(v) && seatOk(v.who) && typeof v.set === 'string' && seatOrNull(v.prev) && finiteNum(v.amount), 'match.g.stats.bribeLog');
+  listOf(x.siegeLog, (v) => isObj(v) && finiteNum(v.round) && seatOk(v.att) && seatOk(v.def) && typeof v.to === 'string' && isBool(v.win) && isBool(v.captured) && isBool(v.revenge) && finiteNum(v.pWin), 'match.g.stats.siegeLog');
+  listOf(x.openWon, (v) => isObj(v) && typeof v.set === 'string' && seatOk(v.who) && finiteNum(v.amount), 'match.g.stats.openWon');
+  if (x.settleTurn !== null && !(isObj(x.settleTurn) && finiteNum(x.settleTurn.round) && finiteNum(x.settleTurn.turn))) bad('match.g.stats.settleTurn: bad value');
+}
+
+/** Checks the other top-level engine fields the rules dereference without a guard. */
+function checkGameShape(g: Record<string, unknown>, seats: number): void {
+  if (!isObj(g.owners)) bad('match.g.owners: not an object');
+  if (!isObj(g.bribes)) bad('match.g.bribes: not an object');
+  if (!isObj(g.captured)) bad('match.g.captured: not an object');
+  const tileOk = (v: unknown): boolean => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < (g.spaces as unknown[]).length;
+  listOf(g.reinforced, tileOk, 'match.g.reinforced');
+  if (g.castles !== undefined) listOf(g.castles, tileOk, 'match.g.castles');
+  if (!finiteNum(g.round)) bad('match.g.round: not a number');
+  if (typeof g.turn !== 'number' || !Number.isInteger(g.turn) || g.turn < 0 || g.turn >= seats) bad('match.g.turn: not a seat');
+  if (typeof g.attacked !== 'boolean') bad('match.g.attacked: not a flag');
+  if (typeof g.phase !== 'string' || typeof g.step !== 'string') bad('match.g.phase: not a string');
+  if (g.prompt !== null && !isObj(g.prompt)) bad('match.g.prompt: bad value');
+  checkStats(g.stats, seats);
+}
+
 /** Throws (caught by the caller) for a snapshot that does not fit the run or cannot be resumed. */
 function decodeMatch(x: unknown, run: RunState): MatchSnapshot {
   const a = arrOf(x, 4, 'match');
@@ -1628,6 +1680,7 @@ function decodeMatch(x: unknown, run: RunState): MatchSnapshot {
   const seats = g.players.length;
   if (run.status !== 'playing' || run.position.phase !== 'match') bad('match: the run is not waiting on a match');
   if (seats !== matchSetup(run).players) bad('match: seat count does not fit the board');
+  checkGameShape(g, seats);
   const skills = matchSkills(run);
   const h = numIn(a[0], 0, seats - 1, 'match.h');
   if (!Array.isArray(a[1]) || a[1].length !== seats) bad('match.b: one rng state per seat');

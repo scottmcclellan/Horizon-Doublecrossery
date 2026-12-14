@@ -70,10 +70,10 @@ function startsOf(m) {
 test('table values are pinned (an accidental edit of RUN_ECONOMY is noticed)', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(E)), {
     playerStartFloor: 14,
-    rivalStartByBoard: [10, 12, 13, 15, 17, 19],
-    richRivalByBoard: [0, 0, 0, 22, 30],
-    gauntletRich: 20,
-    bossRich: 40,
+    rivalStartByBoard: [9, 10, 12, 15, 20, 24],
+    richRivalByBoard: [0, 0, 0, 24, 36],
+    gauntletRich: 22,
+    bossRich: 50,
     favorPerOwnKnockout: 1,
     favorsPerGem: 2,
   });
@@ -140,7 +140,7 @@ test('exactly one rich rival (the highest-skill seat) on rich normal boards, gau
       const pts = node.rivals.map((r) => BRANCH_SKILL_POINTS[r.skill]);
       assert.equal(pts[starts.indexOf(rich)], Math.max(...pts));
       assert.equal(starts.indexOf(rich), pts.indexOf(Math.max(...pts)));
-      if (node.boss) { assert.equal(rich, 40); seen.boss++; } else if (node.gauntlet) { assert.equal(rich, 20); seen.gauntlet++; } else seen.normalRich++;
+      if (node.boss) { assert.equal(rich, 50); seen.boss++; } else if (node.gauntlet) { assert.equal(rich, 22); seen.gauntlet++; } else seen.normalRich++;
     }
   }
   assert.ok(seen.boss > 0 && seen.gauntlet > 0 && seen.normalRich > 0, JSON.stringify(seen));
