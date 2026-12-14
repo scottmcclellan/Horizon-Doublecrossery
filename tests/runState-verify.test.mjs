@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createMatch, whoActs, humanOptions, applyHuman, stepAi, matchResult as playResult } from '../scripts/core/matchController.ts';
 import {
-  createRun, runNext, chooseNode, matchResult, buyPowerUp, takePowerUp, leaveStop, matchSetup, mulberry32, stopOffers, runNode, runMap, matchSkills,
+  createRun, runNext, chooseNode, matchResult, buyPowerUp, leaveStop, matchSetup, mulberry32, stopOffers, runNode, runMap, matchSkills,
   POWER_UPS, GEM_REWARDS, BOSS_RESTRICTIONS, STOP_AFTER_BOARDS, stopAfterBoard, bossRestrictionIdsFor,
 } from '../scripts/core/runData.ts';
 
@@ -29,9 +29,6 @@ function drive(seed, winAll, json = false) {
       const aff = stopOffers(s).entries.filter((p) => p.kind === 'powerup' && !p.owned && p.price <= s.favors);
       if (aff.length && rng() < 0.7) { const f0 = s.favors, g0 = s.gold; s = buyPowerUp(s, aff[Math.floor(rng() * aff.length)].id); assert.ok(s.favors >= 0 && s.favors < f0 && s.gold === g0); }
       s = leaveStop(s);
-    } else if (nx.kind === 'powerup') {
-      if (rng() < 0.8) { s = takePowerUp(s, stopOffers(s).entries[0].id); }
-      s = leaveStop(s);
     } else assert.fail('end while playing');
   }
   return { s, gemExpect };
@@ -44,13 +41,15 @@ test('runMap is deterministic from (mapId, seed); odd seeds do not throw', () =>
   assert.doesNotThrow(() => createRun(1.5));
 });
 
-test('stop cadence over 300 seeds: stops only after boards 2 and 4, never after the boss, kinds differ', () => {
+test('stop cadence over 300 seeds: markets after boards 2, 4 and 5 (2 and 4 on the shortcut), never after the boss', () => {
   for (let seed = 0; seed < 300; seed++) {
     const { s } = drive(seed, true);
     const stops = s.history.filter((h) => h.type === 'stop');
-    assert.deepEqual(stops.map((h) => h.boardIndex), [...STOP_AFTER_BOARDS]);
-    assert.deepEqual(stops.map((h) => h.ref), STOP_AFTER_BOARDS.map((b) => stopAfterBoard(seed, b).id));
-    assert.notEqual(stopAfterBoard(seed, 2).kind, stopAfterBoard(seed, 4).kind);
+    const boards = s.visited.length;
+    const expected = STOP_AFTER_BOARDS.filter((b) => b < boards);
+    assert.deepEqual(stops.map((h) => h.boardIndex), expected);
+    assert.deepEqual(stops.map((h) => h.ref), expected.map((b) => `s${b}`));
+    for (const b of STOP_AFTER_BOARDS) assert.equal(stopAfterBoard(seed, b).kind, 'shop');
   }
 });
 
@@ -85,7 +84,7 @@ test('terminal states: every transition throws after loss and after win', () => 
     else s = drive(3, true).s;
     assert.equal(s.status, won ? 'won' : 'lost');
     const id = POWER_UPS[0].id;
-    for (const f of [() => matchResult(s, { won: true }), () => matchResult(s, { won: false }), () => chooseNode(s, 'n2a'), () => buyPowerUp(s, id), () => takePowerUp(s, id), () => leaveStop(s), () => matchSetup(s)])
+    for (const f of [() => matchResult(s, { won: true }), () => matchResult(s, { won: false }), () => chooseNode(s, 'n2a'), () => buyPowerUp(s, id), () => leaveStop(s), () => matchSetup(s)])
       assert.throws(f);
   }
 });
@@ -98,7 +97,6 @@ test('illegal calls throw; frozen inputs never mutated', () => {
   keep(s0, () => chooseNode(s0, 'n2a'));
   keep(s0, () => leaveStop(s0));
   keep(s0, () => buyPowerUp(s0, id));
-  keep(s0, () => takePowerUp(s0, id));
   let s = freeze(matchResult(s0, { won: true }));
   assert.equal(s.position.phase, 'choose');
   keep(s, () => matchResult(s, { won: true }));
@@ -115,18 +113,11 @@ test('illegal calls throw; frozen inputs never mutated', () => {
   keep(s, () => matchResult(s, { won: true }));
   keep(s, () => matchSetup(s));
   keep(s, () => chooseNode(s, 'n3a'));
-  const kind = runNext(s).kind;
-  const wrong = kind === 'shop' ? takePowerUp : buyPowerUp;
-  keep(s, () => wrong(s, id));
+  assert.equal(runNext(s).kind, 'shop');
   keep(s, () => buyPowerUp(s, 'nope'));
   const offer = stopOffers(s).entries.map((e) => e.id);
-  keep(s, () => (kind === 'shop' ? buyPowerUp : takePowerUp)(s, POWER_UPS.find((p) => !offer.includes(p.id)).id), /not in this (shop's|stop's) offer/);
-  if (kind === 'powerup') {
-    const t1 = freeze(takePowerUp(s, offer[0]));
-    keep(t1, () => takePowerUp(t1, offer[1]));
-    keep(t1, () => takePowerUp(t1, offer[0]));
-    s = t1;
-  } else {
+  keep(s, () => buyPowerUp(s, POWER_UPS.find((p) => !offer.includes(p.id)).id), /not in this (shop's|stop's) offer/);
+  {
     s = freeze({ ...s, favors: 100 });
     const buy = stopOffers(s).entries.find((e) => e.kind === 'powerup' && e.price <= s.favors);
     assert.ok(buy, 'shop offers an affordable power-up at 100 Favors');
@@ -136,12 +127,10 @@ test('illegal calls throw; frozen inputs never mutated', () => {
     keep(b1, () => buyPowerUp(b1, buy.id));
     s = b1;
   }
-  if (kind === 'powerup') keep(s, () => takePowerUp(s, 'nope'), /unknown power-up/);
-  else keep(s, () => buyPowerUp(s, 'nope'), /unknown power-up/);
+  keep(s, () => buyPowerUp(s, 'nope'), /unknown power-up/);
   const nl = freeze(leaveStop(s));
   assert.equal(nl.position.phase, 'choose');
   keep(nl, () => leaveStop(nl));
-  keep(nl, () => takePowerUp(nl, id));
   keep(nl, () => buyPowerUp(nl, id));
 });
 
@@ -200,7 +189,7 @@ test('JSON round trip mid-run; source purity', () => {
   let s = rt(matchResult(createRun(4), { won: true }));
   s = rt(chooseNode(s, runNext(s).options[1].id));
   s = rt(matchResult(s, { won: true }));
-  assert.ok(['shop', 'powerup'].includes(runNext(s).kind));
+  assert.equal(runNext(s).kind, 'shop');
   assert.deepEqual(rt(s), s);
   const src = readFileSync(new URL('../scripts/core/runData.ts', import.meta.url), 'utf8');
   assert.ok(!/Math\.random|\bDate\b|meta\/worlds/.test(src));
@@ -222,11 +211,12 @@ test('poor Favors: an offered power-up is unaffordable at 0 Favors; unknown ids 
   assert.throws(() => buyPowerUp(poor, 'nope'), /unknown power-up/);
   assert.equal(JSON.stringify(poor), before);
 
-  const pu = toFirstStop(seedFor('powerup'));
-  assert.equal(runNext(pu).kind, 'powerup');
-  const pbefore = JSON.stringify(pu);
-  assert.throws(() => takePowerUp(pu, 'nope'), /unknown power-up/);
-  assert.equal(JSON.stringify(pu), pbefore);
+  // a second seed also lands at a market (no seed picks another kind)
+  const other = toFirstStop(seedFor('shop') + 1);
+  assert.equal(runNext(other).kind, 'shop');
+  const obefore = JSON.stringify(other);
+  assert.throws(() => buyPowerUp(other, 'nope'), /unknown power-up/);
+  assert.equal(JSON.stringify(other), obefore);
 });
 
 test('boss restrictions over 300 seeds are valid ids, and the boss node plays with them', () => {

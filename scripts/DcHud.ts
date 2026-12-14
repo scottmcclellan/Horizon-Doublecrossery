@@ -40,7 +40,7 @@ import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyItem, buyPawnSkin, buyPowerUp, chooseNode, favorGems, goldAfterWin, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers, takePowerUp} from './core/runData';
+import {BOSS_RESTRICTIONS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyItem, buyPawnSkin, buyPowerUp, chooseNode, favorGems, goldAfterWin, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
 import type {BranchNode, LessonCard, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {Intent, LegalIntent, Seat} from './core/types';
@@ -93,7 +93,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-14-favors-2';
+const BUILD_STAMP = '2026-12-14-markets-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2114,9 +2114,9 @@ function colorIndex(hex: string): number {
   return GAME_DATA.playerColors.indexOf(hex);
 }
 
-/** A stop screen card can be picked: not owned, affordable, and (power-up stop) a free pick is left. */
-function stopEntrySelectable(e: OfferEntry, offer: StopOffer): boolean {
-  return !e.owned && e.affordable && (offer.kind === 'shop' || offer.picksLeft > 0);
+/** A market card can be picked: not owned and affordable. */
+function stopEntrySelectable(e: OfferEntry): boolean {
+  return !e.owned && e.affordable;
 }
 
 function plain(s: string): string {
@@ -5269,11 +5269,10 @@ export class DcHud extends Component {
     try {
       const offer = stopOffers(run);
       const hdr = stopHeader(run);
-      const shop = offer.kind === 'shop';
-      vm.stopTitle = shop ? 'The Goblin Market' : 'The Ember Well';
-      vm.stopSub = shop ? 'Spend your Favors before the next board.' : 'Pick one. It lasts for your next board.';
-      vm.stopBannerShow = shop;
-      vm.stopShiftY = shop ? 0 : -451;
+      vm.stopTitle = 'The Goblin Market';
+      vm.stopSub = 'Spend your Favors before the next board.';
+      vm.stopBannerShow = true;
+      vm.stopShiftY = 0;
       vm.stopGold = `${hdr.gold}   Favors ${hdr.favors}`;
       vm.stopGems = `${hdr.gems}`;
       const cards: Array<{show: boolean; name: string; desc: string; price: string; priceImg: Maybe<TextureAsset>; plate: Maybe<TextureAsset>; dim: string; picked: boolean}> = [];
@@ -5294,7 +5293,7 @@ export class DcHud extends Component {
           price,
           priceImg,
           plate: picked ? dcTexture('uia_card_plate_sel') : dcTexture('uia_card_plate'),
-          dim: picked || stopEntrySelectable(e, offer) ? STOP_DIM_OFF : STOP_DIM_ON,
+          dim: picked || stopEntrySelectable(e) ? STOP_DIM_OFF : STOP_DIM_ON,
           picked,
         });
       }
@@ -5307,10 +5306,10 @@ export class DcHud extends Component {
       vm.stop3Show = cards[3]!.show; vm.stop3Name = cards[3]!.name; vm.stop3Desc = cards[3]!.desc; vm.stop3Price = cards[3]!.price; vm.stop3PriceImg = cards[3]!.priceImg;
       vm.stop3Plate = cards[3]!.plate; vm.stop3Dim = cards[3]!.dim; vm.stop3Picked = cards[3]!.picked;
       const picked = this.stopPickedEntry(offer);
-      const canGo = picked !== null && stopEntrySelectable(picked, offer);
-      vm.stopPrimaryText = shop ? 'Buy' : 'Take it';
+      const canGo = picked !== null && stopEntrySelectable(picked);
+      vm.stopPrimaryText = 'Buy';
       vm.stopPrimaryDim = canGo ? STOP_DIM_OFF : STOP_DIM_ON;
-      vm.stopSecondaryText = shop ? 'Leave' : 'Skip';
+      vm.stopSecondaryText = 'Leave';
       vm.stopShow = true;
       vm.showEnd = false;
       vm.showPopup = false;
@@ -5336,7 +5335,7 @@ export class DcHud extends Component {
   }
 
   /** Shows the stop screen for the run's current stop. */
-  private openStop(kind: 'shop' | 'powerup'): void {
+  private openStop(kind: 'shop'): void {
     const run = this.run;
     if (run === null) throw new Error('openStop: no run');
     const offer = stopOffers(run);
@@ -5352,7 +5351,7 @@ export class DcHud extends Component {
     try {
       const offer = stopOffers(run);
       const e = offer.entries[i];
-      if (e === undefined || !stopEntrySelectable(e, offer)) return;
+      if (e === undefined || !stopEntrySelectable(e)) return;
       this.stopPicked = e.id;
       console.log(`[DcRun] stop pick id=${e.id}`);
       this.render();
@@ -5367,15 +5366,7 @@ export class DcHud extends Component {
     try {
       const offer = stopOffers(run);
       const e = this.stopPickedEntry(offer);
-      if (e === null || !stopEntrySelectable(e, offer)) return;
-      if (offer.kind === 'powerup') {
-        this.run = takePowerUp(run, e.id);
-        this.sessionEconomy = true;
-        dcFeedback('powerUp');
-        console.log(`[DcRun] stop take id=${e.id}`);
-        this.stopLeave();
-        return;
-      }
+      if (e === null || !stopEntrySelectable(e)) return;
       const next = e.kind === 'powerup' ? buyPowerUp(run, e.id) : e.kind === 'item' ? buyItem(run, e.id) : buyPawnSkin(run, e.id);
       this.run = next;
       this.sessionEconomy = true;
@@ -6508,20 +6499,13 @@ export class DcHud extends Component {
         const pick = n.options[0]!.id;
         console.log(`[DcRun] map auto picked=${pick}`);
         s = chooseNode(s, pick);
-      } else if (n.kind === 'powerup' || n.kind === 'shop') {
+      } else if (n.kind === 'shop') {
         if (screens) {
           this.run = s;
           this.openStop(n.kind);
           return;
         }
-        if (n.kind === 'powerup') {
-          const offer = stopOffers(s);
-          const first = offer.entries.find((e) => !e.owned);
-          console.log(`[DcRun] stop auto kind=powerup picked=${first !== undefined && offer.picksLeft > 0 ? first.id : 'none'}`);
-          if (first !== undefined && offer.picksLeft > 0) s = takePowerUp(s, first.id);
-        } else {
-          console.log('[DcRun] stop auto kind=shop picked=none');
-        }
+        console.log('[DcRun] stop auto kind=shop picked=none');
         s = leaveStop(s);
       } else {
         throw new Error('run ended before the next board');

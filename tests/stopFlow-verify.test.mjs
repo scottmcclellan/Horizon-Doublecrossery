@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch, matchResult as engineResult } from '../scripts/core/matchController.ts';
 import {
-  createRun, runNext, chooseNode, matchResult, matchSetup, takePowerUp, leaveStop, buyPowerUp, buyItem, buyPawnSkin,
+  createRun, runNext, chooseNode, matchResult, matchSetup, leaveStop, buyPowerUp, buyItem, buyPawnSkin,
   stopOffers, stopHeader, goldFromMatch, goldForWin, runNode, branchRewardBonus, RUN_BOARD_COUNT,
 } from '../scripts/core/runData.ts';
 
 // Re-derived from the uncommitted DcHud.ts diff (stopEntrySelectable, applyStop, tapStopCard, tapStopPrimary, tapStopSecondary,
 // stopLeave, stopFail, runContinue, runOnEnd). DcHud.ts imports the Horizon SDK and cannot load in node, so this mirrors it.
-const selectable = (e, offer) => !e.owned && e.affordable && (offer.kind === 'shop' || offer.picksLeft > 0);
+const selectable = (e) => !e.owned && e.affordable;
 
 class Hud {
   constructor(run) { this.run = run; this.stopOn = false; this.picked = null; this.fails = 0; this.boardsStarted = 0; this.screensOk = true; this.shown = 0; }
@@ -19,9 +19,8 @@ class Hud {
       const n = runNext(s);
       if (n.kind === 'match') break;
       if (n.kind === 'choose') s = chooseNode(s, n.options[0].id);
-      else if (n.kind === 'powerup' || n.kind === 'shop') {
+      else if (n.kind === 'shop') {
         if (screens) { this.run = s; this.stopOn = true; this.picked = null; this.shown++; stopOffers(s); return; }
-        if (n.kind === 'powerup') { const o = stopOffers(s); const f = o.entries.find((e) => !e.owned); if (f && o.picksLeft > 0) s = takePowerUp(s, f.id); }
         s = leaveStop(s);
       } else throw new Error('run ended before the next board');
     }
@@ -32,15 +31,14 @@ class Hud {
   fail(err) { this.fails++; this.stopOn = false; this.picked = null; this.screensOk = false; this.runContinue(false); }
   tapCard(i) {
     if (!this.stopOn || !this.run) return;
-    try { const o = stopOffers(this.run); const e = o.entries[i]; if (!e || !selectable(e, o)) return; this.picked = e.id; } catch (err) { this.fail(err); }
+    try { const o = stopOffers(this.run); const e = o.entries[i]; if (!e || !selectable(e)) return; this.picked = e.id; } catch (err) { this.fail(err); }
   }
   primary() {
     if (!this.stopOn || !this.run) return;
     try {
       const o = stopOffers(this.run);
       const e = this.picked === null ? null : o.entries.find((x) => x.id === this.picked) ?? null;
-      if (!e || !selectable(e, o)) return;
-      if (o.kind === 'powerup') { this.run = takePowerUp(this.run, e.id); this.leave(); return; }
+      if (!e || !selectable(e)) return;
       this.run = e.kind === 'powerup' ? buyPowerUp(this.run, e.id) : e.kind === 'item' ? buyItem(this.run, e.id) : buyPawnSkin(this.run, e.id);
       this.picked = null;
     } catch (err) { this.fail(err); }

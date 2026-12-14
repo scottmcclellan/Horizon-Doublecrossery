@@ -77,17 +77,12 @@ test('pawn skin ids are unique and the default is free', () => {
   assert.ok(PAWN_SKINS.length >= 5 && PAWN_SKINS.length <= 7);
 });
 
-test('stop cadence (provisional): stops after boards 2 and 4 only, kinds differ and come from the seed, gems named', () => {
-  assert.deepEqual([...STOP_AFTER_BOARDS], [2, 4]);
+test('stop cadence (provisional): markets after boards 2, 4 and 5 only, always a market, gems named', () => {
+  assert.deepEqual([...STOP_AFTER_BOARDS], [2, 4, 5]);
   assert.equal(RUN_BOARD_COUNT, 6);
-  const kinds = new Set();
   for (let seed = 0; seed < 50; seed++) {
     for (let b = 1; b <= RUN_BOARD_COUNT; b++) assert.equal(stopAfterBoard(seed, b) === null, !STOP_AFTER_BOARDS.includes(b));
-    const [x, y] = STOP_AFTER_BOARDS.map((b) => stopAfterBoard(seed, b));
-    assert.notEqual(x.kind, y.kind);
-    kinds.add(x.kind);
-    assert.deepEqual(stopAfterBoard(seed, 2), x);
+    for (const b of STOP_AFTER_BOARDS) assert.deepEqual(stopAfterBoard(seed, b), { id: `s${b}`, kind: 'shop', boardIndex: b });
   }
-  assert.equal(kinds.size, 2);
   assert.ok(GEM_REWARDS.matchWin > 0 && GEM_REWARDS.boss > GEM_REWARDS.matchWin);
 });

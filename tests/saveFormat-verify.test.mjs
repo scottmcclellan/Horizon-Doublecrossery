@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch, whoActs, humanOptions, applyHuman, stepAi, drainEvents, matchResult as playResult } from '../scripts/core/matchController.ts';
 import {
-  createRun, runNext, chooseNode, matchResult, buyPowerUp, takePowerUp, buyItem, buyPawnSkin, leaveStop, matchSetup, stopOffers, mulberry32,
+  createRun, runNext, chooseNode, matchResult, buyPowerUp, buyItem, buyPawnSkin, leaveStop, matchSetup, stopOffers, mulberry32,
   createLessonMatch, encodeSave, decodeSave, defaultSave, defaultProfile, snapshotMatch, restoreMatch, saveFromRun, profileAfterRun, createRunFromProfile, favorGems,
   SAVE_MAX_CHARS, PERMANENT_ITEMS, PAWN_SKINS, POWER_UPS, matchSkills, RUN_BOARD_COUNT, mapIdForSeed, runMap, runNode, stopAfterBoard, SAVE_VERSION,
 } from '../scripts/core/runData.ts';
@@ -19,7 +19,7 @@ function tryBuy(s, rnd) {
     for (const e of off.entries) {
       if (rnd() < 0.6) continue;
       try {
-        if (e.kind === 'powerup') s = off.kind === 'shop' || s.position.phase === 'stop' ? (stopKind(s) === 'shop' ? buyPowerUp(s, e.id) : takePowerUp(s, e.id)) : s;
+        if (e.kind === 'powerup') s = s.position.phase === 'stop' ? buyPowerUp(s, e.id) : s;
         else if (e.kind === 'item') s = buyItem(s, e.id);
         else if (e.kind === 'pawn') s = buyPawnSkin(s, e.id);
       } catch { /* not affordable etc. */ }
@@ -27,7 +27,6 @@ function tryBuy(s, rnd) {
   } catch { /* ignore */ }
   return s;
 }
-function stopKind(s) { return stopAfterBoard(s.seed, s.boardIndex).kind; }
 
 /** Walks a run for `steps` transitions, randomly. */
 function randomRun(seed, steps, _unused, richGems) {
@@ -39,7 +38,7 @@ function randomRun(seed, steps, _unused, richGems) {
     const n = runNext(s);
     if (n.kind === 'match') s = matchResult(s, { won: rnd() > 0.06, siegeWins: Math.floor(rnd() * 3), goldEarned: Math.floor(rnd() * 20) + (rnd() < 0.3 ? 0.5 : 0) });
     else if (n.kind === 'choose') s = chooseNode(s, pick(rnd, n.options).id);
-    else if (n.kind === 'shop' || n.kind === 'powerup') { s = tryBuy(s, rnd); s = leaveStop(s); }
+    else if (n.kind === 'shop') { s = tryBuy(s, rnd); s = leaveStop(s); }
     else break;
     if (rnd() < 0.3 && s.status === 'playing' && s.position.phase === 'stop') s = tryBuy(s, rnd);
   }
@@ -123,7 +122,7 @@ function runToBoard(b, seed) {
       const n = runNext(s);
       if (n.kind === 'match') break;
       if (n.kind === 'choose') s = chooseNode(s, pick(rnd, n.options.filter((o) => !o.gauntlet)).id);
-      else if (n.kind === 'powerup') { const o = stopOffers(s).entries.find((e) => !s.ownedPowerUpIds.includes(e.id)); if (o) s = takePowerUp(s, o.id); s = leaveStop(s); }
+      else if (n.kind === 'shop') { const o = stopOffers(s).entries.find((e) => e.kind === 'powerup' && e.affordable); if (o) s = buyPowerUp(s, o.id); s = leaveStop(s); }
       else s = leaveStop(s);
     }
   }

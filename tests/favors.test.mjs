@@ -4,7 +4,7 @@ import { createMatch, whoActs, humanOptions, applyHuman, stepAi, matchResult as 
 import { netWorth } from '../scripts/core/rules.ts';
 import {
   createRun, runNext, chooseNode, leaveStop, matchSetup, matchResult, runNode, goldForWin, goldAfterWin, goldFromMatch, ownKnockouts,
-  branchDifficulty, branchRewardBonus, favorsForWin, favorGems, buyPowerUp, takePowerUp, stopOffers, stopHeader, stopAfterBoard,
+  branchDifficulty, branchRewardBonus, favorsForWin, favorGems, buyPowerUp, stopOffers, stopHeader, stopAfterBoard,
   encodeSave, decodeSave, saveFromRun, defaultProfile, profileAfterRun, createRunFromProfile, mulberry32,
   POWER_UPS, RUN_ECONOMY, BRANCH_SKILL_POINTS, GEM_REWARDS, LESSON_MIN_PAYOUT, SAVE_VERSION,
 } from '../scripts/core/runData.ts';
@@ -66,15 +66,13 @@ test('prices: the nine power-ups cost Favors as specified, fat-purse is gone', (
 });
 
 test('offers carry currency favors for power-ups and the header reports Favors', () => {
-  for (const kind of ['shop', 'powerup']) {
-    let seed = 0;
-    while (stopAfterBoard(seed, 2).kind !== kind) seed++;
+  for (const seed of [0, 1, 2, 3]) {
     const s = toStop(seed, 1);
     const o = stopOffers({ ...s, favors: 2 });
     for (const e of o.entries) {
       if (e.kind === 'powerup') {
         assert.equal(e.currency, 'favors');
-        assert.equal(e.price, kind === 'powerup' ? 0 : PRICES[e.id], 'free pick at a power-up stop, Favor price in the shop');
+        assert.equal(e.price, PRICES[e.id], 'every power-up costs its Favor price in the market');
         assert.equal(e.affordable, e.price <= 2);
       } else assert.equal(e.currency, 'gems');
     }
@@ -182,9 +180,7 @@ test('gold after a won board is exactly the net worth (no bounty, no knockout go
 });
 
 test('spending: a purchase takes exactly the price in Favors, never gold, never earned; cannot overspend; never negative', () => {
-  let seed = 0;
-  while (stopAfterBoard(seed, 2).kind !== 'shop') seed++;
-  const s0 = toStop(seed, 1);
+  const s0 = toStop(0, 1);
   const entries = stopOffers(s0).entries.filter((e) => e.kind === 'powerup');
   assert.ok(entries.length > 0);
   for (const e of entries) {
@@ -209,15 +205,11 @@ test('spending: a purchase takes exactly the price in Favors, never gold, never 
   let s = { ...s0, favors: 100 };
   for (const e of entries) { s = buyPowerUp(s, e.id); assert.ok(s.favors >= 0); }
   assert.equal(s.favors, 100 - entries.reduce((a, e) => a + PRICES[e.id], 0));
-  // the free pick at a power-up stop costs nothing
-  let pseed = 0;
-  while (stopAfterBoard(pseed, 2).kind !== 'powerup') pseed++;
-  const p = toStop(pseed, 1);
-  const id = powerupIds(p)[0];
-  const t = takePowerUp(p, id);
-  assert.equal(t.favors, p.favors);
-  assert.equal(t.gold, p.gold);
-  assert.deepEqual(t.ownedPowerUpIds, [id]);
+  // leaving without buying costs nothing
+  const left = leaveStop(s0);
+  assert.equal(left.favors, s0.favors);
+  assert.equal(left.gold, s0.gold);
+  assert.deepEqual(left.ownedPowerUpIds, []);
 });
 
 test('every power-up is active on its board: matchSetup builds the seat mods from ownedPowerUpIds', () => {
@@ -234,11 +226,11 @@ test('every power-up is active on its board: matchSetup builds the seat mods fro
   for (const p of POWER_UPS) if (p.seat) for (const k of Object.keys(p.seat)) assert.equal(none[k], undefined, `${k} absent without a power-up`);
 });
 
-/** Plays to the first stop (after board 2) and picks `id` there (power-up stop: free pick; shop: bought with spare Favors). */
+/** Plays to the first stop (after board 2) and buys `id` there with spare Favors. */
 function takeAtFirstStop(seed, id) {
   let s = toStop(seed, 1);
   assert.ok(powerupIds(s).includes(id), `${id} is offered`);
-  s = stopOffers(s).kind === 'shop' ? buyPowerUp({ ...s, favors: s.favors + 50 }, id) : takePowerUp(s, id);
+  s = buyPowerUp({ ...s, favors: s.favors + 50 }, id);
   return s;
 }
 
@@ -289,7 +281,7 @@ test('expiry: second-wind stays across boards until its bailout is used, then go
   assert.deepEqual(roundTrip(cur).ownedPowerUpIds, ['second-wind']);
 });
 
-test('re-buy: an expired power-up is offered and bought (or picked) again at a later stop; history and save round trip', () => {
+test('re-buy: an expired power-up is offered and bought again at a later stop; history and save round trip', () => {
   let found = 0;
   for (let seed = 0; seed < 300 && found < 5; seed++) {
     const first = toStop(seed, 1);
@@ -304,7 +296,7 @@ test('re-buy: an expired power-up is offered and bought (or picked) again at a l
     if (common.length === 0) continue;
     const id = common[0];
     // the real path: take it at the first stop, play board 3 (it expires), reach the second stop
-    let p = stopOffers(first).kind === 'shop' ? buyPowerUp({ ...first, favors: 50 }, id) : takePowerUp(first, id);
+    let p = buyPowerUp({ ...first, favors: 50 }, id);
     assert.deepEqual(p.ownedPowerUpIds, [id]);
     p = toMatch(leaveStop(p), 0);
     p = matchResult(p, { won: true });
@@ -316,7 +308,7 @@ test('re-buy: an expired power-up is offered and bought (or picked) again at a l
     const entry = stopOffers(p).entries.find((e) => e.id === id);
     assert.ok(entry, `${id} is offered again`);
     assert.equal(entry.owned, false);
-    const again = stopOffers(p).kind === 'shop' ? buyPowerUp({ ...p, favors: p.favors + 50 }, id) : takePowerUp(p, id);
+    const again = buyPowerUp({ ...p, favors: p.favors + 50 }, id);
     assert.deepEqual(again.ownedPowerUpIds, [id]);
     const refs = again.history.filter((h) => (h.type === 'buy' || h.type === 'take') && h.ref === id);
     assert.equal(refs.length, 2, 'both purchases are in the history');
@@ -438,7 +430,7 @@ test('save compatibility: a saved fat-purse loads with the id dropped, in the ow
 });
 
 test('a full simulated run through the real functions keeps the Favor invariants on every board', () => {
-  let boards = 0, spentTotal = 0, bought = 0, taken = 0, losses = 0, kosSeen = 0;
+  let boards = 0, spentTotal = 0, bought = 0, losses = 0, kosSeen = 0;
   for (let seed = 1; seed <= 36; seed++) {
     const rng = mulberry32(seed * 977 + 13);
     let s = createRunFromProfile(seed, { ...defaultProfile(), runsStarted: 2 });
@@ -495,20 +487,14 @@ test('a full simulated run through the real functions keeps the Favor invariants
       if (s.position.phase === 'stop') {
         const o = stopOffers(s);
         const pool = o.entries.filter((e) => e.kind === 'powerup' && !e.owned);
-        if (o.kind === 'powerup') {
-          const pick = pool[Math.floor(rng() * pool.length)];
-          const t = takePowerUp(s, pick.id);
-          assert.equal(t.favors, s.favors);
-          s = t; taken++;
-        } else {
-          for (const e of pool) {
-            if (rng() < 0.7) {
-              const f = s.favors;
-              if (f < e.price) { assert.throws(() => buyPowerUp(s, e.id), /costs/); continue; }
-              s = buyPowerUp(s, e.id);
-              spent += e.price; spentTotal += e.price; bought++;
-              assert.equal(s.favors, f - e.price);
-            }
+        assert.equal(o.kind, 'shop');
+        for (const e of pool) {
+          if (rng() < 0.7) {
+            const f = s.favors;
+            if (f < e.price) { assert.throws(() => buyPowerUp(s, e.id), /costs/); continue; }
+            s = buyPowerUp(s, e.id);
+            spent += e.price; spentTotal += e.price; bought++;
+            assert.equal(s.favors, f - e.price);
           }
         }
         const held = [...s.ownedPowerUpIds];
@@ -523,7 +509,7 @@ test('a full simulated run through the real functions keeps the Favor invariants
     assert.equal(profileAfterRun(prof, s).gems, prof.gems);
   }
   assert.ok(boards > 100, `boards ${boards}`);
-  assert.ok(bought > 0 && taken > 0 && spentTotal > 0, `bought ${bought} taken ${taken}`);
+  assert.ok(bought > 0 && spentTotal > 0, `bought ${bought}`);
   assert.ok(losses > 0, 'a lost run was simulated');
   assert.ok(kosSeen > 0, 'a person knockout happened somewhere');
 });

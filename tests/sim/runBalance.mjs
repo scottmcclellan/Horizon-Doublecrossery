@@ -155,12 +155,7 @@ function doStop(run) {
   const nx = R.runNext(run);
   let s = run;
   const log = [];
-  if (nx.kind === 'powerup') {
-    // free pick: the most expensive power-up on offer (shop=none does not stop a free pick)
-    const offer = R.stopOffers(s);
-    const best = [...offer.entries].filter((e) => !e.owned).map((e) => ({ e, price: R.POWER_UPS.find((p) => p.id === e.id)?.price ?? 0 })).sort((a, b) => b.price - a.price)[0];
-    if (best) { s = R.takePowerUp(s, best.e.id); log.push('take:' + best.e.id); }
-  } else if (nx.kind === 'shop' && shopMode.kind !== 'none') {
+  if (nx.kind === 'shop' && shopMode.kind !== 'none') {
     for (let guard = 0; guard < 10; guard++) {
       const offer = R.stopOffers(s);
       const cands = offer.entries.filter((e) => !e.owned && ((e.currency === 'favors' && s.favors - e.price >= shopMode.reserve && s.favors >= e.price) || (e.currency === 'gems' && s.gems >= e.price)));
@@ -387,7 +382,7 @@ function dumpMap() {
   o.push('# Run map rules (read from live constants)', '');
   o.push(`Boards per run: ${R.RUN_BOARD_COUNT} (5 via the gauntlet shortcut). Start gold ${R.RUN_START_GOLD}; every seat starts a board with ${DEFAULTS.start} coins (+ person's startCoins mods). Gold carries between boards: ${R.GOLD_CARRIES_BETWEEN_BOARDS}.`);
   o.push(`Win gold = net worth at end x ${R.GOLD_PER_COIN}; board 1 pays at least ${R.LESSON_MIN_PAYOUT}. Win Favors = difficulty (rival skill points ${JSON.stringify(R.BRANCH_SKILL_POINTS)}) + ${R.RUN_ECONOMY.favorPerOwnKnockout} per own knockout; ${R.RUN_ECONOMY.favorsPerGem} leftover Favors = 1 gem. Reward tiers: tier2 at difficulty ${R.BRANCH_TIER_THRESHOLDS.tier2}, tier3 at ${R.BRANCH_TIER_THRESHOLDS.tier3}.`);
-  o.push(`Gems: win ${R.GEM_REWARDS.matchWin}, per siege win ${R.GEM_REWARDS.siegeWin}, boss ${R.GEM_REWARDS.boss}. Stops after boards ${JSON.stringify(R.STOP_AFTER_BOARDS)} (kind from seed, alternating shop/powerup); shop offers ${R.SHOP_OFFER_COUNT} entries (${R.SHOP_GEM_ENTRIES} for gems); power-up stop offers ${R.POWERUP_OFFER_COUNT}, picks ${R.POWERUP_PICKS_PER_STOP}. Boss restrictions per run: ${R.BOSS_RESTRICTION_COUNT}. Round cap floor after board 1: ${R.NODE_MIN_ROUNDS.full}.`, '');
+  o.push(`Gems: win ${R.GEM_REWARDS.matchWin}, per siege win ${R.GEM_REWARDS.siegeWin}, boss ${R.GEM_REWARDS.boss}. Stops after boards ${JSON.stringify(R.STOP_AFTER_BOARDS)} (every stop is a market: after boards 2 and 4, plus right before the boss; the board-5 stop exists on the normal route only, the gauntlet route's board-4 stop already precedes the boss); market offers ${R.SHOP_OFFER_COUNT} entries (${R.SHOP_GEM_ENTRIES} for gems). Boss restrictions per run: ${R.BOSS_RESTRICTION_COUNT}. Round cap floor after board 1: ${R.NODE_MIN_ROUNDS.full}.`, '');
   o.push('## Rules per board number played (rules board -> LADDER config)', '', '| board # | ladder board | sideCards | castles | siege | swingAcross | layaway | bailout | maxRounds (effective) | boardLen |', '|---|---|---|---|---|---|---|---|---|---|');
   const rows = [];
   R.RULES_BOARD_BY_BOARD.forEach((lb, i) => rows.push([`${i + 1}${i + 1 === R.RULES_BOARD_BY_BOARD.length ? '+' : ''}`, lb]));
@@ -408,9 +403,9 @@ function dumpMap() {
   for (const id of R.BRANCH_MAP_IDS) o.push(`- ${id}: ${R.BRANCH_LAYOUTS[id].nodes.map((n) => `${n.id}(r${n.row})->${n.links.join(',') || 'boss'}`).join('; ')}`);
   o.push('', '## Boss restrictions (one per run, seeded)', '');
   for (const r of R.BOSS_RESTRICTIONS) o.push(`- ${r.id}: ${r.text}`);
-  o.push('', '## Power-ups (Favors; shop price, free at power-up stops; next board only)', '', '| id | price | scope | effect |', '|---|---|---|---|');
+  o.push('', '## Power-ups (Favors; market price; next board only)', '', '| id | price | scope | effect |', '|---|---|---|---|');
   for (const p of R.POWER_UPS) o.push(`| ${p.id} | ${p.price} | ${p.scope} | ${p.effect} |`);
-  o.push('', '## Permanent items (gems; one gem slot per shop)', '', '| id | price | scope | effect |', '|---|---|---|---|');
+  o.push('', '## Permanent items (gems; one gem slot per market)', '', '| id | price | scope | effect |', '|---|---|---|---|');
   for (const p of R.PERMANENT_ITEMS) o.push(`| ${p.id} | ${p.price} | ${p.scope} | ${p.effect} |`);
   o.push('', '## Example generated maps (seed 1)', '');
   for (const id of R.BRANCH_MAP_IDS) {

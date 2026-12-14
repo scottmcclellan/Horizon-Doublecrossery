@@ -687,8 +687,8 @@ export function stepLessonRival(match: Match, lesson: Lesson): MatchEvent[] | nu
  * Pure run state machine. A run is played on ONE branch map (generateBranchMap, below): it starts on the start node; after
  * a won board the player picks one of branchNextNodes of the node just cleared; winning the boss node wins the run, losing
  * any board ends it. The run stores only what is needed to rebuild: seed, mapId, the visited node ids in order and the
- * pending choice (phase 'choose'); the map is regenerated from (mapId, seed). Shop and power-up stops are automatic
- * encounters between boards (STOP_AFTER_BOARDS), their kind decided by the seed. Every number is a named constant (proposals).
+ * pending choice (phase 'choose'); the map is regenerated from (mapId, seed). Every stop is an automatic market between
+ * boards (STOP_AFTER_BOARDS). Every number is a named constant (proposals).
  */
 
 /** Boards on a normal route (start, four more rows, boss); the shortcut route through the gauntlet plays one fewer. */
@@ -699,14 +699,12 @@ export const BOSS_RESTRICTION_COUNT = 1;
 export const RUN_START_GOLD = 0;
 /** Proposal: gold carries between boards within a run (false would zero it after every match); it always resets each run. */
 export const GOLD_CARRIES_BETWEEN_BOARDS = true;
-/** Free power-up picks at one power-up stop. */
-export const POWERUP_PICKS_PER_STOP = 1;
 /**
- * PROVISIONAL stop cadence: one automatic stop after clearing board 2 and one after clearing board 4 (counting boards
- * played, so the shortcut route gets the same two stops). Never after the boss. The first stop's kind comes from the seed;
- * the second is the other kind.
+ * PROVISIONAL stop cadence: a market after clearing board 2, board 4 and board 5 (counting boards played). Board 5 is only
+ * cleared without winning the run on the normal six-board route, so that stop is the one right before the boss; on the
+ * gauntlet shortcut (boss is board 5) the board 4 stop already precedes the boss. Never after the boss.
  */
-export const STOP_AFTER_BOARDS: readonly number[] = [2, 4];
+export const STOP_AFTER_BOARDS: readonly number[] = [2, 4, 5];
 /**
  * PROVISIONAL rule set per board number played (1-based): index into LADDER whose rules (side cards, sieges, castles, ...)
  * a non-boss, non-gauntlet node plays under. Rivals, skill and board length come from the node itself. Board 1 is ladder board 1 exactly.
@@ -718,7 +716,7 @@ export const BOSS_RULES_BOARD = 8;
 /** PROVISIONAL: round cap floor for any node after the first, by board size (the ladder caps were tuned to its own board lengths). */
 export const NODE_MIN_ROUNDS: Readonly<Record<BranchBoardSize, number>> = { full: 18 };
 
-export type RunNodeKind = 'shop' | 'powerup';
+export type RunNodeKind = 'shop';
 
 /** An automatic stop between boards. boardIndex is the board just completed. */
 export interface RunMapNode {
@@ -760,13 +758,9 @@ export function runNode(s: RunState): BranchNode {
   return node;
 }
 
-/** The stop that follows a board (null when none is scheduled). Kind alternates from a seed-chosen first kind. */
-export function stopAfterBoard(seed: number, boardIndex: number): RunMapNode | null {
-  const at = STOP_AFTER_BOARDS.indexOf(boardIndex);
-  if (at < 0) return null;
-  const firstShop = (hashString(`stops:${seed >>> 0}`) & 1) === 1;
-  const shop = (at % 2 === 0) === firstShop;
-  return { id: `s${boardIndex}`, kind: shop ? 'shop' : 'powerup', boardIndex };
+/** The stop that follows a board (null when none is scheduled); always a market. A save made under the old rules at a free-pick stop loads as a market. */
+export function stopAfterBoard(_seed: number, boardIndex: number): RunMapNode | null {
+  return STOP_AFTER_BOARDS.includes(boardIndex) ? { id: `s${boardIndex}`, kind: 'shop', boardIndex } : null;
 }
 
 /** Boss restriction ids of a run, from the seed (visible from the start). */
@@ -865,7 +859,7 @@ export function createRun(seed: number, opts: CreateRunOptions = {}): RunState {
 export type RunNext =
   | { kind: 'match'; boardIndex: number; nodeId: string }
   | { kind: 'choose'; options: BranchNode[] }
-  | { kind: 'shop' | 'powerup'; nodeId: string }
+  | { kind: 'shop'; nodeId: string }
   | { kind: 'end'; won: boolean };
 
 function assertPlaying(s: RunState, what: string): void {
@@ -1003,20 +997,6 @@ export function buyPowerUp(s: RunState, id: string): RunState {
   return n;
 }
 
-export function takePowerUp(s: RunState, id: string): RunState {
-  assertPlaying(s, 'takePowerUp');
-  if (s.position.phase !== 'stop' || stopOf(s).kind !== 'powerup') throw new Error('takePowerUp: not at a power-up stop');
-  if (!POWER_UPS.some((x) => x.id === id)) throw new Error(`takePowerUp: unknown power-up ${id}`);
-  if (s.ownedPowerUpIds.includes(id)) throw new Error(`takePowerUp: ${id} is already owned`);
-  if (!stopOffers(s).entries.some((e) => e.id === id)) throw new Error(`takePowerUp: ${id} is not in this stop's offer`);
-  if (s.position.picks >= POWERUP_PICKS_PER_STOP) throw new Error('takePowerUp: no picks left at this stop');
-  const n = cloneState(s);
-  n.position.picks += 1;
-  n.ownedPowerUpIds.push(id);
-  n.history.push({ type: 'take', boardIndex: s.boardIndex, ref: id });
-  return n;
-}
-
 export function leaveStop(s: RunState): RunState {
   assertPlaying(s, 'leaveStop');
   if (s.position.phase !== 'stop') throw new Error(`leaveStop: not at a stop (phase ${s.position.phase})`);
@@ -1118,8 +1098,6 @@ export function matchSkills(s: RunState): Record<string, RivalSkill> {
 // or taken at this stop (found in history after the 'stop' entry) stay in the offer, flagged owned, so the screen
 // does not reshuffle after a purchase.
 
-/** Power-ups offered at a power-up stop (free, pick POWERUP_PICKS_PER_STOP). */
-export const POWERUP_OFFER_COUNT = 3;
 /** Entries in a shop: power-ups for Favors, plus up to SHOP_GEM_ENTRIES for gems. */
 export const SHOP_OFFER_COUNT = 4;
 /** Shop slots given to one permanent item or pawn skin sold for gems. */
@@ -1148,11 +1126,9 @@ export interface OfferEntry {
 }
 
 export interface StopOffer {
-  kind: 'shop' | 'powerup';
+  kind: 'shop';
   nodeId: string;
   entries: OfferEntry[];
-  /** Free picks still left (power-up stop); 0 at a shop. */
-  picksLeft: number;
 }
 
 export interface StopHeader {
@@ -1209,14 +1185,6 @@ export function stopOffers(s: RunState): StopOffer {
   const here = refsAtThisStop(s);
   const salt = node.id;
   const freshPowerUps = shuffled(POWER_UPS, s.seed, salt + ':p').filter((x) => !s.ownedPowerUpIds.includes(x.id) || here.includes(x.id));
-  if (node.kind === 'powerup') {
-    const picked = freshPowerUps.slice(0, POWERUP_OFFER_COUNT);
-    return {
-      kind: 'powerup', nodeId: node.id,
-      entries: picked.map((it) => powerUpEntry(s, it, false)),
-      picksLeft: Math.max(0, POWERUP_PICKS_PER_STOP - s.position.picks),
-    };
-  }
   // Shop: one gem entry (item) if any is left, the rest power-ups for Favors.
   type Gem = { kind: 'item'; it: RunItem } | { kind: 'pawn'; sk: PawnSkin };
   const gems: Gem[] = [];
@@ -1234,7 +1202,7 @@ export function stopOffers(s: RunState): StopOffer {
     }
   }
   const powerEntries = freshPowerUps.slice(0, SHOP_OFFER_COUNT - entries.length).map((it) => powerUpEntry(s, it, true));
-  return { kind: 'shop', nodeId: node.id, entries: [...powerEntries, ...entries], picksLeft: 0 };
+  return { kind: 'shop', nodeId: node.id, entries: [...powerEntries, ...entries] };
 }
 
 /** Header numbers for a stop screen ("Board N of 8", N = the board played next). */
@@ -1527,7 +1495,7 @@ function decodeRun(x: unknown): RunState {
   const visited = strList(a[2], 'run.visited');
   const phase = PHASE_BY_CODE[strOf(a[3], 'run.phase')];
   const nodeStr = strOf(a[4], 'run.nodeId');
-  const picks = numIn(a[5], 0, POWERUP_PICKS_PER_STOP, 'run.picks');
+  const picks = numIn(a[5], 0, 1, 'run.picks'); // old saves counted one free pick at a power-up stop
   const gold = numIn(a[6], 0, GOLD_MAX, 'run.gold', false);
   const gems = numIn(a[7], 0, GEMS_MAX, 'run.gems');
   const rawPowerUps = strList(a[8], 'run.powerUps');

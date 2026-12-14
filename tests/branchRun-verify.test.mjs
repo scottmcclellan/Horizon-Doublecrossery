@@ -6,7 +6,7 @@ import { chooseIntent } from '../scripts/core/ai.ts';
 import { applyIntent, createRng } from '../scripts/core/rules.ts';
 import {
   createRun, runNext, chooseNode, matchResult, leaveStop, matchSetup, matchSkills, runConfig, runMap, runNode, mapIdForSeed, goldForWin, goldFromMatch,
-  stopAfterBoard, stopHeader, stopOffers, takePowerUp, branchNextNodes, branchRewardBonus, branchBoardLen, createLessonMatch, LESSON_MIN_PAYOUT,
+  stopAfterBoard, stopHeader, stopOffers, buyPowerUp, branchNextNodes, branchRewardBonus, branchBoardLen, createLessonMatch, LESSON_MIN_PAYOUT,
   encodeSave, decodeSave, saveFromRun, defaultProfile, snapshotMatch, restoreMatch, BRANCH_MAP_IDS, RUN_BOARD_COUNT, STOP_AFTER_BOARDS, SAVE_VERSION,
 } from '../scripts/core/runData.ts';
 
@@ -106,12 +106,12 @@ function driveRoute(seed, mapId, route, { real = false, loseAt = 0 } = {}) {
       trace.finalStatus = 'won';
       return { s, trace };
     }
-    // stops: automatic, kind from the seed
+    // stops: automatic, always a market
     const stop = stopAfterBoard(s.seed, board);
     const after = runNext(s);
     if (stop) {
       assert.equal(s.position.phase, 'stop');
-      assert.ok(after.kind === 'shop' || after.kind === 'powerup');
+      assert.equal(after.kind, 'shop', 'every stop is a market');
       assert.equal(after.kind, stop.kind);
       assert.equal(after.options, undefined, 'a stop has no player choice');
       trace.stopAt.push({ afterBoard: board, node: node.id, kind: after.kind, nextNode: route[i + 1] });
@@ -201,15 +201,15 @@ test('2b. chooseNode rejections: wrong phase (match, stop, done), unknown id, no
 });
 
 // ------------------------------------------------------------------ 5. stops
-test('5. stops: after boards 2 and 4 on a normal route; the same two boards on the shortcut route (reported)', () => {
+test('5. stops: markets after boards 2, 4 and 5 on a normal route (the last right before the boss); after boards 2 and 4 on the shortcut route', () => {
   const normalStops = new Set(), shortStops = new Set();
   for (const mapId of BRANCH_MAP_IDS) for (let seed = 1; seed <= 20; seed++) {
     const map = runMap(createRun(seed, { mapId }));
     for (const route of allRoutes(map)) {
       const { trace } = driveRoute(seed, mapId, route);
       const after = trace.stopAt.map((x) => x.afterBoard);
-      assert.deepEqual(after, [...STOP_AFTER_BOARDS], `${mapId} ${route.join('>')}`);
-      assert.notEqual(trace.stopAt[0].kind, trace.stopAt[1].kind);
+      assert.deepEqual(after, STOP_AFTER_BOARDS.filter((b) => b < route.length), `${mapId} ${route.join('>')}`);
+      for (const st of trace.stopAt) assert.equal(st.kind, 'shop');
       assert.equal(trace.stopAt[0].kind, stopAfterBoard(seed, 2).kind);
       const last = trace.stopAt[trace.stopAt.length - 1];
       assert.notEqual(last.nextNode, undefined, 'no stop after the boss');
@@ -223,11 +223,13 @@ test('5. stops: after boards 2 and 4 on a normal route; the same two boards on t
         normalStops.add(`b2 on ${route[1]}, b4 on ${last.node}`);
         assert.equal(route.length, 6);
         assert.equal(trace.stopAt[0].nextNode, route[2]);
-        assert.equal(last.nextNode, route[4]);
+        assert.equal(trace.stopAt[1].nextNode, route[4]);
+        assert.equal(trace.stopAt.length, 3);
+        assert.equal(last.nextNode, runMap(createRun(seed, { mapId })).bossId, 'the market after board 5 comes right before the boss');
       }
     }
   }
-  console.log(`stops: normal route has stops after boards 2 and 4 (${normalStops.size} distinct node combos); shortcut route (start, row2, gauntlet, row5, boss): stop after board 2 (before the gauntlet) and after board 4 (the row-5 node, immediately before the boss); none skipped, none after the boss`);
+  console.log(`stops: normal route has markets after boards 2, 4 and 5 (${normalStops.size} distinct node combos); shortcut route (start, row2, gauntlet, row5, boss): stop after board 2 (before the gauntlet) and after board 4 (the row-5 node, immediately before the boss); none skipped, none after the boss`);
 });
 
 // ------------------------------------------------------------------ 3. match setup per node
@@ -394,11 +396,12 @@ test('6. save: round trip mid-choose, mid-stop and mid-match (skills restored vi
     assert.equal(s.position.phase, 'choose');
     let d = decodeSave(encodeSave(saveFromRun(profile, s, null)));
     assert.ok(d.ok, d.reason); assert.deepEqual(d.data.run, s); cases++;
-    // mid-stop (after board 2), power-up taken if possible
+    // mid-stop (after board 2), a power-up bought if affordable
     s = chooseNode(s, runNext(s).options[0].id);
     s = matchResult(s, { won: true, goldEarned: 4 });
     assert.equal(s.position.phase, 'stop');
-    if (runNext(s).kind === 'powerup') s = takePowerUp(s, stopOffers(s).entries[0].id);
+    assert.equal(runNext(s).kind, 'shop');
+    { const o = stopOffers(s).entries.find((e) => e.kind === 'powerup' && e.affordable); if (o) s = buyPowerUp(s, o.id); }
     d = decodeSave(encodeSave(saveFromRun(profile, s, null)));
     assert.ok(d.ok, d.reason); assert.deepEqual(d.data.run, s); cases++;
     s = leaveStop(s);

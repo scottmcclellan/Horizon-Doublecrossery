@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createMatch, whoActs, humanOptions, applyHuman, stepAi, drainEvents, matchResult as playResult } from '../scripts/core/matchController.ts';
 import {
-  createRun, runNext, chooseNode, matchResult, buyPowerUp, takePowerUp, buyItem, leaveStop, matchSetup, matchSkills, stopOffers, mulberry32,
+  createRun, runNext, chooseNode, matchResult, buyPowerUp, buyItem, leaveStop, matchSetup, matchSkills, stopOffers, mulberry32,
   encodeSave, decodeSave, defaultProfile, snapshotMatch, restoreMatch, saveFromRun, createRunFromProfile,
   SAVE_MAX_CHARS, PERMANENT_ITEMS, PAWN_SKINS, POWER_UPS,
 } from '../scripts/core/runData.ts';
@@ -58,8 +58,7 @@ function matchRuns(count) {
       else {
         for (const e of stopOffers(s).entries) {
           try {
-            if (nx.kind === 'powerup') { if (s.position.picks < 1 && !e.owned) s = takePowerUp(s, e.id); }
-            else if (e.kind === 'powerup' && !e.owned && e.affordable) s = buyPowerUp(s, e.id);
+            if (e.kind === 'powerup' && !e.owned && e.affordable) s = buyPowerUp(s, e.id);
             else if (e.kind === 'item' && !e.owned && e.affordable) s = buyItem(s, e.id);
           } catch { /* not affordable now */ }
         }

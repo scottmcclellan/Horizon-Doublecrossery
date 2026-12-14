@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  createRun, runNext, chooseNode, matchResult, matchSetup, takePowerUp, leaveStop, stopOffers, runMap,
+  createRun, runNext, chooseNode, matchResult, matchSetup, buyPowerUp, leaveStop, stopOffers, runMap,
   branchRewardBonus, BRANCH_MAP_IDS, BRANCH_LAYOUTS, RUN_BOARD_COUNT,
 } from '../scripts/core/runData.ts';
 
@@ -76,7 +76,7 @@ class Hud {
   winBoard() { this.run = matchResult(this.run, { won: true, siegeWins: 0, goldEarned: 5 }); if (this.run.status === 'playing') this.advance(); }
   advance() {
     const nx = runNext(this.run);
-    if (nx.kind === 'shop' || nx.kind === 'powerup') { stopOffers(this.run); this.stopOn = true; this.stopKind = nx.kind; }
+    if (nx.kind === 'shop') { stopOffers(this.run); this.stopOn = true; this.stopKind = nx.kind; }
     else if (nx.kind === 'choose') this.openMap();
     else throw new Error('advance: ' + nx.kind);
   }
@@ -103,7 +103,7 @@ class Hud {
   }
   stopLeaveOrTake(take) {
     if (!this.stopOn) return;
-    if (take && this.stopKind === 'powerup') { const o = stopOffers(this.run); const f = o.entries.find((e) => !e.owned); if (f && o.picksLeft > 0) this.run = takePowerUp(this.run, f.id); }
+    if (take) { const o = stopOffers(this.run); const f = o.entries.find((e) => e.kind === 'powerup' && !e.owned && e.affordable); if (f) this.run = buyPowerUp(this.run, f.id); }
     this.run = leaveStop(this.run); this.stopOn = false; this.advance();
   }
 }

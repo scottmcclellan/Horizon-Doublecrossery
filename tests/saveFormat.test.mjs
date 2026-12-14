@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch, whoActs, humanOptions, applyHuman, stepAi, drainEvents, matchResult as playResult } from '../scripts/core/matchController.ts';
 import {
-  createRun, runNext, chooseNode, matchResult, buyPowerUp, takePowerUp, buyItem, buyPawnSkin, leaveStop, matchSetup, stopOffers, mulberry32,
+  createRun, runNext, chooseNode, matchResult, buyPowerUp, buyItem, buyPawnSkin, leaveStop, matchSetup, stopOffers, mulberry32,
   createLessonMatch, encodeSave, decodeSave, defaultSave, defaultProfile, snapshotMatch, restoreMatch, saveFromRun, profileAfterRun, createRunFromProfile,
   SAVE_MAX_CHARS, SAVE_VERSION, PERMANENT_ITEMS, PAWN_SKINS, POWER_UPS, RUN_BOARD_COUNT, mapIdForSeed,
 } from '../scripts/core/runData.ts';
@@ -49,8 +49,7 @@ function randomRuns(count) {
         const offers = stopOffers(s).entries;
         for (const e of offers) {
           if (rng() < 0.5 && !e.owned && e.affordable && (e.kind !== 'powerup' || s.favors >= e.price)) {
-            if (nx.kind === 'powerup') { if (s.position.picks < 1) s = takePowerUp(s, e.id); }
-            else s = e.kind === 'powerup' ? buyPowerUp(s, e.id) : e.kind === 'item' ? buyItem(s, e.id) : buyPawnSkin(s, e.id);
+            s = e.kind === 'powerup' ? buyPowerUp(s, e.id) : e.kind === 'item' ? buyItem(s, e.id) : buyPawnSkin(s, e.id);
           }
         }
         s = leaveStop(s);
@@ -114,7 +113,6 @@ test('a decoded run keeps working to the end', () => {
       const nx = runNext(s);
       if (nx.kind === 'match') { assert.ok(matchSetup(s).players >= 2); s = matchResult(s, { won: true, siegeWins: 1, goldEarned: 6 }); }
       else if (nx.kind === 'choose') s = chooseNode(s, nx.options[Math.floor(rng() * nx.options.length)].id);
-      else if (nx.kind === 'powerup') { s = takePowerUp(s, stopOffers(s).entries[0].id); s = leaveStop(s); }
       else { const aff = stopOffers(s).entries.filter((e) => e.kind === 'powerup' && e.affordable); if (aff.length) s = buyPowerUp(s, aff[0].id); s = leaveStop(s); }
     }
     assert.equal(s.status, 'won');

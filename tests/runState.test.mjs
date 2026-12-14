@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../scripts/core/rules.ts';
 import {
-  createRun, runNext, chooseNode, matchResult, buyPowerUp, takePowerUp, leaveStop, matchSetup, stopOffers, runNode, runMap, mapIdForSeed, goldForWin, matchSkills,
+  createRun, runNext, chooseNode, matchResult, buyPowerUp, leaveStop, matchSetup, stopOffers, runNode, runMap, mapIdForSeed, goldForWin, matchSkills,
   generateBranchMap, branchNextNodes, branchRewardBonus, goldFromMatch, runConfig, bossRestrictionIdsFor,
   BOSS_RESTRICTIONS, GEM_REWARDS, stopAfterBoard, POWER_UPS, RUN_BOARD_COUNT, BRANCH_MAP_IDS,
 } from '../scripts/core/runData.ts';
@@ -144,7 +144,6 @@ test('shop buying: unaffordable, owned, unknown, no picks left and wrong phase a
   // wrong phase, before any stop
   let s = createRun(seedWithKind(2, 'shop'));
   assert.throws(() => buyPowerUp(s, 'fat-purse'), /not at a shop/);
-  assert.throws(() => takePowerUp(s, 'fat-purse'), /not at a power-up stop/);
 
   // shop after board 2: win board 1 with 7 gold, board 2 with 0
   s = matchResult(s, { won: true, goldEarned: 7 });
@@ -152,7 +151,6 @@ test('shop buying: unaffordable, owned, unknown, no picks left and wrong phase a
   assert.equal(runNext(s).kind, 'shop');
   assert.equal(runNext(s).nodeId, 's2');
   assert.equal(s.gold, 7);
-  assert.throws(() => takePowerUp(s, 'fat-purse'), /not at a power-up stop/);
   assert.throws(() => chooseNode(s, 'n2a'), /not at a choice/);
   const dear = stopOffers(s).entries.find((p) => p.kind === 'powerup' && !p.owned);
   assert.throws(() => buyPowerUp({ ...s, favors: dear.price - 1, gold: 500 }, dear.id), /costs/, 'gold cannot pay for a power-up');
@@ -166,18 +164,17 @@ test('shop buying: unaffordable, owned, unknown, no picks left and wrong phase a
   assert.equal(bought.gold, base.gold, 'gold is not spent');
   assert.throws(() => buyPowerUp(bought, pick.id), /already owned/);
 
-  // power-up stop after board 2 (different seed): one pick only
-  let p = toStopAfter(createRun(seedWithKind(2, 'powerup')), 2);
-  assert.equal(runNext(p).kind, 'powerup');
-  assert.throws(() => buyPowerUp(p, 'fat-purse'), /not at a shop/);
-  const offer = stopOffers(p).entries.map((e) => e.id);
-  p = takePowerUp(p, offer[0]);
-  assert.throws(() => takePowerUp(p, offer[1]), /no picks/);
-
-  // the second stop (after board 4) is the other kind
-  const seed = seedWithKind(2, 'shop');
-  const four = toStopAfter(createRun(seed), 4);
-  assert.equal(runNext(four).kind, 'powerup');
+  // every stop is a market: after board 4 too, and leaving without buying works
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    let m = toStopAfter(createRun(seed), 2);
+    assert.equal(runNext(m).kind, 'shop');
+    assert.equal(stopOffers(m).entries.filter((e) => e.kind === 'powerup').length >= 3, true);
+    m = leaveStop(m);
+    assert.equal(m.favors, toStopAfter(createRun(seed), 2).favors, 'leaving costs nothing');
+    const four = toStopAfter(m, 4);
+    assert.equal(runNext(four).kind, 'shop');
+    assert.equal(runNext(four).nodeId, 's4');
+  }
 });
 
 test('transitions do not mutate their input', () => {
