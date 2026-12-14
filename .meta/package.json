@@ -1530,6 +1530,18 @@
         {
             "name": "trashbyrdsteam/lesson_toll_png_c6a09638",
             "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lesson_keep2_png_a5b7eb63",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lesson_crossed2_png_8fc64052",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lesson_thief_png_c32ed30f",
+            "version": "0.0.1"
         }
     ]
 }

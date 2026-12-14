@@ -5445,6 +5445,48 @@
       "republishFrom": "",
       "stage": "",
       "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "lesson_keep2.png",
+      "fileName": "",
+      "folderPath": "sprites",
+      "packageName": "lesson_keep2_png_a5b7eb63",
+      "packagedFileName": "lesson_keep2.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "lesson_crossed2.png",
+      "fileName": "",
+      "folderPath": "sprites",
+      "packageName": "lesson_crossed2_png_8fc64052",
+      "packagedFileName": "lesson_crossed2.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "lesson_thief.png",
+      "fileName": "",
+      "folderPath": "sprites",
+      "packageName": "lesson_thief_png_c32ed30f",
+      "packagedFileName": "lesson_thief.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
     }
   ],
   "version": 1
