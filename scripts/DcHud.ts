@@ -93,7 +93,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-14-lessonart-2';
+const BUILD_STAMP = '2026-12-14-endpanel-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -6431,7 +6431,14 @@ export class DcHud extends Component {
   private runOnEnd(humanWon: boolean): void {
     const run = this.run;
     if (run === null) return;
-    if (this.lesson !== null) this.noteLessonPlayed(); // the tutorial board ended (win or lose)
+    if (this.lesson !== null) {
+      // the tutorial board ended (win or lose); a throw here (menu listeners, save) must never keep the run from settling
+      try {
+        this.noteLessonPlayed();
+      } catch (e) {
+        console.log(`[DcRun] lesson note failed ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
     try {
       const board = run.boardIndex;
       const match = this.match;
