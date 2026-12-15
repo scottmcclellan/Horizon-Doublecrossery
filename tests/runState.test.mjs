@@ -69,7 +69,7 @@ function noBase(cfg) {
 
 /**
  * noBase for a boss board: first asserts the intended boss seat mods (seat 1 = the named boss with its territory power and bailout; every
- * non-human seat in the pack; the person with neither), then strips exactly those so the rest compares with the ladder config.
+ * non-human seat NOT in the pack while BOSS_PACK is off; the person with neither), then strips exactly those so the rest compares with the ladder config.
  */
 function noBossBase(cfg, mapId) {
   const copy = {};
@@ -78,10 +78,13 @@ function noBossBase(cfg, mapId) {
   assert.ok(Object.keys(boss).includes('bailoutGold'));
   assert.equal(copy[0]?.pack, undefined, 'the person is not in the pack');
   assert.equal(copy[0]?.bailoutGold, undefined);
-  for (const k of ['1', '2', '3']) assert.equal(copy[k].pack, true, 'rival seat ' + k + ' is in the pack');
+  for (const k of ['1', '2', '3']) assert.equal(copy[k].pack, undefined, 'rival seat ' + k + ' is not in the pack (BOSS_PACK ships off)');
+  // boss-board start gold: the boss seat 60, the other two rivals 16..20 (both shifted by a boss restriction that lowers config.start)
+  const delta = (cfg.start ?? 14) - 14;
+  assert.equal(copy[1].startBase, Math.max(1, 60 + delta), 'boss seat starts with 60');
+  for (const k of ['2', '3']) assert.ok(copy[k].startBase >= 16 + delta && copy[k].startBase <= 20 + delta, 'rival ' + k + ' start ' + copy[k].startBase);
   for (const [key, val] of Object.entries(boss)) assert.equal(copy[1][key], val, 'boss seat ' + key);
   for (const k of ['2', '3']) for (const key of Object.keys(boss)) assert.equal(copy[k][key], undefined, 'rival ' + k + ' has no boss ' + key);
-  for (const k of ['1', '2', '3']) delete copy[k].pack;
   for (const key of Object.keys(boss)) delete copy[1][key];
   return noBase({ ...cfg, seatMods: copy });
 }

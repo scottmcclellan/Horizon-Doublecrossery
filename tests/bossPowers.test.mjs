@@ -55,15 +55,15 @@ test('map data: one boss per map, names, power numbers and the bailout come from
   assert.equal(bossPowerText('desert'), 'Every chamber he owns charges 1 extra gold.');
 });
 
-test('real boss boards: the boss seat carries its power, the other two rivals only the pack flag, the person nothing', () => {
+test('real boss boards: the boss seat carries its power, the other two rivals and the person nothing (the pack switch is off)', () => {
   for (const mapId of MAPS) for (const humanSeat of [0, 1]) {
     const b = bossMatch(mapId, { humanSeat });
     const g = b.m.game;
     if (humanSeat === 0) assert.equal(g.players[b.boss].persona, 'warlord'); // production always passes humanSeat 0 (DcHud); matchSetup's personas ignore other humanSeats
     assert.equal(g.players[b.boss].name, bossNameFor(mapId));
-    const want = { ...bossSeatMods(mapId), pack: true };
+    const want = { ...bossSeatMods(mapId) }; // BOSS_PACK ships false: no pack flag on any seat
     assert.deepEqual(Object.fromEntries(POWER_KEYS.map((k) => [k, modsOf(g, b.boss)[k]]).filter(([, v]) => v !== undefined)), want, `${mapId} human ${humanSeat}`);
-    for (const r of b.rivals) assert.deepEqual(powerKeysOf(g, r), ['pack'], `${mapId}: rival ${g.players[r].name}`);
+    for (const r of b.rivals) assert.deepEqual(powerKeysOf(g, r), [], `${mapId}: rival ${g.players[r].name}`);
     assert.deepEqual(powerKeysOf(g, b.human), [], `${mapId}: the person`);
     assert.equal(b.rivals.length, 2);
   }

@@ -73,6 +73,8 @@ test('table values are pinned (an accidental edit of RUN_ECONOMY is noticed)', (
     richRivalByBoard: [0, 0, 0, 24, 36],
     gauntletRich: 22,
     bossRich: 50,
+    bossStartGold: 60,
+    bossRivalStartGold: { min: 16, max: 20 },
     favorPerWin: 3,
     favorPerOwnKnockout: 1,
     favorsPerGem: 2,
@@ -109,9 +111,15 @@ test('per-seat starts for every board position of every route follow the table',
       assert.equal(starts[0], s.boardIndex === 1 ? DEFAULTS.start : s.gold, 'board one starts at 14; every later board at exactly the carried gold, no floor');
       assert.equal(E.playerStartFloor, undefined);
       const normal = at(E.rivalStartByBoard, i);
-      const richAmount = node.boss ? E.bossRich : node.gauntlet ? E.gauntletRich : at(E.richRivalByBoard, i);
+      const richAmount = node.gauntlet ? E.gauntletRich : at(E.richRivalByBoard, i);
       const rivals = starts.slice(1);
-      if (richAmount > 0) {
+      if (node.boss) {
+        // boss board: rival 0 (the boss seat) exactly 60, every other rival a seeded integer 16..20; neither the by-board value nor bossRich applies
+        assert.equal(rivals[0], 60, `${node.id}: the boss seat starts with ${E.bossStartGold}`);
+        assert.equal(rivals[0], E.bossStartGold);
+        for (const c of rivals.slice(1)) assert.ok(Number.isInteger(c) && c >= 16 && c <= 20, `${node.id}: rival start ${c} is in 16..20`);
+        assert.equal(rivals.length, node.rivals.length);
+      } else if (richAmount > 0) {
         assert.equal(rivals.filter((c) => c === richAmount).length >= 1, true);
         assert.equal(rivals.filter((c) => c !== normal).length, richAmount === normal ? 0 : 1, 'exactly one rival differs from the normal start');
         const top = Math.max(...node.rivals.map((r) => BRANCH_SKILL_POINTS[r.skill]));
@@ -124,18 +132,35 @@ test('per-seat starts for every board position of every route follow the table',
       const set = matchSetup(s, 0);
       assert.deepEqual(Object.keys(set.config.seatMods).map(Number).sort(), starts.map((_, k) => k));
       starts.forEach((c, k) => assert.equal(set.config.seatMods[k].startBase, Math.max(1, c + leanDelta(s, node))));
+      if (node.boss) {
+        // the boss seat sits at engine seat 1 (the person at 0): 60 (less Lean Purses' 3), the others within 16..20 (less 3)
+        assert.equal(set.config.seatMods[1].startBase, 60 + leanDelta(s, node));
+        for (const k of [2, 3]) if (set.config.seatMods[k] !== undefined) {
+          const b = set.config.seatMods[k].startBase - leanDelta(s, node);
+          assert.ok(b >= 16 && b <= 20, `startBase ${b}`);
+        }
+      }
       boards++;
     });
   }
   assert.ok(boards > 100, `checked ${boards} boards`);
 });
 
-test('exactly one rich rival (the highest-skill seat) on rich normal boards, gauntlet and boss', () => {
+test('exactly one rich rival (the highest-skill seat) on rich normal boards and the gauntlet; the boss board has no rich-rival bump', () => {
   const seen = { normalRich: 0, gauntlet: 0, boss: 0 };
   for (let seed = 1; seed <= 40; seed++) for (const pick of [0, 9]) {
     for (const { s, node } of boardsOf(seed, pick)) {
       const i = s.boardIndex - 1;
-      const rich = node.boss ? E.bossRich : node.gauntlet ? E.gauntletRich : at(E.richRivalByBoard, i);
+      if (node.boss) {
+        // no highest-skill bump any more: the boss seat is 60 and the rest are 16..20, whatever the skills are
+        const bs = boardStarts(s, node, 0).slice(1);
+        assert.equal(bs[0], E.bossStartGold);
+        assert.ok(bs.slice(1).every((c) => c >= 16 && c <= 20));
+        assert.ok(!bs.includes(E.bossRich), 'bossRich (50) is dead data: no seat starts with it');
+        seen.boss++;
+        continue;
+      }
+      const rich = node.gauntlet ? E.gauntletRich : at(E.richRivalByBoard, i);
       if (rich === 0) continue;
       const starts = boardStarts(s, node, 0).slice(1);
       const normal = at(E.rivalStartByBoard, i);
@@ -144,32 +169,137 @@ test('exactly one rich rival (the highest-skill seat) on rich normal boards, gau
       const pts = node.rivals.map((r) => BRANCH_SKILL_POINTS[r.skill]);
       assert.equal(pts[starts.indexOf(rich)], Math.max(...pts));
       assert.equal(starts.indexOf(rich), pts.indexOf(Math.max(...pts)));
-      if (node.boss) { assert.equal(rich, 50); seen.boss++; } else if (node.gauntlet) { assert.equal(rich, 22); seen.gauntlet++; } else seen.normalRich++;
+      if (node.gauntlet) { assert.equal(rich, 22); seen.gauntlet++; } else seen.normalRich++;
     }
   }
   assert.ok(seen.boss > 0 && seen.gauntlet > 0 && seen.normalRich > 0, JSON.stringify(seen));
 });
 
-test('gauntlet and boss override the by-board rich table; the boss is the 5th board on the gauntlet route', () => {
+test('gauntlet overrides the by-board rich table; the boss board ignores both tables and bossRich; the boss is the 5th board on the gauntlet route', () => {
   let shortcut = 0, normal = 0;
   for (let seed = 1; seed <= 40; seed++) for (const pick of [0, 9]) {
     const list = boardsOf(seed, pick);
     const last = list[list.length - 1];
     assert.ok(last.node.boss);
+    const rivals = boardStarts(last.s, last.node, 0).slice(1);
+    assert.equal(rivals[0], E.bossStartGold, 'the boss pays the boss amount on either route');
+    assert.ok(rivals.slice(1).every((c) => c >= 16 && c <= 20), 'the other rivals draw 16..20, never the by-board 20/24 or bossRich');
+    assert.ok(!rivals.includes(E.bossRich));
     if (last.s.boardIndex === RUN_BOARD_COUNT - 1) {
       shortcut++;
       assert.ok(list.some((b) => b.node.gauntlet));
-      const rivals = boardStarts(last.s, last.node, 0).slice(1);
-      assert.ok(rivals.includes(E.bossRich), 'boss on position 5 still pays the boss amount, not the board-5 table entry');
-      assert.deepEqual(rivals.filter((c) => c !== E.bossRich), rivals.slice(1).map(() => at(E.rivalStartByBoard, 4)));
     } else {
       normal++;
       assert.equal(last.s.boardIndex, RUN_BOARD_COUNT);
-      assert.deepEqual(boardStarts(last.s, last.node, 0).slice(1).filter((c) => c !== E.bossRich), last.node.rivals.slice(1).map(() => at(E.rivalStartByBoard, 5)));
     }
     for (const b of list) if (b.node.gauntlet) assert.ok(boardStarts(b.s, b.node, 0).includes(E.gauntletRich));
   }
   assert.ok(shortcut > 0 && normal > 0);
+});
+
+test('bossRich is dead data: changing it changes no start; bossStartGold and bossRivalStartGold do', () => {
+  const s = (() => { for (let seed = 1; seed < 40; seed++) { const l = boardsOf(seed, 0); if (l.length) return l[l.length - 1]; } })();
+  const before = boardStarts(s.s, s.node, 0);
+  const was = E.bossRich;
+  try {
+    E.bossRich = 1234;
+    assert.deepEqual(boardStarts(s.s, s.node, 0), before, 'bossRich no longer affects any start');
+  } finally { E.bossRich = was; }
+  const wasStart = E.bossStartGold;
+  try {
+    E.bossStartGold = 77;
+    assert.equal(boardStarts(s.s, s.node, 0)[1], 77);
+  } finally { E.bossStartGold = wasStart; }
+  const wasRange = E.bossRivalStartGold;
+  try {
+    E.bossRivalStartGold = { min: 30, max: 30 };
+    assert.deepEqual(boardStarts(s.s, s.node, 0).slice(2), s.node.rivals.slice(1).map(() => 30));
+  } finally { E.bossRivalStartGold = wasRange; }
+  assert.deepEqual(boardStarts(s.s, s.node, 0), before);
+});
+
+test('boss board gold draws: stable on resume, differ across seeds, all of 16..20 occur, both routes apply the same rule', () => {
+  const draws = new Map(); // seed -> boss-board starts of rivals 1 and 2
+  const seen = new Set(); let differs = 0, pairs = 0;
+  let viaGauntlet = 0, viaBoard6 = 0;
+  for (let seed = 1; seed <= 200; seed++) for (const pick of [0, 9]) {
+    const list = boardsOf(seed, pick);
+    const { s, node } = list[list.length - 1];
+    assert.ok(node.boss);
+    const a = boardStarts(s, node, 0).slice(1);
+    // resume: a fresh call, a call on a JSON round trip of the run state (a saved and reloaded run), and the match setup all agree
+    assert.deepEqual(boardStarts(s, node, 0).slice(1), a);
+    assert.deepEqual(boardStarts(JSON.parse(JSON.stringify(s)), node, 0).slice(1), a, `seed ${seed}: a resumed board draws the same amounts`);
+    const set = matchSetup(JSON.parse(JSON.stringify(s)), 0);
+    assert.deepEqual([1, 2, 3].map((k) => set.config.seatMods[k].startBase), a.map((c) => Math.max(1, c + leanDelta(s, node))));
+    assert.equal(a.length, 3);
+    assert.equal(a[0], 60);
+    for (const c of a.slice(1)) { assert.ok(Number.isInteger(c) && c >= 16 && c <= 20); seen.add(c); }
+    pairs++; if (a[1] !== a[2]) differs++;
+    // the amounts depend on the run's seed and board index, not on the route taken: board 5 (gauntlet) and board 6 use the same function of (seed, board, rival)
+    if (s.boardIndex === RUN_BOARD_COUNT - 1) viaGauntlet++; else viaBoard6++;
+    if (!draws.has(seed)) draws.set(seed, new Map());
+    draws.get(seed).set(s.boardIndex, a);
+  }
+  assert.deepEqual([...seen].sort(), [16, 17, 18, 19, 20], 'every value 16..20 occurs');
+  assert.ok(differs > pairs * 0.5, `the two non-boss rivals differ in ${differs} of ${pairs} boards`);
+  assert.ok(viaGauntlet > 0 && viaBoard6 > 0, `both routes reached the boss (${viaGauntlet} via the gauntlet, ${viaBoard6} via board 6)`);
+  // same seed, other board index: the same rule gives (generally) other amounts, and each board index is itself stable
+  const base = boardsOf(1, 0); const bl = base[base.length - 1];
+  const at5 = boardStarts({ ...bl.s, boardIndex: 5 }, bl.node, 0), at6 = boardStarts({ ...bl.s, boardIndex: 6 }, bl.node, 0);
+  assert.equal(at5[1], 60); assert.equal(at6[1], 60);
+  assert.deepEqual(boardStarts({ ...bl.s, boardIndex: 5 }, bl.node, 0), at5);
+  assert.deepEqual(boardStarts({ ...bl.s, boardIndex: 6 }, bl.node, 0), at6);
+  for (const x of [...at5.slice(2), ...at6.slice(2)]) assert.ok(x >= 16 && x <= 20);
+  let moved = 0;
+  for (let seed = 1; seed <= 60; seed++) { const l = boardsOf(seed, 0); const b = l[l.length - 1]; if (boardStarts({ ...b.s, boardIndex: 5 }, b.node, 0).join() !== boardStarts({ ...b.s, boardIndex: 6 }, b.node, 0).join()) moved++; }
+  assert.ok(moved > 0, 'the draw is keyed on the board index');
+  // both routes: run board 5 on the gauntlet route (boardIndex 5) and the board-6 route use the identical amounts for the same (seed, boardIndex)
+  let compared = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const g = boardsOf(seed, 0), f = boardsOf(seed, 9);
+    const lg = g[g.length - 1], lf = f[f.length - 1];
+    if (lg.s.boardIndex === lf.s.boardIndex) { assert.deepEqual(boardStarts(lg.s, lg.node, 0), boardStarts(lf.s, lf.node, 0)); compared++; }
+  }
+  assert.ok(compared > 0, 'both routes were compared on a shared board index');
+});
+
+test('a 60-gold boss never breaks net worth or the start of a match: netWorth is the coins, no last-rounds trigger at step 0', () => {
+  let boards = 0, ended = 0, rounded = 0;
+  for (let seed = 1; seed <= 30; seed++) for (const pick of [0, 9]) for (const humanSeat of [0]) {
+    const list = boardsOf(seed, pick);
+    const { s, node } = list[list.length - 1];
+    const m = makeMatch(matchSetup(s, humanSeat), 40 + seed);
+    const g0 = m.game;
+    const starts = boardStarts(s, node, humanSeat);
+    const bossP = g0.players.find((p) => g0.config.seatMods[p.seat]?.bailoutGold !== undefined);
+    assert.ok(bossP, 'the boss seat carries the bailout');
+    const lean = leanDelta(s, node);
+    assert.equal(bossP.coins, 60 + lean, 'the boss seat holds 60 (less Lean Purses)');
+    for (const p of g0.players) {
+      assert.ok(Number.isInteger(p.coins) && p.coins >= 1);
+      assert.equal(netWorth(g0, p.seat), p.coins, `seat ${p.seat}: with no sets owned, net worth equals the coins`);
+      assert.ok(Number.isFinite(netWorth(g0, p.seat)));
+    }
+    assert.equal(g0.phase === 'over', false, 'the 60-gold boss does not end the match at once');
+    assert.equal(g0.round, 1);
+    assert.equal(playResult(m), null, 'the match is not over before it starts');
+    assert.equal(starts.length, g0.players.length);
+    playSteps(m, mulberry32(seed * 3 + pick), 6000);
+    const g = m.game;
+    for (const p of g.players) assert.ok(Number.isFinite(netWorth(g, p.seat)) && p.coins >= 0);
+    if (g.endReason === 'rounds') {
+      // the worth rule: at the round limit the richest alive seat by net worth wins, whatever the starting coins were
+      const alive = g.players.filter((p) => !p.out);
+      const best = Math.max(...alive.map((p) => netWorth(g, p.seat)));
+      assert.equal(netWorth(g, g.winner), best, `seed ${seed}: the winner has the top net worth`);
+    }
+    if (g.phase === 'over') { rounded += g.endReason === 'rounds' ? 1 : 0; ended++; }
+    boards++;
+  }
+  assert.ok(boards >= 60);
+  assert.ok(ended > 0, `${ended} of ${boards} matches ended`);
+  console.log(`runEconomy: ${boards} boss matches, ${ended} ended, ${rounded} by the round limit`);
 });
 
 test('the engine deals the starts: board one 14, later boards exactly the carried gold, plus start mods; rivals as computed, mods never touch rivals', () => {

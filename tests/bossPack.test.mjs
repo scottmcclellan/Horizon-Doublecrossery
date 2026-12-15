@@ -4,20 +4,34 @@ import { createRng, siegeOptions, thiefTargets, applyIntent } from '../scripts/c
 import { chooseIntent } from '../scripts/core/ai.ts';
 import { stepAi, whoActs, matchResult as playResult } from '../scripts/core/matchController.ts';
 import { adjacentSets } from '../scripts/core/deal.ts';
-import { RUN_ECONOMY, bossNameFor, mapIdForSeed } from '../scripts/core/runData.ts';
+import { RUN_ECONOMY, BOSS_PACK, bossNameFor, mapIdForSeed } from '../scripts/core/runData.ts';
 import { nonBossStreamHash } from './streamHash.mjs';
-import { MAPS, runAtBoss, buildMatch, bossMatch, playOut, clone, boardSets, tilesOf } from './bossHelpers.mjs';
+import { MAPS, runBoards, runAtBoss, buildMatch, bossMatch, playOut, clone, boardSets, tilesOf } from './bossHelpers.mjs';
 
-// The boss pack (SeatMods.pack on every non-human seat of a boss board): seeded full boss-board matches with the person played at random.
+// The boss pack (SeatMods.pack on every non-human seat of a boss board). The data switch BOSS_PACK ships false, so as shipped no seat carries the flag
+// and boss-board rivals fight each other like any rivals. The dormant pack code (ai.ts) stays covered by configs that set pack: true directly.
 
 const BOSS_SEEDS = Array.from({ length: 160 }, (_, i) => i + 1); // 160 seeds, three maps by seed mod 3
 const PICKS = [0, 9]; // first route and the far route: different boards before the boss, so different boss-board seeds
 
-/** Plays one boss board and collects every pack rule observation. `strip` removes the pack flag (a control: the detector must then fire). */
-function playBoss(seed, pick, { strip = false, humanAi = false } = {}) {
+/** Sets the pack flag on every non-human seat of the match's config (what matchSetup does when BOSS_PACK is true). */
+function addPack(m) {
+  const mods = m.game.config.seatMods ?? (m.game.config.seatMods = {});
+  for (const p of m.game.players) if (p.isAi) mods[p.seat] = { ...(mods[p.seat] ?? {}), pack: true };
+  return m;
+}
+/** bossMatch with the pack flag constructed on the AI seats. */
+function packBossMatch(mapId, opts) {
+  const b = bossMatch(mapId, opts);
+  addPack(b.m);
+  return b;
+}
+
+/** Plays one boss board and collects every pack rule observation. `pack` constructs the pack flag on the AI seats (the shipped boards carry none). */
+function playBoss(seed, pick, { pack = false, humanAi = false } = {}) {
   const s = runAtBoss(seed, pick);
   const m = buildMatch(s, 0, seed * 13 + pick);
-  if (strip) for (const k of Object.keys(m.game.config.seatMods)) delete m.game.config.seatMods[k].pack;
+  if (pack) addPack(m);
   const obs = { sieges: 0, packSieges: 0, bribes: 0, packOutbids: 0, thiefPrompts: 0, thiefHumanOffered: 0, thiefMissedHuman: 0, thiefPackTargets: 0, bailouts: [], reinforced: [], over: false, steps: 0 };
   const human = m.humanSeat;
   const boss = m.game.players.find((p) => p.name === bossNameFor(mapIdForSeed(s.seed))).seat;
@@ -45,43 +59,60 @@ function playBoss(seed, pick, { strip = false, humanAi = false } = {}) {
   return obs;
 }
 
-const all = [];
+const all = []; // as shipped: no pack
 for (const seed of BOSS_SEEDS) for (const pick of PICKS) all.push({ seed, pick, mode: 'random person', ...playBoss(seed, pick) });
-// the same boards with the person played by the AI policy: it owns sets, so rivals besiege, outbid and rob it
 for (const seed of BOSS_SEEDS) for (const pick of PICKS) all.push({ seed, pick, mode: 'ai person', ...playBoss(seed, pick, { humanAi: true }) });
+// the same boards with the pack flag constructed: the dormant pack behavior
+const packed = [];
+for (const seed of BOSS_SEEDS) for (const pick of PICKS) packed.push({ seed, pick, mode: 'random person', ...playBoss(seed, pick, { pack: true }) });
+// the person played by the AI policy: it owns sets, so rivals besiege, outbid and rob it
+for (const seed of BOSS_SEEDS) for (const pick of PICKS) packed.push({ seed, pick, mode: 'ai person', ...playBoss(seed, pick, { pack: true, humanAi: true }) });
 
 test('sample: 640 seeded boss-board matches (320 boards x person random or AI-played) across all three maps, each ran to a result (no deadlock or loop)', () => {
   assert.equal(all.length, 640);
+  assert.equal(packed.length, 640);
   assert.deepEqual([...new Set(all.map((o) => o.mapId))].sort(), [...MAPS].sort());
-  for (const o of all) assert.ok(o.over, `seed ${o.seed} pick ${o.pick} did not finish in ${o.steps} steps`);
+  for (const o of [...all, ...packed]) assert.ok(o.over, `seed ${o.seed} pick ${o.pick} did not finish in ${o.steps} steps`);
   const steps = all.reduce((a, o) => a + o.steps, 0);
   console.log(`bossPack: ${all.length} boss matches (${all.filter((o) => o.mode === 'ai person').length} with an AI-played person), ${steps} steps, ${all.reduce((a, o) => a + o.sieges, 0)} rival sieges, ${all.reduce((a, o) => a + o.bribes, 0)} rival bribes, ${all.reduce((a, o) => a + o.thiefPrompts, 0)} rival thief picks`);
 });
 
+test('shipped: the pack switch is off, so no boss-board seat carries the pack flag and boss-board rivals besiege and outbid each other', () => {
+  assert.equal(BOSS_PACK, false);
+  for (const o of all) for (const p of o.m.game.players) assert.notEqual(o.m.game.config.seatMods?.[p.seat]?.pack, true, `seed ${o.seed} seat ${p.seat}`);
+  const sieges = all.reduce((a, o) => a + o.sieges, 0), rivalOnRival = all.reduce((a, o) => a + o.packSieges, 0);
+  const outbids = all.reduce((a, o) => a + o.packOutbids, 0);
+  assert.ok(rivalOnRival >= 100, `${rivalOnRival} rival-on-rival sieges in ${all.length} matches (of ${sieges} rival sieges)`);
+  assert.ok(outbids > 0, `${outbids} rival-on-rival outbids`);
+  assert.ok(all.filter((o) => o.packSieges > 0).length >= 20, 'rival-on-rival sieges occur in many matches');
+  assert.ok(all.reduce((a, o) => a + o.thiefMissedHuman, 0) > 0, 'a rival thief sometimes picks a rival over the person');
+  console.log(`bossPack shipped: ${rivalOnRival} rival-on-rival sieges, ${outbids} rival-on-rival outbids in ${all.length} matches`);
+});
+
 test('pack: no pack member ever besieges a set owned by another pack member', () => {
-  const sieges = all.reduce((a, o) => a + o.sieges, 0);
+  const sieges = packed.reduce((a, o) => a + o.sieges, 0);
   // with the pack, rivals almost never siege at all (only the person is a target); the control test below shows the same boards produce
-  // hundreds of rival-on-rival sieges when the flag is stripped, so zero here is the rule at work and not a lack of chances
+  // hundreds of rival-on-rival sieges without the flag, so zero here is the rule at work and not a lack of chances
   assert.ok(sieges >= 1, `${sieges} rival sieges seen`);
-  for (const o of all) assert.equal(o.packSieges, 0, `seed ${o.seed} pick ${o.pick} ${o.mode}`);
+  for (const o of packed) assert.equal(o.packSieges, 0, `seed ${o.seed} pick ${o.pick} ${o.mode}`);
 });
 
 test('pack: no pack member ever places a bribe that outbids another pack member\'s top bribe', () => {
-  const bribes = all.reduce((a, o) => a + o.bribes, 0);
+  const bribes = packed.reduce((a, o) => a + o.bribes, 0);
   assert.ok(bribes >= 100, `only ${bribes} rival bribes seen`);
-  for (const o of all) assert.equal(o.packOutbids, 0, `seed ${o.seed} pick ${o.pick}`);
+  for (const o of packed) assert.equal(o.packOutbids, 0, `seed ${o.seed} pick ${o.pick}`);
 });
 
 test('pack: the thief targets the person whenever the person is a legal target', () => {
-  const offered = all.reduce((a, o) => a + o.thiefHumanOffered, 0);
+  const offered = packed.reduce((a, o) => a + o.thiefHumanOffered, 0);
   assert.ok(offered >= 10, `only ${offered} thief picks offered the person`);
-  for (const o of all) { assert.equal(o.thiefMissedHuman, 0, `seed ${o.seed} pick ${o.pick}`); assert.equal(o.thiefPackTargets, 0, `seed ${o.seed} pick ${o.pick}: a thief hit a pack mate though it was not forced`); }
+  for (const o of packed) { assert.equal(o.thiefMissedHuman, 0, `seed ${o.seed} pick ${o.pick}`); assert.equal(o.thiefPackTargets, 0, `seed ${o.seed} pick ${o.pick}: a thief hit a pack mate though it was not forced`); }
 });
 
-test('control: with the pack flag stripped the same detectors DO fire (the checks can see violations)', () => {
+test('control: the same detectors DO fire on the shipped boards without the flag (the checks can see violations)', () => {
   let packSieges = 0, packOutbids = 0, missed = 0;
   for (const seed of BOSS_SEEDS.slice(0, 80)) {
-    const o = playBoss(seed, 0, { strip: true, humanAi: true });
+    const o = playBoss(seed, 0, { humanAi: true });
     packSieges += o.packSieges; packOutbids += o.packOutbids; missed += o.thiefMissedHuman;
   }
   assert.ok(packSieges >= 100, `rivals besiege each other without the flag (${packSieges} in 80 matches)`);
@@ -90,8 +121,8 @@ test('control: with the pack flag stripped the same detectors DO fire (the check
 });
 
 test('pack: the pack still plays against the person (rivals besiege the person and bribe against the person in seeded matches)', () => {
-  assert.ok(all.some((o) => o.sieges > 0), 'rivals besiege the person');
-  assert.ok(all.some((o) => o.thiefHumanOffered > 0), 'rivals rob the person');
+  assert.ok(packed.some((o) => o.sieges > 0), 'rivals besiege the person');
+  assert.ok(packed.some((o) => o.thiefHumanOffered > 0), 'rivals rob the person');
 });
 
 test('boss bailout in seeded matches: only the boss is ever bailed out, at most once per match, never by another rule', () => {
@@ -151,7 +182,7 @@ function siegeScene(b, attacker, victim) {
 test('pack: when the only siege targets are pack members the AI rolls instead (no siege, no throw, no loop), for every persona and skill', () => {
   let scenes = 0;
   for (const mapId of MAPS) {
-    const b = bossMatch(mapId);
+    const b = packBossMatch(mapId);
     const [r1, r2] = b.rivals;
     for (const [attacker, victim] of [[b.boss, r1], [r1, b.boss], [r1, r2], [r2, r1]]) {
       const sc = siegeScene(b, attacker, victim);
@@ -183,7 +214,7 @@ test('pack: when the only siege targets are pack members the AI rolls instead (n
 test('pack: the person is still a siege target; when pack mates and the person are both options the pick is the person', () => {
   let seen = 0;
   for (const mapId of MAPS) {
-    const b = bossMatch(mapId);
+    const b = packBossMatch(mapId);
     const [r1] = b.rivals;
     // attacker r1 owns A; pack mate (boss) owns an adjacent set; the person owns another set adjacent to A
     const g = clone(b.m.game);
@@ -215,7 +246,7 @@ test('pack: the person is still a siege target; when pack mates and the person a
 test('pack: bribe prompt with a pack mate on top is a pass; with the person on top the normal logic applies', () => {
   let passes = 0, outbidsOnPerson = 0;
   for (const mapId of MAPS) {
-    const b = bossMatch(mapId);
+    const b = packBossMatch(mapId);
     const [r1] = b.rivals;
     const g = clone(b.m.game);
     const set = boardSets(g)[0];
@@ -239,7 +270,7 @@ test('pack: bribe prompt with a pack mate on top is a pass; with the person on t
 
 test('pack: a thief prompt that lists the person picks the person; a prompt without the person keeps the preferred target', () => {
   for (const mapId of MAPS) {
-    const b = bossMatch(mapId);
+    const b = packBossMatch(mapId);
     const [r1, r2] = b.rivals;
     const base = clone(b.m.game);
     base.turn = r1; base.step = 'prompt'; base.phase = 'main';
@@ -266,10 +297,19 @@ test('non-boss boards: the AI event streams are identical to the last commit bef
   assert.equal(r.hash, '84ab971f382d2c5bcbf670fddfda1461ced89b11d8a13195840ec8caab94a1b1');
 });
 
-test('non-boss boards carry no pack flag; boss boards flag exactly the non-human seats', () => {
+test('no board carries the pack flag as shipped; a constructed pack config flags exactly the non-human seats', () => {
+  assert.equal(BOSS_PACK, false);
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const s = runAtBoss(seed);
     const g = buildMatch(s, 0).game;
-    for (const p of g.players) assert.equal(g.config.seatMods[p.seat].pack === true, p.isAi, `${p.name}`);
+    for (const p of g.players) assert.notEqual(g.config.seatMods?.[p.seat]?.pack, true, `boss board ${p.name}`);
+    // the constructed flag lands exactly on the non-human seats (what the switch would do) and on nothing else
+    const gp = addPack(buildMatch(s, 0)).game;
+    for (const p of gp.players) assert.equal(gp.config.seatMods[p.seat].pack === true, p.isAi, `${p.name}`);
+  }
+  // non-boss boards never carried the flag either
+  for (const seed of [1, 2, 3]) for (const st of runBoards(seed)) {
+    const g = buildMatch(st, 0).game;
+    for (const p of g.players) assert.notEqual(g.config.seatMods?.[p.seat]?.pack, true, `seed ${seed} board ${st.boardIndex}`);
   }
 });

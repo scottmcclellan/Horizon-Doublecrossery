@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  RUN_ECONOMY, BOSS_RESTRICTIONS, BOSS_ART_KEYS, bossRestrictionIdsFor, bossPowerText, bossNameFor, mapIdForSeed,
+  RUN_ECONOMY, BOSS_PACK, BOSS_RESTRICTIONS, BOSS_ART_KEYS, bossRestrictionIdsFor, bossPowerText, bossNameFor, mapIdForSeed,
 } from '../scripts/core/runData.ts';
-import { describeEvent, popupFor, bossIntroBody, BOSS_PACK_SHORT, HUD, between } from './hudEval.mjs';
+import { describeEvent, popupFor, bossIntroBody, bossIntroBodyPackOn, bossIntroBodyPackOff, BOSS_PACK_SHORT, HUD, between } from './hudEval.mjs';
 import { MAPS, bossMatch } from './bossHelpers.mjs';
 
 const ASSETS = fs.readFileSync(new URL('../scripts/DcAssets.ts', import.meta.url), 'utf8');
@@ -26,6 +26,7 @@ test("boss intro body: follows the run's own mapId, not the seed's map", () => {
     assert.notEqual(mapIdForSeed(seed), mapId);
     const body = bossIntroBody(runOf(seed, mapId));
     assert.ok(body.startsWith(bossPowerText(mapId)), mapId);
+    assert.ok(bossIntroBodyPackOn(runOf(seed, mapId)).startsWith(bossPowerText(mapId)), mapId);
     assert.ok(!body.includes(bossPowerText(mapIdForSeed(seed))));
     assert.ok(body.includes(plainText(BOSS_RESTRICTIONS.find((r) => r.id === 'heavy-tolls').text)), 'the rule still follows the seed');
   }
@@ -41,7 +42,15 @@ test('boss intro body: all 3 maps x 4 boss rules have the exact format, no newli
     const seed = seedFor(mapId, rule.id);
     assert.equal(mapIdForSeed(seed), mapId);
     const body = bossIntroBody(runOf(seed));
-    assert.equal(body, `${bossPowerText(mapId)} Bailed out once for 6 gold. His rivals fight for him. Rule: ${plainText(rule.text)}`, `${mapId} ${rule.id}`);
+    // the pack switch ships off: no pack sentence; the body is power, bailout, rule
+    assert.equal(BOSS_PACK, false);
+    assert.equal(body, `${bossPowerText(mapId)} Bailed out once for 6 gold. Rule: ${plainText(rule.text)}`, `${mapId} ${rule.id}`);
+    assert.ok(!body.includes('His rivals fight for him'), 'no pack sentence while the switch is off');
+    assert.equal(bossIntroBodyPackOff(runOf(seed)), body, 'forcing the switch off gives the shipped body');
+    // with the switch on the sentence returns between the bailout and the rule
+    const on = bossIntroBodyPackOn(runOf(seed));
+    assert.equal(on, `${bossPowerText(mapId)} Bailed out once for 6 gold. His rivals fight for him. Rule: ${plainText(rule.text)}`, `${mapId} ${rule.id} pack on`);
+    assert.ok(on.length <= 160, `${mapId} ${rule.id}: pack-on body ${on.length} characters`);
     assert.ok(!body.includes('\n'), `${mapId} ${rule.id}: no newline`);
     assert.ok(body.length <= 160, `${mapId} ${rule.id}: ${body.length} characters: ${body}`);
     assert.ok(!/[−’]/.test(body), 'plain characters only');
@@ -64,6 +73,7 @@ test('boss intro body: the 6 comes from RUN_ECONOMY.bossBailout, the power from 
   assert.ok(bossIntroBody(runOf(seed)).includes('for 6 gold.'));
   for (const mapId of MAPS) assert.ok(bossIntroBody(runOf(seedFor(mapId, 'no-mercy'))).startsWith(bossPowerText(mapId)));
   assert.match(HUD, /`Bailed out once for \$\{RUN_ECONOMY\.bossBailout\} gold\.`/);
+  assert.match(HUD, /if \(BOSS_PACK\) parts\.push\(BOSS_PACK_SHORT\);/);
 });
 
 test('boss intro source shape: pending set only for a boss node of a run without lesson at step 0; queued once from finishIntro; popup holds; console line', () => {

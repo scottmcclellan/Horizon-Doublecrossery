@@ -33,7 +33,7 @@ import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionE
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {netWorth, seatMod, unitBonus} from './core/rules';
-import {RUN_ECONOMY, bossArtKeyFor, bossNameFor, bossPowerText, LESSON_DONE_LINE, LESSON_SEED,LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeItemIds, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
+import {RUN_ECONOMY, BOSS_PACK, bossArtKeyFor, bossNameFor, bossPowerText, LESSON_DONE_LINE, LESSON_SEED,LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeItemIds, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
 import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-15-art-8';
+const BUILD_STAMP = '2026-12-15-art-9';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -3337,7 +3337,8 @@ interface Popup {
 const BOSS_PACK_SHORT = 'His rivals fight for him.';
 function bossIntroBody(run: RunState): string {
   const rule = BOSS_RESTRICTIONS.find((r) => r.id === bossRestrictionIdsFor(run.seed)[0]);
-  const parts = [bossPowerText(run.mapId), `Bailed out once for ${RUN_ECONOMY.bossBailout} gold.`, BOSS_PACK_SHORT];
+  const parts = [bossPowerText(run.mapId), `Bailed out once for ${RUN_ECONOMY.bossBailout} gold.`];
+  if (BOSS_PACK) parts.push(BOSS_PACK_SHORT);
   if (rule !== undefined) parts.push(`Rule: ${plain(rule.text)}`);
   return parts.join(' ');
 }

@@ -1088,6 +1088,10 @@ export const RUN_ECONOMY: {
   readonly richRivalByBoard: readonly number[];
   readonly gauntletRich: number;
   readonly bossRich: number;
+  /** Starting coins of the boss seat (rival 0) on the boss board; replaces bossRich and the rich-rival bump there. */
+  readonly bossStartGold: number;
+  /** Inclusive range of the seeded starting coins of each of the boss board's other rivals. */
+  readonly bossRivalStartGold: { readonly min: number; readonly max: number };
   /** Flat Favors a won board pays, whatever the rivals' skill. */
   readonly favorPerWin: number;
   /** Favors per rival the person knocked out on a won board. */
@@ -1105,6 +1109,8 @@ export const RUN_ECONOMY: {
   richRivalByBoard: [0, 0, 0, 24, 36],
   gauntletRich: 22,
   bossRich: 50,
+  bossStartGold: 60,
+  bossRivalStartGold: { min: 16, max: 20 },
   favorPerWin: 3,
   favorPerOwnKnockout: 1,
   favorsPerGem: 2,
@@ -1145,6 +1151,8 @@ export const BOSS_ART_KEYS: Readonly<Record<BranchMapId, string>> = { forest: 'b
 export function bossArtKeyFor(mapId: BranchMapId): string {
   return BOSS_ART_KEYS[mapId];
 }
+/** Pack rule switch: when true every non-human seat of the boss board plays as one pack against the person (SeatMods.pack); off by owner decision. */
+export const BOSS_PACK: boolean = false;
 /** Player-facing line for the pack rule: on the boss board every rival seat plays as one pack against the person (SeatMods.pack). */
 export const BOSS_PACK_TEXT = 'The boss and his rivals work together against you.';
 /** The seat modifiers that give the boss of `mapId` its power and its one-time bailout. */
@@ -1189,13 +1197,20 @@ function lastOrAt(list: readonly number[], i: number): number {
   return list[Math.min(Math.max(i, 0), list.length - 1)] ?? 0;
 }
 
+/** Seeded start coins of boss-board rival `rivalIdx` (node order): an integer in RUN_ECONOMY.bossRivalStartGold, a pure function of (seed, boardIndex, rivalIdx) so a resumed board repeats it. */
+function bossRivalStartGold(seed: number, boardIndex: number, rivalIdx: number): number {
+  const { min, max } = RUN_ECONOMY.bossRivalStartGold;
+  const rng = mulberry32((seed ^ hashString(`bossRivalGold:${boardIndex}:${rivalIdx}`)) >>> 0);
+  return min + Math.floor(rng() * (max - min + 1));
+}
+
 /** Starting coins of each seat, by input index (0 = the person at `humanSeat`'s index, then the node's rivals), before power-up bonuses. */
 export function boardStarts(s: RunState, node: BranchNode, humanSeat = 0): number[] {
   const board = s.boardIndex - 1;
   const rivalStart = lastOrAt(RUN_ECONOMY.rivalStartByBoard, board);
-  const rich = node.boss ? RUN_ECONOMY.bossRich : node.gauntlet ? RUN_ECONOMY.gauntletRich : lastOrAt(RUN_ECONOMY.richRivalByBoard, board);
+  const rich = node.gauntlet ? RUN_ECONOMY.gauntletRich : lastOrAt(RUN_ECONOMY.richRivalByBoard, board);
   let richIdx = -1;
-  if (rich > 0) {
+  if (rich > 0 && !node.boss) {
     let best = -1;
     node.rivals.forEach((r, i) => { if (BRANCH_SKILL_POINTS[r.skill] > best) { best = BRANCH_SKILL_POINTS[r.skill]; richIdx = i; } });
   }
@@ -1203,7 +1218,11 @@ export function boardStarts(s: RunState, node: BranchNode, humanSeat = 0): numbe
   let r = 0;
   for (let i = 0; i < 1 + node.rivals.length; i++) {
     if (i === humanSeat) out.push(s.boardIndex === 1 ? DEFAULTS.start : Math.max(0, Math.floor(Number.isFinite(s.gold) ? s.gold : 0)));
-    else { out.push(r === richIdx ? rich : rivalStart); r++; }
+    else {
+      if (node.boss) out.push(r === 0 ? RUN_ECONOMY.bossStartGold : bossRivalStartGold(s.seed, s.boardIndex, r));
+      else out.push(r === richIdx ? rich : rivalStart);
+      r++;
+    }
   }
   return out;
 }
@@ -1236,8 +1255,8 @@ export function matchSetup(s: RunState, humanSeat = 0): LadderSetup {
   if (node.boss) {
     const bossIdx = humanSeat === 0 ? 1 : 0;
     mods[bossIdx] = { ...(mods[bossIdx] ?? {}), ...bossSeatMods(s.mapId) };
-    // every non-human seat of the boss board is in the pack (see SeatMods.pack and ai.ts)
-    for (let i = 0; i < starts.length; i++) if (i !== humanSeat) mods[i] = { ...(mods[i] ?? {}), pack: true };
+    // with the pack rule on, every non-human seat of the boss board is in the pack (see SeatMods.pack and ai.ts)
+    if (BOSS_PACK) for (let i = 0; i < starts.length; i++) if (i !== humanSeat) mods[i] = { ...(mods[i] ?? {}), pack: true };
   }
   config.seatMods = mods;
   return {

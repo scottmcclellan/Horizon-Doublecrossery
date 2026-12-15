@@ -25,16 +25,24 @@ const parts = [
   between('const EVENT_TITLES', "/** The battle panel's numbers"),
   between('/** Body of the boss introduction popup', 'const SIEGE_WIN_KEYS'),
 ];
-const code = [
+const build = (packOn) => [
   `import { GAME_DATA } from ${JSON.stringify(url('scripts/core/data.ts'))};`,
   `import { cardSpriteKey, chamberNameAt } from ${JSON.stringify(url('scripts/core/matchView.ts'))};`,
-  `import { RUN_ECONOMY, BOSS_RESTRICTIONS, bossRestrictionIdsFor, bossPowerText, mapIdForSeed } from ${JSON.stringify(url('scripts/core/runData.ts'))};`,
+  `import { RUN_ECONOMY, BOSS_RESTRICTIONS, bossRestrictionIdsFor, bossPowerText, mapIdForSeed${packOn === null ? ', BOSS_PACK' : ''} } from ${JSON.stringify(url('scripts/core/runData.ts'))};`,
+  ...(packOn === null ? [] : [`const BOSS_PACK = ${packOn};`]),
   ...parts,
   'export { describeEvent, popupFor, bossIntroBody, BOSS_PACK_SHORT };',
-].join('\n');
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dc-hud-boss-'));
-const file = path.join(dir, 'hudBoss.mts');
-fs.writeFileSync(file, stripTypeScriptTypes(code, { mode: 'strip' }));
-const out = path.join(dir, 'hudBoss.mjs');
-fs.renameSync(file, out);
-export const { describeEvent, popupFor, bossIntroBody, BOSS_PACK_SHORT } = await import(pathToFileURL(out).href);
+].join(String.fromCharCode(10));
+async function load(packOn, tag) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dc-hud-boss-'));
+  const file = path.join(dir, `hudBoss${tag}.mts`);
+  fs.writeFileSync(file, stripTypeScriptTypes(build(packOn), { mode: 'strip' }));
+  const out = path.join(dir, `hudBoss${tag}.mjs`);
+  fs.renameSync(file, out);
+  return import(pathToFileURL(out).href);
+}
+// as shipped: BOSS_PACK is imported from runData (the real switch)
+export const { describeEvent, popupFor, bossIntroBody, BOSS_PACK_SHORT } = await load(null, 'A');
+// the same source with the switch forced to true / false, so both branches of bossIntroBody stay covered
+export const bossIntroBodyPackOn = (await load(true, 'B')).bossIntroBody;
+export const bossIntroBodyPackOff = (await load(false, 'C')).bossIntroBody;
