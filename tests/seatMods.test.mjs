@@ -219,7 +219,7 @@ test('thiefCards: seat 0 gets a thief prompt on its first rival-owned landing on
 });
 
 test('runConfig: stacks effects, keeps table switches in config, mods go to the person only', () => {
-  const setup = runConfig(6, ['cheap-ogres', 'cheap-ogres', 'free-ogre', 'toll-collector'], ['ogre-discount', 'wide-roads', 'deep-pockets', 'thief-bounty'], 0);
+  const setup = runConfig(6, ['cheap-ogres', 'cheap-ogres', 'free-ogre', 'toll-collector'], ['ogre-discount', 'wide-roads', 'deep-pockets', 'deep-pockets', 'thief-bounty'], 0);
   const base = ladderConfig(6);
   assert.equal(setup.players, base.players);
   assert.deepEqual(setup.personas, base.personas);
@@ -241,7 +241,7 @@ test('runConfig: stacks effects, keeps table switches in config, mods go to the 
   assert.equal('seatMods' in runConfig(3, [], ['wide-roads']).config, false);
   assert.throws(() => runConfig(1, ['nope'], []));
   // Config-only items still stack through applyChanges.
-  assert.equal(runConfig(1, ['second-wind'], ['lasting-bailout']).config.bailoutCoins, 14);
+  assert.equal(runConfig(1, ['second-wind'], ['lasting-bailout']).config.bailoutCoins, 3);
 });
 
 test('every power-up and item is supported by the rules (no needsRules left); seat keys are real SeatMods fields', () => {

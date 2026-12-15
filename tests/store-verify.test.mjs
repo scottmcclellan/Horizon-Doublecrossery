@@ -10,7 +10,7 @@ const XAML = read('UI/DcHud.xaml');
 const rich = (gems) => ({ ...defaultProfile(), gems });
 
 test('profileBuyItem: pure, exact price, never negative', () => {
-  const p = rich(12);
+  const p = rich(40);
   const snap = JSON.stringify(p);
   const n = profileBuyItem(p, 'deep-pockets');
   assert.equal(JSON.stringify(p), snap);
@@ -22,18 +22,19 @@ test('profileBuyItem: pure, exact price, never negative', () => {
 
 test('profileBuyItem: null for unknown, owned, too expensive', () => {
   assert.equal(profileBuyItem(rich(99), 'nope'), null);
-  assert.equal(profileBuyItem(rich(11), 'deep-pockets'), null);
-  const n = profileBuyItem(rich(99), 'deep-pockets');
-  assert.equal(profileBuyItem(n, 'deep-pockets'), null);
+  assert.equal(profileBuyItem(rich(39), 'deep-pockets'), null, 'one gem short of level 1');
+  const n = profileBuyItem(rich(99), 'ogre-discount');
+  assert.equal(profileBuyItem(n, 'ogre-discount'), null, 'a one-level item cannot be bought twice');
 });
 
-test('profileBuyItem: all nine, round trip, effects reach the run', () => {
-  const total = PERMANENT_ITEMS.reduce((a, i) => a + i.price, 0);
+test('profileBuyItem: all nine at every level, round trip, effects reach the run', () => {
+  const total = PERMANENT_ITEMS.reduce((a, i) => a + i.prices.reduce((x, y) => x + y, 0), 0);
+  assert.equal(total, 1935, 'gems to buy the whole store');
   let p = rich(total + 3);
-  for (const it of PERMANENT_ITEMS) { p = profileBuyItem(p, it.id); assert.ok(p, it.id); }
+  for (const it of PERMANENT_ITEMS) for (let lv = 1; lv <= it.prices.length; lv++) { p = profileBuyItem(p, it.id); assert.ok(p, `${it.id} level ${lv}`); }
   assert.equal(p.gems, 3);
   assert.equal(PERMANENT_ITEMS.length, 9);
-  assert.equal(p.ownedItemIds.length, 9);
+  assert.equal(p.ownedItemIds.length, 4 + 5 + 7, 'Deep Pockets 4 + Lasting Bailout 5 + seven one-level items');
   const back = decodeSave(encodeSave(saveFromRun(p, null, null)));
   assert.ok(back.ok);
   assert.deepEqual(back.data.profile.ownedItemIds, p.ownedItemIds);
@@ -43,7 +44,7 @@ test('profileBuyItem: all nine, round trip, effects reach the run', () => {
   const full = matchSetup(run);
   assert.deepEqual(run.ownedItemIds, p.ownedItemIds);
   assert.notDeepEqual(full.config.seatMods, plain.config.seatMods);
-  assert.equal(full.config.seatMods[0].startCoins, 2);
+  assert.equal(full.config.seatMods[0].startCoins, 4, 'Deep Pockets at level 4');
   assert.equal(full.config.seatMods[0].housePriceDelta, -1);
   assert.equal(full.config.seatMods[0].siegeFeeDelta, -1);
   assert.equal(full.config.swingAcross, true);

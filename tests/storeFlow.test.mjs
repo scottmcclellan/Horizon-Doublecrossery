@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createGame, netWorth } from '../scripts/core/rules.ts';
 import { GAME_DATA } from '../scripts/core/data.ts';
 import {
-  PAWN_SKINS, PERMANENT_ITEMS, LADDER, defaultProfile, profileBuyItem, profileAfterRun, createRunFromProfile, matchResult, saveFromRun, encodeSave, decodeSave,
+  PAWN_SKINS, PERMANENT_ITEMS, LADDER, itemPrice, defaultProfile, profileBuyItem, profileAfterRun, createRunFromProfile, matchResult, saveFromRun, encodeSave, decodeSave,
 } from '../scripts/core/runData.ts';
 
 const read = (rel) => fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8').split('\r\n').join('\n');
@@ -83,7 +83,9 @@ test('store (source): figurine rows read Buy / Equip / Equipped from profile.paw
   assert.ok(row.includes("e.id === 'basic' || p.ownedPawnSkinIds.includes(e.id)"));
   assert.ok(row.includes('p.pawnSkinId === e.id'));
   assert.ok(row.includes("equipped ? 'Equipped' : owned ? 'Equip' : 'Buy'"));
-  assert.ok(row.includes("owned ? 'Owned' : 'Buy'"));
+  assert.ok(row.includes("owned ? (maxLevel > 1 ? 'Maxed' : 'Owned') : 'Buy'"));
+  assert.ok(row.includes('`Level ${Math.min(level + 1, maxLevel)} of ${maxLevel}. ${e.desc}`'), 'multi-level rows name the next level');
+  assert.ok(row.includes('itemPrice(e.id, level + 1)'), 'the row shows the next level price');
   const buy = body(HUD, 'private tapStoreBuy(i: number): void');
   assert.ok(buy.includes('next = {...p, pawnSkinId: e.id};'), 'equip an owned figurine');
   assert.ok(buy.includes('gems: p.gems - e.price, ownedPawnSkinIds: [...p.ownedPawnSkinIds, e.id], pawnSkinId: e.id'), 'a bought figurine is equipped and paid once');
@@ -91,10 +93,10 @@ test('store (source): figurine rows read Buy / Equip / Equipped from profile.paw
   assert.ok(buy.includes('p.gems >= e.price'));
   // the upgrade path is the tested pure function
   const prof = { ...defaultProfile(), gems: 99 };
-  const it = PERMANENT_ITEMS[0];
+  const it = PERMANENT_ITEMS.find((x) => x.prices.length === 1);
   const a = profileBuyItem(prof, it.id);
-  assert.equal(a.gems, 99 - it.price);
-  assert.equal(profileBuyItem(a, it.id), null, 'a second tap on an owned upgrade changes nothing');
+  assert.equal(a.gems, 99 - itemPrice(it.id, 1));
+  assert.equal(profileBuyItem(a, it.id), null, 'a second tap on a one-level upgrade changes nothing');
 });
 
 // ---- save safety ----
@@ -106,28 +108,28 @@ test('store (source): purchases are saved with the waiting run and match, and mi
   assert.ok(!buy.includes('writeSave(null, null)'), 'a purchase must not wipe the saved run');
   assert.ok(buy.indexOf('syncPendingRun') < buy.indexOf('writeSave'), 'the run is synced before it is written');
   const sync = body(HUD, 'private syncPendingRun(spent: number');
-  for (const part of ['r.gems = Math.max(0, r.gems - spent)', 'r.ownedItemIds = [...r.ownedItemIds, itemId]', 'r.ownedPawnSkinIds = [...r.ownedPawnSkinIds, skinId]', 'r.pawnSkinId = skinId']) assert.ok(sync.includes(part), part);
+  for (const part of ['r.gems = Math.max(0, r.gems - spent)', 'r.ownedItemIds = mergeItemIds(r.ownedItemIds, this.profile.ownedItemIds)', 'r.ownedPawnSkinIds = [...r.ownedPawnSkinIds, skinId]', 'r.pawnSkinId = skinId']) assert.ok(sync.includes(part), part);
   assert.ok(sync.includes('if (r === null) return;'));
 });
 
 test('store (logic): a saved run that mirrors a title-screen purchase settles to the bought state; one that does not would refund it', () => {
-  const profile = { ...defaultProfile(), gems: 30 };
+  const profile = { ...defaultProfile(), gems: 100 };
   const run = createRunFromProfile(4, profile);
-  const it = PERMANENT_ITEMS[0];
+  const it = { id: PERMANENT_ITEMS[0].id, price: itemPrice(PERMANENT_ITEMS[0].id, 1) };
   const bought = profileBuyItem(profile, it.id);
   // what syncPendingRun does to the waiting run
   const synced = { ...run, gems: Math.max(0, run.gems - it.price), ownedItemIds: [...run.ownedItemIds, it.id] };
   const lost = matchResult(synced, { won: false });
   const end = profileAfterRun(bought, lost);
-  assert.equal(end.gems, 30 - it.price);
+  assert.equal(end.gems, 100 - it.price);
   assert.ok(end.ownedItemIds.includes(it.id));
   // without the mirror the run-end settle would hand the gems back
   const refunded = profileAfterRun(bought, matchResult(run, { won: false }));
-  assert.equal(refunded.gems, 30);
+  assert.equal(refunded.gems, 100);
   // the saved text of a synced run carries the item and gems
   const d = decodeSave(encodeSave(saveFromRun(bought, synced, null)));
   assert.equal(d.ok, true);
-  assert.equal(d.data.run.gems, 30 - it.price);
+  assert.equal(d.data.run.gems, 100 - it.price);
   assert.ok(d.data.run.ownedItemIds.includes(it.id));
 });
 

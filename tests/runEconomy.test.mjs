@@ -77,6 +77,7 @@ test('table values are pinned (an accidental edit of RUN_ECONOMY is noticed)', (
     favorPerOwnKnockout: 1,
     favorsPerGem: 2,
     richBids: true,
+    bailoutBase: 2,
   });
   assert.equal(GOLD_PER_COIN, 1);
 });
@@ -188,10 +189,10 @@ test('the engine deals the starts: board one 14, later boards exactly the carrie
   // permanent item Deep Pockets adds on top of the purse; a power-up adds nothing to the start
   let s = toMatch(createRun(7, { ownedItemIds: ['deep-pockets'] }), 0);
   assert.equal(s.boardIndex, 1);
-  assert.equal(startsOf(makeMatch(matchSetup({ ...s, gold: 99 }, 0), 3)).human, 14 + 2, 'board one starts at 14 whatever the run gold says');
+  assert.equal(startsOf(makeMatch(matchSetup({ ...s, gold: 99 }, 0), 3)).human, 14 + 1, 'board one starts at 14 (+ Deep Pockets level 1) whatever the run gold says');
   s = toMatch(matchResult(s, { won: true, goldAfter: 20 }), 0);
   s = { ...s, ownedPowerUpIds: ['free-ogre'] };
-  assert.equal(startsOf(makeMatch(matchSetup(s, 0), 3)).human, 20 + 2);
+  assert.equal(startsOf(makeMatch(matchSetup(s, 0), 3)).human, 20 + 1);
 });
 
 test('carry has no floor: worth 9 at the end starts the next board at 9; never negative, NaN or fractional', () => {

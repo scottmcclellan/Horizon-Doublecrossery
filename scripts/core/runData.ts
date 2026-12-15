@@ -116,7 +116,7 @@ export interface ConfigChange {
   value: number | boolean;
 }
 
-/** Applies changes to a config. 'add' is relative to the config value, else `defaults`; bailoutCoins falls back to the starting coins. */
+/** Applies changes to a config. 'add' is relative to the config value, else `defaults`; bailoutCoins falls back to RUN_ECONOMY.bailoutBase. */
 export function applyChanges(config: RunConfig, changes: readonly ConfigChange[], defaults: Partial<Defaults> = {}): RunConfig {
   const out: Record<string, unknown> = { ...config };
   const dflt = defaults as Record<string, unknown>;
@@ -125,7 +125,7 @@ export function applyChanges(config: RunConfig, changes: readonly ConfigChange[]
       out[c.field] = c.value;
       continue;
     }
-    const fallback = c.field === 'bailoutCoins' ? (out.start ?? dflt.start) : undefined;
+    const fallback = c.field === 'bailoutCoins' ? RUN_ECONOMY.bailoutBase : undefined;
     const base = (out[c.field] ?? dflt[c.field] ?? fallback ?? 0) as number;
     out[c.field] = base + (c.value as number);
   }
@@ -165,7 +165,7 @@ export const POWER_UPS: readonly RunItem[] = [
   { id: 'cheap-ogres', name: 'Cheap Ogres', effect: 'On your next board, your ogres cost 1 less.', changes: [], seat: { housePriceDelta: -1 }, price: FAVOR_TIERS.cheap, scope: 'person' },
   { id: 'cheap-sieges', name: 'Cheap Sieges', effect: 'On your next board, your siege fee drops by 1.', changes: [], seat: { siegeFeeDelta: -1 }, price: FAVOR_TIERS.cheap, scope: 'person' },
   { id: 'easy-stays', name: 'Easy Stays', effect: 'On your next board, staying on a move chamber costs you 1 less.', changes: [], seat: { moveCostDelta: -1 }, price: FAVOR_TIERS.cheap, scope: 'person' },
-  { id: 'second-wind', name: 'Second Wind', effect: 'A one-time bailout with 10 gold. It stays until you use it.', changes: [{ field: 'bailout', op: 'set', value: true }, { field: 'bailoutCoins', op: 'set', value: 10 }], price: FAVOR_TIERS.dear, scope: 'person' },
+  { id: 'second-wind', name: 'Second Wind', effect: 'A one-time bailout with 2 gold. It stays until you use it.', changes: [{ field: 'bailout', op: 'set', value: true }], price: FAVOR_TIERS.dear, scope: 'person' },
   { id: 'toll-collector', name: 'Toll Collector', effect: 'On your next board, every toll you collect is 1 higher.', changes: [], seat: { tollBonus: 1 }, price: FAVOR_TIERS.dear, scope: 'person' },
   { id: 'tribute-rights', name: 'Tribute Rights', effect: 'On your next board, tribute cards pay you 1 more per rival.', changes: [], seat: { tributeBonus: 1 }, price: FAVOR_TIERS.mid, scope: 'person' },
 ];
@@ -179,24 +179,71 @@ export const COIN_PURSE: { readonly id: string; readonly name: string; readonly 
   gold: 3,
 };
 
-/** Permanent items: bought with gems, last forever (owner-stated for this task; consumed-on-use stays open in HANDOFF). */
-export const PERMANENT_ITEMS: readonly RunItem[] = [
-  { id: 'deep-pockets', name: 'Deep Pockets', effect: 'Every match starts with 2 extra gold.', changes: [], seat: { startCoins: 2 }, price: 12, scope: 'person' },
-  { id: 'ogre-discount', name: 'Ogre Discount', effect: 'Your ogres cost 1 less.', changes: [], seat: { housePriceDelta: -1 }, price: 10, scope: 'person' },
-  { id: 'lasting-bailout', name: 'Lasting Bailout', effect: 'Your bailout restores 4 more gold.', changes: [{ field: 'bailoutCoins', op: 'add', value: 4 }], price: 8, scope: 'person' },
-  { id: 'cheaper-sieges', name: 'Cheaper Sieges', effect: 'Your siege fee drops by 1.', changes: [], seat: { siegeFeeDelta: -1 }, price: 8, scope: 'person' },
-  { id: 'sure-footing', name: 'Sure Footing', effect: 'Staying on a move chamber costs you 1 less.', changes: [], seat: { moveCostDelta: -1 }, price: 8, scope: 'person' },
-  { id: 'wide-roads', name: 'Wide Roads', effect: 'Swing chambers can hop straight across the board.', changes: [{ field: 'swingAcross', op: 'set', value: true }], price: 10, scope: 'table' },
-  { id: 'sharper-revenge', name: 'Sharper Revenge', effect: 'Taking back a captured set pays 1 more.', changes: [], seat: { revengeBonus: 1 }, price: 10, scope: 'person' },
-  { id: 'castle-deal', name: 'Castle Deal', effect: 'Your castles cost 1 less.', changes: [], seat: { castlePriceDelta: -1 }, price: 12, scope: 'person' },
-  { id: 'thief-bounty', name: 'Thief Bounty', effect: 'Your thief steals 1 more coin.', changes: [], seat: { thiefStealBonus: 1 }, price: 12, scope: 'person' },
+/** A permanent upgrade: one gem price per level (length = max level); each level applies `changes` and `seat` once. */
+export interface PermanentItem extends Omit<RunItem, 'price'> {
+  /** Gems for level 1, 2, ... (the number of entries is the max level). */
+  prices: readonly number[];
+}
+
+/** Permanent items: bought with gems, last forever; multi-level ones can be bought again for the next level (consumed-on-use stays open in HANDOFF). */
+export const PERMANENT_ITEMS: readonly PermanentItem[] = [
+  { id: 'deep-pockets', name: 'Deep Pockets', effect: 'Every board starts with 1 extra gold.', changes: [], seat: { startCoins: 1 }, prices: [40, 80, 160, 320], scope: 'person' },
+  { id: 'ogre-discount', name: 'Ogre Discount', effect: 'Your ogres cost 1 less.', changes: [], seat: { housePriceDelta: -1 }, prices: [80], scope: 'person' },
+  { id: 'lasting-bailout', name: 'Lasting Bailout', effect: 'Your bailout restores 1 more gold.', changes: [{ field: 'bailoutCoins', op: 'add', value: 1 }], prices: [25, 50, 100, 200, 400], scope: 'person' },
+  { id: 'cheaper-sieges', name: 'Cheaper Sieges', effect: 'Your siege fee drops by 1.', changes: [], seat: { siegeFeeDelta: -1 }, prices: [60], scope: 'person' },
+  { id: 'sure-footing', name: 'Sure Footing', effect: 'Staying on a move chamber costs you 1 less.', changes: [], seat: { moveCostDelta: -1 }, prices: [60], scope: 'person' },
+  { id: 'wide-roads', name: 'Wide Roads', effect: 'Swing chambers can hop straight across the board.', changes: [{ field: 'swingAcross', op: 'set', value: true }], prices: [80], scope: 'table' },
+  { id: 'sharper-revenge', name: 'Sharper Revenge', effect: 'Taking back a captured set pays 1 more.', changes: [], seat: { revengeBonus: 1 }, prices: [80], scope: 'person' },
+  { id: 'castle-deal', name: 'Castle Deal', effect: 'Your castles cost 1 less.', changes: [], seat: { castlePriceDelta: -1 }, prices: [100], scope: 'person' },
+  { id: 'thief-bounty', name: 'Thief Bounty', effect: 'Your thief steals 1 more coin.', changes: [], seat: { thiefStealBonus: 1 }, prices: [100], scope: 'person' },
 ];
+
+/** Highest level of a permanent item (0 for an unknown id). */
+export function itemMaxLevel(id: string): number {
+  return PERMANENT_ITEMS.find((x) => x.id === id)?.prices.length ?? 0;
+}
+
+/** Gems to buy `level` (1-based) of a permanent item; Infinity for an unknown id or a level out of range, so no purchase can pass. */
+export function itemPrice(id: string, level: number): number {
+  const prices = PERMANENT_ITEMS.find((x) => x.id === id)?.prices;
+  return prices !== undefined && Number.isInteger(level) && level >= 1 && level <= prices.length ? (prices[level - 1] ?? Number.POSITIVE_INFINITY) : Number.POSITIVE_INFINITY;
+}
+
+/** Level owned of a permanent item: how many times its id appears in `ownedItemIds` (a Profile or a RunState), capped at the max level. */
+export function itemLevel(owner: { readonly ownedItemIds: readonly string[] }, id: string): number {
+  let n = 0;
+  for (const x of owner.ownedItemIds) if (x === id) n++;
+  return Math.min(n, itemMaxLevel(id));
+}
+
+/** Known item ids only, each at most its max level times (extras and unknown ids dropped); old saves list an id once = level 1. */
+function clampItemIds(ids: readonly string[]): string[] {
+  const out: string[] = [];
+  const count: Record<string, number> = {};
+  for (const id of ids) {
+    const c = count[id] ?? 0;
+    if (c < itemMaxLevel(id)) { out.push(id); count[id] = c + 1; }
+  }
+  return out;
+}
+
+/** Union of two item lists keeping the higher level of every id (so a merge never double counts). */
+export function mergeItemIds(a: readonly string[], b: readonly string[]): string[] {
+  const out = [...a];
+  const ids = new Set<string>(b);
+  for (const id of ids) {
+    const have = a.filter((x) => x === id).length;
+    const want = b.filter((x) => x === id).length;
+    for (let i = have; i < want; i++) out.push(id);
+  }
+  return clampItemIds(out);
+}
 
 /** Permanent items that no longer exist, with the gems they cost; a save that owns one drops it and is refunded once on load. */
 export const RETIRED_ITEM_PRICES: Readonly<Record<string, number>> = { 'sudden-victory': 14 };
 
 /** Adds up per-seat bonuses of several items (stacked copies add). */
-export function sumSeatMods(items: readonly RunItem[]): SeatMods {
+export function sumSeatMods(items: readonly Pick<RunItem, 'seat'>[]): SeatMods {
   const out: Record<string, number> = {};
   for (const it of items) {
     const seat = (it.seat ?? {}) as Record<string, number | undefined>;
@@ -219,16 +266,23 @@ export function runConfig(
   restrictionIds: readonly string[] = [],
 ): LadderSetup {
   const setup = ladderConfig(boardIndex, restrictionIds);
-  const owned: RunItem[] = [];
-  for (const [ids, list] of [[ownedPowerUpIds, POWER_UPS], [ownedItemIds, PERMANENT_ITEMS]] as const) {
-    for (const id of ids) {
-      const it = list.find((x) => x.id === id);
-      if (!it) throw new Error(`unknown run item ${id}`);
-      owned.push(it);
-    }
+  const owned: Array<Pick<RunItem, 'changes' | 'seat'>> = [];
+  for (const id of ownedPowerUpIds) {
+    const it = POWER_UPS.find((x) => x.id === id);
+    if (!it) throw new Error(`unknown run item ${id}`);
+    owned.push(it);
+  }
+  const levels: Record<string, number> = {};
+  for (const id of ownedItemIds) {
+    const it = PERMANENT_ITEMS.find((x) => x.id === id);
+    if (!it) throw new Error(`unknown run item ${id}`);
+    levels[id] = (levels[id] ?? 0) + 1;
+    if (levels[id] <= it.prices.length) owned.push(it); // each level applies once; copies past the max level are ignored
   }
   let config = setup.config;
   for (const it of owned) config = applyChanges(config, it.changes, DEFAULTS);
+  // a bailout that nothing priced (board one's free one, Second Wind) restores RUN_ECONOMY.bailoutBase; Lasting Bailout levels were added on top above
+  if (config.bailout === true && config.bailoutCoins === undefined) config = { ...config, bailoutCoins: RUN_ECONOMY.bailoutBase };
   const seat = sumSeatMods(owned);
   if (Object.keys(seat).length) config = { ...config, seatMods: { [humanSeat]: seat } };
   return { players: setup.players, personas: setup.personas, config };
@@ -1041,6 +1095,8 @@ export const RUN_ECONOMY: {
   readonly favorsPerGem: number;
   /** Rival seats of every run board (not the scripted lesson, which is built by createLessonMatch) bid with spare gold (SeatMods.richBids, see RICH_BID in ai.ts). */
   readonly richBids: boolean;
+  /** Gold a bailout restores before Lasting Bailout levels (board one's free bailout and Second Wind; the Second Wind text says 2 as a literal). */
+  readonly bailoutBase: number;
 } = {
   rivalStartByBoard: [9, 10, 12, 15, 20, 24],
   richRivalByBoard: [0, 0, 0, 24, 36],
@@ -1050,6 +1106,7 @@ export const RUN_ECONOMY: {
   favorPerOwnKnockout: 1,
   favorsPerGem: 2,
   richBids: true,
+  bailoutBase: 2,
 };
 
 function lastOrAt(list: readonly number[], i: number): number {
@@ -1463,7 +1520,7 @@ function keepKnown(ids: string[], known: ReadonlySet<string>): string[] {
 function decodeProfile(x: unknown): Profile {
   const a = arrOf(x, 8, 'profile');
   const rawItems = strList(a[1], 'profile.items');
-  const items = keepKnown(rawItems, new Set(PERMANENT_ITEMS.map((i) => i.id)));
+  const items = clampItemIds(rawItems);
   const skins = keepKnown(strList(a[2], 'profile.skins'), new Set(PAWN_SKINS.map((i) => i.id)));
   const skin = strOf(a[3], 'profile.pawnSkinId');
   return {
@@ -1507,7 +1564,7 @@ function decodeRun(x: unknown): RunState {
   const gold = numIn(a[6], 0, GOLD_MAX, 'run.gold', false);
   const gems = numIn(a[7], 0, GEMS_MAX, 'run.gems');
   const rawPowerUps = strList(a[8], 'run.powerUps');
-  const items = keepKnown(strList(a[9], 'run.items'), new Set(PERMANENT_ITEMS.map((i) => i.id)));
+  const items = clampItemIds(strList(a[9], 'run.items'));
   const knownSkins = new Set<string>(PAWN_SKINS.map((i) => i.id));
   const rawPawn = strOf(a[10], 'run.pawnSkinId');
   const bailoutUsed = flag(a[11], 'run.bailoutUsed');
@@ -1744,7 +1801,7 @@ export function profileAfterRun(profile: Profile, run: RunState): Profile {
   if (p.settledRun === id) return p;
   p.settledRun = id;
   p.gems = run.gems + favorGems(run.favors); // leftover Favors become gems
-  for (const id of run.ownedItemIds) if (!p.ownedItemIds.includes(id)) p.ownedItemIds.push(id);
+  p.ownedItemIds = mergeItemIds(p.ownedItemIds, run.ownedItemIds);
   const skins = [...run.ownedPawnSkinIds];
   for (const id of skins) if (id !== 'basic' && !p.ownedPawnSkinIds.includes(id)) p.ownedPawnSkinIds.push(id);
   p.pawnSkinId = run.pawnSkinId;
@@ -1754,14 +1811,16 @@ export function profileAfterRun(profile: Profile, run: RunState): Profile {
 }
 
 /**
- * Gem Store: buys a permanent item straight from the profile (between runs). Returns the new profile, or null when the
- * item is unknown, already owned, or the gems fall short (the caller keeps its profile). Pure; the input is not changed.
+ * Gem Store: buys the next level of a permanent item straight from the profile (between runs). Returns the new profile, or null when the
+ * item is unknown, already at its max level, or the gems fall short (the caller keeps its profile). Pure; the input is not changed.
  */
 export function profileBuyItem(profile: Profile, id: string): Profile | null {
-  const it = PERMANENT_ITEMS.find((x) => x.id === id);
-  if (it === undefined || profile.ownedItemIds.includes(id) || profile.gems < it.price) return null;
+  const level = itemLevel(profile, id);
+  if (level >= itemMaxLevel(id)) return null; // unknown id (max 0) or already at the top level
+  const price = itemPrice(id, level + 1);
+  if (profile.gems < price) return null;
   const p = copyProfile(profile);
-  p.gems -= it.price;
+  p.gems -= price;
   p.ownedItemIds.push(id);
   return p;
 }

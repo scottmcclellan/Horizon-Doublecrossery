@@ -33,7 +33,7 @@ import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionE
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {netWorth, seatMod, unitBonus} from './core/rules';
-import {LESSON_DONE_LINE, LESSON_SEED, LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, matchSkills, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
+import {LESSON_DONE_LINE, LESSON_SEED, LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeItemIds, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
 import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
@@ -93,7 +93,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-14-store-1';
+const BUILD_STAMP = '2026-12-14-levels-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -3274,7 +3274,7 @@ interface StoreRow {
 
 /** Every Gem Store entry in row order: the permanent upgrades, then the pawn figurines (PAWN_SKINS; the Minotaur is not one). */
 function storeEntries(): StoreEntry[] {
-  const out: StoreEntry[] = PERMANENT_ITEMS.map((it) => ({id: it.id, skin: false, name: plain(it.name), desc: plain(it.effect), price: it.price}));
+  const out: StoreEntry[] = PERMANENT_ITEMS.map((it) => ({id: it.id, skin: false, name: plain(it.name), desc: plain(it.effect), price: itemPrice(it.id, 1)}));
   for (const s of PAWN_SKINS) out.push({id: s.id, skin: true, name: plain(s.name), desc: plain(s.description), price: s.price});
   return out;
 }
@@ -5351,20 +5351,23 @@ export class DcHud extends Component {
   /** One store row from the profile. Upgrade: Buy when affordable, Owned once bought. Figurine: Buy, then Equip when owned, Equipped on the one in use. */
   private storeRow(e: StoreEntry): StoreRow {
     const p = this.profile;
-    const owned = e.skin ? e.id === 'basic' || p.ownedPawnSkinIds.includes(e.id) : p.ownedItemIds.includes(e.id);
+    const level = e.skin ? 0 : itemLevel(p, e.id);
+    const maxLevel = e.skin ? 1 : itemMaxLevel(e.id);
+    const owned = e.skin ? e.id === 'basic' || p.ownedPawnSkinIds.includes(e.id) : level >= maxLevel;
+    const nextPrice = e.skin ? e.price : itemPrice(e.id, level + 1);
     const equipped = e.skin && owned && p.pawnSkinId === e.id;
-    const buy = e.skin ? (!owned && p.gems >= e.price) || (owned && !equipped) : !owned && p.gems >= e.price;
+    const buy = e.skin ? (!owned && p.gems >= e.price) || (owned && !equipped) : !owned && p.gems >= nextPrice;
     const showOwned = e.skin ? equipped : owned;
     return {
       name: e.name,
-      desc: e.desc,
-      price: owned ? '' : `${e.price}`,
-      priceShow: !owned && e.price > 0,
+      desc: !e.skin && maxLevel > 1 ? `Level ${Math.min(level + 1, maxLevel)} of ${maxLevel}. ${e.desc}` : e.desc,
+      price: owned ? '' : `${nextPrice}`,
+      priceShow: !owned && nextPrice > 0,
       border: showOwned ? STORE_BORDER_OWNED : buy ? STOP_CARD_BORDER_PICKED : STOP_CARD_BORDER,
       dim: showOwned || buy ? STOP_DIM_OFF : STOP_DIM_ON,
       buy,
       owned: showOwned,
-      label: e.skin ? (equipped ? 'Equipped' : owned ? 'Equip' : 'Buy') : owned ? 'Owned' : 'Buy',
+      label: e.skin ? (equipped ? 'Equipped' : owned ? 'Equip' : 'Buy') : owned ? (maxLevel > 1 ? 'Maxed' : 'Owned') : 'Buy',
     };
   }
 
@@ -5415,7 +5418,7 @@ export class DcHud extends Component {
     let spent = 0;
     if (!e.skin) {
       next = profileBuyItem(p, e.id);
-      spent = e.price;
+      spent = next === null ? 0 : p.gems - next.gems;
     } else if (e.id === 'basic' || p.ownedPawnSkinIds.includes(e.id)) {
       if (p.pawnSkinId !== e.id) next = {...p, pawnSkinId: e.id};
     } else if (p.gems >= e.price) {
@@ -5436,7 +5439,7 @@ export class DcHud extends Component {
     const r = this.pendingRun;
     if (r === null) return;
     r.gems = Math.max(0, r.gems - spent);
-    if (itemId !== null && !r.ownedItemIds.includes(itemId)) r.ownedItemIds = [...r.ownedItemIds, itemId];
+    if (itemId !== null) r.ownedItemIds = mergeItemIds(r.ownedItemIds, this.profile.ownedItemIds);
     if (skinId !== null && !r.ownedPawnSkinIds.includes(skinId)) r.ownedPawnSkinIds = [...r.ownedPawnSkinIds, skinId];
     if (skinId !== null) r.pawnSkinId = skinId;
   }
@@ -6940,16 +6943,14 @@ export class DcHud extends Component {
   private mergeLateLoad(loaded: Profile): void {
     if (this.lateMerged) return;
     this.lateMerged = true;
-    const items = [...this.profile.ownedItemIds];
-    for (const id of loaded.ownedItemIds) if (!items.includes(id)) items.push(id);
+    const items = mergeItemIds(this.profile.ownedItemIds, loaded.ownedItemIds);
     const skins = [...this.profile.ownedPawnSkinIds];
     for (const id of loaded.ownedPawnSkinIds) if (!skins.includes(id)) skins.push(id);
     this.profile = {...this.profile, gems: this.profile.gems + loaded.gems, ownedItemIds: items, ownedPawnSkinIds: skins, lessonDone: this.profile.lessonDone || loaded.lessonDone};
     setLessonDone(this.profile.lessonDone);
     const live = this.run;
     if (live !== null) {
-      const runItems = [...live.ownedItemIds];
-      for (const id of loaded.ownedItemIds) if (!runItems.includes(id)) runItems.push(id);
+      const runItems = mergeItemIds(live.ownedItemIds, loaded.ownedItemIds);
       const runSkins = [...live.ownedPawnSkinIds];
       for (const id of loaded.ownedPawnSkinIds) if (id !== 'basic' && !runSkins.includes(id)) runSkins.push(id);
       this.run = {...live, gems: live.gems + loaded.gems, ownedItemIds: runItems, ownedPawnSkinIds: runSkins};

@@ -171,10 +171,10 @@ function encodeSaveObj(run, profile = defaultProfile()) {
 
 test('unknown ids: profile ids dropped, run with unknown item ids stripped, other unknown ids drop the run, profile kept', () => {
   const o = encodeSaveObj(createRun(5));
-  o.p[0] = 9; o.p[1] = ['gone', PERMANENT_ITEMS[0].id, PERMANENT_ITEMS[0].id]; o.p[2] = ['nope']; o.p[3] = 'nope';
+  o.p[0] = 9; o.p[1] = ['gone', PERMANENT_ITEMS[1].id, PERMANENT_ITEMS[1].id]; o.p[2] = ['nope']; o.p[3] = 'nope';
   let r = decodeSave(seal(o));
   assert.equal(r.ok, true);
-  assert.deepEqual(r.data.profile.ownedItemIds, [PERMANENT_ITEMS[0].id]);
+  assert.deepEqual(r.data.profile.ownedItemIds, [PERMANENT_ITEMS[1].id], 'unknown dropped; a one-level item listed twice keeps one copy');
   assert.deepEqual(r.data.profile.ownedPawnSkinIds, []);
   assert.equal(r.data.profile.pawnSkinId, 'basic');
   assert.equal(r.data.profile.gems, 9);

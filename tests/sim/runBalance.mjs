@@ -423,8 +423,8 @@ function dumpMap() {
   for (const r of R.BOSS_RESTRICTIONS) o.push(`- ${r.id}: ${r.text}`);
   o.push('', '## Power-ups (Favors; market price; next board only)', '', '| id | price | scope | effect |', '|---|---|---|---|');
   for (const p of R.POWER_UPS) o.push(`| ${p.id} | ${p.price} | ${p.scope} | ${p.effect} |`);
-  o.push('', '## Permanent items (gems; one gem slot per market)', '', '| id | price | scope | effect |', '|---|---|---|---|');
-  for (const p of R.PERMANENT_ITEMS) o.push(`| ${p.id} | ${p.price} | ${p.scope} | ${p.effect} |`);
+  o.push('', '## Permanent items (gems; price per level)', '', '| id | prices | scope | effect |', '|---|---|---|---|');
+  for (const p of R.PERMANENT_ITEMS) o.push(`| ${p.id} | ${p.prices.join('/')} | ${p.scope} | ${p.effect} |`);
   o.push('', '## Example generated maps (seed 1)', '');
   for (const id of R.BRANCH_MAP_IDS) {
     const map = R.generateBranchMap(id, 1);
