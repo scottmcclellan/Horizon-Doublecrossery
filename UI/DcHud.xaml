@@ -2342,6 +2342,15 @@
             <Border Margin="130,1480,0,0" Width="820" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="16" IsHitTestVisible="False"/>
             <TextBlock Margin="130,1498,0,0" Width="820" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTap}" FontSize="44" Foreground="#101018" TextAlignment="Center" IsHitTestVisible="False"/>
           </Grid>
+          <Grid Width="1080" Height="2340" Visibility="{Binding showPopupExitArt, Converter={StaticResource BoolToVis}}">
+            <Border Margin="114,874,0,0" Width="852" Height="752" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+            <Image Margin="90,850,0,0" Width="900" Height="800" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+            <Image Margin="150,874,0,0" Width="780" Height="300" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding popupExitBanner}" Stretch="Uniform" IsHitTestVisible="False"/>
+            <TextBlock Margin="130,1188,0,0" Width="820" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTitle}" FontSize="52" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="130,1268,0,0" Width="820" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupBody}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="130,1528,0,0" Width="820" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#FFD23F" CornerRadius="16" IsHitTestVisible="False"/>
+            <TextBlock Margin="130,1546,0,0" Width="820" Height="64" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding popupTap}" FontSize="44" Foreground="#101018" TextAlignment="Center" IsHitTestVisible="False"/>
+          </Grid>
           <Grid Width="1080" Height="2340" Visibility="{Binding showPopupHero, Converter={StaticResource BoolToVis}}">
             <Border Margin="114,844,0,0" Width="852" Height="810" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
             <Image Margin="90,820,0,0" Width="900" Height="858" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
@@ -2357,11 +2366,20 @@
 
       <!-- Knockout exits: while showPopupExit (the person is out on a run board; the run is already settled as lost) the popup shows these two buttons over its empty body area; the tap strip below them carries the gems line. Main menu = onEndMenu, New run = onPlayAgain. -->
       <Button Style="{StaticResource DcPlateMid}" Margin="130,1340,0,0" Width="400" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-              Command="{Binding events.onEndMenu}" Visibility="{Binding showPopupExit, Converter={StaticResource BoolToVis}}">
+              Command="{Binding events.onEndMenu}" Visibility="{Binding showPopupExitPlain, Converter={StaticResource BoolToVis}}">
         <TextBlock Text="Main menu" FontSize="48" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
       </Button>
       <Button Style="{StaticResource DcPlateGold}" Margin="550,1340,0,0" Width="400" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-              Command="{Binding events.onPlayAgain}" Visibility="{Binding showPopupExit, Converter={StaticResource BoolToVis}}">
+              Command="{Binding events.onPlayAgain}" Visibility="{Binding showPopupExitPlain, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="New run" FontSize="48" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Button>
+      <!-- The same two buttons for the banner layout (showPopupExitArt): 48 px lower, over its empty body area. -->
+      <Button Style="{StaticResource DcPlateMid}" Margin="130,1388,0,0" Width="400" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onEndMenu}" Visibility="{Binding showPopupExitArt, Converter={StaticResource BoolToVis}}">
+        <TextBlock Text="Main menu" FontSize="48" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+      </Button>
+      <Button Style="{StaticResource DcPlateGold}" Margin="550,1388,0,0" Width="400" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+              Command="{Binding events.onPlayAgain}" Visibility="{Binding showPopupExitArt, Converter={StaticResource BoolToVis}}">
         <TextBlock Text="New run" FontSize="48" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
       </Button>
 
@@ -2489,44 +2507,86 @@
         </Button>
       </Grid>
 
-      <!-- Match-end panel -->
+      <!-- Match-end panel: two layouts inside showEnd, endArtShow (780x300 banner on top, everything else 170 lower, frame 490..1790) and endPlainShow (no banner, used while the picture is pending). -->
       <Grid Visibility="{Binding showEnd, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#D0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-        <Border Margin="114,664,0,0" Width="852" Height="932" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
-        <Image Margin="90,640,0,0" Width="900" Height="980" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
-        <TextBlock Margin="130,676,0,0" Width="820" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endTitle}" FontSize="72" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="130,790,0,0" Width="820" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endReason}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="130,930,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL0}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="130,990,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL1}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="130,1050,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL2}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="130,1110,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL3}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcPlateGold}" Margin="114,1400,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Command="{Binding events.onPlayAgain}">
-          <TextBlock Text="{Binding playAgainText}" FontSize="48" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
-        </Button>
-        <Button Style="{StaticResource DcPlateMid}" Margin="546,1400,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Command="{Binding events.onEndMenu}">
-          <TextBlock Text="Menu" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
-        </Button>
+        <Grid Visibility="{Binding endPlainShow, Converter={StaticResource BoolToVis}}">
+          <Border Margin="114,664,0,0" Width="852" Height="932" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+          <Image Margin="90,640,0,0" Width="900" Height="980" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,676,0,0" Width="820" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endTitle}" FontSize="72" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,790,0,0" Width="820" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endReason}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,930,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL0}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,990,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL1}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,1050,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL2}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,1110,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL3}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <Button Style="{StaticResource DcPlateGold}" Margin="114,1400,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                  Command="{Binding events.onPlayAgain}">
+            <TextBlock Text="{Binding playAgainText}" FontSize="48" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Button>
+          <Button Style="{StaticResource DcPlateMid}" Margin="546,1400,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                  Command="{Binding events.onEndMenu}">
+            <TextBlock Text="Menu" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Button>
+        </Grid>
+        <Grid Visibility="{Binding endArtShow, Converter={StaticResource BoolToVis}}">
+          <Border Margin="114,514,0,0" Width="852" Height="1252" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+          <Image Margin="90,490,0,0" Width="900" Height="1300" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Image Margin="150,526,0,0" Width="780" Height="300" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding endBanner}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,846,0,0" Width="820" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endTitle}" FontSize="72" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,960,0,0" Width="820" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endReason}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,1100,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL0}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,1160,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL1}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,1220,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL2}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,1280,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL3}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <Button Style="{StaticResource DcPlateGold}" Margin="114,1570,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                  Command="{Binding events.onPlayAgain}">
+            <TextBlock Text="{Binding playAgainText}" FontSize="48" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Button>
+          <Button Style="{StaticResource DcPlateMid}" Margin="546,1570,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                  Command="{Binding events.onEndMenu}">
+            <TextBlock Text="Menu" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Button>
+        </Grid>
       </Grid>
 
-      <!-- Run-end screen: one full-screen opaque panel shown while runEndShow (run won or lost). Same look as the stop screens; the buttons reuse the end-panel commands (New run = onPlayAgain, Menu = onEndMenu). -->
+      <!-- Run-end screen: one full-screen opaque panel shown while runEndShow (run won or lost). Two layouts inside it: runEndArtShow (780x300 banner on top, everything else 160 lower, frame 260..1760) and runEndPlainShow (no banner, used while the picture is pending). Same look as the stop screens; the buttons reuse the end-panel commands (New run = onPlayAgain, Menu = onEndMenu). -->
       <Grid Visibility="{Binding runEndShow, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#FF0A0A10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-        <Border Margin="64,444,0,0" Width="952" Height="1132" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
-        <Image Margin="40,420,0,0" Width="1000" Height="1180" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
-        <TextBlock Margin="80,500,0,0" Width="920" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndTitle}" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="80,640,0,0" Width="920" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndLine}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="80,840,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndBoards}" FontSize="48" Foreground="#E0E0E0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <TextBlock Margin="80,950,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndGems}" FontSize="44" Foreground="#5FE3F0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-        <Button Style="{StaticResource DcPlateGold}" Margin="90,1260,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Command="{Binding events.onPlayAgain}">
-          <TextBlock Text="New run" FontSize="56" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
-        </Button>
-        <Button Style="{StaticResource DcPlateMid}" Margin="570,1260,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Command="{Binding events.onEndMenu}">
-          <TextBlock Text="Menu" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
-        </Button>
+        <Grid Visibility="{Binding runEndPlainShow, Converter={StaticResource BoolToVis}}">
+          <Border Margin="64,444,0,0" Width="952" Height="1132" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+          <Image Margin="40,420,0,0" Width="1000" Height="1180" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <TextBlock Margin="80,500,0,0" Width="920" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndTitle}" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="80,640,0,0" Width="920" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndLine}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="80,840,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndBoards}" FontSize="48" Foreground="#E0E0E0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="80,950,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndGems}" FontSize="44" Foreground="#5FE3F0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="80,1030,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndFavorGems}" FontSize="40" Foreground="#5FE3F0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <Button Style="{StaticResource DcPlateGold}" Margin="90,1260,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                  Command="{Binding events.onPlayAgain}">
+            <TextBlock Text="New run" FontSize="56" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Button>
+          <Button Style="{StaticResource DcPlateMid}" Margin="570,1260,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                  Command="{Binding events.onEndMenu}">
+            <TextBlock Text="Menu" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Button>
+        </Grid>
+        <Grid Visibility="{Binding runEndArtShow, Converter={StaticResource BoolToVis}}">
+          <Border Margin="64,284,0,0" Width="952" Height="1452" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+          <Image Margin="40,260,0,0" Width="1000" Height="1500" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Image Margin="150,300,0,0" Width="780" Height="300" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding runEndBanner}" Stretch="Uniform" IsHitTestVisible="False"/>
+          <TextBlock Margin="80,660,0,0" Width="920" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndTitle}" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="80,800,0,0" Width="920" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndLine}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="80,1000,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndBoards}" FontSize="48" Foreground="#E0E0E0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="80,1110,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndGems}" FontSize="44" Foreground="#5FE3F0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="80,1190,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndFavorGems}" FontSize="40" Foreground="#5FE3F0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <Button Style="{StaticResource DcPlateGold}" Margin="90,1420,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                  Command="{Binding events.onPlayAgain}">
+            <TextBlock Text="New run" FontSize="56" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Button>
+          <Button Style="{StaticResource DcPlateMid}" Margin="570,1420,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                  Command="{Binding events.onEndMenu}">
+            <TextBlock Text="Menu" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          </Button>
+        </Grid>
       </Grid>
 
       <!-- Gem Store (opened from the title screen only, no match running): one full-screen opaque panel shown while storeShow. Ten fixed rows (store0..store9), 140 high at a 154 pitch under the banner, name 40 px; page 1 holds the nine permanent upgrades then figurines, More turns the page. The row label (store0Label..) is Buy or Equip on the plate, Owned or Equipped as green text. Row state: owned (Owned text), affordable (Buy box), too expensive (price dimmed by the bound overlay, tap ignored). -->

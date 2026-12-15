@@ -15,9 +15,9 @@ const MENU_XAML = read('UI/DcMenu.xaml');
 const edition = GAME_DATA.editions.dungeon ?? Object.values(GAME_DATA.editions)[0];
 const poolSize = Object.values(edition.sets).reduce((n, set) => n + set.tiles.length, 0) + GAME_DATA.sideDeck.length;
 
-test('welcome card data: title, body, no art, and the 52 in the body is the real pool size', () => {
+test('welcome card data: title, body, art lesson_welcome, and the 52 in the body is the real pool size', () => {
   assert.equal(LESSON_WELCOME_CARD.title, 'Welcome to Doublecrossery');
-  assert.equal(LESSON_WELCOME_CARD.art, undefined, 'picture-less card uses the plain layout');
+  assert.equal(LESSON_WELCOME_CARD.art, 'lesson_welcome');
   assert.ok(LESSON_WELCOME_CARD.body.includes('bribe phase'));
   assert.ok(LESSON_WELCOME_CARD.body.includes('walked once around the dungeon'));
   const n = /dealt at random from (\d+) chambers/.exec(LESSON_WELCOME_CARD.body);
@@ -91,9 +91,10 @@ test('headers: map and market bind board/gold/Favors/gems, and every binding is 
   assert.ok(HUD.includes('vm.mapGold = `${run.gold}`;') && HUD.includes('vm.mapFavors = `Favors ${run.favors}`;') && HUD.includes('vm.mapGems = `${run.gems}`;'));
   assert.ok(HUD.includes('vm.stopGold = `${hdr.gold}`;') && HUD.includes('vm.stopFavors = `Favors ${hdr.favors}`;') && HUD.includes('vm.stopGems = `${hdr.gems}`;'));
   assert.ok(HUD.includes("this.viewModel.gemIconImg = dcTexture('icon_gem');"));
-  // icon slots stay null until the art exists, and are never assigned a texture by accident
+  // icon slots default to null and are set from the favors_icon texture
   assert.ok(/mapUiFavorsIcon: Maybe<TextureAsset> = null;/.test(HUD) && /stopFavorsIcon: Maybe<TextureAsset> = null;/.test(HUD));
-  assert.ok(!/(vm|viewModel)\.(mapUiFavorsIcon|stopFavorsIcon) = /.test(HUD));
+  assert.ok(HUD.includes("vm.mapUiFavorsIcon = dcTexture('favors_icon');") && HUD.includes("vm.stopFavorsIcon = dcTexture('favors_icon');"));
+  assert.ok(HUD.includes("(e.currency === 'favors' ? (dcTexture('favors_icon') ?? dcTexture('runmap_ui_coin')) : dcTexture('icon_gem'))"), 'market Favor price icon');
   // Enter dungeon button: plate picture, labels by state, tap handler and its no-node gate untouched
   assert.ok(HUD.includes("vm.mapPlateImg = dcTexture(chosen !== undefined ? 'uia_plate_gold_wide' : 'uia_plate_wide');"));
   assert.ok(HUD.includes('vm.mapPrimaryOn = chosen !== undefined;') && HUD.includes('vm.mapPrimaryOffShow = chosen === undefined;'));

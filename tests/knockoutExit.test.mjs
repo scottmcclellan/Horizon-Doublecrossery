@@ -79,7 +79,8 @@ test('source: popup is not dismissed by tap or fast pace; sounds', () => {
   assert.match(HUD, /const exitPop = pop !== undefined && !battling && pop\.exit === true;/);
   assert.match(HUD, /if \(exitPop\) \{\s*\/\/[^\n]*\n\s*if \(this\.endSoundedFor !== match\) \{\s*this\.endSoundedFor = match;\s*dcFeedback\('runLost'\);\s*\}\s*\} else \{\s*dcFeedback\('popupOpen'\);/);
   assert.match(HUD, /vm\.showPopupExit = exitPop;/);
-  assert.match(HUD, /`Gems earned \$\{this\.run\.gemsEarned \+ favorGems\(this\.run\.favors\)\}   Favors earned \$\{this\.run\.favorsEarned\}   Total \$\{this\.profile\.gems\}`/);
+  assert.match(HUD, /function runGemsText\(run: RunState\): string \{\s*return `Gems earned \$\{run\.gemsEarned \+ favorGems\(run\.favors\)\}`;/);
+  assert.match(HUD, /\? \(this\.run !== null \? runGemsText\(this\.run\) : 'Your run is over'\)/, 'popup tap strip shows the gems line');
   // payout sound only fires from the end panel, which a null matchResult never shows
   assert.match(HUD, /const endShown = this\.ended && result !== null && /);
   assert.match(HUD, /const BUILD_STAMP = '\d{4}-\d{2}-\d{2}-[a-z]+-\d+';/);
@@ -103,17 +104,64 @@ test('source: both exits reset state (popups cleared by goToMenu and startMatch;
   assert.match(HUD, /private tapPlayAgain\(\): void \{\s*if \(!this\.ended \|\| this\.stopOn \|\| this\.mapOn\) return;/);
 });
 
-test('xaml: two exit buttons after the popup scrim, bound to existing events and showPopupExit', () => {
+test('xaml: banner and plain knocked-out layouts, each with two exit buttons after the popup scrim, gated by showPopupExitArt / showPopupExitPlain', () => {
   const scrim = XAML.indexOf('Command="{Binding events.onPopupContinue}" Visibility="{Binding showPopup, Converter');
-  const menuBtn = XAML.indexOf('Command="{Binding events.onEndMenu}" Visibility="{Binding showPopupExit, Converter={StaticResource BoolToVis}}">');
-  const againBtn = XAML.indexOf('Command="{Binding events.onPlayAgain}" Visibility="{Binding showPopupExit, Converter={StaticResource BoolToVis}}">');
-  assert.ok(scrim > 0 && menuBtn > scrim && againBtn > menuBtn, 'declared after the scrim, so they sit above it');
-  assert.match(XAML, /Margin="130,1340,0,0" Width="400" Height="120"[^>]*\n\s*Command="\{Binding events\.onEndMenu\}" Visibility="\{Binding showPopupExit/);
-  assert.match(XAML, /Margin="550,1340,0,0" Width="400" Height="120"[^>]*\n\s*Command="\{Binding events\.onPlayAgain\}" Visibility="\{Binding showPopupExit/);
-  assert.match(XAML, /Text="Main menu" FontSize="48"/);
-  assert.match(XAML, /Text="New run" FontSize="48"/);
-  assert.equal((XAML.match(/showPopupExit/g) ?? []).length, 3, "comment plus the two bindings");
+  const btn = (cmd, flag) => XAML.indexOf(`Command="{Binding events.${cmd}}" Visibility="{Binding ${flag}, Converter={StaticResource BoolToVis}}">`);
+  const plainMenu = btn('onEndMenu', 'showPopupExitPlain');
+  const plainAgain = btn('onPlayAgain', 'showPopupExitPlain');
+  const artMenu = btn('onEndMenu', 'showPopupExitArt');
+  const artAgain = btn('onPlayAgain', 'showPopupExitArt');
+  assert.ok(scrim > 0 && plainMenu > scrim && plainAgain > plainMenu && artMenu > plainAgain && artAgain > artMenu, 'declared after the scrim, so they sit above it');
+  assert.match(XAML, /Margin="130,1340,0,0" Width="400" Height="120"[^>]*\n\s*Command="\{Binding events\.onEndMenu\}" Visibility="\{Binding showPopupExitPlain/);
+  assert.match(XAML, /Margin="550,1340,0,0" Width="400" Height="120"[^>]*\n\s*Command="\{Binding events\.onPlayAgain\}" Visibility="\{Binding showPopupExitPlain/);
+  assert.match(XAML, /Margin="130,1388,0,0" Width="400" Height="120"[^>]*\n\s*Command="\{Binding events\.onEndMenu\}" Visibility="\{Binding showPopupExitArt/);
+  assert.match(XAML, /Margin="550,1388,0,0" Width="400" Height="120"[^>]*\n\s*Command="\{Binding events\.onPlayAgain\}" Visibility="\{Binding showPopupExitArt/);
+  assert.equal((XAML.match(/Text="Main menu" FontSize="48"/g) ?? []).length, 2);
+  assert.equal((XAML.match(/Text="New run" FontSize="48"/g) ?? []).length, 2);
+  // the banner layout is its own popup grid inside the scrim, gated by showPopupExitArt, banner bound to popupExitBanner
+  const art = XAML.indexOf('<Grid Width="1080" Height="2340" Visibility="{Binding showPopupExitArt, Converter={StaticResource BoolToVis}}">');
+  assert.ok(art > scrim && art < plainMenu, "banner popup grid is inside the scrim button");
+  assert.match(XAML.slice(art, art + 900), /Source="\{Binding popupExitBanner\}"/);
+  assert.equal((XAML.match(/Binding popupExitBanner\}/g) ?? []).length, 1);
+  // view model: declared and assigned, exactly one layout on while showPopupExit
+  for (const f of ['showPopupExitArt', 'showPopupExitPlain']) assert.match(HUD, new RegExp(`public ${f}: boolean = false;`));
+  assert.match(HUD, /public popupExitBanner: Maybe<TextureAsset> = null;/);
+  assert.match(HUD, /const exitBanner = exitPop && heroKey === null \? dcTexture\('end_lose'\) : null;/);
+  assert.match(HUD, /vm\.popupExitBanner = exitBanner;/);
+  assert.match(HUD, /vm\.showPopupExitArt = exitBanner !== null;/);
+  assert.match(HUD, /vm\.showPopupExitPlain = exitPop && exitBanner === null;/);
+  assert.equal((XAML.match(/showPopupExit/g) ?? []).length, 7, 'comments plus the bindings');
   assert.equal((XAML.match(/Opacity=/g) ?? []).length, 28);
   assert.equal((XAML.match(/<Trigger/g) ?? []).length, 7);
   assert.equal((XAML.match(/<b:EventTrigger /g) ?? []).length, 2);
+});
+
+test('end panels: match-end and run-end each have a banner and a plain layout; banners bound, declared, assigned; texture keys exist', () => {
+  const grab = (flag) => {
+    const start = XAML.indexOf(`<Grid Visibility="{Binding ${flag}, Converter={StaticResource BoolToVis}}">`);
+    assert.ok(start >= 0, `${flag} layout exists`);
+    assert.equal(XAML.split(`Binding ${flag},`).length - 1, 1, `${flag} gates exactly one block`);
+    return XAML.slice(start, XAML.indexOf('\n        </Grid>', start));
+  };
+  for (const [plainFlag, artFlag, banner] of [['endPlainShow', 'endArtShow', 'endBanner'], ['runEndPlainShow', 'runEndArtShow', 'runEndBanner']]) {
+    const plain = grab(plainFlag);
+    const art = grab(artFlag);
+    assert.ok(!plain.includes(`Binding ${banner}}`), `${plainFlag} layout has no banner`);
+    assert.match(art, new RegExp(`<Image [^>]*Source="\\{Binding ${banner}\\}"`));
+    for (const block of [plain, art]) {
+      assert.equal((block.match(/events\.onPlayAgain/g) ?? []).length, 1);
+      assert.equal((block.match(/events\.onEndMenu/g) ?? []).length, 1);
+    }
+    assert.match(HUD, new RegExp(`public ${banner}: Maybe<TextureAsset> = null;`));
+    assert.match(HUD, new RegExp(`public ${artFlag}: boolean = false;`));
+    assert.match(HUD, new RegExp(`public ${plainFlag}: boolean = false;`));
+    assert.match(HUD, new RegExp(`vm\\.${banner} = ${banner === 'endBanner' ? 'endBanner' : 'runBanner'};`));
+    assert.match(HUD, new RegExp(`vm\\.${artFlag} = \\w+ !== null;`));
+    assert.match(HUD, new RegExp(`vm\\.${plainFlag} = \\w+ === null;`));
+  }
+  // which key is picked when
+  assert.match(HUD, /const runBanner = dcTexture\(run\.status === 'won' \? 'run_cleared' : 'run_lost'\);/);
+  assert.match(HUD, /const endBanner = dcTexture\(result\.humanWon \? 'end_win' : 'end_lose'\);/);
+  const assets = read('scripts/DcAssets.ts');
+  for (const k of ['end_win', 'end_lose', 'run_cleared', 'run_lost']) assert.match(assets, new RegExp(`\\b${k}\\s*:\\s*new TextureAsset`), `${k} in DC_TEXTURES`);
 });

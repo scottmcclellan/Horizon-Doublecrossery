@@ -253,6 +253,14 @@ export const DC_TEXTURES = {
   lesson_outbid: new TextureAsset("trashbyrdsteam/lesson_outbid_png_4c406da4@lesson_outbid.png"),
   lesson_siege: new TextureAsset("trashbyrdsteam/lesson_siege_png_63d88c31@lesson_siege.png"),
   lesson_swing: new TextureAsset("trashbyrdsteam/lesson_swing_png_87fe25a5@lesson_swing.png"),
+  lesson_welcome: new TextureAsset("trashbyrdsteam/lesson_welcome_png_a5a7d6f5@lesson_welcome.png"),
+  lesson_claim: new TextureAsset("trashbyrdsteam/lesson_claim_png_6457c76a@lesson_claim.png"),
+  lesson_spare: new TextureAsset("trashbyrdsteam/lesson_spare_png_05f7e0a9@lesson_spare.png"),
+  end_win: new TextureAsset("trashbyrdsteam/end_win_png_e974f4d9@end_win.png"),
+  end_lose: new TextureAsset("trashbyrdsteam/end_lose_png_520f6ea5@end_lose.png"),
+  run_cleared: new TextureAsset("trashbyrdsteam/run_cleared_png_87f08530@run_cleared.png"),
+  run_lost: new TextureAsset("trashbyrdsteam/run_lost_png_34786a2c@run_lost.png"),
+  favors_icon: new TextureAsset("trashbyrdsteam/favors_icon_png_81961d27@favors_icon.png"),
 };
 
 export type DcTextureKey = keyof typeof DC_TEXTURES;

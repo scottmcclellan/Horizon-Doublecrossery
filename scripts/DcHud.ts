@@ -51,6 +51,15 @@ import {clearProgress, resumeCard, startTutorialSession} from './core/tutorial/s
 import type {TutorialSession} from './core/tutorial/session';
 
 /** The one place that sets the lesson card gates: both layout flags always follow showLessonCard, so a clear can never leave a card stuck. */
+function runGemsText(run: RunState): string {
+  return `Gems earned ${run.gemsEarned + favorGems(run.favors)}`;
+}
+/** The second reward item: the gems that unspent Favors turned into (part of the number above), '' when none were converted. */
+function runFavorGemsText(run: RunState): string {
+  const n = favorGems(run.favors);
+  return n > 0 ? `${n} from unspent Favors` : '';
+}
+
 function setLessonCard(vm: DcHudViewModel, cardUp: boolean, card: LessonCard | null): void {
   const cardArt = card !== null && card.art !== undefined ? dcTexture(card.art) : null;
   vm.lessonCardArt = cardArt;
@@ -93,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-14-levels-1';
+const BUILD_STAMP = '2026-12-14-art-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -1308,6 +1317,10 @@ export class DcHudViewModel extends UiViewModel {
   public showPopupHero: boolean = false;
   /** True while the person's run-ending knockout popup is up: the Main menu and New run buttons show. */
   public showPopupExit: boolean = false;
+  /** The knocked-out popup in its two layouts (exactly one is on while showPopupExit): with the end_lose banner, and the plain one used while that picture is pending. */
+  public showPopupExitArt: boolean = false;
+  public showPopupExitPlain: boolean = false;
+  public popupExitBanner: Maybe<TextureAsset> = null;
   /** Siege battle panel: visibility, title, side names, bonus lines, totals, Victory tags and one 3D die per side. */
   public showBattle: boolean = false;
   public battleTitle: string = '';
@@ -1324,6 +1337,10 @@ export class DcHudViewModel extends UiViewModel {
   public battleDefDice: DrawingCommandData = new DrawingCommandData();
   public showPopupPlain: boolean = true;
   public showEnd: boolean = false;
+  /** Board end panel banner (end_win or end_lose) and its two layouts, shown inside showEnd. */
+  public endBanner: Maybe<TextureAsset> = null;
+  public endArtShow: boolean = false;
+  public endPlainShow: boolean = false;
   public showLeave: boolean = false;
   /** In-game menu settings (DcFeedback): slider levels 0..10, labels like 'Music: 30%', Haptics toggle label. */
   public musicLevel: number = 3;
@@ -1458,6 +1475,12 @@ export class DcHudViewModel extends UiViewModel {
   public runEndLine: string = '';
   public runEndBoards: string = '';
   public runEndGems: string = '';
+  /** 'N from unspent Favors' ('' when no Favors were converted). */
+  public runEndFavorGems: string = '';
+  /** Run end banner (run_cleared or run_lost) and its two layouts, shown inside runEndShow. */
+  public runEndBanner: Maybe<TextureAsset> = null;
+  public runEndArtShow: boolean = false;
+  public runEndPlainShow: boolean = false;
   public storeShow: boolean = false;
   public storeGems: string = '';
   public storeMoreText: string = '';
@@ -5099,12 +5122,16 @@ export class DcHud extends Component {
     vm.popupTitle = pop !== undefined ? pop.title : '';
     vm.popupBody = pop !== undefined ? pop.body : '';
     vm.popupTap = exitPop
-      ? (this.run !== null ? `Gems earned ${this.run.gemsEarned + favorGems(this.run.favors)}   Favors earned ${this.run.favorsEarned}   Total ${this.profile.gems}` : 'Your run is over')
+      ? (this.run !== null ? runGemsText(this.run) : 'Your run is over')
       : this.popups.length > 1 ? `Tap to continue (${this.popups.length - 1} more)` : 'Tap to continue';
     const heroKey = pop !== undefined ? pop.heroKey : null;
     vm.popupArt = pop !== undefined && heroKey === null && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
     vm.showPopupHero = heroKey !== null;
-    vm.showPopupPlain = heroKey === null;
+    const exitBanner = exitPop && heroKey === null ? dcTexture('end_lose') : null;
+    vm.popupExitBanner = exitBanner;
+    vm.showPopupExitArt = exitBanner !== null;
+    vm.showPopupExitPlain = exitPop && exitBanner === null;
+    vm.showPopupPlain = heroKey === null && exitBanner === null;
     vm.popupHeroArt = heroKey === 'siege_win_1' ? dcTexture('siege_win_1') : heroKey === 'siege_win_2' ? dcTexture('siege_win_2') : heroKey === 'siege_win_3' ? dcTexture('siege_win_3') : heroKey === 'siege_win_4' ? dcTexture('siege_win_4') : heroKey === 'bribe_settled_1' ? dcTexture('bribe_settled_1') : heroKey === 'bribe_settled_2' ? dcTexture('bribe_settled_2') : heroKey === 'bribe_settled_3' ? dcTexture('bribe_settled_3') : heroKey === 'outbid_1' ? dcTexture('outbid_1') : heroKey === 'siege_fail_1' ? dcTexture('siege_fail_1') : heroKey === 'siege_fail_2' ? dcTexture('siege_fail_2') : null;
 
     this.renderTutorial(match, chooserShown, pop !== undefined && !battling, deciding);
@@ -5140,10 +5167,20 @@ export class DcHud extends Component {
         ? `You defeated ${rivals.join(' and ')}`
         : result.winner === null ? `Nobody took board ${run.boardIndex} of ${total}` : `${winnerName} took board ${run.boardIndex} of ${total}`;
       vm.runEndBoards = `Boards cleared ${cleared} of ${total}`;
-      vm.runEndGems = `Gems earned ${run.gemsEarned + favorGems(run.favors)}   Favors earned ${run.favorsEarned}   Total ${this.profile.gems}`;
+      vm.runEndGems = runGemsText(run);
+      const favorGemsText = runFavorGemsText(run);
+      vm.runEndFavorGems = favorGemsText;
+      const runBanner = dcTexture(run.status === 'won' ? 'run_cleared' : 'run_lost');
+      vm.runEndBanner = runBanner;
+      vm.runEndArtShow = runBanner !== null;
+      vm.runEndPlainShow = runBanner === null;
     }
     if (endShown && result !== null) {
       const winnerName = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : '';
+      const endBanner = dcTexture(result.humanWon ? 'end_win' : 'end_lose');
+      vm.endBanner = endBanner;
+      vm.endArtShow = endBanner !== null;
+      vm.endPlainShow = endBanner === null;
       vm.endTitle = result.winner === null ? 'No winner' : result.humanWon ? 'You win!' : `${winnerName} wins`;
       vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.runCanAdvance && this.run !== null ? ` Board ${Math.min(runBoardTotal(this.run), this.run.boardIndex + 1)} of ${runBoardTotal(this.run)} is next.` : '');
       const lines = view.seats.map((s) => `${s.name}  ${s.isOut ? 'Out' : s.goldText}  ${s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`}`);
@@ -5461,6 +5498,7 @@ export class DcHud extends Component {
       vm.stopShiftY = 0;
       vm.stopGold = `${hdr.gold}`;
       vm.stopFavors = `Favors ${hdr.favors}`;
+      vm.stopFavorsIcon = dcTexture('favors_icon');
       vm.stopGems = `${hdr.gems}`;
       const cards: Array<{show: boolean; name: string; desc: string; price: string; priceImg: Maybe<TextureAsset>; plate: Maybe<TextureAsset>; dim: string; picked: boolean}> = [];
       for (let i = 0; i < 4; i++) {
@@ -5472,7 +5510,7 @@ export class DcHud extends Component {
         const picked = this.stopPicked === e.id;
         const priced = !e.owned && e.price > 0;
         const price = e.owned ? 'Owned' : e.price <= 0 ? 'Free' : e.currency === 'favors' ? `${e.price} Favors` : `${e.price}`;
-        const priceImg = priced ? (e.currency === 'favors' ? dcTexture('runmap_ui_coin') : dcTexture('icon_gem')) : null;
+        const priceImg = priced ? (e.currency === 'favors' ? (dcTexture('favors_icon') ?? dcTexture('runmap_ui_coin')) : dcTexture('icon_gem')) : null;
         cards.push({
           show: true,
           name: plain(e.name),
@@ -5689,6 +5727,7 @@ export class DcHud extends Component {
       vm.mapUiPawnAverage = dcTexture('runmap_ui_pawn_average');
       vm.mapUiPawnSharp = dcTexture('runmap_ui_pawn_sharp');
       vm.mapUiCoin = dcTexture('runmap_ui_coin');
+      vm.mapUiFavorsIcon = dcTexture('favors_icon');
       vm.mapUiBadgeLock = dcTexture('runmap_ui_badge_lock');
       vm.mapUiBadgeCheck = dcTexture('runmap_ui_badge_check');
       vm.mapUiBadgeBlocked = dcTexture('runmap_ui_badge_blocked');

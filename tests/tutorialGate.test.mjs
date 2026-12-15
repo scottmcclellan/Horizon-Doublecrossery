@@ -131,7 +131,7 @@ test('HUD source: the lesson is served only until it was played; the Tutorial pa
   assert.equal((HUD.match(/this\.noteLessonPlayed\(\)/g) ?? []).length, 3, 'release, script end, board end');
   assert.match(HUD, /setLessonDone\(profile\.lessonDone\)/);
   assert.match(HUD, /setLessonDone\(this\.profile\.lessonDone\)/);
-  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-14-levels-1';"));
+  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-14-art-1';"));
 });
 
 test('menu source: onTutorial sends the run event with tutorial true, Play with tutorial false; the button follows the flag', () => {
@@ -200,10 +200,10 @@ test('DcMenu.xaml: well formed, exactly one button bound to events.onTutorial, v
 });
 
 // Lesson cards with a picture: LESSON_CARDS[x].art is a DC_TEXTURES key; the HUD shows the compact card or the taller picture card, never both.
-const ART_CARDS = { roll: 'lesson_roll', bid: 'lesson_bribe', keep: 'lesson_keep2', toll: 'lesson_toll', crossed: 'lesson_crossed2', broke: 'lesson_broke', raise: 'lesson_outbid', siege: 'lesson_siege', ogre: 'lesson_ogre', castle: 'lesson_castle', swing: 'lesson_swing', swing2: 'lesson_castle_swing', thief: 'lesson_thief' };
-const PLAIN_CARDS = ['bid2', 'bid3'];
+const ART_CARDS = { roll: 'lesson_roll', bid: 'lesson_bribe', bid2: 'lesson_claim', bid3: 'lesson_spare', keep: 'lesson_keep2', toll: 'lesson_toll', crossed: 'lesson_crossed2', broke: 'lesson_broke', raise: 'lesson_outbid', siege: 'lesson_siege', ogre: 'lesson_ogre', castle: 'lesson_castle', swing: 'lesson_swing', swing2: 'lesson_castle_swing', thief: 'lesson_thief' };
+const PLAIN_CARDS = [];
 
-test('lesson card art: thirteen cards carry an art key that exists in DC_TEXTURES, bid2 and bid3 carry none', async () => {
+test('lesson card art: fifteen cards carry an art key that exists in DC_TEXTURES (bid2 lesson_claim, bid3 lesson_spare)', async () => {
   const { LESSON_CARDS } = await import('../scripts/core/runData.ts');
   const assets = read('scripts/DcAssets.ts');
   const tex = assets.slice(assets.indexOf('export const DC_TEXTURES'), assets.indexOf('} as const', assets.indexOf('export const DC_TEXTURES')));
