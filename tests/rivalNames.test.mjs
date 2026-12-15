@@ -182,12 +182,12 @@ function bossBoard(seed, pick) {
   return { found, names };
 }
 
-test('boss names: 8 characters or fewer, distinct, not in the pool, one per map', () => {
+test('boss names: 10 characters or fewer (pool names 8), distinct, not in the pool, one per map', () => {
   assert.deepEqual(Object.keys(BOSS_NAMES).sort(), [...MAPS].sort());
   const vals = Object.values(BOSS_NAMES);
   assert.equal(new Set(vals).size, 3);
-  for (const n of vals) { assert.ok(n.length > 0 && n.length <= 8, n); assert.ok(!RIVAL_NAME_POOL.includes(n), n); assert.ok(!DEFAULTS.includes(n), n); }
-  assert.deepEqual(MAPS.map(bossNameFor), ['Gorehorn', 'Ssarak', 'Frostmaw']);
+  for (const n of vals) { assert.ok(n.length > 0 && n.length <= 10, n); assert.ok(!RIVAL_NAME_POOL.includes(n), n); assert.ok(!DEFAULTS.includes(n), n); }
+  assert.deepEqual(MAPS.map(bossNameFor), ['Gorehorn', 'Ssarak', 'Frostbight']);
 });
 
 test('mapIdForSeed covers all three maps; each map has a distinct boss name and the documented icon', () => {
@@ -262,8 +262,9 @@ test('boss names are stable: same seed gives the same names on a rebuilt boss bo
   assert.deepEqual(rivalNamesFor(7, 6, 3, 'Gorehorn').slice(1), rivalNamesFor(7, 6, 3).slice(1));
 });
 
-test('DcHud map-selection rule line uses the boss name; "Boss rule:" is gone from player text', () => {
+test('DcHud map-selection line is "<boss>: <power> Rule: <name>"; "Boss rule:" is gone from player text', () => {
   const hud = fs.readFileSync(new URL('../scripts/DcHud.ts', import.meta.url), 'utf8');
-  assert.ok(hud.includes("`${bossNameFor(mapIdForSeed(run.seed))}'s rule: ${plain(rule.name)} - ${plain(rule.text)}`"));
+  assert.ok(hud.includes('`${bossNameFor(run.mapId)}: ${bossPowerText(run.mapId)} Rule: ${plain(rule.name)}`'));
+  assert.ok(!hud.includes("'s rule: "));
   assert.ok(!hud.includes('Boss rule:'));
 });

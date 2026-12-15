@@ -70,14 +70,15 @@ function setToll(c: Config, g: SetId): number {
 }
 
 /** One per-seat bonus (SeatMods) of `seat`; 0 when the seat has none. The single read point for every seat modifier. */
-export function seatMod(s: GameState, seat: Seat, key: Exclude<keyof SeatMods, 'richBids'>): number {
+export function seatMod(s: GameState, seat: Seat, key: Exclude<keyof SeatMods, 'richBids' | 'pack' | 'housePriceFixed' | 'castlePriceFixed'>): number {
   return s.config.seatMods?.[seat]?.[key] ?? 0;
 }
 
 /** Ogre or castle price for `seat`: table price plus the seat's delta (never below 0), or 0 while a free one is left. */
 function buildPrice(s: GameState, seat: Seat, kind: 'ogres' | 'castles'): { price: number; free: boolean } {
   const ogre = kind === 'ogres';
-  const price = Math.max(0, (ogre ? s.config.housePrice : GAME_DATA.castle.price) + seatMod(s, seat, ogre ? 'housePriceDelta' : 'castlePriceDelta'));
+  const fixed = s.config.seatMods?.[seat]?.[ogre ? 'housePriceFixed' : 'castlePriceFixed'];
+  const price = fixed !== undefined ? Math.max(0, fixed) : Math.max(0, (ogre ? s.config.housePrice : GAME_DATA.castle.price) + seatMod(s, seat, ogre ? 'housePriceDelta' : 'castlePriceDelta'));
   const free = price > 0 && (s.seatUsed?.[seat]?.[kind] ?? 0) < seatMod(s, seat, ogre ? 'freeOgres' : 'freeCastles');
   return { price: free ? 0 : price, free };
 }
@@ -495,11 +496,14 @@ function knockOut(ctx: Ctx, seat: Seat, creditor: Seat | null, cause: KnockoutCa
   const { s, ev } = ctx;
   const p = s.players[seat];
   // One-time bailout (optional rule): a human seat is restored instead of knocked out; the shortfall is forgiven.
-  if (s.config.bailout === true && !p.isAi && (s.config.bailoutSeat === undefined || s.config.bailoutSeat === seat)) {
+  // A boss seat (SeatMods.bailoutGold) is rescued the same way, once, with that fixed sum.
+  const humanBail = s.config.bailout === true && !p.isAi && (s.config.bailoutSeat === undefined || s.config.bailoutSeat === seat);
+  const bossMax = p.isAi ? seatMod(s, seat, 'bailoutGold') : 0;
+  if (humanBail || bossMax > 0) {
     const used = s.bailouts ?? (s.bailouts = []);
     if (!used.includes(seat)) {
       used.push(seat);
-      p.coins = s.config.bailoutCoins ?? s.config.start;
+      p.coins = humanBail ? (s.config.bailoutCoins ?? s.config.start) : bossMax;
       ev.push({ type: 'bailout', seat, cause, creditor, tile: p.pos, owed: amount, coins: p.coins });
       return;
     }
@@ -735,7 +739,9 @@ function land(ctx: Ctx, seat: Seat, dice: readonly number[] | null): Prompt | nu
     ev.push({ type: 'grace', seat, set: g, owner: o });
     return null;
   }
-  const amount = tileToll(s, tile) + seatMod(s, o, 'tollBonus');
+  const perChamber = seatMod(s, o, 'tollPerOwnedChamber');
+  const owned = perChamber !== 0 ? s.spaces.filter((sp) => sp.g !== undefined && s.owners[sp.g] === o).length : 0;
+  const amount = tileToll(s, tile) + seatMod(s, o, 'tollBonus') + perChamber * owned;
   const r = charge(ctx, seat, amount, o);
   inc(s.stats.toll, g, r.paid);
   inc(s.stats.tollHits, o);

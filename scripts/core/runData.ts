@@ -1098,6 +1098,8 @@ export const RUN_ECONOMY: {
   readonly richBids: boolean;
   /** Gold a bailout restores before Lasting Bailout levels (board one's free bailout and Second Wind; the Second Wind text says 2 as a literal). */
   readonly bailoutBase: number;
+  /** Gold the boss is restored to by its one-time rescue when it would be knocked out (once per board). */
+  readonly bossBailout: number;
 } = {
   rivalStartByBoard: [9, 10, 12, 15, 20, 24],
   richRivalByBoard: [0, 0, 0, 24, 36],
@@ -1108,6 +1110,7 @@ export const RUN_ECONOMY: {
   favorsPerGem: 2,
   richBids: true,
   bailoutBase: 2,
+  bossBailout: 6,
 };
 
 /** Rival names for boards 2 and later; board 1 and the lesson keep the dungeon names of GAME_DATA.botSeats. Names that equal a board-1 name are skipped. */
@@ -1117,10 +1120,49 @@ export const RIVAL_NAME_POOL: readonly string[] = [
   'Pip', 'Murk', 'Ember', 'Quill', 'Hobb', 'Raze', 'Yara', 'Dint', 'Sorrel', 'Blight',
 ];
 /** The one fixed name of each territory's boss (boss_horned_throne = forest, boss_serpent_tomb = desert, boss_ice_citadel = mountain). None of these is in RIVAL_NAME_POOL. */
-export const BOSS_NAMES: Readonly<Record<BranchMapId, string>> = { forest: 'Gorehorn', desert: 'Ssarak', mountain: 'Frostmaw' };
+export const BOSS_NAMES: Readonly<Record<BranchMapId, string>> = { forest: 'Gorehorn', desert: 'Ssarak', mountain: 'Frostbight' };
 /** The boss name of a map. */
 export function bossNameFor(mapId: BranchMapId): string {
   return BOSS_NAMES[mapId];
+}
+/**
+ * The power of each territory's boss (the named boss seat on the boss board only). The numbers live here: castle / ogre prices are fixed
+ * amounts for the boss; a toll power adds `amount` gold, either 'flat' (every toll he collects, i.e. every chamber he owns charges that much
+ * extra) or 'scaling' (every toll he collects rises by `amount` per chamber he owns at that moment). Change `mode` to switch.
+ */
+export type BossPower =
+  | { readonly kind: 'castlePrice'; readonly price: number }
+  | { readonly kind: 'ogrePrice'; readonly price: number }
+  | { readonly kind: 'toll'; readonly amount: number; readonly mode: 'flat' | 'scaling' };
+export const BOSS_POWERS: Readonly<Record<BranchMapId, BossPower>> = {
+  forest: { kind: 'ogrePrice', price: 3 },
+  desert: { kind: 'toll', amount: 1, mode: 'flat' },
+  mountain: { kind: 'castlePrice', price: 2 },
+};
+/** Art key of each boss (for the boss intro popup). */
+export const BOSS_ART_KEYS: Readonly<Record<BranchMapId, string>> = { forest: 'boss_gorehorn', desert: 'boss_ssarak', mountain: 'boss_frostbight' };
+/** The art key of the boss of a map. */
+export function bossArtKeyFor(mapId: BranchMapId): string {
+  return BOSS_ART_KEYS[mapId];
+}
+/** Player-facing line for the pack rule: on the boss board every rival seat plays as one pack against the person (SeatMods.pack). */
+export const BOSS_PACK_TEXT = 'The boss and his rivals work together against you.';
+/** The seat modifiers that give the boss of `mapId` its power and its one-time bailout. */
+export function bossSeatMods(mapId: BranchMapId): SeatMods {
+  const power = BOSS_POWERS[mapId];
+  const out: SeatMods = { bailoutGold: RUN_ECONOMY.bossBailout };
+  if (power.kind === 'castlePrice') out.castlePriceFixed = power.price;
+  else if (power.kind === 'ogrePrice') out.housePriceFixed = power.price;
+  else if (power.mode === 'flat') out.tollBonus = power.amount;
+  else out.tollPerOwnedChamber = power.amount;
+  return out;
+}
+/** One-line player text of the boss power of `mapId`, generated from BOSS_POWERS. */
+export function bossPowerText(mapId: BranchMapId): string {
+  const power = BOSS_POWERS[mapId];
+  if (power.kind === 'castlePrice') return `Buys castles for ${power.price} gold.`;
+  if (power.kind === 'ogrePrice') return `Buys ogres for ${power.price} gold.`;
+  return power.mode === 'flat' ? `Every chamber he owns charges ${power.amount} extra gold.` : `His tolls rise by ${power.amount} for every chamber he owns.`;
 }
 /** Name slots reserved per later board (the most rivals any board seats). */
 const RIVAL_NAME_SLOTS = 3;
@@ -1180,7 +1222,7 @@ export function matchSetup(s: RunState, humanSeat = 0): LadderSetup {
   const base = runConfig(node.boss ? BOSS_RULES_BOARD : node.gauntlet ? GAUNTLET_RULES_BOARD : ruleBoard, s.ownedPowerUpIds, s.ownedItemIds, humanSeat, restrictions);
   const config: RunConfig = { ...base.config, boardLen: branchBoardLen(node) };
   if (s.boardIndex > 1) config.maxRounds = Math.max(config.maxRounds ?? 0, NODE_MIN_ROUNDS[node.boardSize]);
-  const rivalNames = rivalNamesFor(s.seed, s.boardIndex, node.rivals.length, node.boss ? bossNameFor(mapIdForSeed(s.seed)) : undefined);
+  const rivalNames = rivalNamesFor(s.seed, s.boardIndex, node.rivals.length, node.boss ? bossNameFor(s.mapId) : undefined);
   if (rivalNames.length > 0) config.rivalNames = rivalNames;
   // per-seat starting coins (input index: the person at humanSeat, rivals in node order); the person's power-up bonuses stay on top
   const starts = boardStarts(s, node, humanSeat);
@@ -1190,6 +1232,13 @@ export function matchSetup(s: RunState, humanSeat = 0): LadderSetup {
     mods[i] = { ...(mods[i] ?? {}), startBase: Math.max(1, coins + startDelta) };
     if (RUN_ECONOMY.richBids && i !== humanSeat) mods[i].richBids = true;
   });
+  // the boss board's named boss (the first rival, the warlord) gets its territory's power and its one-time bailout
+  if (node.boss) {
+    const bossIdx = humanSeat === 0 ? 1 : 0;
+    mods[bossIdx] = { ...(mods[bossIdx] ?? {}), ...bossSeatMods(s.mapId) };
+    // every non-human seat of the boss board is in the pack (see SeatMods.pack and ai.ts)
+    for (let i = 0; i < starts.length; i++) if (i !== humanSeat) mods[i] = { ...(mods[i] ?? {}), pack: true };
+  }
   config.seatMods = mods;
   return {
     players: 1 + node.rivals.length,

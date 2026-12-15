@@ -4,7 +4,7 @@ import { createGame } from '../scripts/core/rules.ts';
 import {
   createRun, runNext, chooseNode, matchResult, buyPowerUp, buyCoinPurse, leaveStop, matchSetup, stopOffers, runNode, runMap, mapIdForSeed, goldAfterWin, matchSkills,
   generateBranchMap, branchNextNodes, branchRewardBonus, goldFromMatch, runConfig, bossRestrictionIdsFor,
-  BOSS_RESTRICTIONS, GEM_REWARDS, stopAfterBoard, POWER_UPS, RUN_BOARD_COUNT, BRANCH_MAP_IDS,
+  BOSS_RESTRICTIONS, GEM_REWARDS, bossSeatMods, bossNameFor, bossPowerText, bossArtKeyFor, stopAfterBoard, POWER_UPS, RUN_BOARD_COUNT, BRANCH_MAP_IDS,
 } from '../scripts/core/runData.ts';
 
 function deepFreeze(o) {
@@ -67,6 +67,25 @@ function noBase(cfg) {
   return out;
 }
 
+/**
+ * noBase for a boss board: first asserts the intended boss seat mods (seat 1 = the named boss with its territory power and bailout; every
+ * non-human seat in the pack; the person with neither), then strips exactly those so the rest compares with the ladder config.
+ */
+function noBossBase(cfg, mapId) {
+  const copy = {};
+  for (const [k, m] of Object.entries(cfg.seatMods ?? {})) copy[k] = { ...m };
+  const boss = bossSeatMods(mapId);
+  assert.ok(Object.keys(boss).includes('bailoutGold'));
+  assert.equal(copy[0]?.pack, undefined, 'the person is not in the pack');
+  assert.equal(copy[0]?.bailoutGold, undefined);
+  for (const k of ['1', '2', '3']) assert.equal(copy[k].pack, true, 'rival seat ' + k + ' is in the pack');
+  for (const [key, val] of Object.entries(boss)) assert.equal(copy[1][key], val, 'boss seat ' + key);
+  for (const k of ['2', '3']) for (const key of Object.keys(boss)) assert.equal(copy[k][key], undefined, 'rival ' + k + ' has no boss ' + key);
+  for (const k of ['1', '2', '3']) delete copy[k].pack;
+  for (const key of Object.keys(boss)) delete copy[1][key];
+  return noBase({ ...cfg, seatMods: copy });
+}
+
 test('boss match: 4 players (3 rivals sharp, sharp, average) with the boss restriction, 3 maps x 20 seeds', () => {
   for (const mapId of BRANCH_MAP_IDS) for (let seed = 0; seed < 20; seed++) {
     let s = createRun(seed, { mapId });
@@ -77,10 +96,32 @@ test('boss match: 4 players (3 rivals sharp, sharp, average) with the boss restr
     assert.deepEqual(setup.skills, [undefined, 'sharp', 'sharp', 'average']);
     assert.equal(setup.personas.length, 4);
     assert.deepEqual(Object.values(matchSkills(s)), ['sharp', 'sharp', 'average']);
-    assert.deepEqual(noBase(setup.config), runConfig(8, [], [], 0, bossRestrictionIdsFor(s.seed)).config, 'boss restriction still applies');
+    assert.deepEqual(noBossBase(setup.config, s.mapId), runConfig(8, [], [], 0, bossRestrictionIdsFor(s.seed)).config, 'boss restriction still applies');
     const ps = Array.from({ length: 4 }, (_, k) => ({ id: 'p' + k, name: 'P' + k, isAi: k > 0, ...(setup.personas[k] ? { persona: setup.personas[k] } : {}) }));
     assert.equal(createGame({ seed: 11, players: ps, config: setup.config }).players.length, 4);
   }
+});
+
+test("boss match: a run created with an explicit mapId different from its seed's map gets the boss of ITS OWN map (name, power, art, seat mods)", () => {
+  let checked = 0;
+  for (const mapId of BRANCH_MAP_IDS) for (let seed = 0; seed < 20; seed++) {
+    if (mapIdForSeed(seed) === mapId) continue;
+    let s = createRun(seed, { mapId });
+    assert.equal(s.mapId, mapId);
+    for (let i = 0; i < 12 && s.status === 'playing'; i++) { s = toMatch(s); if (runNode(s).boss) break; s = matchResult(s, { won: true }); }
+    assert.ok(runNode(s).boss);
+    const setup = matchSetup(s);
+    const own = bossSeatMods(mapId), other = bossSeatMods(mapIdForSeed(seed));
+    assert.notDeepEqual(own, other, 'maps have different boss powers');
+    for (const [k, v] of Object.entries(own)) assert.deepEqual(setup.config.seatMods[1][k], v, `${mapId} ${seed} seat mod ${k}`);
+    assert.equal(setup.config.seatMods[1].tollBonus === undefined, own.tollBonus === undefined);
+    assert.ok(JSON.stringify(setup).includes(bossNameFor(mapId)), `${mapId} ${seed} boss name`);
+    assert.notEqual(bossNameFor(mapId), bossNameFor(mapIdForSeed(seed)));
+    assert.notEqual(bossPowerText(mapId), bossPowerText(mapIdForSeed(seed)));
+    assert.notEqual(bossArtKeyFor(mapId), bossArtKeyFor(mapIdForSeed(seed)));
+    checked++;
+  }
+  assert.ok(checked > 0);
 });
 
 test('all-win runs: 6 boards on a normal route, 5 through the gauntlet; the boss wins the run with its gems', () => {
@@ -223,7 +264,7 @@ test('matchSetup follows the node: rivals, personas, skills, board length; start
         bossSeen = true;
         const id = bossRestrictionIdsFor(seed)[0];
         assert.ok(BOSS_RESTRICTIONS.some((r) => r.id === id));
-        assert.deepEqual(noBase(config), runConfig(8, [], ['deep-pockets'], 0, [id]).config, 'boss node: ladder board 8 rules plus the restriction (the power-up expired after board 1)');
+        assert.deepEqual(noBossBase(config, mapIdForSeed(s.seed)), runConfig(8, [], ['deep-pockets'], 0, [id]).config, 'boss node: ladder board 8 rules plus the restriction (the power-up expired after board 1)');
       }
       s = matchResult(s, { won: true });
     }

@@ -35,6 +35,16 @@ export interface SeatMods {
   thiefStealBonus?: number;
   /** The seat's first N landings on a rival-owned set also trigger a thief (after the toll is paid). */
   thiefCards?: number;
+  /** Fixed ogre price for this seat (wins over the table price and housePriceDelta); absent = table price. */
+  housePriceFixed?: number;
+  /** Fixed castle price for this seat (wins over the table price and castlePriceDelta); absent = table price. */
+  castlePriceFixed?: number;
+  /** Added to every toll this seat collects, once per chamber of a set this seat owns right then. */
+  tollPerOwnedChamber?: number;
+  /** Boss bailout: when this AI seat would be knocked out, once per match it is restored to this many coins. Needs a value above 0. */
+  bailoutGold?: number;
+  /** AI only: this seat is in the boss pack, which never attacks, steals from or outbids its own members (every non-human seat of a boss board). */
+  pack?: boolean;
   /** AI only: this rival bids with spare gold (see RICH_BID in ai.ts). Not a number bonus, so seatMod() does not read it. */
   richBids?: boolean;
 }

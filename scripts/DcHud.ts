@@ -33,7 +33,7 @@ import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionE
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {netWorth, seatMod, unitBonus} from './core/rules';
-import {bossNameFor, mapIdForSeed, LESSON_DONE_LINE, LESSON_SEED,LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeItemIds, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
+import {RUN_ECONOMY, bossArtKeyFor, bossNameFor, bossPowerText, LESSON_DONE_LINE, LESSON_SEED,LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeItemIds, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
 import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-15-art-6';
+const BUILD_STAMP = '2026-12-15-art-8';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2415,7 +2415,7 @@ function describeEvent(match: Match, m: MatchEvent): string {
     case 'game_over':
       return 'Game over';
     case 'bailout':
-      return 'The dungeon pays your debt. Once.';
+      return you(e.seat) ? 'The dungeon pays your debt. Once.' : `${n(e.seat)} was bailed out with ${e.coins} gold.`;
     case 'castle_income':
       return you(e.seat) ? `+${e.amount} gold from your castle` : `${n(e.seat)} collects ${e.amount} from a castle`;
     default:
@@ -3329,6 +3329,17 @@ interface Popup {
   heroKey: string | null;
   /** True for the person's knockout that ended a dungeon run mid-board: the popup offers Main menu and New run instead of Continue. */
   exit?: boolean;
+  /** True for the boss introduction: fast pace never dismisses it, only a tap does. */
+  holds?: boolean;
+}
+
+/** Body of the boss introduction popup: the boss power, its bailout, the pack rule and the board's rule, all generated from runData (short enough for five lines of the popup body). */
+const BOSS_PACK_SHORT = 'His rivals fight for him.';
+function bossIntroBody(run: RunState): string {
+  const rule = BOSS_RESTRICTIONS.find((r) => r.id === bossRestrictionIdsFor(run.seed)[0]);
+  const parts = [bossPowerText(run.mapId), `Bailed out once for ${RUN_ECONOMY.bossBailout} gold.`, BOSS_PACK_SHORT];
+  if (rule !== undefined) parts.push(`Rule: ${plain(rule.text)}`);
+  return parts.join(' ');
 }
 
 const SIEGE_WIN_KEYS = ['siege_win_1', 'siege_win_2', 'siege_win_3', 'siege_win_4'] as const;
@@ -3515,13 +3526,16 @@ function popupFor(match: Match, m: MatchEvent, text: string, step: readonly Matc
       const own = e.owner === match.humanSeat ? 'your' : 'the';
       body = `${payer} paid ${owner} ${e.paid} gold. That includes ${castle} gold for ${own} castle.`;
     }
+  } else if (m.event.type === 'bailout' && m.event.seat !== match.humanSeat) {
+    body = `${match.game.players[m.event.seat]?.name ?? '?'} was down to nothing and was bailed out with ${m.event.coins} gold.`;
   } else if (m.event.type === 'grace') {
     const e = m.event;
     const set = setNameOf(e.set);
     if (e.seat === match.humanSeat) body = `${match.game.players[e.owner]?.name ?? '?'} now owns ${set}. You were spared the toll this once.`;
     else if (e.owner === match.humanSeat) body = `You now own ${set}. ${match.game.players[e.seat]?.name ?? '?'} was spared the toll this once.`;
   }
-  return {title: EVENT_TITLES[m.kind] ?? 'Event', body, battle: null, cardKey: sp !== undefined ? cardSpriteKey(sp) : null, heroKey: null};
+  const title = m.event.type === 'siege' ? (m.event.win ? 'Siege succeeded' : 'Siege failed') : (EVENT_TITLES[m.kind] ?? 'Event');
+  return {title, body, battle: null, cardKey: sp !== undefined ? cardSpriteKey(sp) : null, heroKey: null};
 }
 
 /** The battle panel's numbers for a siege event. defBonus already holds the castle part (castleDef), so ogres = defBonus - castleDef. */
@@ -4332,6 +4346,8 @@ export class DcHud extends Component {
   private lessonCardLogged: string = '';
   /** The lesson's welcome card (LESSON_WELCOME_CARD) was dismissed; false from the lesson's start until then. */
   private welcomeRead: boolean = true;
+  /** A boss board was started and its introduction popup has not been queued yet (queued when the tile intro ends). */
+  private bossIntroPending: boolean = false;
   private lessonLine: string = '';
   private lessonLineLeft: number = 0;
   private viewModel: DcHudViewModel = new DcHudViewModel();
@@ -4553,9 +4569,24 @@ export class DcHud extends Component {
     this.fadeThenFinish = false;
     this.viewModel.hudOpacity = 1;
     if (this.customUi !== null && this.match !== null) this.customUi.isVisible = true;
+    this.queueBossIntro();
     // Re-render now: the action buttons were built while the intro blocked input, and when the person moves first
     // nothing else redraws them, so the board would sit on 'Match starting' with no Roll button.
     if (this.match !== null) this.render();
+  }
+
+  /** Boss board only, once, right after the tile intro and before any turn: queues the boss introduction popup (the popup queue holds the person and the rivals until it is tapped). */
+  private queueBossIntro(): void {
+    if (!this.bossIntroPending) return;
+    this.bossIntroPending = false;
+    const run = this.run;
+    if (run === null || this.match === null) return;
+    const mapId = run.mapId;
+    const boss = bossNameFor(mapId);
+    const artKey = bossArtKeyFor(mapId);
+    this.popups.push({title: boss, body: bossIntroBody(run), battle: null, cardKey: null, heroKey: dcTexture(artKey) !== null ? artKey : null, holds: true});
+    this.popupAge = 0;
+    console.log(`[DcHud] boss intro shown boss=${boss}`);
   }
 
   /** DcGameComponent -> here: all tiles landed and the camera is back at the gameplay pose. */
@@ -4664,6 +4695,7 @@ export class DcHud extends Component {
       this.match = restored ?? (diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players}));
     }
     this.roundSeen = this.match.game.round;
+    this.bossIntroPending = this.lesson === null && variant !== null && this.run !== null && runNode(this.run).boss && this.match.step === 0; // a boss board resumed after turns were taken is not introduced again
     console.log(`[DcMenu] start ${variant !== null ? variant.label : 'scrimmage'} players=${players} seed=${this.seed}`);
     this.ticker = 'Match starting';
     this.tickerSub = '';
@@ -5175,14 +5207,15 @@ export class DcHud extends Component {
       ? (this.run !== null ? runGemsText(this.run) : 'Your run is over')
       : this.popups.length > 1 ? `Tap to continue (${this.popups.length - 1} more)` : 'Tap to continue';
     const heroKey = pop !== undefined ? pop.heroKey : null;
-    vm.popupArt = pop !== undefined && heroKey === null && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
-    vm.showPopupHero = heroKey !== null;
-    const exitBanner = exitPop && heroKey === null ? dcTexture('end_lose') : null;
+    const heroArt = heroKey !== null ? dcTexture(heroKey) : null; // any hero key that resolves to a texture; one that does not falls back to the plain variant
+    vm.popupArt = pop !== undefined && heroArt === null && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
+    vm.showPopupHero = heroArt !== null;
+    const exitBanner = exitPop && heroArt === null ? dcTexture('end_lose') : null;
     vm.popupExitBanner = exitBanner;
     vm.showPopupExitArt = exitBanner !== null;
     vm.showPopupExitPlain = exitPop && exitBanner === null;
-    vm.showPopupPlain = heroKey === null && exitBanner === null;
-    vm.popupHeroArt = heroKey === 'siege_win_1' ? dcTexture('siege_win_1') : heroKey === 'siege_win_2' ? dcTexture('siege_win_2') : heroKey === 'siege_win_3' ? dcTexture('siege_win_3') : heroKey === 'siege_win_4' ? dcTexture('siege_win_4') : heroKey === 'bribe_settled_1' ? dcTexture('bribe_settled_1') : heroKey === 'bribe_settled_2' ? dcTexture('bribe_settled_2') : heroKey === 'bribe_settled_3' ? dcTexture('bribe_settled_3') : heroKey === 'outbid_1' ? dcTexture('outbid_1') : heroKey === 'siege_fail_1' ? dcTexture('siege_fail_1') : heroKey === 'siege_fail_2' ? dcTexture('siege_fail_2') : null;
+    vm.showPopupPlain = heroArt === null && exitBanner === null;
+    vm.popupHeroArt = heroArt;
 
     this.renderTutorial(match, chooserShown, pop !== undefined && !battling, deciding);
     const followMine = this.anim !== null && this.animSeat() === match.humanSeat; // the zoom follows the local pawn; a rival's move shows the whole board
@@ -5813,7 +5846,7 @@ export class DcHud extends Component {
         vm.mapGrpSharpTxt = `${cnt('sharp')} sharp`;
         vm.mapSelGold = `+${branchDifficulty(chosen.rivals)} Favors`;
         const rule = chosen.boss ? BOSS_RESTRICTIONS.find((r) => r.id === bossRestrictionIdsFor(run.seed)[0]) : undefined;
-        if (rule !== undefined) vm.mapSelRule = `${bossNameFor(mapIdForSeed(run.seed))}'s rule: ${plain(rule.name)} - ${plain(rule.text)}`;
+        if (rule !== undefined) vm.mapSelRule = `${bossNameFor(run.mapId)}: ${bossPowerText(run.mapId)} Rule: ${plain(rule.name)}`;
       }
       vm.mapPrimaryText = 'Enter dungeon';
       vm.mapUiButton = dcTexture(chosen !== undefined ? 'runmap_ui_button' : 'runmap_ui_button_off');
@@ -6468,7 +6501,7 @@ export class DcHud extends Component {
         if (match !== null) this.render();
       }
     }
-    if (match !== null && this.tut === null && !this.lessonActive() && this.popups.length > 0 && this.popups[0]?.exit !== true && this.anim === null && getPace() === 'fast' && !this.leaveOpen) {
+    if (match !== null && this.tut === null && !this.lessonActive() && this.popups.length > 0 && this.popups[0]?.exit !== true && this.popups[0]?.holds !== true && this.anim === null && getPace() === 'fast' && !this.leaveOpen) {
       this.popupAge += ev.deltaTime;
       if (this.popupAge >= FAST_POPUP_SECONDS) {
         this.popupAge = 0;

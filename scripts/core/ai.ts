@@ -193,6 +193,11 @@ export function leaderSeat(state: GameState, seat: Seat): Seat | null {
   return leader;
 }
 
+/** True when `seat` and `other` are both in the boss pack (SeatMods.pack): pack members never pick each other as a victim. */
+function samePack(state: GameState, seat: Seat, other: Seat): boolean {
+  return seat !== other && state.config.seatMods?.[seat]?.pack === true && state.config.seatMods?.[other]?.pack === true;
+}
+
 function siegePick(state: GameState, seat: Seat, persona: string): SiegeOption | null {
   const per = personaOf(state, seat, persona);
   const warlord = persona === AI_TUNING.warlordPersona;
@@ -203,6 +208,7 @@ function siegePick(state: GameState, seat: Seat, persona: string): SiegeOption |
   const sd = suddenDeathTargetOf(state);
   let best: { o: SiegeOption; val: number } | null = null;
   for (const o of siegeOptions(state, seat)) {
+    if (samePack(state, seat, o.owner)) continue;
     const pm = P(o);
     const onLeader = leader !== null && o.owner === leader;
     let drop = onLeader ? AI_TUNING.leaderThresholdDrop * bias : 0;
@@ -251,7 +257,7 @@ export function chooseIntent(state: GameState, seat: Seat, persona: string, rng:
         // Reckless: overrides the normal pick and starts a long-shot siege.
         let rash: SiegeOption | null = null;
         for (const c of siegeOptions(state, seat))
-          if (!rash || (AI_TUNING.recklessSiegeWorst ? c.pWin < rash.pWin : c.pWin > rash.pWin)) rash = c;
+          if (!samePack(state, seat, c.owner) && (!rash || (AI_TUNING.recklessSiegeWorst ? c.pWin < rash.pWin : c.pWin > rash.pWin))) rash = c;
         if (rash && rng.next() < AI_TUNING.blunderChance[skill]) return { type: 'siege', from: rash.from, to: rash.to };
       }
       const o = siegePick(state, seat, persona);
@@ -263,6 +269,12 @@ export function chooseIntent(state: GameState, seat: Seat, persona: string, rng:
   if (state.step !== 'prompt' || !pr) throw new Error(`no decision to make at step ${state.step}`);
   const per = personaOf(state, seat, persona);
   const p = state.players[seat];
+
+  // Boss pack: never outbid a top bribe held by a pack mate (a pass; outbidding the person uses the normal logic below).
+  if (pr.kind === 'bribe') {
+    const top = state.bribes[pr.set]?.who;
+    if (top !== undefined && samePack(state, seat, top)) return { type: 'pass' };
+  }
 
   if (skill !== 'sharp') {
     // Reckless: buy or bribe regardless of cash reserve or price ceiling, as long as the engine accepts it.
@@ -334,7 +346,8 @@ export function chooseIntent(state: GameState, seat: Seat, persona: string, rng:
     }
     case 'thief':
       // Rob the player with the most owned sets (tie-break most coins); the prompt lists targets in that order.
-      return { type: 'thief', target: pr.preferred };
+      // Boss pack: the first listed target that is not a pack mate (the person); with none, the preferred one stays (forced).
+      return { type: 'thief', target: pr.targets.find((t) => !samePack(state, seat, t.seat))?.seat ?? pr.preferred };
   }
 }
 

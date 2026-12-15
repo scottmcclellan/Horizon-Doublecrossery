@@ -78,6 +78,7 @@ test('table values are pinned (an accidental edit of RUN_ECONOMY is noticed)', (
     favorsPerGem: 2,
     richBids: true,
     bailoutBase: 2,
+    bossBailout: 6,
   });
   assert.equal(GOLD_PER_COIN, 1);
 });

@@ -75,7 +75,7 @@ test('source: exitOut conditions, settlement once, ended set', () => {
 
 test('source: popup is not dismissed by tap or fast pace; sounds', () => {
   assert.match(HUD, /if \(this\.popups\[0\]\?\.exit === true\) return;[^\n]*\n\s*this\.popupAge = 0;\s*this\.popups\.shift\(\);/);
-  assert.match(HUD, /this\.popups\.length > 0 && this\.popups\[0\]\?\.exit !== true && this\.anim === null && getPace\(\) === 'fast'/);
+  assert.match(HUD, /this\.popups\.length > 0 && this\.popups\[0\]\?\.exit !== true && this\.popups\[0\]\?\.holds !== true && this\.anim === null && getPace\(\) === 'fast'/);
   assert.match(HUD, /const exitPop = pop !== undefined && !battling && pop\.exit === true;/);
   assert.match(HUD, /if \(exitPop\) \{\s*\/\/[^\n]*\n\s*if \(this\.endSoundedFor !== match\) \{\s*this\.endSoundedFor = match;\s*dcFeedback\('runLost'\);\s*\}\s*\} else \{\s*dcFeedback\('popupOpen'\);/);
   assert.match(HUD, /vm\.showPopupExit = exitPop;/);
@@ -126,7 +126,7 @@ test('xaml: banner and plain knocked-out layouts, each with two exit buttons aft
   // view model: declared and assigned, exactly one layout on while showPopupExit
   for (const f of ['showPopupExitArt', 'showPopupExitPlain']) assert.match(HUD, new RegExp(`public ${f}: boolean = false;`));
   assert.match(HUD, /public popupExitBanner: Maybe<TextureAsset> = null;/);
-  assert.match(HUD, /const exitBanner = exitPop && heroKey === null \? dcTexture\('end_lose'\) : null;/);
+  assert.match(HUD, /const exitBanner = exitPop && heroArt === null \? dcTexture\('end_lose'\) : null;/);
   assert.match(HUD, /vm\.popupExitBanner = exitBanner;/);
   assert.match(HUD, /vm\.showPopupExitArt = exitBanner !== null;/);
   assert.match(HUD, /vm\.showPopupExitPlain = exitPop && exitBanner === null;/);

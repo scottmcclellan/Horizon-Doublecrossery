@@ -264,6 +264,8 @@ function involves(e: GameEvent, h: Seat): boolean {
       return e.seat === h || e.defender === h;
     case 'knocked_out':
       return e.seat === h || e.creditor === h;
+    case 'bailout':
+      return true; // the person's own, or the boss's (the only AI seat that gets one)
     case 'turn_ended':
       return e.seat === h || e.next === h;
     case 'phase_ended':
