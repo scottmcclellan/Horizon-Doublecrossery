@@ -38,7 +38,7 @@ export interface MatchOptions {
   /** Scripted dice consumed before the rng (turns on config.scripted); for pre-seeded openings. */
   diceQueue?: readonly number[];
   /** Pass-through to createGame's `config` (e.g. roguelike power-up overrides). */
-  config?: CreateGameOptions['config'];
+  config?: CreateGameOptions['config'] & { rivalNames?: readonly string[] };
   /** Seed for the bot rng streams (default: seed). */
   botSeed?: number;
 }
@@ -91,6 +91,7 @@ export function createMatch(opts: MatchOptions): Match {
   const hi = opts.humanIndex ?? 0;
   if (!Number.isInteger(hi) || hi < 0 || hi >= n) throw new Error('createMatch: humanIndex out of range');
   const theme: EditionId = opts.theme ?? 'dungeon';
+  const { rivalNames, ...engineConfig } = opts.config ?? {};
   let aiIdx = 0;
   const players: CreateGameOptions['players'] = [];
   for (let i = 0; i < n; i++) {
@@ -98,14 +99,14 @@ export function createMatch(opts: MatchOptions): Match {
     if (i === hi) {
       players.push({ id: 'human', name: opts.humanName ?? 'You', isAi: false, ...(persona !== undefined ? { persona } : {}) });
     } else {
-      players.push({ id: `ai${i}`, name: aiNameFor(aiIdx, theme), isAi: true, ...(persona !== undefined ? { persona } : {}) });
+      players.push({ id: `ai${i}`, name: rivalNames?.[aiIdx] ?? aiNameFor(aiIdx, theme), isAi: true, ...(persona !== undefined ? { persona } : {}) });
       aiIdx++;
     }
   }
   const game = createGame({
     seed: opts.seed,
     players,
-    config: { ...LIVE_MATCH_CONFIG, ...opts.config },
+    config: { ...LIVE_MATCH_CONFIG, ...engineConfig },
     starterBoard: opts.starterBoard,
     diceQueue: opts.diceQueue,
   });

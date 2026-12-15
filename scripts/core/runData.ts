@@ -8,7 +8,7 @@ import { DEFAULTS, GAME_DATA } from './data';
 import type { Defaults, RivalSkill, SeatMods } from './data';
 
 /** Config fields a ladder board or boss restriction may set (all exist in Defaults). */
-export type RunConfig = Partial<Defaults> & { castlePassIncome?: number };
+export type RunConfig = Partial<Defaults> & { castlePassIncome?: number; /** Display names of the rivals in node order (boards 2+); createMatch strips this before the engine sees the config. */ rivalNames?: string[] };
 export interface LadderBoard {
   /** 1-based board number within a run. */
   board: number;
@@ -1110,6 +1110,31 @@ export const RUN_ECONOMY: {
   bailoutBase: 2,
 };
 
+/** Rival names for boards 2 and later; board 1 and the lesson keep the dungeon names of GAME_DATA.botSeats. Names that equal a board-1 name are skipped. */
+export const RIVAL_NAME_POOL: readonly string[] = [
+  'Grizelda', 'Mordo', 'Skarn', 'Vexa', 'Thrum', 'Nib', 'Ossa', 'Gorm', 'Hesk', 'Luma',
+  'Brakka', 'Zill', 'Dredge', 'Moxie', 'Fenn', 'Orla', 'Krag', 'Sable', 'Tusk', 'Wren',
+  'Pip', 'Murk', 'Ember', 'Quill', 'Hobb', 'Raze', 'Yara', 'Dint', 'Sorrel', 'Blight',
+];
+/** Name slots reserved per later board (the most rivals any board seats). */
+const RIVAL_NAME_SLOTS = 3;
+
+/**
+ * Display names of the rivals of the board the run is on, in node order. Board 1 returns [] (createMatch then uses the
+ * dungeon names). Later boards read their own slice of the pool shuffled by the run seed, so a board's names depend only on
+ * (seed, boardIndex): a resumed board gets the same names, and no name repeats within a run until the pool is exhausted
+ * (then the slice wraps and reuses names instead of failing).
+ */
+export function rivalNamesFor(seed: number, boardIndex: number, rivalCount: number): string[] {
+  if (boardIndex <= 1) return [];
+  const board1 = new Set(GAME_DATA.botSeats.map((b) => b.names.dungeon));
+  const pool = shuffled(RIVAL_NAME_POOL.filter((n) => !board1.has(n)), seed, 'rivalNames');
+  if (pool.length === 0) return [];
+  const out: string[] = [];
+  for (let i = 0; i < rivalCount; i++) out.push(pool[((boardIndex - 2) * RIVAL_NAME_SLOTS + i) % pool.length]);
+  return out;
+}
+
 function lastOrAt(list: readonly number[], i: number): number {
   return list[Math.min(Math.max(i, 0), list.length - 1)] ?? 0;
 }
@@ -1147,6 +1172,8 @@ export function matchSetup(s: RunState, humanSeat = 0): LadderSetup {
   const base = runConfig(node.boss ? BOSS_RULES_BOARD : node.gauntlet ? GAUNTLET_RULES_BOARD : ruleBoard, s.ownedPowerUpIds, s.ownedItemIds, humanSeat, restrictions);
   const config: RunConfig = { ...base.config, boardLen: branchBoardLen(node) };
   if (s.boardIndex > 1) config.maxRounds = Math.max(config.maxRounds ?? 0, NODE_MIN_ROUNDS[node.boardSize]);
+  const rivalNames = rivalNamesFor(s.seed, s.boardIndex, node.rivals.length);
+  if (rivalNames.length > 0) config.rivalNames = rivalNames;
   // per-seat starting coins (input index: the person at humanSeat, rivals in node order); the person's power-up bonuses stay on top
   const starts = boardStarts(s, node, humanSeat);
   const mods: { [seat: number]: SeatMods } = { ...(config.seatMods ?? {}) };

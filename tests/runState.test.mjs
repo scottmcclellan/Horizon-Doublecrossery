@@ -59,7 +59,7 @@ test('a choice must be one of the cleared node links; the pick extends the path'
 
 /** A run config without the per-seat startBase (every seat) and richBids (every rival) the run economy adds: what the config was before it. */
 function noBase(cfg) {
-  const out = { ...cfg };
+  const { rivalNames, ...out } = cfg; // rivalNames: display names matchSetup adds for boards 2+ (see tests/rivalNames.test.mjs)
   if (cfg.seatMods === undefined) return out;
   const mods = {};
   for (const [k, m] of Object.entries(cfg.seatMods)) { const { startBase, richBids, ...rest } = m; if (Object.keys(rest).length > 0) mods[k] = rest; }

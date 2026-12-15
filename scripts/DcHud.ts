@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-15-art-2';
+const BUILD_STAMP = '2026-12-15-art-3';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2377,7 +2377,7 @@ function describeEvent(match: Match, m: MatchEvent): string {
     case 'bought':
       return `${n(e.seat)} bought ${setName(e.set)} for ${e.price}`;
     case 'toll_paid':
-      return `${n(e.seat)} paid ${e.amount} toll to ${n(e.owner)}`;
+      return `${n(e.seat)} paid ${e.amount} toll to ${n(e.owner)}${tollCastleGold(match, e) > 0 ? ` (${tollCastleGold(match, e)} for the castle)` : ''}`;
     case 'grace':
       return `${n(e.seat)} ${you(e.seat) ? 'were' : 'was'} spared a toll by ${n(e.owner)}`;
     case 'lucky':
@@ -2395,7 +2395,14 @@ function describeEvent(match: Match, m: MatchEvent): string {
     case 'doublecross':
       return `${n(e.seat)} rolled doubles on their own set, ${setName(e.set)} (${e.outcome === 'set_lost' ? 'set lost' : 'ogre lost'})`;
     case 'siege':
-      return `${n(e.seat)} besieged ${n(e.defender)} (${setName(e.from)} against ${setName(e.to)}): ${e.win ? 'won' : 'failed'}`;
+      {
+        const att = you(e.seat) ? 'You' : n(e.seat);
+        const def = you(e.defender) ? 'you' : n(e.defender);
+        const to = setName(e.to);
+        if (!e.win) return `${att} attacked ${to} and failed.`;
+        if (e.captured) return `${att} took ${to} from ${def}.`;
+        return `${you(e.seat) ? 'Your' : `${att}'s`} attack cost ${def} an ogre on ${to}.`;
+      }
     case 'phase_ended':
       return e.settled.length === 0 ? '' : `Bribes settled: ${e.settled.map((s) => `${n(s.who)} won ${setName(s.set)} for ${s.amount}`).join(', ')}`;
     case 'knocked_out':
@@ -3454,6 +3461,11 @@ const EVENT_TITLES: Record<string, string> = {
 /** The human's own routine actions go to the ticker; everything else that involves the human blocks with a popup. */
 const OWN_QUIET = new Set<string>(['rolled', 'moved', 'bribed', 'bribe_raised', 'bought', 'reinforced', 'castle_income']);
 
+/** Gold of a toll that is only there because the landed chamber holds a castle (0 when none; a castle is per chamber and its bonus is GAME_DATA.castle.tollBonus). */
+function tollCastleGold(match: Match, e: Extract<MatchEvent['event'], {type: 'toll_paid'}>): number {
+  return match.game.castles?.includes(e.tile) === true ? GAME_DATA.castle.tollBonus : 0;
+}
+
 function popupFor(match: Match, m: MatchEvent, text: string, step: readonly MatchEvent[]): Popup | null {
   if (!m.involvesHuman || m.kind === 'game_over' || text === '') return null;
   const seat = (m.event as {seat?: number}).seat;
@@ -3470,6 +3482,25 @@ function popupFor(match: Match, m: MatchEvent, text: string, step: readonly Matc
     // The title already says "Bribes settled": the body lists only the winners comma separated (this HUD uses no line breaks in text).
     const name = (who: number | null): string => (who === null ? 'nobody' : (match.game.players[who]?.name ?? '?'));
     body = m.event.settled.map((w) => `${name(w.who)} won ${setNameOf(w.set)} for ${money(w.amount)}`).join(', ');
+  } else if (m.event.type === 'siege') {
+    const e = m.event;
+    const att = e.seat === match.humanSeat ? 'You' : (match.game.players[e.seat]?.name ?? '?');
+    const def = e.defender === match.humanSeat ? 'You' : (match.game.players[e.defender]?.name ?? '?');
+    const from = setNameOf(e.from);
+    const to = setNameOf(e.to);
+    const head = `${att} attacked ${to} from ${from} and ${e.win ? 'won' : 'failed'}.`;
+    if (!e.win) body = `${head} ${def === 'You' ? 'You keep it.' : `${def} keeps it.`}`;
+    else if (e.captured) body = `${head} ${def === 'You' ? 'You lose' : `${def} loses`} ${to}${e.castlesLost !== undefined && e.castlesLost.length > 0 ? ' and its castle' : ''}.`;
+    else body = `${head} ${def === 'You' ? 'You lose' : `${def} loses`} an ogre on ${to}.`;
+  } else if (m.event.type === 'toll_paid') {
+    const e = m.event;
+    const castle = tollCastleGold(match, e);
+    if (castle > 0) {
+      const payer = e.seat === match.humanSeat ? 'You' : (match.game.players[e.seat]?.name ?? '?');
+      const owner = e.owner === match.humanSeat ? 'you' : (match.game.players[e.owner]?.name ?? '?');
+      const own = e.owner === match.humanSeat ? 'your' : 'the';
+      body = `${payer} paid ${owner} ${e.amount} gold. That includes ${castle} gold for ${own} castle.`;
+    }
   }
   return {title: EVENT_TITLES[m.kind] ?? 'Event', body, battle: null, cardKey: sp !== undefined ? cardSpriteKey(sp) : null, heroKey: null};
 }
@@ -6281,10 +6312,11 @@ export class DcHud extends Component {
       }
       if (p !== null) {
         if (humanOut) p.exit = true; // no knockedOut sound: the lost-run sound plays when this popup shows
-        if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) {
+        // every siege popup carries siege art, whoever attacked (a rival's siege on the person shows the same pictures)
+        if (m.event.type === 'siege' && m.event.win) {
           this.lastHeroIdx = pickArtIndex(SIEGE_WIN_KEYS.length, this.lastHeroIdx);
           p.heroKey = SIEGE_WIN_KEYS[this.lastHeroIdx] ?? null;
-        } else if (m.event.type === 'siege' && !m.event.win && m.event.seat === match.humanSeat) {
+        } else if (m.event.type === 'siege' && !m.event.win) {
           this.lastSiegeFailIdx = pickArtIndex(SIEGE_FAIL_KEYS.length, this.lastSiegeFailIdx);
           p.heroKey = SIEGE_FAIL_KEYS[this.lastSiegeFailIdx] ?? null;
         } else if (m.event.type === 'bribe_raised') {
