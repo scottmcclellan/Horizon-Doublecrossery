@@ -61,12 +61,12 @@ test('each single item changes the config versus none', () => {
 
 test('store wiring: every store binding exists, no FontWeight', () => {
   const hud = read('scripts/DcHud.ts');
-  // the HUD still has ten store rows; a ninth item list leaves the tenth row hidden through store9Show
+  // ten store rows per page: every row has its own Show flag, the tenth is hidden when the page has fewer entries
   assert.ok(hud.includes('public store9Show:'));
   assert.ok(XAML.includes('Binding store9Show'));
-  assert.ok(hud.includes('vm.store9Show = rows.length > 9;'));
+  assert.ok(hud.includes('vm.store9Show = rows[9] !== undefined;'));
   for (let i = 0; i < 10; i++) {
-    for (const f of ['Name', 'Desc', 'Price', 'Border', 'Dim', 'Buy', 'Owned']) {
+    for (const f of ['Name', 'Desc', 'Price', 'Border', 'Dim', 'Buy', 'Owned', 'Label', 'Show']) {
       assert.ok(hud.includes(`public store${i}${f}:`), `store${i}${f}`);
       assert.ok(XAML.includes(`{Binding store${i}${f}`), `xaml store${i}${f}`);
     }

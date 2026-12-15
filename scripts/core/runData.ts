@@ -155,7 +155,7 @@ export interface RunItem {
 }
 
 /** Favor price tiers of the market (the simulator's no-shop Favor income: mid is about the Favors gained between two markets, dear 1.5x mid, cheap half of mid). */
-export const FAVOR_TIERS = { cheap: 4, mid: 8, dear: 12 } as const;
+export const FAVOR_TIERS = { cheap: 3, mid: 6, dear: 10 } as const;
 
 /** Run power-ups: bought in the shop with Favors (never gold) or picked free at a power-up stop; each lasts for the NEXT board only (second-wind until its bailout is used). */
 export const POWER_UPS: readonly RunItem[] = [
@@ -279,7 +279,7 @@ export const BOSS_RESTRICTIONS: readonly BossRestriction[] = [
   { id: 'sealed-bribes', name: 'Sealed Bribes', text: 'No bribing phase: sets are bought on landing only.', changes: [{ field: 'layaway', op: 'set', value: false }] },
   { id: 'heavy-tolls', name: 'Heavy Tolls', text: 'Every toll is 1 higher.', changes: [{ field: 'rent1', op: 'add', value: 1 }, { field: 'rent2', op: 'add', value: 1 }, { field: 'rent3', op: 'add', value: 1 }] },
   { id: 'lean-purses', name: 'Lean Purses', text: 'Everyone starts with 3 less gold.', changes: [{ field: 'start', op: 'add', value: -3 }] },
-  { id: 'no-mercy', name: 'No Mercy', text: 'Outbid bribes are not refunded, and doubles on your own set get no favor.', changes: [{ field: 'refund', op: 'set', value: false }, { field: 'favor', op: 'set', value: false }] },
+  { id: 'no-mercy', name: 'No Mercy', text: 'Outbid bribes are not refunded.', changes: [{ field: 'refund', op: 'set', value: false }] },
 ];
 
 // ============================================================================
@@ -913,9 +913,9 @@ export function chooseNode(s: RunState, nodeId: string): RunState {
   return n;
 }
 
-/** Favors a won board pays: the rivals' skill points (weak 1, average 2, sharp 3) plus RUN_ECONOMY.favorPerOwnKnockout per rival the person knocked out. */
-export function favorsForWin(s: RunState, ownKos: number): number {
-  return branchDifficulty(runNode(s).rivals) + RUN_ECONOMY.favorPerOwnKnockout * Math.max(0, Math.floor(Number.isFinite(ownKos) ? ownKos : 0));
+/** Favors a won board pays: the flat RUN_ECONOMY.favorPerWin plus RUN_ECONOMY.favorPerOwnKnockout per rival the person knocked out (rival skill does not matter). */
+export function favorsForWin(_s: RunState, ownKos: number): number {
+  return RUN_ECONOMY.favorPerWin + RUN_ECONOMY.favorPerOwnKnockout * Math.max(0, Math.floor(Number.isFinite(ownKos) ? ownKos : 0));
 }
 
 /** Gems that leftover Favors turn into when a run is settled. */
@@ -1033,17 +1033,23 @@ export const RUN_ECONOMY: {
   readonly richRivalByBoard: readonly number[];
   readonly gauntletRich: number;
   readonly bossRich: number;
+  /** Flat Favors a won board pays, whatever the rivals' skill. */
+  readonly favorPerWin: number;
   /** Favors per rival the person knocked out on a won board. */
   readonly favorPerOwnKnockout: number;
   /** Leftover Favors per gem when a run is settled (rounded down). */
   readonly favorsPerGem: number;
+  /** Rival seats of every run board (not the scripted lesson, which is built by createLessonMatch) bid with spare gold (SeatMods.richBids, see RICH_BID in ai.ts). */
+  readonly richBids: boolean;
 } = {
   rivalStartByBoard: [9, 10, 12, 15, 20, 24],
   richRivalByBoard: [0, 0, 0, 24, 36],
   gauntletRich: 22,
   bossRich: 50,
+  favorPerWin: 3,
   favorPerOwnKnockout: 1,
   favorsPerGem: 2,
+  richBids: true,
 };
 
 function lastOrAt(list: readonly number[], i: number): number {
@@ -1087,7 +1093,10 @@ export function matchSetup(s: RunState, humanSeat = 0): LadderSetup {
   const starts = boardStarts(s, node, humanSeat);
   const mods: { [seat: number]: SeatMods } = { ...(config.seatMods ?? {}) };
   const startDelta = (config.start ?? DEFAULTS.start) - DEFAULTS.start; // a boss restriction (Lean Purses) lowers config.start; startBase bypasses it, so apply it here
-  starts.forEach((coins, i) => { mods[i] = { ...(mods[i] ?? {}), startBase: Math.max(1, coins + startDelta) }; });
+  starts.forEach((coins, i) => {
+    mods[i] = { ...(mods[i] ?? {}), startBase: Math.max(1, coins + startDelta) };
+    if (RUN_ECONOMY.richBids && i !== humanSeat) mods[i].richBids = true;
+  });
   config.seatMods = mods;
   return {
     players: 1 + node.rivals.length,

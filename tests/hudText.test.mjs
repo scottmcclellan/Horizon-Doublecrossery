@@ -57,10 +57,14 @@ test('castle_income: a ticker line, a quiet own event (no popup), and the line n
 
 test('store: the tenth row is hidden by store9Show and every row index past the list is guarded', () => {
   assert.ok(/public store9Show: boolean = false;/.test(HUD));
-  assert.ok(/vm\.store9Show = rows\.length > 9;/.test(HUD));
+  assert.ok(/vm\.store9Show = rows\[9\] !== undefined;/.test(HUD));
   assert.ok(/Visibility="\{Binding store9Show, Converter=\{StaticResource BoolToVis\}\}"/.test(HUD_XAML));
   // every rows[i] read in the store fill is optional-chained with a default
   const fill = HUD.split('\n').filter((l) => /rows\[\d\]/.test(l));
   assert.ok(fill.length >= 10);
-  for (const l of fill) assert.ok(/rows\[\d\]\?\./.test(l), `unguarded row index: ${l.trim().slice(0, 80)}`);
+  // a read is guarded when it is optional-chained or only compared with undefined (rows is typed Array<StoreRow | undefined>, so `rows[9] !== undefined` is a narrowing check, not a null dereference)
+  for (const l of fill) {
+    const bare = l.replace(/rows\[\d\]\?\./g, '').replace(/rows\[\d\] !== undefined/g, '');
+    assert.ok(!/rows\[\d\]/.test(bare), `unguarded row index: ${l.trim().slice(0, 80)}`);
+  }
 });

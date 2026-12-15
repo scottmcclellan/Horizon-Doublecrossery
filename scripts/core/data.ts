@@ -35,6 +35,8 @@ export interface SeatMods {
   thiefStealBonus?: number;
   /** The seat's first N landings on a rival-owned set also trigger a thief (after the toll is paid). */
   thiefCards?: number;
+  /** AI only: this rival bids with spare gold (see RICH_BID in ai.ts). Not a number bonus, so seatMod() does not read it. */
+  richBids?: boolean;
 }
 
 export interface Defaults {

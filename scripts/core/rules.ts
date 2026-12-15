@@ -70,7 +70,7 @@ function setToll(c: Config, g: SetId): number {
 }
 
 /** One per-seat bonus (SeatMods) of `seat`; 0 when the seat has none. The single read point for every seat modifier. */
-export function seatMod(s: GameState, seat: Seat, key: keyof SeatMods): number {
+export function seatMod(s: GameState, seat: Seat, key: Exclude<keyof SeatMods, 'richBids'>): number {
   return s.config.seatMods?.[seat]?.[key] ?? 0;
 }
 

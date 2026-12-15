@@ -52,7 +52,8 @@ test('boss restrictions change the named fields from the defaults', () => {
   assert.equal(s.config.layaway, false);
   assert.equal(s.config.start, DEFAULTS.start - 3);
   assert.equal(s.config.refund, false);
-  assert.equal(s.config.favor, false);
+  assert.equal(DEFAULTS.favor, true);
+  assert.equal(s.config.favor, DEFAULTS.favor, 'no-mercy only stops refunds; the Doublecrossery stays on');
   assert.equal(BOSS_RESTRICTIONS.length >= 3 && BOSS_RESTRICTIONS.length <= 4, true);
 });
 

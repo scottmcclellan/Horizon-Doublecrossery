@@ -71,6 +71,34 @@ const AI_TUNING = {
   recklessSiegeWorst: true,
 } as const;
 
+/**
+ * Rich bidding (SeatMods.richBids, AI seats only): spare gold above `reserve` raises the bribe ceiling by
+ * floor(spare * share[skill]) up to maxExtra, plus setBonus when the set completes or blocks a neighbour cluster.
+ */
+export const RICH_BID = {
+  reserve: 10,
+  maxExtra: 8,
+  share: { weak: 0, average: 0.15, sharp: 0.25 },
+  setBonus: 2,
+} as const;
+
+/** Who holds set `h`: its owner, else the current top bidder, else null. */
+function holderOf(state: GameState, h: SetId): Seat | null {
+  return state.owners[h] ?? state.bribes[h]?.who ?? null;
+}
+
+/**
+ * True when one single player (the bidder itself: taking `g` completes its cluster; a rival: taking `g` blocks it)
+ * currently holds every set touching `g`.
+ */
+function wantsSetMore(state: GameState, g: SetId): boolean {
+  const near = adjacentSets(state.spaces, g);
+  if (near.length === 0) return false;
+  const first = holderOf(state, near[0]);
+  if (first === null) return false;
+  return near.every((h) => holderOf(state, h) === first);
+}
+
 function personaOf(state: GameState, seat: Seat, persona: string): Persona {
   return (
     GAME_DATA.personas[persona] ??
@@ -260,12 +288,27 @@ export function chooseIntent(state: GameState, seat: Seat, persona: string, rng:
         ? AI_TUNING.frontLineMaxBribeOverPrice
         : per.maxBribeOverPrice;
       const need = pr.min;
-      if (need > pr.price + over) return { type: 'pass' };
-      if (need > pr.price && rng.next() < (need - pr.price) / (over + 1)) return { type: 'pass' };
-      const left =
+      let left =
         persona === AI_TUNING.cautiousPersona
           ? AI_TUNING.cautiousBribeCoinsLeft
           : AI_TUNING.bribeCoinsLeft;
+      let extra = 0;
+      if (state.config.seatMods?.[seat]?.richBids === true) {
+        extra = Math.min(RICH_BID.maxExtra, Math.floor(Math.max(0, p.coins - RICH_BID.reserve) * RICH_BID.share[skill]));
+        if (extra > 0 && wantsSetMore(state, pr.set)) extra += RICH_BID.setBonus;
+      }
+      if (extra > 0) {
+        const ceiling = pr.price + over + extra;
+        if (need > ceiling) return { type: 'pass' };
+        // Rich: no soft pass up to the half-way point of the extra, then a linear rise to 1 just above the ceiling.
+        const soft = pr.price + over + Math.floor(extra / 2);
+        const chance = need <= soft ? 0 : (need - soft) / (ceiling - soft + 1);
+        if (need > pr.price && rng.next() < chance) return { type: 'pass' };
+        if (need > pr.price + over) left = Math.max(left, RICH_BID.reserve);
+      } else {
+        if (need > pr.price + over) return { type: 'pass' };
+        if (need > pr.price && rng.next() < (need - pr.price) / (over + 1)) return { type: 'pass' };
+      }
       return p.coins - need >= left && need <= pr.max
         ? { type: 'bribe', amount: need }
         : { type: 'pass' };

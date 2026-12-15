@@ -9,7 +9,7 @@ import {
   POWER_UPS, RUN_ECONOMY, BRANCH_SKILL_POINTS, GEM_REWARDS, SAVE_VERSION, FAVOR_TIERS, COIN_PURSE,
 } from '../scripts/core/runData.ts';
 
-// Favors: the run-only currency. Earned on won boards (rival skill points plus 1 per own knockout), spent on power-ups, each of
+// Favors: the run-only currency. Earned on won boards (a flat 3 plus 1 per own knockout), spent on power-ups, each of
 // which lasts for the board that follows it (second-wind until its bailout is used); leftovers become gems when the run settles.
 
 const { cheap, mid, dear } = FAVOR_TIERS;
@@ -58,12 +58,14 @@ const humanMods = (setup) => setup.config.seatMods?.[0] ?? {};
 
 test('prices: the nine power-ups cost Favors as specified, fat-purse is gone', () => {
   // the one place the literal price numbers are pinned
-  assert.deepEqual({ ...FAVOR_TIERS }, { cheap: 4, mid: 8, dear: 12 });
-  assert.equal(COIN_PURSE.price, 8);
+  assert.deepEqual({ ...FAVOR_TIERS }, { cheap: 3, mid: 6, dear: 10 });
+  assert.equal(COIN_PURSE.price, 6);
+  assert.equal(COIN_PURSE.price, FAVOR_TIERS.mid);
   assert.equal(COIN_PURSE.gold, 3);
   assert.deepEqual(Object.fromEntries(POWER_UPS.map((p) => [p.id, p.price])), PRICES);
   assert.equal(POWER_UPS.length, 9);
   assert.ok(!POWER_UPS.some((p) => p.id === 'fat-purse'));
+  assert.equal(RUN_ECONOMY.favorPerWin, 3);
   assert.equal(RUN_ECONOMY.favorPerOwnKnockout, 1);
   assert.equal(RUN_ECONOMY.favorsPerGem, 2);
   assert.equal(RUN_ECONOMY.knockoutBonus, undefined);
@@ -91,29 +93,29 @@ test('a new run starts with 0 Favors and 0 earned', () => {
   assert.equal(createRunFromProfile(5, { ...defaultProfile(), gems: 9 }).favors, 0);
 });
 
-test('a won board pays the rivals skill points at the table plus 1 per own knockout; the lesson board by the same rule', () => {
+test('a won board pays a flat 3 plus 1 per own knockout whatever the rival skill; the lesson board by the same rule', () => {
   let boards = 0, sawLesson = 0;
   for (let seed = 1; seed <= 60; seed++) for (const pick of [0, 9]) {
     let s = toMatch(createRun(seed), pick);
     while (s.status === 'playing') {
       const node = runNode(s);
       const kos = (seed + s.boardIndex) % (node.rivals.length + 1);
-      const expected = skillSum(node) + kos;
+      const expected = 3 + kos;
       assert.equal(branchDifficulty(node.rivals), skillSum(node));
       assert.equal(favorsForWin(s, kos), expected);
       const after = matchResult(s, { won: true, ownKnockouts: kos });
       assert.equal(after.favors, s.favors + expected, `seed ${seed} board ${s.boardIndex}`);
       assert.equal(after.favorsEarned, s.favorsEarned + expected);
-      assert.ok(expected >= node.rivals.length, 'every rival pays at least 1');
+      assert.ok(expected >= 3, 'a won board always pays the flat 3');
       if (s.boardIndex === 1) sawLesson++;
       boards++;
       s = toMatch(after, pick);
     }
   }
   assert.ok(boards > 200 && sawLesson > 0);
-  // without a knockouts figure only the table pays; garbage figures pay nothing extra
+  // without a knockouts figure only the flat 3 pays; garbage figures pay nothing extra
   const s = toMatch(createRun(3), 0);
-  const base = skillSum(runNode(s));
+  const base = 3;
   assert.equal(matchResult(s, { won: true }).favors, base);
   for (const bad of [-4, Number.NaN, Number.POSITIVE_INFINITY]) assert.equal(matchResult(s, { won: true, ownKnockouts: bad }).favors, base, String(bad));
   assert.equal(matchResult(s, { won: true, ownKnockouts: 1.9 }).favors, base + 1);
@@ -178,7 +180,7 @@ test('gold after a won board is exactly the net worth (no bounty, no knockout go
     const won = matchResult(s, { won: true, siegeWins: 2, goldAfter: goldAfterWin(s, 10, true), ownKnockouts: 1 });
     assert.equal(won.gems, GEM_REWARDS.matchWin + 2 * GEM_REWARDS.siegeWin);
     assert.equal(won.gold, 10);
-    assert.equal(won.favors, skillSum(runNode(s)) + 1, 'the lesson pays Favors by the same rule');
+    assert.equal(won.favors, 3 + 1, 'the lesson pays Favors by the same rule');
   }
 });
 
@@ -474,7 +476,7 @@ test('a full simulated run through the real functions keeps the Favor invariants
       assert.equal(s.ownedPowerUpIds.every((id) => id === 'second-wind'), true, 'only second-wind survives a board');
       if (bailoutUsed) { assert.ok(!s.ownedPowerUpIds.includes('second-wind')); }
       if (humanWon) {
-        assert.equal(s.favorsEarned - before.favorsEarned, skillSum(node) + kos);
+        assert.equal(s.favorsEarned - before.favorsEarned, 3 + kos);
         assert.equal(s.gold, goldAfter);
         if (before.boardIndex > 1) assert.equal(s.gold, Math.floor(worth), 'gold = net worth exactly');
       } else {

@@ -40,6 +40,8 @@ export class DcMenuEmptyPayload {}
 
 /** DcMenu -> DcHud: start a scrimmage against this many AI opponents. */
 export const DcStartScrimmageEvent = new LocalEvent('Dc-StartScrimmage', DcStartScrimmagePayload);
+/** DcMenu -> DcHud: open the Gem Store over the title screen (no match is running). DcHud answers Back with DcShowMenuEvent. */
+export const DcOpenStoreEvent = new LocalEvent('Dc-OpenStore', DcMenuEmptyPayload);
 /** DcMenu -> DcHud: start the guided tutorial. */
 export const DcStartTutorialEvent = new LocalEvent('Dc-StartTutorial', DcMenuEmptyPayload);
 /** DcMenu -> DcHud: start a Dungeon Run; tutorial = board one is forced to the scripted lesson. */
@@ -291,6 +293,7 @@ const onScrimmage = new UiEvent('DcMenu-onScrimmage');
 const onDungeonRun = new UiEvent('DcMenu-onDungeonRun');
 const onOptions = new UiEvent('DcMenu-onOptions');
 const onTutorial = new UiEvent('DcMenu-onTutorial');
+const onGemStore = new UiEvent('DcMenu-onGemStore');
 const onBack = new UiEvent('DcMenu-onBack');
 const onStart = new UiEvent('DcMenu-onStart');
 const onOptionsBack = new UiEvent('DcMenu-onOptionsBack');
@@ -385,6 +388,7 @@ export class DcMenuViewModel extends UiViewModel {
     onDungeonRun,
     onOptions,
     onTutorial,
+    onGemStore,
     onBack,
     onStart,
     onOptionsBack,
@@ -698,6 +702,18 @@ export class DcMenu extends Component {
       this.customUi.isVisible = false;
       this.viewModel.showHow = false;
       EventService.sendLocally(DcStartDungeonRunEvent, {tutorial: true});
+    });
+  }
+
+  /** Gem Store (title screen only): the menu hides exactly as when a match starts and DcHud shows the store panel. */
+  @subscribe(onGemStore, {execution: ExecuteOn.Everywhere})
+  handleGemStore(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => {
+      if (this.customUi === null) return;
+      this.customUi.isVisible = false;
+      this.viewModel.showHow = false;
+      EventService.sendLocally(DcOpenStoreEvent, {});
     });
   }
 

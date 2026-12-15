@@ -29,18 +29,18 @@ import {dcFeedback, dcMatchEventFeedback, fxLabel, fxLevel, onFxChanged, setFxLe
 import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
 import {buildDice3D} from './DcDice3D';
-import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, setSavedRunPending, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcOpenStoreEvent, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, setSavedRunPending, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {netWorth, seatMod, unitBonus} from './core/rules';
-import {DOUBLE_CROSS_LINE, LESSON_DONE_LINE, LESSON_SEED, LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, matchSkills, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
+import {LESSON_DONE_LINE, LESSON_SEED, LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, matchSkills, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
 import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
+import {BOSS_RESTRICTIONS, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
 import type {BranchNode, LessonCard, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {Intent, LegalIntent, Seat} from './core/types';
@@ -93,7 +93,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-14-carry-1';
+const BUILD_STAMP = '2026-12-14-store-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -106,6 +106,10 @@ const STOP_DIM_OFF = '#00000000';
 const STOP_PRIMARY_ON = '#FF8A6A12';
 const STOP_PRIMARY_OFF = '#FF2A2A30';
 const STORE_BORDER_OWNED: string = '#FF3C7A4A';
+/** Gem Store rows per page: the ten fixed row slots of the panel. */
+const STORE_ROWS = 10;
+/** The last-rounds alert starts when this many rounds remain (the current round counts): red round text, a worth line on every seat plate, and one popup per match. */
+const LAST_ROUNDS_WARN = 3;
 /** Off switch for the run map screen (plan p3-t5). false = the match-over Next board goes straight to the stop screen or the next board as before. */
 const MAP_SCREEN_ENABLED = true;
 /**
@@ -186,8 +190,6 @@ const SAVE_WRAPPED_MAX_CHARS: number = 9500;
 /** Seconds a closing or double-cross line stays up (Normal pace; Fast pace uses the shorter one). */
 const LESSON_LINE_SECONDS = 4.5;
 const LESSON_LINE_SECONDS_FAST = 2.5;
-/** The double-cross line shows once per session. */
-let doubleCrossLineShown = false;
 /** Later scrimmages in the same session use seed = this base + matches started so far (no Math.random). */
 const LATER_SEED_BASE = 20000;
 /** Turn zoom: the board zooms to the local pawn while the person must act. false keeps s = 1, t = 0 and sends no camera events.
@@ -338,7 +340,7 @@ const onPopupContinue = new UiEvent('DcHud-onPopupContinue');
 const onLessonCardOk = new UiEvent('DcHud-onLessonCardOk');
 const onPlayAgain = new UiEvent('DcHud-onPlayAgain');
 const onEndMenu = new UiEvent('DcHud-onEndMenu');
-const onStoreOpen = new UiEvent('DcHud-onStoreOpen');
+const onStoreMore = new UiEvent('DcHud-onStoreMore');
 const onStoreBack = new UiEvent('DcHud-onStoreBack');
 const onStoreBuy0 = new UiEvent('DcHud-onStoreBuy0');
 const onStoreBuy1 = new UiEvent('DcHud-onStoreBuy1');
@@ -523,6 +525,9 @@ const ZOOM_DEBUG = false;
 @uiViewModel()
 export class DcHudViewModel extends UiViewModel {
   public roundText: string = '';
+  /** Last rounds: the Round text turns red (roundWarn) instead of white (roundCalm). */
+  public roundWarn: boolean = false;
+  public roundCalm: boolean = true;
   public turnText: string = '';
   public statusText: string = '';
   public tickerText: string = '';
@@ -603,6 +608,8 @@ export class DcHudViewModel extends UiViewModel {
   public p0Name: string = '';
   public p0Gold: string = '';
   public p0Sets: string = '';
+  /** Last rounds only: 'Worth N' (the rules' net worth), else empty. */
+  public p0Worth: string = '';
   public p0Turn: boolean = false;
   public p0Opacity: number = 1;
   public p0C0: boolean = false;
@@ -613,6 +620,8 @@ export class DcHudViewModel extends UiViewModel {
   public p1Name: string = '';
   public p1Gold: string = '';
   public p1Sets: string = '';
+  /** Last rounds only: 'Worth N' (the rules' net worth), else empty. */
+  public p1Worth: string = '';
   public p1Turn: boolean = false;
   public p1Opacity: number = 1;
   public p1C0: boolean = false;
@@ -623,6 +632,8 @@ export class DcHudViewModel extends UiViewModel {
   public p2Name: string = '';
   public p2Gold: string = '';
   public p2Sets: string = '';
+  /** Last rounds only: 'Worth N' (the rules' net worth), else empty. */
+  public p2Worth: string = '';
   public p2Turn: boolean = false;
   public p2Opacity: number = 1;
   public p2C0: boolean = false;
@@ -633,6 +644,8 @@ export class DcHudViewModel extends UiViewModel {
   public p3Name: string = '';
   public p3Gold: string = '';
   public p3Sets: string = '';
+  /** Last rounds only: 'Worth N' (the rules' net worth), else empty. */
+  public p3Worth: string = '';
   public p3Turn: boolean = false;
   public p3Opacity: number = 1;
   public p3C0: boolean = false;
@@ -1447,6 +1460,7 @@ export class DcHudViewModel extends UiViewModel {
   public runEndGems: string = '';
   public storeShow: boolean = false;
   public storeGems: string = '';
+  public storeMoreText: string = '';
   public store0Name: string = '';
   public store0Desc: string = '';
   public store0Price: string = '';
@@ -1455,6 +1469,8 @@ export class DcHudViewModel extends UiViewModel {
   public store0Dim: string = STOP_DIM_OFF;
   public store0Buy: boolean = false;
   public store0Owned: boolean = false;
+  public store0Label: string = '';
+  public store0Show: boolean = false;
   public store1Name: string = '';
   public store1Desc: string = '';
   public store1Price: string = '';
@@ -1463,6 +1479,8 @@ export class DcHudViewModel extends UiViewModel {
   public store1Dim: string = STOP_DIM_OFF;
   public store1Buy: boolean = false;
   public store1Owned: boolean = false;
+  public store1Label: string = '';
+  public store1Show: boolean = false;
   public store2Name: string = '';
   public store2Desc: string = '';
   public store2Price: string = '';
@@ -1471,6 +1489,8 @@ export class DcHudViewModel extends UiViewModel {
   public store2Dim: string = STOP_DIM_OFF;
   public store2Buy: boolean = false;
   public store2Owned: boolean = false;
+  public store2Label: string = '';
+  public store2Show: boolean = false;
   public store3Name: string = '';
   public store3Desc: string = '';
   public store3Price: string = '';
@@ -1479,6 +1499,8 @@ export class DcHudViewModel extends UiViewModel {
   public store3Dim: string = STOP_DIM_OFF;
   public store3Buy: boolean = false;
   public store3Owned: boolean = false;
+  public store3Label: string = '';
+  public store3Show: boolean = false;
   public store4Name: string = '';
   public store4Desc: string = '';
   public store4Price: string = '';
@@ -1487,6 +1509,8 @@ export class DcHudViewModel extends UiViewModel {
   public store4Dim: string = STOP_DIM_OFF;
   public store4Buy: boolean = false;
   public store4Owned: boolean = false;
+  public store4Label: string = '';
+  public store4Show: boolean = false;
   public store5Name: string = '';
   public store5Desc: string = '';
   public store5Price: string = '';
@@ -1495,6 +1519,8 @@ export class DcHudViewModel extends UiViewModel {
   public store5Dim: string = STOP_DIM_OFF;
   public store5Buy: boolean = false;
   public store5Owned: boolean = false;
+  public store5Label: string = '';
+  public store5Show: boolean = false;
   public store6Name: string = '';
   public store6Desc: string = '';
   public store6Price: string = '';
@@ -1503,6 +1529,8 @@ export class DcHudViewModel extends UiViewModel {
   public store6Dim: string = STOP_DIM_OFF;
   public store6Buy: boolean = false;
   public store6Owned: boolean = false;
+  public store6Label: string = '';
+  public store6Show: boolean = false;
   public store7Name: string = '';
   public store7Desc: string = '';
   public store7Price: string = '';
@@ -1511,6 +1539,8 @@ export class DcHudViewModel extends UiViewModel {
   public store7Dim: string = STOP_DIM_OFF;
   public store7Buy: boolean = false;
   public store7Owned: boolean = false;
+  public store7Label: string = '';
+  public store7Show: boolean = false;
   public store8Name: string = '';
   public store8Desc: string = '';
   public store8Price: string = '';
@@ -1519,6 +1549,8 @@ export class DcHudViewModel extends UiViewModel {
   public store8Dim: string = STOP_DIM_OFF;
   public store8Buy: boolean = false;
   public store8Owned: boolean = false;
+  public store8Label: string = '';
+  public store8Show: boolean = false;
   public store9Name: string = '';
   public store9Desc: string = '';
   public store9Price: string = '';
@@ -1527,6 +1559,7 @@ export class DcHudViewModel extends UiViewModel {
   public store9Dim: string = STOP_DIM_OFF;
   public store9Buy: boolean = false;
   public store9Owned: boolean = false;
+  public store9Label: string = '';
   public store9Show: boolean = false;
   public stopShow: boolean = false;
   public stopTitle: string = '';
@@ -2073,7 +2106,7 @@ export class DcHudViewModel extends UiViewModel {
     onLessonCardOk,
     onPlayAgain,
     onEndMenu,
-    onStoreOpen,
+    onStoreMore,
     onStoreBack,
     onStoreBuy0,
     onStoreBuy1,
@@ -3219,6 +3252,33 @@ interface BattleRun {
   defLanded: boolean;
 }
 
+interface StoreEntry {
+  id: string;
+  skin: boolean;
+  name: string;
+  desc: string;
+  price: number;
+}
+
+interface StoreRow {
+  name: string;
+  desc: string;
+  price: string;
+  priceShow: boolean;
+  border: string;
+  dim: string;
+  buy: boolean;
+  owned: boolean;
+  label: string;
+}
+
+/** Every Gem Store entry in row order: the permanent upgrades, then the pawn figurines (PAWN_SKINS; the Minotaur is not one). */
+function storeEntries(): StoreEntry[] {
+  const out: StoreEntry[] = PERMANENT_ITEMS.map((it) => ({id: it.id, skin: false, name: plain(it.name), desc: plain(it.effect), price: it.price}));
+  for (const s of PAWN_SKINS) out.push({id: s.id, skin: true, name: plain(s.name), desc: plain(s.description), price: s.price});
+  return out;
+}
+
 interface Popup {
   title: string;
   body: string;
@@ -3412,7 +3472,7 @@ function battleFor(match: Match, e: Extract<MatchEvent['event'], {type: 'siege'}
 }
 
 function ogresText(n: number): string {
-  return n > 0 ? `+${n} ${n === 1 ? 'ogre' : 'ogres'}` : '';
+  return n > 0 ? `Ogre +${n}` : '';
 }
 
 const END_REASONS: Record<string, string> = {
@@ -4236,8 +4296,14 @@ export class DcHud extends Component {
   private lateMerged: boolean = false;
   /** A shop or power-up stop screen is up (the run sits at that stop); stopPicked = the selected offer id. */
   private stopOn: boolean = false;
-  /** The Gem Store is up over the run-end panel. */
+  /** The Gem Store is up over the title screen (no match running). */
   private storeOn: boolean = false;
+  /** Gem Store page shown (STORE_ROWS rows each). */
+  private storePage: number = 0;
+  /** The last-rounds popup already queued this match. */
+  private roundWarned: boolean = false;
+  /** Castle tiles as they stood before the step now being shown (a doublecross event does not say whether the lost piece was a castle). */
+  private castlesBefore: number[] = [];
   private stopPicked: string | null = null;
   /** Set false after any stop screen error: later stops are auto-passed. */
   private stopScreensOk: boolean = true;
@@ -4491,6 +4557,7 @@ export class DcHud extends Component {
     this.stopOn = false;
     this.stopPicked = null;
     this.storeOn = false;
+    this.roundWarned = false;
     this.viewModel.storeShow = false;
     this.viewModel.stopShow = false;
     this.viewModel.runEndShow = false;
@@ -4704,6 +4771,7 @@ export class DcHud extends Component {
 
   /** The view from before an intent is applied, kept only when a move may be replayed over it. */
   private viewBefore(match: Match): MatchView | null {
+    this.castlesBefore = [...(match.game.castles ?? [])];
     return MOVE_STEPS_ENABLED ? buildMatchView(match.game, match.humanSeat) : null;
   }
 
@@ -4891,6 +4959,7 @@ export class DcHud extends Component {
     this.useTileKeys(view);
     this.useTileOwners(view);
     pushView(vm, view);
+    this.applyLastRounds(match, view);
     if (!this.firstViewLogged) {
       this.firstViewLogged = true;
       console.log('[DcHud] first view pushed');
@@ -5086,7 +5155,6 @@ export class DcHud extends Component {
     vm.playAgainText = this.runCanAdvance && this.run !== null ? 'Next board' : 'Play again';
     this.applyStop();
     this.applyMap();
-    this.applyStore(runOver && endShown);
   }
 
   /** Siege picker: fills the mini-map strips (every board slot), the target buttons and the title; hidden and cleared when it is not the open choice. */
@@ -5195,83 +5263,182 @@ export class DcHud extends Component {
     setPickHighlights(this.viewModel, tiles, rows);
   }
 
-  /** Fills the Gem Store rows from the profile: one row per permanent item (store0..store9). The store shows only while the run-end panel does. */
-  private applyStore(runEndUp: boolean): void {
+  /** Last rounds (LAST_ROUNDS_WARN or fewer left, the current one counts): the Round text turns red and each seat plate shows its worth, computed by the rules' netWorth (the function that picks the winner at the round cap). Not on the scripted lesson. */
+  private applyLastRounds(match: Match, view: MatchView): void {
     const vm = this.viewModel;
-    if (!this.storeOn || !runEndUp) {
+    const g = match.game;
+    const left = g.config.maxRounds > 0 ? g.config.maxRounds - g.round + 1 : Infinity;
+    const on = this.lesson === null && this.tut === null && left <= LAST_ROUNDS_WARN;
+    vm.roundWarn = on;
+    vm.roundCalm = !on;
+    const worth = (i: number): string => {
+      const s = view.seats[i];
+      return on && s !== undefined && !s.isOut ? `Worth ${netWorth(g, s.seat)}` : '';
+    };
+    vm.p0Worth = worth(0);
+    vm.p1Worth = worth(1);
+    vm.p2Worth = worth(2);
+    vm.p3Worth = worth(3);
+  }
+
+  /** Once per match, at the start of the person's turn when exactly LAST_ROUNDS_WARN rounds remain: a popup says how a capped board is won. Never on the lesson, never on a board too short to have that many rounds left after round one. */
+  private warnLastRounds(match: Match): void {
+    const g = match.game;
+    const cap = g.config.maxRounds;
+    if (this.roundWarned || this.lesson !== null || this.tut !== null || this.ended) return;
+    if (cap <= LAST_ROUNDS_WARN || g.round !== cap - LAST_ROUNDS_WARN + 1) return;
+    if (g.turn !== match.humanSeat || g.players[match.humanSeat]?.out === true || matchResult(match) !== null) return;
+    this.roundWarned = true;
+    this.popups.push({
+      title: `${LAST_ROUNDS_WARN} rounds left`,
+      body: 'If no one is knocked out, the richest player wins. Worth is your gold plus the value of your bribes, sets, ogres and castles.',
+      battle: null,
+      cardKey: null,
+      heroKey: null,
+    });
+  }
+
+  /** Fills the Gem Store from the profile: STORE_ROWS rows per page (store0..store9), the nine permanent upgrades first, then the pawn figurines. Shows only while storeOn. */
+  private applyStore(): void {
+    const vm = this.viewModel;
+    if (!this.storeOn) {
       vm.storeShow = false;
       return;
     }
-    const gems = this.profile.gems;
-    vm.storeGems = `${gems}`;
-    const rows: Array<{name: string; desc: string; price: string; priceShow: boolean; border: string; dim: string; buy: boolean; owned: boolean}> = [];
-    for (let i = 0; i < PERMANENT_ITEMS.length; i++) {
-      const it = PERMANENT_ITEMS[i]!;
-      const owned = this.profile.ownedItemIds.includes(it.id);
-      const buy = !owned && gems >= it.price;
-      rows.push({
-        name: plain(it.name),
-        desc: plain(it.effect),
-        price: owned ? '' : `${it.price}`,
-        priceShow: !owned,
-        border: owned ? STORE_BORDER_OWNED : buy ? STOP_CARD_BORDER_PICKED : STOP_CARD_BORDER,
-        dim: owned || buy ? STOP_DIM_OFF : STOP_DIM_ON,
-        buy,
-        owned,
-      });
+    const entries = storeEntries();
+    const pages = Math.max(1, Math.ceil(entries.length / STORE_ROWS));
+    if (this.storePage >= pages) this.storePage = 0;
+    vm.storeGems = `${this.profile.gems}`;
+    vm.storeMoreText = `More (${this.storePage + 1}/${pages})`;
+    const rows: Array<StoreRow | undefined> = [];
+    for (let i = 0; i < STORE_ROWS; i++) {
+      const e = entries[this.storePage * STORE_ROWS + i];
+      rows.push(e === undefined ? undefined : this.storeRow(e));
     }
     vm.store0Name = rows[0]?.name ?? ''; vm.store0Desc = rows[0]?.desc ?? ''; vm.store0Price = rows[0]?.price ?? ''; vm.store0PriceShow = rows[0]?.priceShow ?? false;
     vm.store0Border = rows[0]?.border ?? STOP_CARD_BORDER; vm.store0Dim = rows[0]?.dim ?? STOP_DIM_ON; vm.store0Buy = rows[0]?.buy ?? false; vm.store0Owned = rows[0]?.owned ?? false;
+    vm.store0Label = rows[0]?.label ?? ''; vm.store0Show = rows[0] !== undefined;
     vm.store1Name = rows[1]?.name ?? ''; vm.store1Desc = rows[1]?.desc ?? ''; vm.store1Price = rows[1]?.price ?? ''; vm.store1PriceShow = rows[1]?.priceShow ?? false;
     vm.store1Border = rows[1]?.border ?? STOP_CARD_BORDER; vm.store1Dim = rows[1]?.dim ?? STOP_DIM_ON; vm.store1Buy = rows[1]?.buy ?? false; vm.store1Owned = rows[1]?.owned ?? false;
+    vm.store1Label = rows[1]?.label ?? ''; vm.store1Show = rows[1] !== undefined;
     vm.store2Name = rows[2]?.name ?? ''; vm.store2Desc = rows[2]?.desc ?? ''; vm.store2Price = rows[2]?.price ?? ''; vm.store2PriceShow = rows[2]?.priceShow ?? false;
     vm.store2Border = rows[2]?.border ?? STOP_CARD_BORDER; vm.store2Dim = rows[2]?.dim ?? STOP_DIM_ON; vm.store2Buy = rows[2]?.buy ?? false; vm.store2Owned = rows[2]?.owned ?? false;
+    vm.store2Label = rows[2]?.label ?? ''; vm.store2Show = rows[2] !== undefined;
     vm.store3Name = rows[3]?.name ?? ''; vm.store3Desc = rows[3]?.desc ?? ''; vm.store3Price = rows[3]?.price ?? ''; vm.store3PriceShow = rows[3]?.priceShow ?? false;
     vm.store3Border = rows[3]?.border ?? STOP_CARD_BORDER; vm.store3Dim = rows[3]?.dim ?? STOP_DIM_ON; vm.store3Buy = rows[3]?.buy ?? false; vm.store3Owned = rows[3]?.owned ?? false;
+    vm.store3Label = rows[3]?.label ?? ''; vm.store3Show = rows[3] !== undefined;
     vm.store4Name = rows[4]?.name ?? ''; vm.store4Desc = rows[4]?.desc ?? ''; vm.store4Price = rows[4]?.price ?? ''; vm.store4PriceShow = rows[4]?.priceShow ?? false;
     vm.store4Border = rows[4]?.border ?? STOP_CARD_BORDER; vm.store4Dim = rows[4]?.dim ?? STOP_DIM_ON; vm.store4Buy = rows[4]?.buy ?? false; vm.store4Owned = rows[4]?.owned ?? false;
+    vm.store4Label = rows[4]?.label ?? ''; vm.store4Show = rows[4] !== undefined;
     vm.store5Name = rows[5]?.name ?? ''; vm.store5Desc = rows[5]?.desc ?? ''; vm.store5Price = rows[5]?.price ?? ''; vm.store5PriceShow = rows[5]?.priceShow ?? false;
     vm.store5Border = rows[5]?.border ?? STOP_CARD_BORDER; vm.store5Dim = rows[5]?.dim ?? STOP_DIM_ON; vm.store5Buy = rows[5]?.buy ?? false; vm.store5Owned = rows[5]?.owned ?? false;
+    vm.store5Label = rows[5]?.label ?? ''; vm.store5Show = rows[5] !== undefined;
     vm.store6Name = rows[6]?.name ?? ''; vm.store6Desc = rows[6]?.desc ?? ''; vm.store6Price = rows[6]?.price ?? ''; vm.store6PriceShow = rows[6]?.priceShow ?? false;
     vm.store6Border = rows[6]?.border ?? STOP_CARD_BORDER; vm.store6Dim = rows[6]?.dim ?? STOP_DIM_ON; vm.store6Buy = rows[6]?.buy ?? false; vm.store6Owned = rows[6]?.owned ?? false;
+    vm.store6Label = rows[6]?.label ?? ''; vm.store6Show = rows[6] !== undefined;
     vm.store7Name = rows[7]?.name ?? ''; vm.store7Desc = rows[7]?.desc ?? ''; vm.store7Price = rows[7]?.price ?? ''; vm.store7PriceShow = rows[7]?.priceShow ?? false;
     vm.store7Border = rows[7]?.border ?? STOP_CARD_BORDER; vm.store7Dim = rows[7]?.dim ?? STOP_DIM_ON; vm.store7Buy = rows[7]?.buy ?? false; vm.store7Owned = rows[7]?.owned ?? false;
+    vm.store7Label = rows[7]?.label ?? ''; vm.store7Show = rows[7] !== undefined;
     vm.store8Name = rows[8]?.name ?? ''; vm.store8Desc = rows[8]?.desc ?? ''; vm.store8Price = rows[8]?.price ?? ''; vm.store8PriceShow = rows[8]?.priceShow ?? false;
     vm.store8Border = rows[8]?.border ?? STOP_CARD_BORDER; vm.store8Dim = rows[8]?.dim ?? STOP_DIM_ON; vm.store8Buy = rows[8]?.buy ?? false; vm.store8Owned = rows[8]?.owned ?? false;
+    vm.store8Label = rows[8]?.label ?? ''; vm.store8Show = rows[8] !== undefined;
     vm.store9Name = rows[9]?.name ?? ''; vm.store9Desc = rows[9]?.desc ?? ''; vm.store9Price = rows[9]?.price ?? ''; vm.store9PriceShow = rows[9]?.priceShow ?? false;
     vm.store9Border = rows[9]?.border ?? STOP_CARD_BORDER; vm.store9Dim = rows[9]?.dim ?? STOP_DIM_ON; vm.store9Buy = rows[9]?.buy ?? false; vm.store9Owned = rows[9]?.owned ?? false;
-    vm.store9Show = rows.length > 9;
+    vm.store9Label = rows[9]?.label ?? ''; vm.store9Show = rows[9] !== undefined;
     vm.storeShow = true;
   }
 
-  /** Opens the Gem Store from the run-end panel. */
-  private tapStoreOpen(): void {
-    if (!this.ended || this.stopOn || this.mapOn || this.storeOn) return;
-    const run = this.run;
-    if (run === null || this.variant === null || run.status === 'playing') return;
-    this.storeOn = true;
-    this.render();
+  /** One store row from the profile. Upgrade: Buy when affordable, Owned once bought. Figurine: Buy, then Equip when owned, Equipped on the one in use. */
+  private storeRow(e: StoreEntry): StoreRow {
+    const p = this.profile;
+    const owned = e.skin ? e.id === 'basic' || p.ownedPawnSkinIds.includes(e.id) : p.ownedItemIds.includes(e.id);
+    const equipped = e.skin && owned && p.pawnSkinId === e.id;
+    const buy = e.skin ? (!owned && p.gems >= e.price) || (owned && !equipped) : !owned && p.gems >= e.price;
+    const showOwned = e.skin ? equipped : owned;
+    return {
+      name: e.name,
+      desc: e.desc,
+      price: owned ? '' : `${e.price}`,
+      priceShow: !owned && e.price > 0,
+      border: showOwned ? STORE_BORDER_OWNED : buy ? STOP_CARD_BORDER_PICKED : STOP_CARD_BORDER,
+      dim: showOwned || buy ? STOP_DIM_OFF : STOP_DIM_ON,
+      buy,
+      owned: showOwned,
+      label: e.skin ? (equipped ? 'Equipped' : owned ? 'Equip' : 'Buy') : owned ? 'Owned' : 'Buy',
+    };
   }
 
-  /** Back to the run-end panel. */
+  /** DcMenu -> here: Gem Store tapped on the title screen. With no match running the store panel shows over the title; a stray tap while a match exists just returns to the menu. */
+  @subscribe(DcOpenStoreEvent, {execution: ExecuteOn.Everywhere})
+  onOpenStore(): void {
+    if (this.customUi === null) return;
+    try {
+      if (this.match !== null) {
+        EventService.sendLocally(DcShowMenuEvent, {});
+        return;
+      }
+      this.storeOn = true;
+      this.storePage = 0;
+      this.viewModel.hudOpacity = 1;
+      this.applyStore();
+      this.customUi.isVisible = true;
+      console.log(`[DcStore] open gems=${this.profile.gems}`);
+    } catch (e) {
+      console.log(`[DcStore] ERROR ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  /** Back: closes the store and shows the title screen again. */
   private tapStoreBack(): void {
     if (!this.storeOn) return;
     this.storeOn = false;
-    this.render();
+    this.viewModel.storeShow = false;
+    if (this.customUi !== null) this.customUi.isVisible = false;
+    EventService.sendLocally(DcShowMenuEvent, {});
   }
 
-  /** Buys permanent item i with gems from the profile and saves it. A tap on an owned or too-dear row (or a second tap on the same row) changes nothing. */
+  /** More: the next store page (wraps to the first). */
+  private tapStoreMore(): void {
+    if (!this.storeOn) return;
+    const pages = Math.max(1, Math.ceil(storeEntries().length / STORE_ROWS));
+    this.storePage = (this.storePage + 1) % pages;
+    this.applyStore();
+  }
+
+  /** Taps store row i of the page: buys an affordable upgrade or figurine (a bought figurine is equipped), or equips an owned figurine. An owned upgrade, the equipped figurine or a too-dear row changes nothing. Saved at once. */
   private tapStoreBuy(i: number): void {
     if (!this.storeOn) return;
-    const it = PERMANENT_ITEMS[i];
-    if (it === undefined) return;
-    const next = profileBuyItem(this.profile, it.id);
+    const e = storeEntries()[this.storePage * STORE_ROWS + i];
+    if (e === undefined) return;
+    const p = this.profile;
+    let next: Profile | null = null;
+    let spent = 0;
+    if (!e.skin) {
+      next = profileBuyItem(p, e.id);
+      spent = e.price;
+    } else if (e.id === 'basic' || p.ownedPawnSkinIds.includes(e.id)) {
+      if (p.pawnSkinId !== e.id) next = {...p, pawnSkinId: e.id};
+    } else if (p.gems >= e.price) {
+      next = {...p, gems: p.gems - e.price, ownedPawnSkinIds: [...p.ownedPawnSkinIds, e.id], pawnSkinId: e.id};
+      spent = e.price;
+    }
     if (next === null) return;
     this.profile = next;
     this.sessionEconomy = true;
-    console.log(`[DcStore] buy id=${it.id} gems=${next.gems}`);
-    this.writeSave(null, null);
-    this.render();
+    this.syncPendingRun(spent, e.skin ? null : e.id, e.skin ? e.id : null);
+    console.log(`[DcStore] ${spent > 0 ? 'buy' : 'equip'} id=${e.id} gems=${next.gems}`);
+    this.writeSave(this.pendingRun, this.pendingMatch);
+    this.applyStore();
+  }
+
+  /** A saved run waiting on the title screen carries its own gems, items and skin, which would overwrite the store's changes when it ends: apply the same change to it. */
+  private syncPendingRun(spent: number, itemId: string | null, skinId: string | null): void {
+    const r = this.pendingRun;
+    if (r === null) return;
+    r.gems = Math.max(0, r.gems - spent);
+    if (itemId !== null && !r.ownedItemIds.includes(itemId)) r.ownedItemIds = [...r.ownedItemIds, itemId];
+    if (skinId !== null && !r.ownedPawnSkinIds.includes(skinId)) r.ownedPawnSkinIds = [...r.ownedPawnSkinIds, skinId];
+    if (skinId !== null) r.pawnSkinId = skinId;
   }
 
   /** Fills the stop screen fields (shop / power-up) from the run state; while it is up the match-end panel, popups, coach and chooser are hidden. */
@@ -5990,18 +6157,11 @@ export class DcHud extends Component {
     }
   }
 
-  /** Feeds a step's events to the lesson and picks up the first double cross. */
-  private lessonObserve(match: Match, events: MatchEvent[]): void {
+  /** Feeds a step's events to the lesson. */
+  private lessonObserve(events: MatchEvent[]): void {
     const lesson = this.lesson;
     if (lesson === null) return;
     lesson.observe(events.map((m) => m.event));
-    for (const m of events) {
-      if (m.event.type === 'doublecross' && m.event.seat === match.humanSeat && !doubleCrossLineShown) {
-        doubleCrossLineShown = true;
-        // while the script runs the 'crossed' beat's popup line says it; the timed line is only for a double cross after the script
-        if (lesson.isDone) this.showLessonLine(DOUBLE_CROSS_LINE);
-      }
-    }
   }
 
   /** After a popup was dismissed: the double cross popup closes the lesson. */
@@ -6031,7 +6191,8 @@ export class DcHud extends Component {
   /** Ticker, popups, end detection and redraw after any applied intent. */
   private afterStep(match: Match, events: MatchEvent[], before: MatchView | null = null): void {
     this.finishMove(); // a newer step arrived mid-move (not expected: input and the AI wait for the move): show it, then chain
-    this.lessonObserve(match, events);
+    this.lessonObserve(events);
+    let crossHeld = false;
     const hops = before !== null ? this.hopsOf(match, events) : [];
     let lastMoved = -1;
     if (hops.length > 0) events.forEach((m, i) => (lastMoved = m.event.type === 'moved' ? i : lastMoved));
@@ -6045,7 +6206,18 @@ export class DcHud extends Component {
       const m = events[i]!;
       const humanOut = exitOut && m.event.type === 'knocked_out' && m.event.seat === match.humanSeat;
       const text = describeEvent(match, m);
-      const p = popupFor(match, m, text, events);
+      let p = popupFor(match, m, text, events);
+      if (p !== null && m.event.type === 'doublecross' && m.event.seat === match.humanSeat) {
+        if (this.lesson !== null && !this.lesson.isDone) {
+          // the guided script shows its own 'crossed' card: no popup, and the card is raised as after a dismissed popup
+          p = null;
+          crossHeld = true;
+        } else {
+          const ogre = m.event.removedTile !== null && !this.castlesBefore.includes(m.event.removedTile);
+          const lost = m.event.outcome === 'set_lost' ? setNameOf(m.event.set) : `${ogre ? 'an ogre' : 'a castle'} on ${setNameOf(m.event.set)}`;
+          p.body = `Doubles on your own set. You lost ${lost}.`;
+        }
+      }
       if (p !== null && m.event.type === 'siege') p.battle = battleFor(match, m.event, text);
       // a siege with a battle panel holds its line (and sound) until the reveal
       if (text !== '' && (p === null || p.battle === null)) {
@@ -6088,6 +6260,8 @@ export class DcHud extends Component {
       dcFeedback('roundStart');
     }
     drainEvents(match);
+    if (crossHeld) this.lessonAfterPopup();
+    this.warnLastRounds(match);
     this.chooserOpen = false;
     this.chooserPage = 0;
     if (this.tut !== null) {
@@ -6712,6 +6886,11 @@ export class DcHud extends Component {
   /** DcGameComponent -> here: the stored save string. Only the first one is used. */
   @subscribe(DcSaveLoadedEvent, {execution: ExecuteOn.Everywhere})
   onSaveLoaded(p: DcSaveLoadedPayload): void {
+    this.applySaveLoaded(p);
+    if (this.storeOn) this.applyStore(); // the store opened before the save arrived: show the loaded profile
+  }
+
+  private applySaveLoaded(p: DcSaveLoadedPayload): void {
     if (this.saveHandled) return;
     this.saveHandled = true;
     try {
@@ -7394,9 +7573,9 @@ export class DcHud extends Component {
     this.guardMenu(() => this.tapEndMenu());
   }
 
-  @subscribe(onStoreOpen, {execution: ExecuteOn.Everywhere})
-  handleStoreOpen(): void {
-    this.guardMenu(() => this.tapStoreOpen());
+  @subscribe(onStoreMore, {execution: ExecuteOn.Everywhere})
+  handleStoreMore(): void {
+    this.guardMenu(() => this.tapStoreMore());
   }
 
   @subscribe(onStoreBack, {execution: ExecuteOn.Everywhere})

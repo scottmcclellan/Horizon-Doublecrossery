@@ -73,8 +73,10 @@ test('table values are pinned (an accidental edit of RUN_ECONOMY is noticed)', (
     richRivalByBoard: [0, 0, 0, 24, 36],
     gauntletRich: 22,
     bossRich: 50,
+    favorPerWin: 3,
     favorPerOwnKnockout: 1,
     favorsPerGem: 2,
+    richBids: true,
   });
   assert.equal(GOLD_PER_COIN, 1);
 });

@@ -31,12 +31,12 @@ test('slot mapping is a bijection onto distinct slots 0..19 for 12, 16, 20', () 
   }
 });
 
-/** A run config without the per-seat startBase the run economy adds (what the config was before it). */
+/** A run config without the per-seat startBase (every seat) and richBids (every rival) the run economy adds: what the config was before it. */
 function noBase(cfg) {
   const out = { ...cfg };
   if (cfg.seatMods === undefined) return out;
   const mods = {};
-  for (const [k, m] of Object.entries(cfg.seatMods)) { const { startBase, ...rest } = m; if (Object.keys(rest).length > 0) mods[k] = rest; }
+  for (const [k, m] of Object.entries(cfg.seatMods)) { const { startBase, richBids, ...rest } = m; if (Object.keys(rest).length > 0) mods[k] = rest; }
   if (Object.keys(mods).length > 0) out.seatMods = mods; else delete out.seatMods;
   return out;
 }

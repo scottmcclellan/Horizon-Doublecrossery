@@ -52,6 +52,8 @@ const K = {
   carryShare: num('carryShare', 1),
   capByBoard: lst('capByBoard'),
   humanEdge: num('humanEdge', 0),
+  richBids: str('richBids', 'game'),
+  playerRich: str('playerRich', 'off'),
 };
 const BASE = DEFAULTS.start;
 if (argv.help) { printHelp(); process.exit(0); }
@@ -62,11 +64,14 @@ if (!['random', 'easy', 'hard'].includes(K.route)) throw new Error('route must b
 const shopMode = K.shop === 'none' ? { kind: 'none' } : K.shop === 'greedy' ? { kind: 'greedy', reserve: 0 } : /^reserve:(\d+)$/.test(K.shop) ? { kind: 'greedy', reserve: Number(K.shop.split(':')[1]) } : null;
 if (!shopMode) throw new Error('shop must be none|greedy|reserve:<n>');
 if (!['first', 'last', 'never'].includes(K.purse)) throw new Error('purse must be first|last|never');
+if (!['game', 'on', 'off'].includes(K.richBids)) throw new Error('richBids must be on|off');
+if (!['on', 'off'].includes(K.playerRich)) throw new Error('playerRich must be on|off');
 const CARRY = K.carry !== 'none';
 
 function printHelp() {
   console.log(`flags (--key=value): runs seed playerSkill=weak|average|sharp playerPersona route=random|easy|hard shop=none|greedy|reserve:<n> (reserve:<n> keeps n Favors) purse=first|last|never (when the greedy shop buys the Coin Purse: before or after the power-ups)
  carry=none|coins|networth start1 carryFloor carryCap winBonus koOwn koAny richFrom richCoins richMult bossRichCoins allRivalsStart rivalScale
+ richBids=on|off (default: the game's RUN_ECONOMY.richBids) playerRich=on|off (default off: the player stand-in bids rich too)
  stepLimit out=<json path> dump-map help`);
 }
 
@@ -81,6 +86,14 @@ const SK = { weak: 1, average: 2, sharp: 3 };
 /** Plays one board with the human seat driven by chooseIntent(playerSkill, playerPersona). */
 function playBoard(run, matchSeed, rivalCoinsPlan, humanBase) {
   const set = R.matchSetup(run, 0);
+  if (K.richBids !== 'game' || K.playerRich === 'on') {
+    const mods = { ...(set.config.seatMods ?? {}) };
+    for (let i = 0; i < set.players; i++) {
+      const on = i === 0 ? K.playerRich === 'on' : K.richBids === 'game' ? mods[i]?.richBids === true : K.richBids === 'on';
+      mods[i] = { ...(mods[i] ?? {}), richBids: on };
+    }
+    set.config = { ...set.config, seatMods: mods };
+  }
   if (K.capByBoard) { const cap = K.capByBoard[Math.min(run.boardIndex, K.capByBoard.length) - 1]; if (cap) set.config = { ...set.config, maxRounds: cap }; }
   const node = R.runNode(run);
   const personas = [...set.personas]; personas[0] = K.playerPersona;
@@ -266,7 +279,7 @@ function playRun(runIdx, S) {
     const favorsBefore = run.favors;
     run = R.matchResult(run, { won: true, siegeWins: b.siegeWins, goldAfter, ownKnockouts: b.kosOwnReal, bailoutUsed: b.bailoutUsed });
     const favorsGot = run.favors - favorsBefore;
-    if (favorsGot !== R.branchDifficulty(node.rivals) + R.RUN_ECONOMY.favorPerOwnKnockout * b.kosOwnReal) S.check.favorFormula++;
+    if (favorsGot !== R.RUN_ECONOMY.favorPerWin + R.RUN_ECONOMY.favorPerOwnKnockout * b.kosOwnReal) S.check.favorFormula++;
     if (run.ownedPowerUpIds.some((id) => id !== 'second-wind')) S.check.expiry++;
     out.favorsEarned += favorsGot;
     T.favorsEarned.push(favorsGot);
@@ -351,7 +364,7 @@ const overall = {
   medianBoardReached: median(runs.map((r) => r.boardIndexReached)), runEnds: ends, itemsOwnedAtRunEnd: itemCounts,
   stepLimitHits: S.stepLimitHits.length, msTotal: ms, msPerRun: ms / runs.length,
 };
-const knobs = { ...K, carryCap: Number.isFinite(K.carryCap) ? K.carryCap : 'none' };
+const knobs = { ...K, carryCap: Number.isFinite(K.carryCap) ? K.carryCap : 'none', richBids: K.richBids === 'game' ? (R.RUN_ECONOMY.richBids ? 'on (game)' : 'off (game)') : K.richBids };
 const report = { knobs, overall, boards: boardRows, sanity: S.check, stepLimitMatches: S.stepLimitHits.slice(0, 20) };
 
 const L = [];
@@ -386,7 +399,7 @@ function dumpMap() {
   const sk = (list) => list.join('+');
   o.push('# Run map rules (read from live constants)', '');
   o.push(`Boards per run: ${R.RUN_BOARD_COUNT} (5 via the gauntlet shortcut). Start gold ${R.RUN_START_GOLD}; every seat starts a board with ${DEFAULTS.start} coins (+ person's startCoins mods). Gold carries between boards: ${R.GOLD_CARRIES_BETWEEN_BOARDS}.`);
-  o.push(`Win gold = net worth at end x ${R.GOLD_PER_COIN}; the next board starts with exactly that (no floor). Win Favors = difficulty (rival skill points ${JSON.stringify(R.BRANCH_SKILL_POINTS)}) + ${R.RUN_ECONOMY.favorPerOwnKnockout} per own knockout; ${R.RUN_ECONOMY.favorsPerGem} leftover Favors = 1 gem. Reward tiers: tier2 at difficulty ${R.BRANCH_TIER_THRESHOLDS.tier2}, tier3 at ${R.BRANCH_TIER_THRESHOLDS.tier3}.`);
+  o.push(`Win gold = net worth at end x ${R.GOLD_PER_COIN}; the next board starts with exactly that (no floor). Win Favors = flat ${R.RUN_ECONOMY.favorPerWin} (rival skill does not matter) + ${R.RUN_ECONOMY.favorPerOwnKnockout} per own knockout; ${R.RUN_ECONOMY.favorsPerGem} leftover Favors = 1 gem. Reward tiers: tier2 at difficulty ${R.BRANCH_TIER_THRESHOLDS.tier2}, tier3 at ${R.BRANCH_TIER_THRESHOLDS.tier3}.`);
   o.push(`Gems: win ${R.GEM_REWARDS.matchWin}, per siege win ${R.GEM_REWARDS.siegeWin}, boss ${R.GEM_REWARDS.boss}. Stops after boards ${JSON.stringify(R.STOP_AFTER_BOARDS)} (every stop is a market: after boards 2 and 4, plus right before the boss; the board-5 stop exists on the normal route only, the gauntlet route's board-4 stop already precedes the boss); market offers ${R.SHOP_OFFER_COUNT} entries (power-ups plus the Coin Purse; no gem items). Boss restrictions per run: ${R.BOSS_RESTRICTION_COUNT}. Round cap floor after board 1: ${R.NODE_MIN_ROUNDS.full}.`, '');
   o.push('## Rules per board number played (rules board -> LADDER config)', '', '| board # | ladder board | sideCards | castles | siege | swingAcross | layaway | bailout | maxRounds (effective) | boardLen |', '|---|---|---|---|---|---|---|---|---|---|');
   const rows = [];
@@ -399,7 +412,7 @@ function dumpMap() {
   }
   o.push('', 'Board 1 in a first-ever run is the scripted lesson (cap ' + R.LESSON_MAX_ROUNDS + '); the sim plays the normal board 1 (cap ' + R.BOARD_ONE_MAX_ROUNDS + ').', '');
   o.push('## Rivals per map row', '', '| row | profiles (skills; difficulty; Favors paid) |', '|---|---|');
-  const prof = (p) => `${sk(p.skills)}; d=${R.branchDifficulty(p.skills.map((s) => ({ skill: s })))}; Favors ${R.branchDifficulty(p.skills.map((s) => ({ skill: s })))}`;
+  const prof = (p) => `${sk(p.skills)}; d=${R.branchDifficulty(p.skills.map((s) => ({ skill: s })))}; Favors ${R.RUN_ECONOMY.favorPerWin} flat`;
   o.push(`| 1 start | ${prof(R.BRANCH_START_PROFILE)} |`);
   for (const row of Object.keys(R.BRANCH_ROW_PROFILES)) o.push(`| ${row} | ${R.BRANCH_ROW_PROFILES[row].map(prof).join(' / ')} |`);
   o.push(`| gauntlet (shortcut, row ${R.BRANCH_GAUNTLET_ROW}) | ${prof(R.BRANCH_GAUNTLET_PROFILE)} |`, `| 6 boss | ${prof(R.BRANCH_BOSS_PROFILE)}; personas ${R.BRANCH_BOSS_PERSONAS.join(', ')} (+ third seeded) |`);
@@ -415,7 +428,7 @@ function dumpMap() {
   o.push('', '## Example generated maps (seed 1)', '');
   for (const id of R.BRANCH_MAP_IDS) {
     const map = R.generateBranchMap(id, 1);
-    o.push(`- ${id}: ` + map.nodes.map((n) => `${n.id}[${n.rivals.map((r) => r.skill + ':' + r.persona).join(',')}; tier ${n.rewardTier}; Favors ${R.branchDifficulty(n.rivals)}]`).join(' '));
+    o.push(`- ${id}: ` + map.nodes.map((n) => `${n.id}[${n.rivals.map((r) => r.skill + ':' + r.persona).join(',')}; tier ${n.rewardTier}; Favors ${R.RUN_ECONOMY.favorPerWin} flat]`).join(' '));
   }
   console.log(o.join('\n'));
 }
