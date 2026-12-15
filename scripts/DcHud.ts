@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-15-art-4';
+const BUILD_STAMP = '2026-12-15-art-5';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -117,6 +117,8 @@ const STOP_PRIMARY_OFF = '#FF2A2A30';
 const STORE_BORDER_OWNED: string = '#FF3C7A4A';
 /** Gem Store rows per page: the ten fixed row slots of the panel. */
 const STORE_ROWS = 10;
+/** Off switch for selling pawn miniatures (PAWN_SKINS) in the Gem Store. false = the second page shows one non-interactive Coming soon entry and nothing can be bought or equipped; saved skins stay untouched. true = the old figurine rows return. */
+const MINIATURES_FOR_SALE: boolean = false;
 /** The last-rounds alert starts when this many rounds remain (the current round counts): red round text, a worth line on every seat plate, and one popup per match. */
 const LAST_ROUNDS_WARN = 3;
 /** Off switch for the run map screen (plan p3-t5). false = the match-over Next board goes straight to the stop screen or the next board as before. */
@@ -3289,6 +3291,8 @@ interface StoreEntry {
   name: string;
   desc: string;
   price: number;
+  /** The non-interactive Coming soon placeholder (only listed while MINIATURES_FOR_SALE is false). */
+  soon?: boolean;
 }
 
 interface StoreRow {
@@ -3303,11 +3307,17 @@ interface StoreRow {
   label: string;
 }
 
-/** Every Gem Store entry in row order: the permanent upgrades, then the pawn figurines (PAWN_SKINS; the Minotaur is not one). */
-function storeEntries(): StoreEntry[] {
-  const out: StoreEntry[] = PERMANENT_ITEMS.map((it) => ({id: it.id, skin: false, name: plain(it.name), desc: plain(it.effect), price: itemPrice(it.id, 1)}));
+/** The Gem Store pages: the permanent upgrades, then the pawn figurines (PAWN_SKINS) when MINIATURES_FOR_SALE, else one Coming soon entry on its own page. */
+function storePages(): StoreEntry[][] {
+  const upgrades: StoreEntry[] = PERMANENT_ITEMS.map((it) => ({id: it.id, skin: false, name: plain(it.name), desc: plain(it.effect), price: itemPrice(it.id, 1)}));
+  if (!MINIATURES_FOR_SALE) {
+    return [upgrades, [{id: 'miniatures-soon', skin: false, name: 'Miniature Pawns', desc: 'Coming soon. Collect metal miniatures to play as your pawn.', price: 0, soon: true}]];
+  }
+  const out: StoreEntry[] = [...upgrades];
   for (const s of PAWN_SKINS) out.push({id: s.id, skin: true, name: plain(s.name), desc: plain(s.description), price: s.price});
-  return out;
+  const pages: StoreEntry[][] = [];
+  for (let i = 0; i < out.length; i += STORE_ROWS) pages.push(out.slice(i, i + STORE_ROWS));
+  return pages;
 }
 
 interface Popup {
@@ -5382,14 +5392,14 @@ export class DcHud extends Component {
       vm.storeShow = false;
       return;
     }
-    const entries = storeEntries();
-    const pages = Math.max(1, Math.ceil(entries.length / STORE_ROWS));
+    const allPages = storePages();
+    const pages = Math.max(1, allPages.length);
     if (this.storePage >= pages) this.storePage = 0;
     vm.storeGems = `${this.profile.gems}`;
     vm.storeMoreText = `More (${this.storePage + 1}/${pages})`;
     const rows: Array<StoreRow | undefined> = [];
     for (let i = 0; i < STORE_ROWS; i++) {
-      const e = entries[this.storePage * STORE_ROWS + i];
+      const e = allPages[this.storePage]?.[i];
       rows.push(e === undefined ? undefined : this.storeRow(e));
     }
     vm.store0Name = rows[0]?.name ?? ''; vm.store0Desc = rows[0]?.desc ?? ''; vm.store0Price = rows[0]?.price ?? ''; vm.store0PriceShow = rows[0]?.priceShow ?? false;
@@ -5428,6 +5438,9 @@ export class DcHud extends Component {
   /** One store row from the profile. Upgrade: Buy when affordable, Owned once bought. Figurine: Buy, then Equip when owned, Equipped on the one in use. */
   private storeRow(e: StoreEntry): StoreRow {
     const p = this.profile;
+    if (e.soon === true) {
+      return {name: e.name, desc: e.desc, price: '', priceShow: false, border: STOP_CARD_BORDER, dim: STOP_DIM_OFF, buy: false, owned: false, label: ''};
+    }
     const level = e.skin ? 0 : itemLevel(p, e.id);
     const maxLevel = e.skin ? 1 : itemMaxLevel(e.id);
     const owned = e.skin ? e.id === 'basic' || p.ownedPawnSkinIds.includes(e.id) : level >= maxLevel;
@@ -5480,7 +5493,7 @@ export class DcHud extends Component {
   /** More: the next store page (wraps to the first). */
   private tapStoreMore(): void {
     if (!this.storeOn) return;
-    const pages = Math.max(1, Math.ceil(storeEntries().length / STORE_ROWS));
+    const pages = Math.max(1, storePages().length);
     this.storePage = (this.storePage + 1) % pages;
     this.applyStore();
   }
@@ -5488,8 +5501,8 @@ export class DcHud extends Component {
   /** Taps store row i of the page: buys an affordable upgrade or figurine (a bought figurine is equipped), or equips an owned figurine. An owned upgrade, the equipped figurine or a too-dear row changes nothing. Saved at once. */
   private tapStoreBuy(i: number): void {
     if (!this.storeOn) return;
-    const e = storeEntries()[this.storePage * STORE_ROWS + i];
-    if (e === undefined) return;
+    const e = storePages()[this.storePage]?.[i];
+    if (e === undefined || e.soon === true || (e.skin && !MINIATURES_FOR_SALE)) return;
     const p = this.profile;
     let next: Profile | null = null;
     let spent = 0;

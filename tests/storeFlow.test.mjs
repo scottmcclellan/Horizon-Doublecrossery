@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { createGame, netWorth } from '../scripts/core/rules.ts';
 import { GAME_DATA } from '../scripts/core/data.ts';
 import {
-  PAWN_SKINS, PERMANENT_ITEMS, LADDER, itemPrice, defaultProfile, profileBuyItem, profileAfterRun, createRunFromProfile, matchResult, saveFromRun, encodeSave, decodeSave,
+  PAWN_SKINS, PERMANENT_ITEMS, LADDER, itemPrice, itemLevel, itemMaxLevel, mergeItemIds, defaultProfile, profileBuyItem, profileAfterRun, createRunFromProfile, matchResult, saveFromRun, encodeSave, decodeSave,
 } from '../scripts/core/runData.ts';
 
 const read = (rel) => fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8').split('\r\n').join('\n');
@@ -61,21 +62,175 @@ test('store (source): opening needs no match; a stray open with a match just sho
   assert.ok(!/applyStore\(\)/.test(body(HUD, 'private render(): void')), 'a match render never shows the store');
 });
 
-test('store (data): the store lists the nine permanent upgrades then the pawn figurines over two pages of ten rows, and no minotaur anywhere', () => {
+test('store (data): the store lists the nine permanent upgrades on page 1 and one Coming soon entry on page 2 (miniatures off), and no minotaur anywhere', () => {
   assert.equal(PERMANENT_ITEMS.length, 9);
   assert.equal(PAWN_SKINS.length, 5);
   assert.equal(PAWN_SKINS[0].id, 'basic');
   assert.ok(!PAWN_SKINS.some((s) => /minotaur/i.test(s.id + s.name + s.description + s.model)));
   assert.ok(/const STORE_ROWS = 10;/.test(HUD));
-  assert.equal(Math.ceil((PERMANENT_ITEMS.length + PAWN_SKINS.length) / 10), 2);
-  const entries = body(HUD, 'function storeEntries(): StoreEntry[]');
-  assert.ok(entries.indexOf('PERMANENT_ITEMS.map') >= 0 && entries.indexOf('PERMANENT_ITEMS.map') < entries.indexOf('PAWN_SKINS'));
+  assert.ok(/const MINIATURES_FOR_SALE: boolean = false;/.test(HUD), 'the shipped switch is off');
+  assert.ok(!HUD.includes('function storeEntries'), 'storeEntries is replaced by storePages');
+  const pages = body(HUD, 'function storePages(): StoreEntry[][]');
+  assert.ok(pages.indexOf('PERMANENT_ITEMS.map') >= 0 && pages.indexOf('PERMANENT_ITEMS.map') < pages.indexOf('PAWN_SKINS'));
   // no store path lists 'minotaur': not the store source, not the title-menu source, not the xaml
   const storeSrc = HUD.slice(HUD.indexOf('interface StoreEntry'), HUD.indexOf('interface Popup')) + HUD.slice(HUD.indexOf('private applyStore(): void'), HUD.indexOf('/** Fills the stop screen fields'));
   assert.ok(storeSrc.length > 3000);
   assert.ok(!/minotaur/i.test(storeSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'code only; the doc comment may name what is left out');
   assert.ok(!/minotaur/i.test(HUD_XAML.slice(HUD_XAML.indexOf('<!-- Gem Store'), HUD_XAML.indexOf('<!-- Gem Store') + 40000)));
   assert.ok(!/minotaur/i.test(MENU_XAML));
+});
+
+// ---- Gem Store: miniatures off (real evaluation of the sliced DcHud functions) ----
+
+/** Evaluates the real storePages / storeRow / tapStoreBuy source from DcHud.ts with the switch set to `forSale`. */
+function hudStore(forSale) {
+  const fn = (sig, header) => {
+    const src = body(HUD, sig) + '\n}';
+    return stripTypeScriptTypes(src.replace(header[0], header[1]));
+  };
+  const code = [
+    stripTypeScriptTypes(body(HUD, 'function plain(s: string): string') + '\n}'),
+    fn('function storePages(): StoreEntry[][]', ['function storePages', 'function storePages']),
+    fn('private storeRow(e: StoreEntry): StoreRow', ['private storeRow', 'function storeRow']),
+    fn('private tapStoreBuy(i: number): void', ['private tapStoreBuy', 'function tapStoreBuy']),
+  ].join('\n');
+  const names = ['PERMANENT_ITEMS', 'PAWN_SKINS', 'itemPrice', 'itemLevel', 'itemMaxLevel', 'profileBuyItem', 'mergeItemIds', 'STORE_ROWS', 'MINIATURES_FOR_SALE',
+    'STOP_CARD_BORDER', 'STOP_CARD_BORDER_PICKED', 'STOP_DIM_ON', 'STOP_DIM_OFF', 'STORE_BORDER_OWNED'];
+  const vals = [PERMANENT_ITEMS, PAWN_SKINS, itemPrice, itemLevel, itemMaxLevel, profileBuyItem, mergeItemIds, 10, forSale, 'B', 'BP', 'DON', 'DOFF', 'BO'];
+  return new Function(...names, `${code}\nreturn {storePages, storeRow, tapStoreBuy};`)(...vals);
+}
+const fakeHud = (profile, page, funcs) => {
+  const h = { profile, storeOn: true, storePage: page, sessionEconomy: false, pendingRun: null, pendingMatch: null, saves: 0, applied: 0,
+    syncPendingRun() {}, writeSave() { this.saves++; }, applyStore() { this.applied++; }, storeRow(e) { return funcs.storeRow.call(this, e); } };
+  return h;
+};
+const SOON = { name: 'Miniature Pawns', desc: 'Coming soon. Collect metal miniatures to play as your pawn.' };
+
+test('store (miniatures off): page 2 is exactly one Coming soon entry with the exact title and text', () => {
+  const { storePages } = hudStore(false);
+  const pages = storePages();
+  assert.equal(pages.length, 2);
+  assert.equal(pages[1].length, 1);
+  assert.equal(pages[1][0].name, SOON.name);
+  assert.equal(pages[1][0].desc, SOON.desc);
+  assert.equal(pages[1][0].soon, true);
+  assert.equal(pages[1][0].skin, false);
+  assert.equal(pages[1][0].price, 0);
+});
+
+test('store (miniatures off): no pawn miniature name or id appears on any page', () => {
+  const { storePages } = hudStore(false);
+  const all = storePages().flat();
+  for (const sk of PAWN_SKINS) {
+    assert.ok(!all.some((e) => e.id === sk.id || e.name === sk.name || e.desc.includes(sk.name)), sk.name);
+  }
+  assert.ok(!all.some((e) => e.skin), 'no skin entry on any page');
+  assert.ok(PAWN_SKINS.some((s) => s.name === 'Wyrm Miniature') && PAWN_SKINS.some((s) => s.name === 'Goblin Miniature'), 'the named examples exist, so the absence check means something');
+});
+
+test('store (miniatures off): the Coming soon row has no price, gem, button label, buy or owned state', () => {
+  const f = hudStore(false);
+  const h = fakeHud({ ...defaultProfile(), gems: 999 }, 1, f);
+  const row = f.storeRow.call(h, f.storePages()[1][0]);
+  assert.equal(row.name, SOON.name);
+  assert.equal(row.desc, SOON.desc);
+  assert.equal(row.price, '');
+  assert.equal(row.priceShow, false, 'priceShow also drives the gem icon');
+  assert.equal(row.label, '');
+  assert.equal(row.buy, false);
+  assert.equal(row.owned, false);
+});
+
+test('store (miniatures off): tapping the Coming soon row or a skin id never spends gems, owns or equips a skin, or saves', () => {
+  const f = hudStore(false);
+  const start = { ...defaultProfile(), gems: 999 };
+  const h = fakeHud(start, 1, f);
+  f.tapStoreBuy.call(h, 0);
+  for (let i = 1; i < 10; i++) f.tapStoreBuy.call(h, i);
+  assert.equal(h.profile, start, 'the soon row and empty slots leave the profile object untouched');
+  assert.equal(h.saves, 0);
+  // a skin id can never be reached through the pages, even on page 1 or past the end
+  for (const page of [0, 1, 2]) {
+    for (const sk of PAWN_SKINS) {
+      const pages = f.storePages();
+      assert.ok(!pages.flat().some((e) => e.id === sk.id));
+    }
+    const g = fakeHud(start, page, f);
+    for (let i = 0; i < 10; i++) if (page !== 0) f.tapStoreBuy.call(g, i);
+    assert.equal(g.profile.gems, 999);
+    assert.deepEqual(g.profile.ownedPawnSkinIds, start.ownedPawnSkinIds);
+    assert.equal(g.profile.pawnSkinId, start.pawnSkinId);
+  }
+  // the guard itself: a skin entry returns before any purchase while the switch is off
+  const buy = body(HUD, 'private tapStoreBuy(i: number): void');
+  assert.ok(buy.includes('e.soon === true || (e.skin && !MINIATURES_FOR_SALE)'));
+});
+
+test('store (miniatures off): page 1 is the nine upgrades in the old order with unchanged prices and level text', () => {
+  const f = hudStore(false);
+  const page = f.storePages()[0];
+  assert.deepEqual(page.map((e) => e.id), PERMANENT_ITEMS.map((i) => i.id));
+  assert.equal(page.length, 9);
+  const h = fakeHud({ ...defaultProfile(), gems: 999 }, 0, f);
+  PERMANENT_ITEMS.forEach((it, i) => {
+    assert.equal(page[i].price, itemPrice(it.id, 1));
+    assert.equal(page[i].skin, false);
+    const row = f.storeRow.call(h, page[i]);
+    assert.equal(row.price, `${itemPrice(it.id, 1)}`);
+    assert.equal(row.priceShow, true);
+    assert.equal(row.label, 'Buy');
+    const max = itemMaxLevel(it.id);
+    const eff = it.effect.replace(/−/g, '-').replace(/’/g, "'");
+    assert.equal(row.desc, max > 1 ? `Level 1 of ${max}. ${eff}` : eff);
+  });
+  // buying an upgrade through the tap still works
+  const g = fakeHud({ ...defaultProfile(), gems: 999 }, 0, f);
+  f.tapStoreBuy.call(g, 0);
+  assert.equal(g.profile.gems, 999 - itemPrice(PERMANENT_ITEMS[0].id, 1));
+  assert.equal(g.saves, 1);
+});
+
+test('store (miniatures off): the More button still cycles between exactly two pages', () => {
+  const f = hudStore(false);
+  const more = body(HUD, 'private tapStoreMore(): void');
+  assert.ok(more.includes('Math.max(1, storePages().length)') && more.includes('(this.storePage + 1) % pages'));
+  const n = f.storePages().length;
+  let page = 0;
+  const seen = [];
+  for (let i = 0; i < 4; i++) { page = (page + 1) % Math.max(1, n); seen.push(page); }
+  assert.deepEqual(seen, [1, 0, 1, 0]);
+});
+
+test('store (miniatures on): forcing the switch true brings the figurines back and they can be bought and equipped', () => {
+  const f = hudStore(true);
+  const pages = f.storePages();
+  assert.equal(pages.length, 2);
+  assert.equal(pages[0].length, 10);
+  assert.ok(!pages.flat().some((e) => e.soon));
+  assert.deepEqual(pages.flat().filter((e) => e.skin).map((e) => e.id), PAWN_SKINS.map((s) => s.id));
+  const sk = PAWN_SKINS.find((s) => s.id !== 'basic');
+  const h = fakeHud({ ...defaultProfile(), gems: sk.price + 5 }, 1, f);
+  const idx = pages[1].findIndex((e) => e.id === sk.id);
+  f.tapStoreBuy.call(h, idx);
+  assert.equal(h.profile.gems, 5);
+  assert.deepEqual(h.profile.ownedPawnSkinIds, [sk.id]);
+  assert.equal(h.profile.pawnSkinId, sk.id);
+});
+
+test('store (miniatures off): a profile that owns and has equipped a skin loads and saves unchanged', () => {
+  const sk = PAWN_SKINS.find((s) => s.id !== 'basic');
+  const profile = { ...defaultProfile(), gems: 12, ownedPawnSkinIds: [sk.id], pawnSkinId: sk.id, lessonDone: true };
+  const d = decodeSave(encodeSave(saveFromRun(profile, null, null)));
+  assert.equal(d.ok, true);
+  assert.deepEqual(d.data.profile.ownedPawnSkinIds, [sk.id]);
+  assert.equal(d.data.profile.pawnSkinId, sk.id);
+  assert.equal(d.data.profile.gems, 12);
+  // tapping around the store with that profile leaves it alone
+  const f = hudStore(false);
+  const h = fakeHud(profile, 1, f);
+  for (let i = 0; i < 10; i++) f.tapStoreBuy.call(h, i);
+  assert.equal(h.profile, profile);
+  assert.equal(h.saves, 0);
 });
 
 test('store (source): figurine rows read Buy / Equip / Equipped from profile.pawnSkinId; a bought figurine is equipped; basic is always owned', () => {
