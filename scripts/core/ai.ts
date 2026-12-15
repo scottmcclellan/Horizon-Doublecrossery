@@ -288,7 +288,7 @@ export function chooseIntent(state: GameState, seat: Seat, persona: string, rng:
         ? AI_TUNING.frontLineMaxBribeOverPrice
         : per.maxBribeOverPrice;
       const need = pr.min;
-      let left =
+      let left: number =
         persona === AI_TUNING.cautiousPersona
           ? AI_TUNING.cautiousBribeCoinsLeft
           : AI_TUNING.bribeCoinsLeft;
