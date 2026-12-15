@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch, whoActs, humanOptions, applyHuman, stepAi, drainEvents, matchResult as playResult } from '../scripts/core/matchController.ts';
 import {
-  createRun, runNext, chooseNode, matchResult, buyPowerUp, buyItem, buyPawnSkin, leaveStop, matchSetup, stopOffers, mulberry32,
+  createRun, runNext, chooseNode, matchResult, buyPowerUp, buyCoinPurse, leaveStop, matchSetup, stopOffers, mulberry32,
   createLessonMatch, encodeSave, decodeSave, defaultSave, defaultProfile, snapshotMatch, restoreMatch, saveFromRun, profileAfterRun, createRunFromProfile,
   SAVE_MAX_CHARS, SAVE_VERSION, PERMANENT_ITEMS, PAWN_SKINS, POWER_UPS, RUN_BOARD_COUNT, mapIdForSeed,
 } from '../scripts/core/runData.ts';
@@ -48,8 +48,8 @@ function randomRuns(count) {
       else {
         const offers = stopOffers(s).entries;
         for (const e of offers) {
-          if (rng() < 0.5 && !e.owned && e.affordable && (e.kind !== 'powerup' || s.favors >= e.price)) {
-            s = e.kind === 'powerup' ? buyPowerUp(s, e.id) : e.kind === 'item' ? buyItem(s, e.id) : buyPawnSkin(s, e.id);
+          if (rng() < 0.5 && !e.owned && e.affordable && s.favors >= e.price) {
+            s = e.kind === 'powerup' ? buyPowerUp(s, e.id) : buyCoinPurse(s);
           }
         }
         s = leaveStop(s);

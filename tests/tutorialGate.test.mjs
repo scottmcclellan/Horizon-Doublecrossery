@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { applyHuman, createMatch, humanOptions, matchResult, stepAi, whoActs } from '../scripts/core/matchController.ts';
 import {
-  BOARD_ONE_MAX_ROUNDS, LADDER, LESSON_MIN_PAYOUT, POWER_UPS, createRun, decodeSave, defaultProfile, encodeSave, goldForWin, matchSetup, matchSkills, saveFromRun,
+  BOARD_ONE_MAX_ROUNDS, LADDER, POWER_UPS, createRun, decodeSave, defaultProfile, encodeSave, goldAfterWin, matchSetup, matchSkills, saveFromRun,
 } from '../scripts/core/runData.ts';
 import { createRng } from '../scripts/core/rng.ts';
 
@@ -105,12 +105,11 @@ test('normal board one: random-policy playouts finish within 8 rounds with a win
   console.log(`normal board one: random person wins ${wins} of ${N} (${Math.round((wins / N) * 100)} percent) against the weak cautious rival`);
 });
 
-test('goldForWin: a won board one pays at least LESSON_MIN_PAYOUT (the floor still applies to the normal board one), a loss pays 0', () => {
+test('goldAfterWin: a won board one carries exactly the worth at the end (no floor), a loss pays 0', () => {
   const run = createRun(3);
   assert.equal(run.boardIndex, 1);
-  assert.equal(LESSON_MIN_PAYOUT, 6, 'the lesson floor is the pre-Favors 6, independent of power-up prices');
-  for (const coins of [0, 1, 2, 5, 9]) assert.ok(goldForWin(run, coins, true) >= LESSON_MIN_PAYOUT, `coins ${coins}`);
-  assert.equal(goldForWin(run, 14, false), 0);
+  for (const coins of [0, 1, 2, 5, 9]) assert.equal(goldAfterWin(run, coins, true), coins, `coins ${coins}`);
+  assert.equal(goldAfterWin(run, 14, false), 0);
   assert.ok(Object.keys(matchSkills(run)).length >= 1);
 });
 
@@ -132,7 +131,7 @@ test('HUD source: the lesson is served only until it was played; the Tutorial pa
   assert.equal((HUD.match(/this\.noteLessonPlayed\(\)/g) ?? []).length, 3, 'release, script end, board end');
   assert.match(HUD, /setLessonDone\(profile\.lessonDone\)/);
   assert.match(HUD, /setLessonDone\(this\.profile\.lessonDone\)/);
-  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-14-welcome-3';"));
+  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-14-carry-1';"));
 });
 
 test('menu source: onTutorial sends the run event with tutorial true, Play with tutorial false; the button follows the flag', () => {

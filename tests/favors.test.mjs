@@ -3,18 +3,19 @@ import assert from 'node:assert/strict';
 import { createMatch, whoActs, humanOptions, applyHuman, stepAi, matchResult as playResult } from '../scripts/core/matchController.ts';
 import { netWorth } from '../scripts/core/rules.ts';
 import {
-  createRun, runNext, chooseNode, leaveStop, matchSetup, matchResult, runNode, goldForWin, goldAfterWin, goldFromMatch, ownKnockouts,
+  createRun, runNext, chooseNode, leaveStop, matchSetup, matchResult, runNode, goldAfterWin, goldFromMatch, ownKnockouts,
   branchDifficulty, branchRewardBonus, favorsForWin, favorGems, buyPowerUp, stopOffers, stopHeader, stopAfterBoard,
   encodeSave, decodeSave, saveFromRun, defaultProfile, profileAfterRun, createRunFromProfile, mulberry32,
-  POWER_UPS, RUN_ECONOMY, BRANCH_SKILL_POINTS, GEM_REWARDS, LESSON_MIN_PAYOUT, SAVE_VERSION,
+  POWER_UPS, RUN_ECONOMY, BRANCH_SKILL_POINTS, GEM_REWARDS, SAVE_VERSION, FAVOR_TIERS, COIN_PURSE,
 } from '../scripts/core/runData.ts';
 
 // Favors: the run-only currency. Earned on won boards (rival skill points plus 1 per own knockout), spent on power-ups, each of
 // which lasts for the board that follows it (second-wind until its bailout is used); leftovers become gems when the run settles.
 
+const { cheap, mid, dear } = FAVOR_TIERS;
 const PRICES = {
-  'free-castle': 2, 'free-ogre': 2, 'thief-card': 2, 'tribute-rights': 2, 'cheap-ogres': 1, 'cheap-sieges': 1, 'easy-stays': 1,
-  'toll-collector': 3, 'second-wind': 3,
+  'free-castle': mid, 'free-ogre': mid, 'thief-card': mid, 'tribute-rights': mid, 'cheap-ogres': cheap, 'cheap-sieges': cheap, 'easy-stays': cheap,
+  'toll-collector': dear, 'second-wind': dear,
 };
 
 // Mirrors runData.ts checksumOf (FNV-1a, 8 hex chars appended) so tests can hand-edit the JSON.
@@ -56,6 +57,10 @@ const powerupIds = (s) => stopOffers(s).entries.filter((e) => e.kind === 'poweru
 const humanMods = (setup) => setup.config.seatMods?.[0] ?? {};
 
 test('prices: the nine power-ups cost Favors as specified, fat-purse is gone', () => {
+  // the one place the literal price numbers are pinned
+  assert.deepEqual({ ...FAVOR_TIERS }, { cheap: 4, mid: 8, dear: 12 });
+  assert.equal(COIN_PURSE.price, 8);
+  assert.equal(COIN_PURSE.gold, 3);
   assert.deepEqual(Object.fromEntries(POWER_UPS.map((p) => [p.id, p.price])), PRICES);
   assert.equal(POWER_UPS.length, 9);
   assert.ok(!POWER_UPS.some((p) => p.id === 'fat-purse'));
@@ -68,13 +73,12 @@ test('prices: the nine power-ups cost Favors as specified, fat-purse is gone', (
 test('offers carry currency favors for power-ups and the header reports Favors', () => {
   for (const seed of [0, 1, 2, 3]) {
     const s = toStop(seed, 1);
-    const o = stopOffers({ ...s, favors: 2 });
+    const o = stopOffers({ ...s, favors: cheap });
     for (const e of o.entries) {
-      if (e.kind === 'powerup') {
-        assert.equal(e.currency, 'favors');
-        assert.equal(e.price, PRICES[e.id], 'every power-up costs its Favor price in the market');
-        assert.equal(e.affordable, e.price <= 2);
-      } else assert.equal(e.currency, 'gems');
+      assert.equal(e.currency, 'favors', 'the market sells only for Favors');
+      if (e.kind === 'powerup') assert.equal(e.price, PRICES[e.id], 'every power-up costs its Favor price in the market');
+      else assert.equal(e.kind, 'purse');
+      assert.equal(e.affordable, e.price <= cheap);
     }
     assert.equal(stopHeader(s).favors, s.favors);
   }
@@ -149,7 +153,7 @@ test('Favors are earned once per board: a second matchResult throws; a mid-board
   assert.equal(s.favors, 0);
 });
 
-test('gold after a won board is exactly the net worth (no bounty, no knockout gold); the lesson keeps its payout rule and floor', () => {
+test('gold after a won board is exactly the net worth (no bounty, no knockout gold); the lesson follows the same rule', () => {
   for (let seed = 1; seed <= 20; seed++) {
     let s = toMatch(createRun(seed), 0);
     s = toMatch(matchResult(s, { won: true }), 0);
@@ -162,19 +166,18 @@ test('gold after a won board is exactly the net worth (no bounty, no knockout go
     }
     assert.equal(goldAfterWin(s, 40, false), 0);
   }
-  // the lesson (board one): goldForWin is coin payout plus node bounty with its floor, unchanged by Favors; gems unchanged
+  // the lesson (board one) follows the same rule: the worth at the end, no floor, no bounty; gems and Favors unchanged
   for (let seed = 1; seed <= 20; seed++) {
     const s = toMatch(createRun(seed), 0);
     assert.equal(s.boardIndex, 1);
     for (const coins of [0, 3, 10, 25]) {
-      const base = goldFromMatch(coins, true) + branchRewardBonus(runNode(s));
-      assert.equal(goldForWin(s, coins, true), Math.max(base, LESSON_MIN_PAYOUT));
-      assert.equal(goldForWin(s, coins, false), 0);
+      assert.equal(goldAfterWin(s, coins, true), coins);
+      assert.equal(goldAfterWin(s, coins, false), 0);
     }
-    assert.equal(goldAfterWin(s, 0, true), LESSON_MIN_PAYOUT, 'board-one floor');
-    const won = matchResult(s, { won: true, siegeWins: 2, goldAfter: s.gold + goldForWin(s, 10, true), ownKnockouts: 1 });
+    assert.equal(goldAfterWin(s, 0, true), 0, 'no board-one floor');
+    const won = matchResult(s, { won: true, siegeWins: 2, goldAfter: goldAfterWin(s, 10, true), ownKnockouts: 1 });
     assert.equal(won.gems, GEM_REWARDS.matchWin + 2 * GEM_REWARDS.siegeWin);
-    assert.equal(won.gold, s.gold + goldForWin(s, 10, true));
+    assert.equal(won.gold, 10);
     assert.equal(won.favors, skillSum(runNode(s)) + 1, 'the lesson pays Favors by the same rule');
   }
 });

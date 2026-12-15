@@ -5,8 +5,8 @@ import { createMatch, whoActs, humanOptions, applyHuman, stepAi, loadMatch, save
 import { chooseIntent } from '../scripts/core/ai.ts';
 import { applyIntent, createRng } from '../scripts/core/rules.ts';
 import {
-  createRun, runNext, chooseNode, matchResult, leaveStop, matchSetup, matchSkills, runConfig, runMap, runNode, mapIdForSeed, goldForWin, goldFromMatch,
-  stopAfterBoard, stopHeader, stopOffers, buyPowerUp, branchNextNodes, branchRewardBonus, branchBoardLen, createLessonMatch, LESSON_MIN_PAYOUT,
+  createRun, runNext, chooseNode, matchResult, leaveStop, matchSetup, matchSkills, runConfig, runMap, runNode, mapIdForSeed, goldAfterWin, goldFromMatch,
+  stopAfterBoard, stopHeader, stopOffers, buyPowerUp, branchNextNodes, branchRewardBonus, branchBoardLen, createLessonMatch,
   encodeSave, decodeSave, saveFromRun, defaultProfile, snapshotMatch, restoreMatch, BRANCH_MAP_IDS, RUN_BOARD_COUNT, STOP_AFTER_BOARDS, SAVE_VERSION,
 } from '../scripts/core/runData.ts';
 
@@ -79,8 +79,8 @@ function driveRoute(seed, mapId, route, { real = false, loseAt = 0 } = {}) {
     const board = s.boardIndex;
     const before = s;
     const won = loseAt !== board;
-    const g = goldForWin(s, coins, won);
-    s = matchResult(s, { won, goldEarned: g });
+    const g = goldAfterWin(s, coins, won);
+    s = matchResult(s, { won, goldAfter: g });
     trace.boards++;
     if (!won) {
       assert.equal(g, 0, 'no gold on a loss');
@@ -92,11 +92,10 @@ function driveRoute(seed, mapId, route, { real = false, loseAt = 0 } = {}) {
       trace.finalStatus = 'lost';
       return { s, trace };
     }
-    // a won board one pays at least LESSON_MIN_PAYOUT (the cheapest Goblin Market item plus a margin)
-    const payout = goldFromMatch(coins, true) + branchRewardBonus(node);
-    assert.equal(g, board === 1 ? Math.max(payout, LESSON_MIN_PAYOUT) : payout);
-    trace.goldExpected += g;
-    assert.equal(s.gold, trace.goldExpected, 'gold accumulates across boards');
+    // every won board (board one too) carries exactly the worth at the end: no floor, no node bounty
+    assert.equal(g, Math.floor(coins));
+    trace.goldExpected = g;
+    assert.equal(s.gold, trace.goldExpected, 'run gold is replaced by the carried worth');
     if (node.boss) {
       assert.equal(i, route.length - 1);
       assert.equal(s.status, 'won');
@@ -356,22 +355,20 @@ test('3c. start node match equals the board-one setup: 2 seats, one cautious riv
 });
 
 // ------------------------------------------------------------------ 4. gold
-test('4. gold: win = goldFromMatch + branchRewardBonus(node), accumulated; nothing on a loss', () => {
+test('4. gold: a win carries exactly the worth at the end (no floor, no bounty), a loss carries 0', () => {
   for (const mapId of BRANCH_MAP_IDS) for (let seed = 1; seed <= 3; seed++) {
     const map = runMap(createRun(seed, { mapId }));
     for (const node of map.nodes) {
       const s = runAtNode(mapId, seed, pathTo(map, node.id));
       for (const coins of [0, 1, 7, 23.9, 40]) {
-        const base = goldFromMatch(coins, true) + branchRewardBonus(node);
-        // a won board one never pays less than LESSON_MIN_PAYOUT (the cheapest Goblin Market price plus a margin); every other board pays the plain sum
-        assert.equal(goldForWin(s, coins, true), s.boardIndex === 1 ? Math.max(base, LESSON_MIN_PAYOUT) : base);
-        assert.equal(goldForWin(s, coins, false), 0);
+        assert.equal(goldAfterWin(s, coins, true), Math.floor(coins), `${node.id} worth ${coins}`);
+        assert.equal(goldAfterWin(s, coins, false), 0);
       }
       const rich = { ...s, gold: 10 };
-      const paid = goldForWin(rich, 5, true);
-      assert.equal(paid, Math.max(goldFromMatch(5, true) + branchRewardBonus(node), rich.boardIndex === 1 ? LESSON_MIN_PAYOUT : 0));
-      assert.equal(matchResult(rich, { won: true, goldEarned: paid }).gold, 10 + paid);
-      assert.equal(matchResult(rich, { won: false, goldEarned: goldForWin(rich, 5, false) }).gold, 10);
+      const after = goldAfterWin(rich, 5, true);
+      assert.equal(after, 5);
+      assert.equal(matchResult(rich, { won: true, goldAfter: after }).gold, 5, 'replaces run gold');
+      assert.equal(matchResult(rich, { won: false, goldAfter: goldAfterWin(rich, 5, false) }).gold, 10, 'a loss leaves the run gold untouched (the run is over)');
     }
   }
 });

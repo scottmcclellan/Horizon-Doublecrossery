@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMatch, matchResult as engineResult } from '../scripts/core/matchController.ts';
 import {
-  createRun, runNext, chooseNode, matchResult, matchSetup, leaveStop, buyPowerUp, buyItem, buyPawnSkin,
-  stopOffers, stopHeader, goldFromMatch, goldForWin, runNode, branchRewardBonus, RUN_BOARD_COUNT,
+  createRun, runNext, chooseNode, matchResult, matchSetup, leaveStop, buyPowerUp, buyCoinPurse,
+  stopOffers, stopHeader, goldFromMatch, goldAfterWin, runNode, branchRewardBonus, RUN_BOARD_COUNT,
 } from '../scripts/core/runData.ts';
 
 // Re-derived from the uncommitted DcHud.ts diff (stopEntrySelectable, applyStop, tapStopCard, tapStopPrimary, tapStopSecondary,
@@ -39,7 +39,7 @@ class Hud {
       const o = stopOffers(this.run);
       const e = this.picked === null ? null : o.entries.find((x) => x.id === this.picked) ?? null;
       if (!e || !selectable(e)) return;
-      this.run = e.kind === 'powerup' ? buyPowerUp(this.run, e.id) : e.kind === 'item' ? buyItem(this.run, e.id) : buyPawnSkin(this.run, e.id);
+      this.run = e.kind === 'purse' ? buyCoinPurse(this.run) : buyPowerUp(this.run, e.id);
       this.picked = null;
     } catch (err) { this.fail(err); }
   }
@@ -59,7 +59,7 @@ function playRun(seed, _unused, winAll) {
   for (let board = 0; board < 20 && hud.run.status === 'playing'; board++) {
     const won = winAll || r() < 0.85;
     const coins = Math.floor(r() * 40) - (r() < 0.1 ? 5 : 0);
-    hud.run = matchResult(hud.run, { won, siegeWins: 0, goldEarned: goldForWin(hud.run, coins, won) });
+    hud.run = matchResult(hud.run, { won, siegeWins: 0, goldAfter: goldAfterWin(hud.run, Math.max(0, coins), won) });
     assert.ok(hud.run.gold >= 0 && hud.run.gems >= 0);
     if (hud.run.status !== 'playing') break;
     hud.runContinue(true); // tapPlayAgain on 'Next board'

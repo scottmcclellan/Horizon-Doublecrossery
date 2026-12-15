@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../scripts/core/rules.ts';
 import {
-  createRun, runNext, chooseNode, matchResult, buyPowerUp, leaveStop, matchSetup, stopOffers, runNode, runMap, mapIdForSeed, goldForWin, matchSkills,
+  createRun, runNext, chooseNode, matchResult, buyPowerUp, buyCoinPurse, leaveStop, matchSetup, stopOffers, runNode, runMap, mapIdForSeed, goldAfterWin, matchSkills,
   generateBranchMap, branchNextNodes, branchRewardBonus, goldFromMatch, runConfig, bossRestrictionIdsFor,
   BOSS_RESTRICTIONS, GEM_REWARDS, stopAfterBoard, POWER_UPS, RUN_BOARD_COUNT, BRANCH_MAP_IDS,
 } from '../scripts/core/runData.ts';
@@ -116,14 +116,15 @@ test('a loss at any board ends the run and later transitions throw', () => {
   }
 });
 
-test('gold for a win = goldFromMatch + the node reward bonus; none for a loss', () => {
+test('gold after a win = the worth at the end (no node bonus); none for a loss', () => {
   for (let seed = 0; seed < 20; seed++) {
     let s = createRun(seed);
     for (let i = 0; i < 4 && s.status === 'playing'; i++) {
       s = toMatch(s);
-      assert.equal(goldForWin(s, 7, true), goldFromMatch(7, true) + branchRewardBonus(runNode(s)));
-      assert.equal(goldForWin(s, 7, false), 0);
-      s = matchResult(s, { won: true, goldEarned: goldForWin(s, 7, true) });
+      assert.equal(goldAfterWin(s, 7, true), 7);
+      assert.equal(goldAfterWin(s, 7, false), 0);
+      s = matchResult(s, { won: true, goldAfter: goldAfterWin(s, 7, true) });
+      assert.equal(s.gold, 7);
     }
   }
 });
@@ -189,7 +190,9 @@ test('transitions do not mutate their input', () => {
     else if (k === 'match') s = check((f) => matchResult(f, { won: true, goldEarned: 30 }));
     else s = check((f) => leaveStop(f));
   }
-  s = check((f) => buyPowerUp(f, stopOffers(f).entries.find((e) => e.kind === 'powerup' && e.price <= f.gold).id));
+  s = { ...s, favors: 100 };
+  s = check((f) => buyPowerUp(f, stopOffers(f).entries.find((e) => e.kind === 'powerup').id));
+  s = check((f) => buyCoinPurse(f));
   s = check((f) => leaveStop(f));
   const lost = check((f) => matchResult(toMatch(f), { won: false }));
   assert.equal(lost.status, 'lost');

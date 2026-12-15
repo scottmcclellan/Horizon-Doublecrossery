@@ -4,10 +4,10 @@ import { createMatch, whoActs, humanOptions, applyHuman, stepAi, drainEvents, ma
 import { createGame, netWorth } from '../scripts/core/rules.ts';
 import { DEFAULTS } from '../scripts/core/data.ts';
 import {
-  createRun, runNext, chooseNode, leaveStop, matchSetup, matchResult, runNode, goldForWin, goldAfterWin, ownKnockouts, boardStarts,
+  createRun, runNext, chooseNode, leaveStop, matchSetup, matchResult, runNode, goldAfterWin, ownKnockouts, boardStarts,
   branchRewardBonus, runConfig, createLessonMatch, bossRestrictionIdsFor, encodeSave, decodeSave, saveFromRun, defaultProfile,
   snapshotMatch, restoreMatch, matchSkills, mulberry32, buyPowerUp, stopOffers,
-  favorsForWin, RUN_ECONOMY, BRANCH_SKILL_POINTS, LESSON_MIN_PAYOUT, RUN_BOARD_COUNT, GOLD_PER_COIN,
+  favorsForWin, RUN_ECONOMY, BRANCH_SKILL_POINTS, RUN_BOARD_COUNT, GOLD_PER_COIN,
 } from '../scripts/core/runData.ts';
 
 const E = RUN_ECONOMY;
@@ -69,7 +69,6 @@ function startsOf(m) {
 
 test('table values are pinned (an accidental edit of RUN_ECONOMY is noticed)', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(E)), {
-    playerStartFloor: 14,
     rivalStartByBoard: [9, 10, 12, 15, 20, 24],
     richRivalByBoard: [0, 0, 0, 24, 36],
     gauntletRich: 22,
@@ -103,7 +102,8 @@ test('per-seat starts for every board position of every route follow the table',
       assert.equal(s.boardIndex, i + 1, 'boards are counted 1-based by position in the run');
       const starts = boardStarts(s, node, 0);
       assert.equal(starts.length, 1 + node.rivals.length);
-      assert.equal(starts[0], Math.max(E.playerStartFloor, s.gold));
+      assert.equal(starts[0], s.boardIndex === 1 ? DEFAULTS.start : s.gold, 'board one starts at 14; every later board at exactly the carried gold, no floor');
+      assert.equal(E.playerStartFloor, undefined);
       const normal = at(E.rivalStartByBoard, i);
       const richAmount = node.boss ? E.bossRich : node.gauntlet ? E.gauntletRich : at(E.richRivalByBoard, i);
       const rivals = starts.slice(1);
@@ -168,9 +168,9 @@ test('gauntlet and boss override the by-board rich table; the boss is the 5th bo
   assert.ok(shortcut > 0 && normal > 0);
 });
 
-test('the engine deals the starts: person max(14, run gold) plus start mods, rivals as computed, mods never touch rivals', () => {
-  // a power-up (free-ogre) changes the person's start coins by nothing; only run gold (floored at 14) and Deep Pockets do
-  for (const gold of [0, 5, 14, 15, 40]) for (const owned of [[], ['free-ogre']]) {
+test('the engine deals the starts: board one 14, later boards exactly the carried gold, plus start mods; rivals as computed, mods never touch rivals', () => {
+  // a power-up (free-ogre) changes the person's start coins by nothing; only the carried gold and Deep Pockets do
+  for (const gold of [3, 5, 14, 15, 40]) for (const owned of [[], ['free-ogre']]) {
     let s = toMatch(createRun(7), 0);
     s = matchResult(s, { won: true, goldEarned: 0 });
     s = toMatch(s, 0);
@@ -179,20 +179,54 @@ test('the engine deals the starts: person max(14, run gold) plus start mods, riv
     const set = matchSetup(s, 0);
     const m = makeMatch(set, 31);
     const got = startsOf(m);
-    assert.equal(got.human, Math.max(14, gold), `gold ${gold}`);
+    assert.ok(s.boardIndex > 1);
+    assert.equal(got.human, gold, `gold ${gold}: no floor, no top-up`);
     assert.deepEqual(got.rivals, boardStarts(s, node, 0).slice(1));
   }
   // permanent item Deep Pockets adds on top of the purse; a power-up adds nothing to the start
   let s = toMatch(createRun(7, { ownedItemIds: ['deep-pockets'] }), 0);
-  s = { ...s, ownedPowerUpIds: ['free-ogre'], gold: 20 };
+  assert.equal(s.boardIndex, 1);
+  assert.equal(startsOf(makeMatch(matchSetup({ ...s, gold: 99 }, 0), 3)).human, 14 + 2, 'board one starts at 14 whatever the run gold says');
+  s = toMatch(matchResult(s, { won: true, goldAfter: 20 }), 0);
+  s = { ...s, ownedPowerUpIds: ['free-ogre'] };
   assert.equal(startsOf(makeMatch(matchSetup(s, 0), 3)).human, 20 + 2);
 });
 
-test('run gold below 14 is floored to 14 for the person; never negative, NaN or fractional', () => {
+test('carry has no floor: worth 9 at the end starts the next board at 9; never negative, NaN or fractional', () => {
   let s = toMatch(createRun(3), 0);
-  for (const gold of [0, 1, 13, 13.9]) assert.equal(boardStarts({ ...s, gold }, runNode(s), 0)[0], 14);
-  assert.equal(boardStarts({ ...s, gold: 20.7 }, runNode(s), 0)[0], 20);
-  for (const gold of [0, 3, 50]) for (const c of boardStarts({ ...s, gold }, runNode(s), 0)) assert.ok(Number.isInteger(c) && c >= 0);
+  assert.equal(boardStarts({ ...s, gold: 0 }, runNode(s), 0)[0], 14, 'board one is always 14, whatever the run gold');
+  assert.equal(boardStarts({ ...s, gold: 99 }, runNode(s), 0)[0], 14);
+  const after = matchResult(s, { won: true, goldAfter: goldAfterWin(s, 9, true) });
+  assert.equal(after.gold, 9);
+  const next = toMatch(after, 0);
+  assert.ok(next.boardIndex > 1);
+  assert.equal(boardStarts(next, runNode(next), 0)[0], 9, 'exactly the carried gold, not 14');
+  assert.equal(startsOf(makeMatch(matchSetup(next, 0), 5)).human, 9 + leanDelta(next, runNode(next)));
+  for (const gold of [0, 1, 13, 13.9]) assert.equal(boardStarts({ ...next, gold }, runNode(next), 0)[0], Math.floor(gold));
+  assert.equal(boardStarts({ ...next, gold: 20.7 }, runNode(next), 0)[0], 20);
+  assert.equal(boardStarts({ ...next, gold: Number.NaN }, runNode(next), 0)[0], 0);
+  assert.equal(boardStarts({ ...next, gold: -4 }, runNode(next), 0)[0], 0);
+  for (const gold of [0, 3, 50]) for (const c of boardStarts({ ...next, gold }, runNode(next), 0)) assert.ok(Number.isInteger(c) && c >= 0);
+});
+
+test('0 carried gold: boardStarts says 0 but matchSetup clamps startBase to 1, so the person starts the board with 1 coin', () => {
+  let s = toMatch(matchResult(toMatch(createRun(3), 0), { won: true, goldAfter: goldAfterWin(toMatch(createRun(3), 0), 0, true) }), 0);
+  assert.equal(s.gold, 0);
+  assert.ok(s.boardIndex > 1);
+  assert.equal(boardStarts(s, runNode(s), 0)[0], 0);
+  const set = matchSetup(s, 0);
+  assert.equal(set.config.seatMods[0].startBase, Math.max(1, 0 + leanDelta(s, runNode(s))));
+  if (leanDelta(s, runNode(s)) === 0) assert.equal(startsOf(makeMatch(set, 5)).human, 1);
+});
+
+test('carry rule: the lesson board and every later board end with gold = floor(net worth); a loss ends the run', () => {
+  let s = toMatch(createRun(11), 0);
+  for (const worth of [0, 9, 21.8, 40]) {
+    const won = matchResult(s, { won: true, goldAfter: goldAfterWin(s, worth, true) });
+    assert.equal(won.gold, Math.floor(worth), `board ${s.boardIndex} worth ${worth}`);
+  }
+  assert.equal(goldAfterWin(s, 9, true), 9, 'board one: no LESSON_MIN_PAYOUT floor');
+  assert.equal(goldAfterWin(s, 0, true), 0);
 });
 
 test('goldAfterWin replaces run gold with exactly the net worth (no bounty, no knockout gold); a loss pays 0', () => {
@@ -282,14 +316,14 @@ test('a full run through the real functions: run gold after each won board is ex
       const before = s.gold;
       const set = matchSetup(s, 0);
       const m = makeMatch(set, 900 + seed * 10 + s.boardIndex);
-      assert.equal(startsOf(m).human, Math.max(1, Math.max(14, before) + leanDelta(s, runNode(s))));
+      assert.equal(startsOf(m).human, Math.max(1, (s.boardIndex === 1 ? 14 : before) + leanDelta(s, runNode(s))));
       playSteps(m, mulberry32(seed * 131 + s.boardIndex), 6000);
       const worth = netWorth(m.game, m.humanSeat);
       const ko = ownKnockouts(m.game, m.humanSeat);
       if (ko > 0) withKo++;
       const after = goldAfterWin(s, worth, true);
       const expected = Math.floor(worth);
-      assert.equal(after, s.boardIndex === 1 ? Math.max(expected, LESSON_MIN_PAYOUT) : expected);
+      assert.equal(after, expected, 'no floor on any board');
       assert.ok(Number.isInteger(after) && after >= 0);
       const favorsBefore = s.favors;
       const paid = favorsForWin(s, ko);
@@ -305,15 +339,16 @@ test('a full run through the real functions: run gold after each won board is ex
   assert.ok(withKo > 0, 'at least one board had a person knockout, so the knockout Favor path ran');
 });
 
-test('the scripted lesson board is untouched: ladder board one config, every seat 14, old coin payout', () => {
+test('the scripted lesson board is untouched: ladder board one config, every seat 14, and the same carry rule', () => {
   const lm = createLessonMatch();
   assert.deepEqual(lm.game.players.map((p) => p.coins), [DEFAULTS.start, DEFAULTS.start]);
   assert.equal(DEFAULTS.start, 14);
   assert.equal(lm.game.config.seatMods, undefined);
   assert.equal(runConfig(1, [], []).config.seatMods, undefined);
   const s = createRun(2);
-  assert.equal(goldForWin(s, 20, true), Math.max(20 * GOLD_PER_COIN + branchRewardBonus(runNode(s)), LESSON_MIN_PAYOUT));
-  assert.equal(goldForWin(s, 20, false), 0);
+  assert.equal(goldAfterWin(s, 20, true), 20 * GOLD_PER_COIN);
+  assert.equal(goldAfterWin(s, 0, true), 0, 'no board-one floor');
+  assert.equal(goldAfterWin(s, 20, false), 0);
 });
 
 test('non-run matches (scrimmage, tutorial configs) have no per-seat starts', () => {
@@ -358,9 +393,10 @@ test('boss restriction Lean Purses still lowers every seat start by 3', () => {
   for (let seed = 0; seed < 400 && !found; seed++) {
     if (bossRestrictionIdsFor(seed)[0] !== 'lean-purses') continue;
     let s = createRun(seed);
-    for (let i = 0; i < 12 && s.status === 'playing'; i++) { s = toMatch(s, 0); if (runNode(s).boss) break; s = matchResult(s, { won: true, goldEarned: 0 }); }
+    for (let i = 0; i < 12 && s.status === 'playing'; i++) { s = toMatch(s, 0); if (runNode(s).boss) break; s = matchResult(s, { won: true, goldAfter: 20 }); }
     if (!runNode(s).boss) continue;
     found = true;
+    s = { ...s, gold: 20 };
     const expected = boardStarts(s, runNode(s), 0).map((c) => c - 3);
     const g = startsOf(makeMatch(matchSetup(s, 0), 4));
     assert.deepEqual([g.human, ...g.rivals], expected);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createRun, runNext, chooseNode, matchResult, buyPowerUp, leaveStop, buyItem, buyPawnSkin,
-  stopOffers, stopHeader, goldFromMatch, SHOP_OFFER_COUNT, POWER_UPS, PERMANENT_ITEMS, PAWN_SKINS, RUN_BOARD_COUNT,
+  stopOffers, stopHeader, goldFromMatch, buyCoinPurse, SHOP_OFFER_COUNT, POWER_UPS, PERMANENT_ITEMS, PAWN_SKINS, RUN_BOARD_COUNT, COIN_PURSE, FAVOR_TIERS,
 } from '../scripts/core/runData.ts';
 
 // Plays wins until the run sits at a stop of the wanted kind; returns that state (or null).
@@ -30,23 +30,26 @@ test('offers are deterministic and JSON round-trip stable', () => {
   }
 });
 
-test('a market offers 3 unique power-ups plus 1 gem item; 4 power-ups when every item is owned; fewer if fewer remain', () => {
+test('a market offers 3 unique power-ups plus the Coin Purse in the fourth slot, never a gem item', () => {
   const s = find('shop');
   const o = stopOffers(s);
   assert.equal(o.kind, 'shop');
   assert.equal(o.entries.length, SHOP_OFFER_COUNT);
   assert.equal(o.entries.filter((e) => e.kind === 'powerup').length, 3);
-  assert.equal(o.entries.filter((e) => e.kind === 'item').length, 1);
+  assert.equal(o.entries[3].kind, 'purse');
+  assert.equal(o.entries[3].id, COIN_PURSE.id);
+  assert.equal(o.entries.filter((e) => e.kind === 'item').length, 0);
   assert.equal(new Set(o.entries.map((e) => e.id)).size, SHOP_OFFER_COUNT);
-  for (const e of o.entries.filter((x) => x.kind === 'powerup')) { assert.ok(e.price > 0); assert.equal(e.owned, false); assert.ok(e.name && e.description); }
+  for (const e of o.entries) { assert.ok(e.price > 0); assert.equal(e.owned, false); assert.ok(e.name && e.description); }
+  // owning every gem item changes nothing: the market never sold them
   const allItems = { ...s, ownedItemIds: PERMANENT_ITEMS.map((x) => x.id) };
-  const four = stopOffers(allItems);
-  assert.equal(four.entries.length, 4);
-  assert.ok(four.entries.every((e) => e.kind === 'powerup'));
+  assert.deepEqual(stopOffers(allItems), o);
+  // the purse keeps its slot even when power-ups run short
   const owned = POWER_UPS.slice(0, POWER_UPS.length - 2).map((x) => x.id);
   const few = stopOffers({ ...allItems, ownedPowerUpIds: owned });
-  assert.equal(few.entries.length, 2);
-  for (const e of few.entries) assert.ok(!owned.includes(e.id));
+  assert.equal(few.entries.length, 3);
+  assert.equal(few.entries.at(-1).kind, 'purse');
+  for (const e of few.entries.filter((x) => x.kind === 'powerup')) assert.ok(!owned.includes(e.id));
 });
 
 test('each stop of a run uses its own salt: the markets after boards 2, 4 and 5 are separate draws', () => {
@@ -94,9 +97,8 @@ test('offers never throw across 300 seeds and every stop, with 0 Favors and with
         assert.equal(nx.kind, 'shop');
         const poor = { ...s, favors: 0 };
         const o = stopOffers(poor);
-        assert.ok(o.entries.length >= 3);
-        assert.ok(o.entries.filter((e) => e.kind === 'powerup').every((e) => !e.affordable));
-        if (items.length) assert.equal(o.entries.length, 4);
+        assert.equal(o.entries.length, 4);
+        assert.ok(o.entries.every((e) => !e.affordable), 'nothing is affordable with 0 Favors');
         s = leaveStop(s);
       }
     }
@@ -105,21 +107,22 @@ test('offers never throw across 300 seeds and every stop, with 0 Favors and with
   }
 });
 
-test('shop has 4 entries with flags, at most one gem entry, complete fields', () => {
+test('shop has 4 entries with flags, no gem entry, complete fields', () => {
   for (let seed = 1; seed <= 20; seed++) {
     const s = toStop(seed, 'shop');
-    const o = stopOffers({ ...s, favors: 2 });
+    const o = stopOffers({ ...s, favors: FAVOR_TIERS.cheap, gems: 500 });
     assert.equal(o.kind, 'shop');
     assert.equal(o.entries.length, SHOP_OFFER_COUNT);
     assert.equal(new Set(o.entries.map((e) => e.id)).size, SHOP_OFFER_COUNT);
-    assert.ok(o.entries.filter((e) => e.currency === 'gems').length <= 1);
-    for (const e of o.entries) {
-      assert.ok(['powerup', 'item', 'pawn'].includes(e.kind));
-      assert.equal(e.currency, e.kind === 'powerup' ? 'favors' : 'gems');
+    assert.equal(o.entries.filter((e) => e.currency === 'gems').length, 0);
+    o.entries.forEach((e, i) => {
+      assert.ok(['powerup', 'purse'].includes(e.kind));
+      assert.equal(e.kind, i === 3 ? 'purse' : 'powerup');
+      assert.equal(e.currency, 'favors');
       assert.ok(e.name && e.description && e.price > 0);
       assert.equal(e.owned, false);
-      assert.equal(e.affordable, e.price <= (e.currency === 'favors' ? 2 : s.gems));
-    }
+      assert.equal(e.affordable, e.price <= FAVOR_TIERS.cheap, 'gems never buy anything here');
+    });
   }
 });
 
@@ -141,38 +144,16 @@ test('buyPowerUp deducts Favors (not gold) and marks owned; rejects outside-offe
   assert.throws(() => buyPowerUp(createRun(1), pu.id), /not at a shop/);
 });
 
-test('gem entries: buyItem deducts gems and marks owned; buyPawnSkin has nothing to buy in the market', () => {
-  let item = null;
-  for (let seed = 1; seed <= 200 && !item; seed++) {
-    const s = toStop(seed, 'shop');
-    if (!s) continue;
-    const e = stopOffers(s).entries.find((x) => x.currency === 'gems');
-    if (e?.kind === 'item') item = { s, e };
-  }
-  assert.ok(item, 'an item gem entry appears across seeds');
-  {
-    const s = { ...item.s, gems: 50 };
-    assert.throws(() => buyItem({ ...s, gems: item.e.price - 1 }, item.e.id), /costs/);
-    assert.throws(() => buyPawnSkin(s, item.e.id), /not in this shop's offer/);
-    const b = buyItem(s, item.e.id);
-    assert.equal(b.gems, 50 - item.e.price);
-    assert.ok(b.ownedItemIds.includes(item.e.id));
-    assert.equal(stopOffers(b).entries.find((x) => x.id === item.e.id).owned, true);
-    assert.throws(() => buyItem(b, item.e.id), /already owned/);
-    const other = PERMANENT_ITEMS.find((x) => x.id !== item.e.id);
-    assert.throws(() => buyItem(s, other.id), /not in this shop's offer/);
-  }
-  {
-    // pawn figurines are not sold in the market: every skin id is refused as not offered
-    const s = { ...item.s, gems: 50 };
-    for (const sk of PAWN_SKINS) assert.throws(() => buyPawnSkin(s, sk.id), /not in this shop's offer/);
-  }
+test('gem items and pawn skins are refused in the market: buyItem and buyPawnSkin find nothing to buy', () => {
+  const s = { ...find('shop'), gems: 500, favors: 500 };
+  for (const it of PERMANENT_ITEMS) assert.throws(() => buyItem(s, it.id), /not in this shop's offer/);
+  for (const sk of PAWN_SKINS) assert.throws(() => buyPawnSkin(s, sk.id), /not in this shop's offer/);
 });
 
 test('stopOffers throws outside a stop; stopHeader reports gold, Favors, gems and the next board', () => {
   const s = createRun(3);
   assert.throws(() => stopOffers(s), /not at a stop/);
-  const won = matchResult(s, { won: true, goldEarned: 5 });
+  const won = matchResult(s, { won: true, goldAfter: 5 });
   if (runNext(won).kind === 'choose') assert.throws(() => stopOffers(won), /not at a stop/);
   const at = find('shop');
   const h = stopHeader(at);
@@ -194,7 +175,7 @@ test('200 seeds: a won run with random legal picks at every stop ends won', () =
     let s = createRun(seed);
     for (let g = 0; g < 60 && s.status === 'playing'; g++) {
       const nx = runNext(s);
-      if (nx.kind === 'match') s = matchResult(s, { won: true, goldEarned: Math.floor(rnd() * 15) });
+      if (nx.kind === 'match') s = matchResult(s, { won: true, goldAfter: Math.floor(rnd() * 15) });
       else if (nx.kind === 'choose') s = chooseNode(s, nx.options[Math.floor(rnd() * nx.options.length)].id);
       else {
         const o = stopOffers(s);
@@ -202,8 +183,7 @@ test('200 seeds: a won run with random legal picks at every stop ends won', () =
         if (legal.length && rnd() < 0.8) {
           const e = legal[Math.floor(rnd() * legal.length)];
           if (e.kind === 'powerup') s = buyPowerUp(s, e.id);
-          else if (e.kind === 'item') s = buyItem(s, e.id);
-          else s = buyPawnSkin(s, e.id);
+          else s = buyCoinPurse(s);
         }
         s = rt(leaveStop(s));
       }

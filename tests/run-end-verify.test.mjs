@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  createRun, runNext, chooseNode, matchResult, leaveStop, buyItem, buyPawnSkin, stopOffers, encodeSave, decodeSave, defaultSave, saveFromRun,
+  createRun, runNext, chooseNode, matchResult, leaveStop, buyCoinPurse, stopOffers, encodeSave, decodeSave, defaultSave, saveFromRun,
   createRunFromProfile, defaultProfile, profileAfterRun, GEM_REWARDS, RUN_BOARD_COUNT, SAVE_VERSION, PERMANENT_ITEMS, runNode, mulberry32,
 } from '../scripts/core/runData.ts';
 
@@ -66,8 +66,7 @@ test('spending gems does not reduce gemsEarned; profile gems start does not coun
   assert.equal(s.gemsEarned, 0);
   s = matchResult(s, { won: true, siegeWins: 2 });
   assert.equal(s.gemsEarned, 5);
-  const before = s.gems;
-  // walk to a shop stop with a rich profile and buy something
+  // walk to a shop stop and buy with Favors: gems and gemsEarned are untouched; the market never sells for gems
   s = createRunFromProfile(5, { ...p, gems: 500 });
   let bought = false;
   for (let g = 0; g < 30 && s.status === 'playing' && !bought; g++) {
@@ -75,12 +74,16 @@ test('spending gems does not reduce gemsEarned; profile gems start does not coun
     if (n.kind === 'match') s = matchResult(s, { won: true, siegeWins: 1 });
     else if (n.kind === 'choose') s = chooseNode(s, n.options[0].id);
     else if (n.kind === 'shop') {
-      const e = stopOffers(s).entries.find((x) => x.kind === 'item' && !x.owned && x.price <= s.gems);
-      if (e) { const g0 = s.gems, e0 = s.gemsEarned; s = buyItem(s, e.id); assert.ok(s.gems < g0); assert.equal(s.gemsEarned, e0); bought = true; }
-      else s = leaveStop(s);
+      assert.ok(stopOffers(s).entries.every((x) => x.currency === 'favors'));
+      s = { ...s, favors: 50 };
+      const g0 = s.gems, e0 = s.gemsEarned;
+      s = buyCoinPurse(s);
+      assert.equal(s.gems, g0);
+      assert.equal(s.gemsEarned, e0);
+      bought = true;
     } else s = leaveStop(s);
   }
-  assert.ok(bought, 'a shop item was bought');
+  assert.ok(bought, 'a market purchase was made');
   const r = playRun(9, {});
   assert.ok(r.run.gemsEarned > 0);
 });

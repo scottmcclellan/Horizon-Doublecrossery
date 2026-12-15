@@ -40,7 +40,7 @@ import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyItem, buyPawnSkin, buyPowerUp, chooseNode, favorGems, goldAfterWin, goldForWin, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
+import {BOSS_RESTRICTIONS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
 import type {BranchNode, LessonCard, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {Intent, LegalIntent, Seat} from './core/types';
@@ -93,7 +93,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-14-welcome-3';
+const BUILD_STAMP = '2026-12-14-carry-1';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -5384,7 +5384,7 @@ export class DcHud extends Component {
       const offer = stopOffers(run);
       const e = this.stopPickedEntry(offer);
       if (e === null || !stopEntrySelectable(e)) return;
-      const next = e.kind === 'powerup' ? buyPowerUp(run, e.id) : e.kind === 'item' ? buyItem(run, e.id) : buyPawnSkin(run, e.id);
+      const next = e.kind === 'purse' ? buyCoinPurse(run) : buyPowerUp(run, e.id);
       this.run = next;
       this.sessionEconomy = true;
       this.saveRun();
@@ -6471,10 +6471,8 @@ export class DcHud extends Component {
       const board = run.boardIndex;
       const match = this.match;
       const humanCoins = match !== null ? (match.game.players[match.humanSeat]?.coins ?? 0) : 0;
-      // the tutorial board keeps the coin payout; every other won board refunds what the person owns (net worth); Favors pay the rivals' skill and knockouts
-      const goldAfter = this.lesson !== null
-        ? run.gold + goldForWin(run, humanCoins, humanWon)
-        : goldAfterWin(run, match !== null ? netWorth(match.game, match.humanSeat) : humanCoins, humanWon);
+      // every won board (the tutorial board too) carries the person's net worth: coins plus the face value of what they own; Favors pay the rivals' skill and knockouts
+      const goldAfter = goldAfterWin(run, match !== null ? netWorth(match.game, match.humanSeat) : humanCoins, humanWon);
       const ownKos = match !== null ? ownKnockouts(match.game, match.humanSeat) : 0;
       const bailoutUsed = match !== null && (match.game.bailouts ?? []).includes(match.humanSeat);
       this.run = runMatchResult(run, {won: humanWon, siegeWins: this.boardSiegeWins, goldAfter, ownKnockouts: ownKos, bailoutUsed});

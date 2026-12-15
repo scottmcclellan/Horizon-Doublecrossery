@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyHuman, createMatch, humanOptions, matchResult, stepAi, whoActs } from '../scripts/core/matchController.ts';
 import {
-  LADDER, Lesson, LESSON_CROSS_PATIENCE, LESSON_DICE, LESSON_MAX_ROUNDS, LESSON_BOARD, LESSON_BUFFER_COINS, LESSON_MIN_PAYOUT, LESSON_RIVAL_PLAN, LESSON_SEED, LESSON_TEXT, LESSON_TOLL_PAID_TEXT,
+  LADDER, Lesson, LESSON_CROSS_PATIENCE, LESSON_DICE, LESSON_MAX_ROUNDS, LESSON_BOARD, LESSON_BUFFER_COINS, LESSON_RIVAL_PLAN, LESSON_SEED, LESSON_TEXT, LESSON_TOLL_PAID_TEXT,
   DOUBLE_CROSS_LINE, LESSON_CARDS, LESSON_CARD_BODY_MAX, LESSON_CARD_TITLE_MAX,
-  POWER_UPS, createLessonMatch, createRun, goldForWin, runConfig, stepLessonRival,
+  POWER_UPS, createLessonMatch, createRun, goldAfterWin, runConfig, stepLessonRival,
 } from '../scripts/core/runData.ts';
-import { legalIntents } from '../scripts/core/rules.ts';
+import { legalIntents, netWorth } from '../scripts/core/rules.ts';
 import { dismissCards, observeAndRead } from './lessonCards.mjs';
 
 // Board one is a two-seat scripted lesson: the person (seat 0, moves first) and one weak cautious rival (seat 1).
@@ -380,12 +380,14 @@ test('full playthrough: every card shows once before its beat, one intent per sc
   assert.equal(ko.creditor, h);
   assert.equal(log.filter((e) => e.kind === 'knocked_out').length, 1);
   assert.equal(doneRound, 11);
-  // the board one payout covers the cheapest Goblin Market item
-  const cheapest = Math.min(...POWER_UPS.map((p) => p.price));
-  assert.ok(goldForWin(createRun(1), match.game.players[h].coins, true) >= cheapest);
-  assert.ok(goldForWin(createRun(1), 0, true) >= cheapest, 'even a bankrupt win pays at least the cheapest item');
-  assert.equal(goldForWin(createRun(1), 0, false), 0);
-  assert.equal(LESSON_MIN_PAYOUT, 6, 'the lesson floor is the pre-Favors 6, independent of power-up prices');
+  // the lesson board pays like any board: the worth at the end carries, no floor
+  const run1 = createRun(1);
+  assert.equal(run1.boardIndex, 1);
+  const lessonWorth = netWorth(match.game, h);
+  assert.equal(goldAfterWin(run1, lessonWorth, true), Math.floor(lessonWorth));
+  assert.equal(goldAfterWin(run1, 0, true), 0, 'a bankrupt win carries 0, no floor');
+  assert.equal(goldAfterWin(run1, 9, true), 9);
+  assert.equal(goldAfterWin(run1, 9, false), 0);
   console.log('playthrough: lesson ended round', doneRound, 'coins at lesson end', scriptedCoins.join('/'), 'final round', match.game.round, 'result', JSON.stringify(res), 'beat rounds', JSON.stringify(beatRound));
 });
 

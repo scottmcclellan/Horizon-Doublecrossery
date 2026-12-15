@@ -29,6 +29,7 @@ const K = {
   playerPersona: str('playerPersona', 'balanced'),
   route: str('route', 'random'),
   shop: str('shop', 'greedy'),
+  purse: str('purse', 'last'),
   carry: str('carry', 'none'),
   start1: num('start1', DEFAULTS.start),
   carryFloor: num('carryFloor', 0),
@@ -60,10 +61,11 @@ if (!['none', 'coins', 'networth'].includes(K.carry)) throw new Error('carry mus
 if (!['random', 'easy', 'hard'].includes(K.route)) throw new Error('route must be random|easy|hard');
 const shopMode = K.shop === 'none' ? { kind: 'none' } : K.shop === 'greedy' ? { kind: 'greedy', reserve: 0 } : /^reserve:(\d+)$/.test(K.shop) ? { kind: 'greedy', reserve: Number(K.shop.split(':')[1]) } : null;
 if (!shopMode) throw new Error('shop must be none|greedy|reserve:<n>');
+if (!['first', 'last', 'never'].includes(K.purse)) throw new Error('purse must be first|last|never');
 const CARRY = K.carry !== 'none';
 
 function printHelp() {
-  console.log(`flags (--key=value): runs seed playerSkill=weak|average|sharp playerPersona route=random|easy|hard shop=none|greedy|reserve:<n> (reserve:<n> keeps n Favors)
+  console.log(`flags (--key=value): runs seed playerSkill=weak|average|sharp playerPersona route=random|easy|hard shop=none|greedy|reserve:<n> (reserve:<n> keeps n Favors) purse=first|last|never (when the greedy shop buys the Coin Purse: before or after the power-ups)
  carry=none|coins|networth start1 carryFloor carryCap winBonus koOwn koAny richFrom richCoins richMult bossRichCoins allRivalsStart rivalScale
  stepLimit out=<json path> dump-map help`);
 }
@@ -158,12 +160,13 @@ function doStop(run) {
   if (nx.kind === 'shop' && shopMode.kind !== 'none') {
     for (let guard = 0; guard < 10; guard++) {
       const offer = R.stopOffers(s);
-      const cands = offer.entries.filter((e) => !e.owned && ((e.currency === 'favors' && s.favors - e.price >= shopMode.reserve && s.favors >= e.price) || (e.currency === 'gems' && s.gems >= e.price)));
+      const cands = offer.entries.filter((e) => !e.owned && (e.kind !== 'purse' || K.purse !== 'never') && ((e.currency === 'favors' && s.favors - e.price >= shopMode.reserve && s.favors >= e.price) || (e.currency === 'gems' && s.gems >= e.price)));
       if (!cands.length) break;
-      // gems first (they do not compete with Favors), then the most expensive affordable Favors power-up
-      cands.sort((a, b) => (a.currency === b.currency ? b.price - a.price : a.currency === 'gems' ? -1 : 1));
+      // gems first (they do not compete with Favors), then the Coin Purse when --purse=first, then the most expensive affordable Favors power-up, the Coin Purse last by default
+      const rank = (e) => (e.currency === 'gems' ? 0 : e.kind === 'purse' ? (K.purse === 'first' ? 1 : 3) : 2);
+      cands.sort((a, b) => (rank(a) !== rank(b) ? rank(a) - rank(b) : b.price - a.price));
       const c = cands[0];
-      s = c.kind === 'powerup' ? R.buyPowerUp(s, c.id) : c.kind === 'item' ? R.buyItem(s, c.id) : R.buyPawnSkin(s, c.id);
+      s = c.kind === 'purse' ? R.buyCoinPurse(s) : c.kind === 'powerup' ? R.buyPowerUp(s, c.id) : c.kind === 'item' ? R.buyItem(s, c.id) : R.buyPawnSkin(s, c.id);
       log.push('buy:' + c.id);
     }
   }
@@ -224,9 +227,9 @@ function playRun(runIdx, S) {
     if (node.boss) out.reachedBoss = true;
     T.reached++;
     if (b.hitLimit) S.stepLimitHits.push({ run: runIdx, board, seed: hashStr(`${K.seed}:match:${runIdx}:${board}`) });
-    // sanity: with no start knob the person starts with max(playerStartFloor, run gold) + power-up bonuses, as the real game sets it up
+    // sanity: with no start knob the person starts with the starting gold on board 1, else exactly the carried run gold (plus power-up bonuses), as the real game sets it up
     if (!CARRY && humanBase === null && !K.humanEdge && b.humanStart !== b.humanStartEngine) S.check.startMismatch++;
-    if (!CARRY && humanBase === null && !K.humanEdge && b.humanStart - b.mods !== Math.max(1, Math.max(R.RUN_ECONOMY.playerStartFloor, Math.floor(goldBefore)) + b.startDelta)) S.check.startNotPurse++;
+    if (!CARRY && humanBase === null && !K.humanEdge && b.humanStart - b.mods !== Math.max(1, (board === 1 ? DEFAULTS.start : Math.floor(goldBefore)) + b.startDelta)) S.check.startNotPurse++;
     if (b.kosOwn !== b.kosOwnReal && !b.humanOut) S.check.koCount++;
     T.nRivals.push(b.nRivals);
     for (const sk of b.skillMix) T.skillMix[sk]++;
@@ -256,9 +259,9 @@ function playRun(runIdx, S) {
       newPurse = (K.carry === 'networth' ? b.endCoins + Math.floor(K.carryShare * (b.endNet - b.endCoins)) : b.endCoins) + bonus;
       goldAfter = 0;
     } else {
-      // sanity against the documented formula: net worth at end (board 1: at least LESSON_MIN_PAYOUT)
+      // sanity against the documented formula: net worth at end
       const expect = b.endNet;
-      if (realAfter !== (board === 1 ? Math.max(expect, R.LESSON_MIN_PAYOUT) : expect)) S.check.goldFormula++;
+      if (realAfter !== expect) S.check.goldFormula++;
     }
     const favorsBefore = run.favors;
     run = R.matchResult(run, { won: true, siegeWins: b.siegeWins, goldAfter, ownKnockouts: b.kosOwnReal, bailoutUsed: b.bailoutUsed });
@@ -365,6 +368,8 @@ L.push('## Per board', '',
 for (const r of boardRows) {
   L.push(`| ${r.board} | ${r.reached} | ${pct(r.winRate)} | ${f(r.meanRivals)} | ${f(r.skillMixPerBoard.weak)}/${f(r.skillMixPerBoard.average)}/${f(r.skillMixPerBoard.sharp)} | ${f(r.playerStart)} | ${f(r.rivalStart)} | ${f(r.richRivalStart)} | ${f(r.endCoinsWin, 1)}/${f(r.endCoinsAll, 1)} | ${f(r.endNetWin, 1)}/${f(r.endNetAll, 1)} | ${f(r.meanRounds, 1)} | ${pct(r.capShare)} | ${pct(r.koShare)} | ${f(r.meanKos)} (${f(r.meanKosByPlayer)}) | ${f(r.purseAfterBoard, 1)} | ${f(r.purseAfterStop, 1)}${r.stopKind ? ' ' + r.stopKind : ''} | ${f(r.favorsEarned)} | ${f(r.favorsSpent)} | ${f(r.favorsBalanceAfterStop)} | ${f(r.ownedAtStart)} |`);
 }
+L.push('', 'Favor income (won boards, mean per board): ' + boardRows.map((r) => `${r.board}=${f(r.favorsEarned)}`).join(' '));
+L.push('Favors in hand on arrival at each market (meaningful with --shop=none; mean over runs that arrive): ' + boardRows.filter((r) => r.stopKind).map((r) => `after ${r.board}=${f(r.favorsBalanceAfterStop)}`).join(' '));
 L.push('', 'Loss causes per board: ' + boardRows.map((r) => `${r.board}: ${JSON.stringify(r.endBy)}`).join('; '));
 L.push(`Unattributed knockouts (creditor null): ${boardRows.map((r) => `${r.board}=${r.kosUnattributed}`).join(' ')}`);
 L.push('', `Sanity (all should be 0): ${JSON.stringify(S.check)}`);
@@ -381,8 +386,8 @@ function dumpMap() {
   const sk = (list) => list.join('+');
   o.push('# Run map rules (read from live constants)', '');
   o.push(`Boards per run: ${R.RUN_BOARD_COUNT} (5 via the gauntlet shortcut). Start gold ${R.RUN_START_GOLD}; every seat starts a board with ${DEFAULTS.start} coins (+ person's startCoins mods). Gold carries between boards: ${R.GOLD_CARRIES_BETWEEN_BOARDS}.`);
-  o.push(`Win gold = net worth at end x ${R.GOLD_PER_COIN}; board 1 pays at least ${R.LESSON_MIN_PAYOUT}. Win Favors = difficulty (rival skill points ${JSON.stringify(R.BRANCH_SKILL_POINTS)}) + ${R.RUN_ECONOMY.favorPerOwnKnockout} per own knockout; ${R.RUN_ECONOMY.favorsPerGem} leftover Favors = 1 gem. Reward tiers: tier2 at difficulty ${R.BRANCH_TIER_THRESHOLDS.tier2}, tier3 at ${R.BRANCH_TIER_THRESHOLDS.tier3}.`);
-  o.push(`Gems: win ${R.GEM_REWARDS.matchWin}, per siege win ${R.GEM_REWARDS.siegeWin}, boss ${R.GEM_REWARDS.boss}. Stops after boards ${JSON.stringify(R.STOP_AFTER_BOARDS)} (every stop is a market: after boards 2 and 4, plus right before the boss; the board-5 stop exists on the normal route only, the gauntlet route's board-4 stop already precedes the boss); market offers ${R.SHOP_OFFER_COUNT} entries (${R.SHOP_GEM_ENTRIES} for gems). Boss restrictions per run: ${R.BOSS_RESTRICTION_COUNT}. Round cap floor after board 1: ${R.NODE_MIN_ROUNDS.full}.`, '');
+  o.push(`Win gold = net worth at end x ${R.GOLD_PER_COIN}; the next board starts with exactly that (no floor). Win Favors = difficulty (rival skill points ${JSON.stringify(R.BRANCH_SKILL_POINTS)}) + ${R.RUN_ECONOMY.favorPerOwnKnockout} per own knockout; ${R.RUN_ECONOMY.favorsPerGem} leftover Favors = 1 gem. Reward tiers: tier2 at difficulty ${R.BRANCH_TIER_THRESHOLDS.tier2}, tier3 at ${R.BRANCH_TIER_THRESHOLDS.tier3}.`);
+  o.push(`Gems: win ${R.GEM_REWARDS.matchWin}, per siege win ${R.GEM_REWARDS.siegeWin}, boss ${R.GEM_REWARDS.boss}. Stops after boards ${JSON.stringify(R.STOP_AFTER_BOARDS)} (every stop is a market: after boards 2 and 4, plus right before the boss; the board-5 stop exists on the normal route only, the gauntlet route's board-4 stop already precedes the boss); market offers ${R.SHOP_OFFER_COUNT} entries (power-ups plus the Coin Purse; no gem items). Boss restrictions per run: ${R.BOSS_RESTRICTION_COUNT}. Round cap floor after board 1: ${R.NODE_MIN_ROUNDS.full}.`, '');
   o.push('## Rules per board number played (rules board -> LADDER config)', '', '| board # | ladder board | sideCards | castles | siege | swingAcross | layaway | bailout | maxRounds (effective) | boardLen |', '|---|---|---|---|---|---|---|---|---|---|');
   const rows = [];
   R.RULES_BOARD_BY_BOARD.forEach((lb, i) => rows.push([`${i + 1}${i + 1 === R.RULES_BOARD_BY_BOARD.length ? '+' : ''}`, lb]));

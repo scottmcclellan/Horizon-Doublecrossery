@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs } from '../scripts/core/matchController.ts';
 import {
-  Lesson, createLessonMatch, stepLessonRival, createRunFromProfile, defaultProfile, matchResult as runMatchResult, goldForWin, goldAfterWin,
+  Lesson, createLessonMatch, stepLessonRival, createRunFromProfile, defaultProfile, matchResult as runMatchResult, goldAfterWin,
   ownKnockouts, runNext, runNode, matchSetup, matchSkills, profileAfterRun, saveFromRun, encodeSave, decodeSave, snapshotMatch, restoreMatch,
   chooseNode, leaveStop, PERMANENT_ITEMS,
 } from '../scripts/core/runData.ts';
@@ -78,10 +78,9 @@ function playNormal(run, rngSeed) {
   return match;
 }
 
-/** DcHud.runOnEnd's try block (the lesson flag picks the old coin payout). Returns what DcHud would hold afterwards. */
+/** DcHud.runOnEnd's try block (the lesson flag no longer changes the payout: net worth on every board). Returns what DcHud would hold afterwards. */
 function settle(run, match, humanWon, lessonOn, boardSiegeWins = 0) {
-  const humanCoins = match.game.players[match.humanSeat]?.coins ?? 0;
-  const goldAfter = lessonOn ? run.gold + goldForWin(run, humanCoins, humanWon) : goldAfterWin(run, netWorth(match.game, match.humanSeat), humanWon);
+  const goldAfter = goldAfterWin(run, netWorth(match.game, match.humanSeat), humanWon);
   const ownKos = ownKnockouts(match.game, match.humanSeat);
   const bailoutUsed = (match.game.bailouts ?? []).includes(match.humanSeat);
   const next = runMatchResult(run, { won: humanWon, siegeWins: boardSiegeWins, goldAfter, ownKnockouts: ownKos, bailoutUsed });
@@ -124,7 +123,7 @@ test('lesson board won by knockout: settling the first-ever run lets it advance,
     assert.equal(run.position.phase, 'match');
     const r = settle(run, match, true, true, 1);
     assertAdvances(r, `seed ${seed}`);
-    assert.ok(r.run.gold >= 6, 'lesson pays at least LESSON_MIN_PAYOUT');
+    assert.equal(r.run.gold, Math.floor(netWorth(match.game, match.humanSeat)), 'lesson carries the net worth, no floor');
   }
 });
 
