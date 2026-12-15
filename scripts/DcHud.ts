@@ -33,7 +33,7 @@ import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionE
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {netWorth, seatMod, unitBonus} from './core/rules';
-import {LESSON_DONE_LINE, LESSON_SEED, LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeItemIds, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
+import {bossNameFor, mapIdForSeed, LESSON_DONE_LINE, LESSON_SEED,LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeItemIds, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
 import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-15-art-5';
+const BUILD_STAMP = '2026-12-15-art-6';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -5813,7 +5813,7 @@ export class DcHud extends Component {
         vm.mapGrpSharpTxt = `${cnt('sharp')} sharp`;
         vm.mapSelGold = `+${branchDifficulty(chosen.rivals)} Favors`;
         const rule = chosen.boss ? BOSS_RESTRICTIONS.find((r) => r.id === bossRestrictionIdsFor(run.seed)[0]) : undefined;
-        if (rule !== undefined) vm.mapSelRule = `Boss rule: ${plain(rule.name)} - ${plain(rule.text)}`;
+        if (rule !== undefined) vm.mapSelRule = `${bossNameFor(mapIdForSeed(run.seed))}'s rule: ${plain(rule.name)} - ${plain(rule.text)}`;
       }
       vm.mapPrimaryText = 'Enter dungeon';
       vm.mapUiButton = dcTexture(chosen !== undefined ? 'runmap_ui_button' : 'runmap_ui_button_off');

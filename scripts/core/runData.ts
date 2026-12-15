@@ -1116,6 +1116,12 @@ export const RIVAL_NAME_POOL: readonly string[] = [
   'Brakka', 'Zill', 'Dredge', 'Moxie', 'Fenn', 'Orla', 'Krag', 'Sable', 'Tusk', 'Wren',
   'Pip', 'Murk', 'Ember', 'Quill', 'Hobb', 'Raze', 'Yara', 'Dint', 'Sorrel', 'Blight',
 ];
+/** The one fixed name of each territory's boss (boss_horned_throne = forest, boss_serpent_tomb = desert, boss_ice_citadel = mountain). None of these is in RIVAL_NAME_POOL. */
+export const BOSS_NAMES: Readonly<Record<BranchMapId, string>> = { forest: 'Gorehorn', desert: 'Ssarak', mountain: 'Frostmaw' };
+/** The boss name of a map. */
+export function bossNameFor(mapId: BranchMapId): string {
+  return BOSS_NAMES[mapId];
+}
 /** Name slots reserved per later board (the most rivals any board seats). */
 const RIVAL_NAME_SLOTS = 3;
 
@@ -1125,13 +1131,15 @@ const RIVAL_NAME_SLOTS = 3;
  * (seed, boardIndex): a resumed board gets the same names, and no name repeats within a run until the pool is exhausted
  * (then the slice wraps and reuses names instead of failing).
  */
-export function rivalNamesFor(seed: number, boardIndex: number, rivalCount: number): string[] {
+export function rivalNamesFor(seed: number, boardIndex: number, rivalCount: number, bossName?: string): string[] {
   if (boardIndex <= 1) return [];
   const board1 = new Set(GAME_DATA.botSeats.map((b) => b.names.dungeon));
-  const pool = shuffled(RIVAL_NAME_POOL.filter((n) => !board1.has(n)), seed, 'rivalNames');
+  const bossNames = new Set<string>(Object.values(BOSS_NAMES));
+  const pool = shuffled(RIVAL_NAME_POOL.filter((n) => !board1.has(n) && !bossNames.has(n)), seed, 'rivalNames');
   if (pool.length === 0) return [];
   const out: string[] = [];
-  for (let i = 0; i < rivalCount; i++) out.push(pool[((boardIndex - 2) * RIVAL_NAME_SLOTS + i) % pool.length]);
+  // on the boss board the first rival (the warlord) carries the territory's boss name; the other slots stay where they were
+  for (let i = 0; i < rivalCount; i++) out.push(i === 0 && bossName !== undefined ? bossName : pool[((boardIndex - 2) * RIVAL_NAME_SLOTS + i) % pool.length]);
   return out;
 }
 
@@ -1172,7 +1180,7 @@ export function matchSetup(s: RunState, humanSeat = 0): LadderSetup {
   const base = runConfig(node.boss ? BOSS_RULES_BOARD : node.gauntlet ? GAUNTLET_RULES_BOARD : ruleBoard, s.ownedPowerUpIds, s.ownedItemIds, humanSeat, restrictions);
   const config: RunConfig = { ...base.config, boardLen: branchBoardLen(node) };
   if (s.boardIndex > 1) config.maxRounds = Math.max(config.maxRounds ?? 0, NODE_MIN_ROUNDS[node.boardSize]);
-  const rivalNames = rivalNamesFor(s.seed, s.boardIndex, node.rivals.length);
+  const rivalNames = rivalNamesFor(s.seed, s.boardIndex, node.rivals.length, node.boss ? bossNameFor(mapIdForSeed(s.seed)) : undefined);
   if (rivalNames.length > 0) config.rivalNames = rivalNames;
   // per-seat starting coins (input index: the person at humanSeat, rivals in node order); the person's power-up bonuses stay on top
   const starts = boardStarts(s, node, humanSeat);

@@ -6,6 +6,7 @@ import { createMatch } from '../scripts/core/matchController.ts';
 import {
   RIVAL_NAME_POOL, rivalNamesFor, createRun, runNext, chooseNode, matchResult, leaveStop, matchSetup, runNode, runMap,
   branchNextNodes, stopAfterBoard, createLessonMatch, RUN_BOARD_COUNT,
+  BOSS_NAMES, bossNameFor, mapIdForSeed, BRANCH_BOSS_ICONS, BRANCH_MAP_IDS, generateBranchMap,
 } from '../scripts/core/runData.ts';
 
 const DEFAULTS = ['Bram', 'Alys', 'Corvin'];
@@ -90,7 +91,7 @@ test('real run: board 1 keeps default names; boards 2+ match rivalNamesFor; no r
         assert.equal(set.config.rivalNames, undefined);
         assert.deepEqual(ai, DEFAULTS.slice(0, ai.length));
       } else {
-        const want = rivalNamesFor(s.seed, s.boardIndex, node.rivals.length);
+        const want = rivalNamesFor(s.seed, s.boardIndex, node.rivals.length, node.boss ? bossNameFor(mapIdForSeed(s.seed)) : undefined);
         assert.deepEqual(set.config.rivalNames, want);
         assert.deepEqual(ai, want);
         seen.push(...ai);
@@ -139,4 +140,130 @@ test('lesson match keeps the default names', () => {
   assert.ok(ai.length >= 1);
   assert.deepEqual(ai, DEFAULTS.slice(0, ai.length));
   assert.ok(!('rivalNames' in m.game.config));
+});
+
+// ---------- boss names ----------
+
+const MAPS = ['forest', 'desert', 'mountain'];
+/** Seeds 1..60 cover every map (mapIdForSeed is seed mod 3). */
+const BOSS_SEEDS = [3, 4, 5, 6, 7, 8, 11, 58];
+
+/** Plays a run along a route (pick(nextIds) chooses each hop), every board won; fn gets (state, node) at each board. */
+function walkRoute(seed, pick, fn) {
+  let s = createRun(seed);
+  for (let i = 0; i < RUN_BOARD_COUNT + 3; i++) {
+    const node = runNode(s);
+    fn(s, node);
+    s = matchResult(s, { won: true, goldAfter: 5 });
+    if (s.status === 'won' || s.status === 'lost') return;
+    if (stopAfterBoard(s.seed, s.boardIndex) && s.position.phase === 'stop') s = leaveStop(s);
+    const nx = branchNextNodes(runMap(s), runNode(s).id);
+    if (nx.length === 0) return;
+    s = chooseNode(s, pick(nx, runMap(s)));
+  }
+}
+const firstRoute = (nx) => nx[0];
+const gauntletRoute = (nx, map) => nx.find((n) => n === 'gauntlet') ?? nx.find((n) => map.nodes.find((m) => m.id === n).links.includes('gauntlet')) ?? nx[0];
+
+function buildBoard(s) {
+  const set = matchSetup(s, 0);
+  const m = createMatch({ seed: s.seed * 10 + s.boardIndex, players: set.players, personas: [...set.personas], skills: set.skills, config: set.config });
+  return { set, m };
+}
+
+function bossBoard(seed, pick) {
+  let found = null;
+  const names = [];
+  walkRoute(seed, pick, (s, node) => {
+    const { set, m } = buildBoard(s);
+    names.push(...m.game.players.filter((p) => p.isAi).map((p) => p.name));
+    if (node.boss) found = { s, node, set, m };
+  });
+  return { found, names };
+}
+
+test('boss names: 8 characters or fewer, distinct, not in the pool, one per map', () => {
+  assert.deepEqual(Object.keys(BOSS_NAMES).sort(), [...MAPS].sort());
+  const vals = Object.values(BOSS_NAMES);
+  assert.equal(new Set(vals).size, 3);
+  for (const n of vals) { assert.ok(n.length > 0 && n.length <= 8, n); assert.ok(!RIVAL_NAME_POOL.includes(n), n); assert.ok(!DEFAULTS.includes(n), n); }
+  assert.deepEqual(MAPS.map(bossNameFor), ['Gorehorn', 'Ssarak', 'Frostmaw']);
+});
+
+test('mapIdForSeed covers all three maps; each map has a distinct boss name and the documented icon', () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 30; seed++) seen.add(mapIdForSeed(seed));
+  assert.deepEqual([...seen].sort(), [...MAPS].sort());
+  assert.deepEqual([...BRANCH_MAP_IDS].sort(), [...MAPS].sort());
+  assert.equal(new Set(MAPS.map(bossNameFor)).size, 3);
+  assert.deepEqual(BRANCH_BOSS_ICONS, { forest: 'boss_horned_throne', desert: 'boss_serpent_tomb', mountain: 'boss_ice_citadel' });
+  for (const seed of BOSS_SEEDS) assert.equal(generateBranchMap(mapIdForSeed(seed), seed).bossIcon, BRANCH_BOSS_ICONS[mapIdForSeed(seed)]);
+});
+
+test('boss board: the boss name sits on the warlord seat (ai1), the other rivals have pool names', () => {
+  const maps = new Set();
+  for (const seed of BOSS_SEEDS) {
+    const { found } = bossBoard(seed, firstRoute);
+    assert.ok(found, `seed ${seed} reached the boss`);
+    const mapId = mapIdForSeed(seed);
+    maps.add(mapId);
+    const boss = bossNameFor(mapId);
+    assert.equal(found.set.config.rivalNames[0], boss);
+    assert.equal(found.set.personas[1], 'warlord', 'node rival 0 is the warlord');
+    const ai = found.m.game.players.filter((p) => p.isAi);
+    const named = ai.find((p) => p.name === boss);
+    assert.ok(named, `seed ${seed}: a seat is named ${boss}`);
+    assert.equal(named.id, 'ai1');
+    assert.equal(named.persona, 'warlord', `seed ${seed}: ${boss} is the warlord`);
+    assert.equal(ai.filter((p) => p.persona === 'warlord').length, 1);
+    const others = ai.filter((p) => p !== named).map((p) => p.name);
+    assert.equal(others.length, found.node.rivals.length - 1);
+    for (const n of others) assert.ok(RIVAL_NAME_POOL.includes(n), n);
+  }
+  assert.deepEqual([...maps].sort(), [...MAPS].sort());
+});
+
+test('boss names never appear on non-boss boards; no name repeats across the whole run including the boss board', () => {
+  const bossNames = new Set(Object.values(BOSS_NAMES));
+  for (const seed of BOSS_SEEDS) for (const pick of [firstRoute, gauntletRoute]) {
+    const { found, names } = bossBoard(seed, pick);
+    assert.ok(found);
+    assert.equal(new Set(names).size, names.length, `seed ${seed}: ${names.join(',')}`);
+    // boards before the boss carry only pool/default names
+    const boardNames = [];
+    walkRoute(seed, pick, (s, node) => {
+      if (node.boss) return;
+      boardNames.push(...buildBoard(s).m.game.players.filter((p) => p.isAi).map((p) => p.name));
+    });
+    for (const n of boardNames) assert.ok(!bossNames.has(n), n);
+  }
+  for (const s of SEEDS) for (let b = 2; b <= 6; b++) for (const n of rivalNamesFor(s, b, 3)) assert.ok(!bossNames.has(n), n);
+});
+
+test('gauntlet route: the boss is board 5 and still carries the territory boss name', () => {
+  for (const seed of BOSS_SEEDS) {
+    const { found } = bossBoard(seed, gauntletRoute);
+    assert.ok(found);
+    assert.equal(found.s.boardIndex, RUN_BOARD_COUNT - 1);
+    assert.equal(found.set.config.rivalNames[0], bossNameFor(mapIdForSeed(seed)));
+    assert.equal(found.m.game.players.find((p) => p.id === 'ai1').name, bossNameFor(mapIdForSeed(seed)));
+  }
+});
+
+test('boss names are stable: same seed gives the same names on a rebuilt boss board', () => {
+  for (const seed of BOSS_SEEDS) {
+    const a = bossBoard(seed, firstRoute);
+    const b = bossBoard(seed, firstRoute);
+    assert.deepEqual(a.names, b.names);
+    assert.deepEqual(a.found.set.config.rivalNames, b.found.set.config.rivalNames);
+  }
+  assert.deepEqual(rivalNamesFor(7, 6, 3, 'Gorehorn'), rivalNamesFor(7, 6, 3, 'Gorehorn'));
+  assert.equal(rivalNamesFor(7, 6, 3, 'Gorehorn')[0], 'Gorehorn');
+  assert.deepEqual(rivalNamesFor(7, 6, 3, 'Gorehorn').slice(1), rivalNamesFor(7, 6, 3).slice(1));
+});
+
+test('DcHud map-selection rule line uses the boss name; "Boss rule:" is gone from player text', () => {
+  const hud = fs.readFileSync(new URL('../scripts/DcHud.ts', import.meta.url), 'utf8');
+  assert.ok(hud.includes("`${bossNameFor(mapIdForSeed(run.seed))}'s rule: ${plain(rule.name)} - ${plain(rule.text)}`"));
+  assert.ok(!hud.includes('Boss rule:'));
 });
