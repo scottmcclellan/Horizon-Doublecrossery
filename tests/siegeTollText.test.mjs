@@ -239,9 +239,11 @@ test('real tolls: the castle clause shows exactly when a castle raised the toll,
       const castleGold = tollCastleGold(m, e);
       assert.equal(castleGold, hadCastle ? GAME_DATA.castle.tollBonus : 0);
       const text = describeEvent(m, ev);
-      assert.equal(/for the castle\)/.test(text), hadCastle, text);
+      assert.equal(/for the castle\)/.test(text), hadCastle && e.paid >= e.amount, text);
       if (hadCastle) {
         seen.withCastle++;
+        if (e.paid < e.amount) continue; // short-paid: no castle clause (see the short-paid test)
+        if (e.paid < e.amount) continue; // short-paid: no castle clause, covered by the short-paid test
         assert.ok(e.amount >= castleGold);
         if (ev.involvesHuman) {
           const p = popupFor(m, ev, text, events.map((x) => x.event));
@@ -252,4 +254,121 @@ test('real tolls: the castle clause shows exactly when a castle raised the toll,
   });
   assert.ok(seen.withCastle > 0, `no castle toll seen: ${JSON.stringify(seen)}`);
   console.log('# real tolls seen', JSON.stringify(seen));
+});
+
+// ---- Spared popup / ticker and short-paid tolls ----
+
+const graceEv = (seat, owner, set = S1) => ({ type: 'grace', seat, set, owner });
+const tollEv = (m, seat, owner, amount, paid, tile) => ({ type: 'toll_paid', seat, owner, set: m.game.spaces[tile].g, tile, amount, paid });
+
+test('spared popup and ticker: person landed, person owns, rival on rival', () => {
+  const m = freshMatch();
+  const h = m.humanSeat, [a, b] = rivalSeats(m);
+  const A = m.game.players[a].name, B = m.game.players[b].name;
+  const w1 = wrap(m, graceEv(h, a), true);
+  assert.equal(popupFor(m, w1, describeEvent(m, w1), []).body, `${A} now owns ${N1}. You were spared the toll this once.`);
+  assert.equal(describeEvent(m, w1), `${A} spared you the toll on ${N1}.`);
+  const w2 = wrap(m, graceEv(a, h), true);
+  assert.equal(popupFor(m, w2, describeEvent(m, w2), []).body, `You now own ${N1}. ${A} was spared the toll this once.`);
+  assert.equal(describeEvent(m, w2), `You spared ${A} the toll on ${N1}.`);
+  const w3 = wrap(m, graceEv(b, a, S2), false);
+  assert.equal(describeEvent(m, w3), `${A} spared ${B} the toll on ${N2}.`);
+  // popup title is Spared
+  assert.equal(popupFor(m, w1, describeEvent(m, w1), []).title, 'Spared');
+});
+
+test('spared strings: capitalised, end with a full stop, no leftovers, and the old wording is gone', () => {
+  const m = freshMatch();
+  const h = m.humanSeat, [a, b] = rivalSeats(m);
+  const all = [];
+  for (const [seat, owner, inv] of [[h, a, true], [a, h, true], [b, a, false]]) {
+    const w = wrap(m, graceEv(seat, owner), inv);
+    all.push(describeEvent(m, w));
+    const p = popupFor(m, w, describeEvent(m, w), []);
+    if (p && inv) all.push(...p.body.split(/(?<=\.) /));
+  }
+  for (const s of all) {
+    assert.match(s, /^[A-Z]/, s);
+    assert.match(s, /\.$/, s);
+    assert.ok(!/undefined|NaN|\?|\s{2}/.test(s), s);
+    assert.ok(!/was spared a toll by|were spared a toll by/.test(s), s);
+  }
+  const src = between('const EVENT_TITLES', "/** The battle panel's numbers") + between('/** One event in words', 'function pushView');
+  assert.ok(!src.includes('spared a toll by'), 'old wording removed from source');
+});
+
+test('spared popup art: lesson_spare is a real texture and is the hero key of every grace popup (source shape)', () => {
+  const assets = fs.readFileSync(new URL('scripts/DcAssets.ts', root), 'utf8');
+  assert.match(assets, /^\s*lesson_spare:\s*new TextureAsset\(/m, 'DC_TEXTURES has lesson_spare');
+  const i = assets.indexOf('export const DC_TEXTURES'), j = assets.indexOf('export type DcTextureKey');
+  assert.ok(i >= 0 && j > i && assets.slice(i, j).includes('lesson_spare:'), 'inside DC_TEXTURES');
+  const block = between('// every siege popup carries siege art', 'this.popups.push(p)');
+  assert.match(block, /m\.event\.type === 'grace'\) \{\s*p\.heroKey = 'lesson_spare';/);
+  assert.ok(!/humanSeat/.test(block), 'art does not depend on the seat');
+});
+
+test('short-paid toll text: owed vs paid, no castle clause, both roles, ticker shows what was paid', () => {
+  const m = freshMatch();
+  const g = m.game, h = m.humanSeat, [a, b] = rivalSeats(m);
+  const A = g.players[a].name, B = g.players[b].name;
+  const tile = g.spaces.findIndex((s) => SETS.includes(s.g));
+  g.castles = [tile]; // a castle applies, yet a short payment must not claim it
+  const out = (e, inv = true) => { const w = wrap(m, e, inv); return [popupFor(m, w, describeEvent(m, w), [])?.body ?? null, describeEvent(m, w)]; };
+  let [p, t] = out(tollEv(m, h, a, 4, 2, tile));
+  assert.equal(p, `You owed ${A} 4 gold and paid your last 2.`);
+  assert.equal(t, `You paid 2 toll to ${A}`);
+  [p, t] = out(tollEv(m, a, h, 4, 2, tile));
+  assert.equal(p, `${A} owed you 4 gold and paid the last 2.`);
+  assert.equal(t, `${A} paid 2 toll to You`);
+  [p, t] = out(tollEv(m, a, b, 4, 2, tile), false);
+  assert.equal(t, `${A} paid 2 toll to ${B}`);
+  for (const s of [p, t]) if (s) assert.ok(!/castle/i.test(s), s);
+  // exactly the full amount keeps the old text, and a castle clause shows only then
+  [p, t] = out(tollEv(m, h, a, 4, 4, tile));
+  assert.equal(p, `You paid ${A} 4 gold. That includes ${GAME_DATA.castle.tollBonus} gold for the castle.`);
+  assert.equal(t, `You paid 4 toll to ${A} (${GAME_DATA.castle.tollBonus} for the castle)`);
+  g.castles = [];
+  [p, t] = out(tollEv(m, h, a, 4, 4, tile));
+  assert.ok(p === null || !/castle/i.test(p));
+  assert.equal(t, `You paid 4 toll to ${A}`);
+  assert.ok(!/was spared a toll by/.test(HUD));
+});
+
+test('short-paid toll with nothing paid reads as plain English (no "last 0")', () => {
+  const m = freshMatch();
+  const g = m.game, h = m.humanSeat, [a] = rivalSeats(m);
+  const A = g.players[a].name;
+  const tile = g.spaces.findIndex((s) => SETS.includes(s.g));
+  for (const e of [tollEv(m, h, a, 4, 0, tile), tollEv(m, a, h, 4, 0, tile)]) {
+    const w = wrap(m, e, true);
+    const p = popupFor(m, w, describeEvent(m, w), []).body;
+    assert.ok(!/last 0/.test(p), `paid 0 should not say "last 0": ${p}`);
+    assert.match(p, /^[A-Z].*\.$/);
+    assert.ok(!/NaN|undefined/.test(p + describeEvent(m, w)));
+  }
+  assert.ok(A.length > 0);
+});
+
+test('toll_paid carries amount (owed) and paid (received) in the engine: a purse short of the toll pays what it has', async () => {
+  const { createGame, applyIntent } = await import('../scripts/core/rules.ts');
+  const ps = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }];
+  const s = createGame({ seed: 5, players: ps, config: { layaway: false, boardLen: 20, sideCards: 'none' }, diceQueue: [1, 1] });
+  const tile = 2;
+  const g = s.spaces[tile].g;
+  s.owners[g] = 1; s.turn = 0; s.step = 'await_action';
+  s.players[0].pos = 0; s.players[0].coins = 1; s.players[1].coins = 10;
+  const owed = tileToll(s, tile) + seatMod(s, 1, 'tollBonus');
+  assert.ok(owed > 1);
+  const r = applyIntent(s, 0, { type: 'roll' });
+  assert.ok(r.ok, r.reason);
+  const e = r.events.find((x) => x.type === 'toll_paid');
+  assert.ok(e, 'toll event');
+  assert.equal(e.amount, owed);
+  assert.equal(e.paid, 1);
+  assert.equal(r.state.players[1].coins, 10 + 1);
+  // a fully paid toll has paid === amount
+  const s2 = createGame({ seed: 5, players: ps, config: { layaway: false, boardLen: 20, sideCards: 'none' }, diceQueue: [1, 1] });
+  s2.owners[g] = 1; s2.players[0].coins = 20; s2.players[1].coins = 10;
+  const e2 = applyIntent(s2, 0, { type: 'roll' }).events.find((x) => x.type === 'toll_paid');
+  assert.equal(e2.paid, e2.amount);
 });

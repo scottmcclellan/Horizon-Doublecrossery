@@ -23,6 +23,15 @@ if (webPresent) {
 }
 
 const J = JSON.stringify;
+// Deliberate divergence (spared-toll popup): when the final lander of the bribe phase declines the outbid and another seat then
+// owns the set, the Horizon engine emits one extra trailing 'grace' event after a 'pass'. The web engine has no such event. A pass
+// never produced a grace in the old rules, so on the Horizon side a trailing grace after a pass is dropped before comparing;
+// tests/spared.test.mjs covers the event itself. Everything else is compared exactly.
+function dropPassGrace(res, intent) {
+  if (!res.ok || intent.type !== 'pass' || !res.events.length) return res;
+  const last = res.events[res.events.length - 1];
+  return last.type === 'grace' ? { ...res, events: res.events.slice(0, -1) } : res;
+}
 // Deliberate, owner-approved difference (2026-12-06): in this Horizon game the dungeon rival the web game
 // calls "Ysolde" is named "Alys", because the board shows owner initials and the human player is "You".
 // Applied to web-side expected data only, to exact string values; everything else is compared exactly.
@@ -93,7 +102,7 @@ for (const [cfgName, cfg] of CONFIGS) test(`rules parity (${cfgName} config): le
           assert.equal(J(la), J(lb), `legalIntents seed ${seed} n ${n} step ${k}`);
           if (!la.length) continue;
           const it = la[(k * 7 + seed) % la.length];
-          const ra = WR.applyIntent(a, seat, it), rb = PR.applyIntent(b, seat, it);
+          const ra = WR.applyIntent(a, seat, it), rb = dropPassGrace(PR.applyIntent(b, seat, it), it);
           assert.equal(J(ra), J(rb), `applyIntent seed ${seed} n ${n} step ${k}`);
           if (ra.ok) { a = ra.state; b = rb.state; }
           acted = true;
@@ -140,7 +149,7 @@ for (const [cfgName, cfg] of CONFIGS) test(`AI parity (${cfgName} config): choos
         const ia = WA.chooseIntent(a, seat, persona, ra[seat]);
         const ib = PA.chooseIntent(b, seat, persona, rb[seat]);
         assert.equal(J(ia), J(ib), `intent seed ${seed} n ${n} step ${k}`);
-        const xa = WR.applyIntent(a, seat, ia), xb = PR.applyIntent(b, seat, ib);
+        const xa = WR.applyIntent(a, seat, ia), xb = dropPassGrace(PR.applyIntent(b, seat, ib), ib);
         assert.equal(J(xa), J(xb), `apply seed ${seed} n ${n} step ${k}`);
         assert.ok(xa.ok, `rejected intent ${J(ia)} seed ${seed}`);
         a = xa.state; b = xb.state;

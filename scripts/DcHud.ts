@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-15-art-3';
+const BUILD_STAMP = '2026-12-15-art-4';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2377,9 +2377,10 @@ function describeEvent(match: Match, m: MatchEvent): string {
     case 'bought':
       return `${n(e.seat)} bought ${setName(e.set)} for ${e.price}`;
     case 'toll_paid':
-      return `${n(e.seat)} paid ${e.amount} toll to ${n(e.owner)}${tollCastleGold(match, e) > 0 ? ` (${tollCastleGold(match, e)} for the castle)` : ''}`;
+      if (e.paid <= 0) return `${n(e.seat)} could not pay ${n(e.owner)}'s toll`;
+      return `${n(e.seat)} paid ${e.paid} toll to ${n(e.owner)}${e.paid >= e.amount && tollCastleGold(match, e) > 0 ? ` (${tollCastleGold(match, e)} for the castle)` : ''}`;
     case 'grace':
-      return `${n(e.seat)} ${you(e.seat) ? 'were' : 'was'} spared a toll by ${n(e.owner)}`;
+      return `${you(e.owner) ? 'You' : n(e.owner)} spared ${you(e.seat) ? 'you' : n(e.seat)} the toll on ${setName(e.set)}.`;
     case 'lucky':
       return `${n(e.seat)} found ${e.amount} gold`;
     case 'tough':
@@ -3495,12 +3496,20 @@ function popupFor(match: Match, m: MatchEvent, text: string, step: readonly Matc
   } else if (m.event.type === 'toll_paid') {
     const e = m.event;
     const castle = tollCastleGold(match, e);
-    if (castle > 0) {
-      const payer = e.seat === match.humanSeat ? 'You' : (match.game.players[e.seat]?.name ?? '?');
-      const owner = e.owner === match.humanSeat ? 'you' : (match.game.players[e.owner]?.name ?? '?');
+    const payer = e.seat === match.humanSeat ? 'You' : (match.game.players[e.seat]?.name ?? '?');
+    const owner = e.owner === match.humanSeat ? 'you' : (match.game.players[e.owner]?.name ?? '?');
+    if (e.paid < e.amount) {
+      const tail = e.paid > 0 ? (e.seat === match.humanSeat ? `paid your last ${e.paid}` : `paid the last ${e.paid}`) : 'had nothing left to pay';
+      body = `${payer} owed ${owner} ${e.amount} gold and ${tail}.`;
+    } else if (castle > 0) {
       const own = e.owner === match.humanSeat ? 'your' : 'the';
-      body = `${payer} paid ${owner} ${e.amount} gold. That includes ${castle} gold for ${own} castle.`;
+      body = `${payer} paid ${owner} ${e.paid} gold. That includes ${castle} gold for ${own} castle.`;
     }
+  } else if (m.event.type === 'grace') {
+    const e = m.event;
+    const set = setNameOf(e.set);
+    if (e.seat === match.humanSeat) body = `${match.game.players[e.owner]?.name ?? '?'} now owns ${set}. You were spared the toll this once.`;
+    else if (e.owner === match.humanSeat) body = `You now own ${set}. ${match.game.players[e.seat]?.name ?? '?'} was spared the toll this once.`;
   }
   return {title: EVENT_TITLES[m.kind] ?? 'Event', body, battle: null, cardKey: sp !== undefined ? cardSpriteKey(sp) : null, heroKey: null};
 }
@@ -6319,6 +6328,8 @@ export class DcHud extends Component {
         } else if (m.event.type === 'siege' && !m.event.win) {
           this.lastSiegeFailIdx = pickArtIndex(SIEGE_FAIL_KEYS.length, this.lastSiegeFailIdx);
           p.heroKey = SIEGE_FAIL_KEYS[this.lastSiegeFailIdx] ?? null;
+        } else if (m.event.type === 'grace') {
+          p.heroKey = 'lesson_spare';
         } else if (m.event.type === 'bribe_raised') {
           p.heroKey = 'outbid_1'; // the human was outbid by a rival (own raises never pop up)
         } else if (m.event.type === 'phase_ended' && m.event.settled.length > 0) {

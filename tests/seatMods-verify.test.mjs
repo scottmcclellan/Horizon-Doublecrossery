@@ -60,7 +60,10 @@ test('2 parity vs HEAD: createGame + 80-step walk identical, seeds 1-6, 2/3/4 pl
       const li = m.legalIntents(st, st.turn);
       let it = li[i % 3 === 0 ? li.length - 1 : i % 3 === 1 ? 0 : Math.min(1, li.length - 1)];
       if (it.type === 'bribe') it = { type: 'bribe', amount: it.min };
-      const r = m.applyIntent(st, st.turn, it);
+      let r = m.applyIntent(st, st.turn, it);
+      // Deliberate divergence: a 'pass' that declines the outbid on the final bribe landing now ends with one extra 'grace' event
+      // (the spared-toll popup, tests/spared.test.mjs). The old engine never emitted one after a pass, so it is dropped before comparing.
+      if (m.createGame === createGame && r.ok && it.type === 'pass' && r.events.at(-1)?.type === 'grace') r = { ...r, events: r.events.slice(0, -1) };
       out.push(JSON.stringify(r));
       if (!r.ok) break;
       st = r.state;

@@ -1125,9 +1125,17 @@ export function applyIntent(state: GameState, seat: Seat, intent: Intent): Apply
       conclude(ctx, seat, null);
       break;
     }
-    case 'pass':
+    case 'pass': {
+      // Declining the outbid on the final bribe landing: the phase settles in endTurn. When another seat then owns the
+      // set the lander stands on, they are spared the toll, so show the same grace event a prompt-less final landing gets.
+      const finalBribe = pr !== null && pr.kind === 'bribe' && s.phase === 'bribe' && everyLapped(s);
       conclude(ctx, seat, null);
+      if (finalBribe && pr !== null && pr.kind === 'bribe' && s.phase === 'main' && !p.out) {
+        const owner = s.owners[pr.set] ?? null;
+        if (owner !== null && owner !== seat) ctx.ev.push({ type: 'grace', seat, set: pr.set, owner });
+      }
       break;
+    }
   }
 
   s.rng = rng.getState();
