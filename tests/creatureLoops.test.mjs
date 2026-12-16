@@ -9,13 +9,18 @@ import { CREATURE_LOOPS } from '../scripts/Creatures/data/creatureLoops.ts';
 
 const JSON_URL = new URL('../design-docs/tiles/models/spider-parts/spider_keyframes.json', import.meta.url);
 const haveJson = fs.existsSync(JSON_URL);
+const ELF_URL = new URL('../design-docs/tiles/models/dark-elf-parts/darkelf_keyframes.json', import.meta.url);
+const haveElf = fs.existsSync(ELF_URL);
+const BASI_URL = new URL('../design-docs/tiles/models/basilisk-parts/basilisk_keyframes.json', import.meta.url);
+const haveBasi = fs.existsSync(BASI_URL);
 const src = fs.readFileSync(new URL('../scripts/Creatures/CreatureLoopAnimator.ts', import.meta.url), 'utf8');
 
 const finite = (a) => a.every((n) => typeof n === 'number' && Number.isFinite(n));
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, msg + ': ' + a + ' vs ' + b);
 
-test('CREATURE_LOOPS has the spider entry', () => {
+test('CREATURE_LOOPS has the spider and darkelf entries', () => {
   assert.ok(CREATURE_LOOPS.spider);
+  assert.ok(CREATURE_LOOPS.darkelf);
   assert.ok(Object.keys(CREATURE_LOOPS).length >= 1);
 });
 
@@ -36,6 +41,7 @@ for (const [name, loop] of Object.entries(CREATURE_LOOPS)) {
     assert.equal(loop.rot.length, loop.pivots.length, 'one rot track per pivot');
     assert.equal(loop.pos.length, loop.posPivots.length, 'one pos track per posPivot');
     loop.rot.forEach((a, i) => {
+      if (a.length === 0) return; // static pivot: holds rest
       assert.ok(finite(a), 'rot finite ' + loop.pivots[i]);
       assert.equal(a.length, 4 * n, 'rot length ' + loop.pivots[i]);
       for (let k = 0; k < n; k++) {
@@ -71,6 +77,50 @@ test('spider matches spider_keyframes.json', { skip: haveJson ? false : 'design-
     s.posPivots.forEach((p, i) => {
       for (let c = 0; c < 3; c++) near(s.pos[i][3 * k + c], key.pos[p][c], 1e-4, 'pos ' + p + ' key ' + k + ' comp ' + c);
     });
+  });
+});
+
+test('darkelf matches darkelf_keyframes.json', { skip: haveElf ? false : 'design-docs dark elf export not present (design-docs is not in git)' }, () => {
+  const J = JSON.parse(fs.readFileSync(ELF_URL, 'utf8'));
+  const e = CREATURE_LOOPS.darkelf;
+  assert.equal(e.seconds, J.loop.seconds);
+  assert.equal(e.times.length, J.loop.times.length);
+  assert.equal(e.times.length, 47);
+  assert.deepEqual(e.pivots, J.pivots);
+  assert.equal(e.pivots.length, 11);
+  assert.deepEqual(e.pivots.filter((_, i) => e.rot[i].length === 0), ['throne', 'pelvis', 'arm_L', 'arm_R', 'leg_R']);
+  assert.deepEqual(e.pivots.filter((_, i) => e.rot[i].length === 4 * 47), ['torso', 'head', 'fingers_L', 'fingers_R', 'thigh_L', 'shin_L']);
+  e.pos.forEach((a, i) => assert.equal(a.length, 3 * 47, 'pos length ' + e.posPivots[i]));
+  assert.deepEqual(e.posPivots, J.pos_pivots);
+  assert.deepEqual(e.posPivots, ['torso', 'head']);
+  e.times.forEach((t, k) => near(t, J.loop.times[k], 1e-4, 'time ' + k));
+  e.pivots.forEach((p, i) => {
+    assert.equal(e.rot[i].length, J.loop.rot[i].length, 'rot length ' + p);
+    e.rot[i].forEach((v, n) => near(v, J.loop.rot[i][n], 1e-4, 'rot ' + p + ' ' + n));
+  });
+  e.posPivots.forEach((p, i) => {
+    assert.equal(e.pos[i].length, J.loop.pos[i].length, 'pos length ' + p);
+    e.pos[i].forEach((v, n) => near(v, J.loop.pos[i][n], 1e-4, 'pos ' + p + ' ' + n));
+  });
+});
+
+test('basilisk matches basilisk_keyframes.json', { skip: haveBasi ? false : 'design-docs basilisk export not present (design-docs is not in git)' }, () => {
+  const J = JSON.parse(fs.readFileSync(BASI_URL, 'utf8'));
+  const b = CREATURE_LOOPS.basilisk;
+  assert.equal(b.seconds, J.loop.seconds);
+  assert.equal(b.seconds, 6);
+  assert.equal(b.times.length, J.loop.times.length);
+  assert.equal(b.times.length, 37);
+  assert.deepEqual(b.pivots, J.pivots);
+  assert.deepEqual(b.pivots, ['body', 'neck', 'head', 'jaw', 'foreleg_R', 'tail2', 'tail3', 'tail4', 'tail5']);
+  assert.deepEqual(b.posPivots, []);
+  assert.deepEqual(b.pos, []);
+  assert.deepEqual(b.pivots.filter((_, i) => b.rot[i].length === 0), ['body', 'jaw', 'tail2', 'tail3']);
+  assert.deepEqual(b.pivots.filter((_, i) => b.rot[i].length === 4 * 37), ['neck', 'head', 'foreleg_R', 'tail4', 'tail5']);
+  b.times.forEach((t, k) => near(t, J.loop.times[k], 1e-4, 'time ' + k));
+  b.pivots.forEach((p, i) => {
+    assert.equal(b.rot[i].length, J.loop.rot[i].length, 'rot length ' + p);
+    b.rot[i].forEach((v, n) => near(v, J.loop.rot[i][n], 1e-4, 'rot ' + p + ' ' + n));
   });
 });
 
