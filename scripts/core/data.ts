@@ -90,6 +90,8 @@ export interface Defaults {
   bailoutCoins?: number;
   /** Limit the bailout to this seat. Absent = every non-AI seat gets one. */
   bailoutSeat?: number;
+  /** Run boards: a lucky chamber rolls one die and pays treasureTable[roll - 1] gold instead of the card's fixed amount. Absent = fixed amount. */
+  treasureTable?: number[];
   /** Tutorial only: lets `GameState.diceQueue` feed the dice. Never set from room or network config (createGame ignores it in opts.config). */
   scripted?: boolean;
   /** Fee to stay on a move space. */

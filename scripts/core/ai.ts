@@ -130,7 +130,11 @@ function isWarlordFront(state: GameState, seat: Seat, persona: string, g: SetId)
 /** Expected coin cost of standing on tile `i` (negative is good). */
 function destCost(state: GameState, seat: Seat, i: number): number {
   const sp = state.spaces[i];
-  if (sp.t === 'lucky') return -(sp.amt as number);
+  if (sp.t === 'lucky') {
+    const table = state.config.treasureTable;
+    if (table && table.length > 0) return -(table.reduce((a, b) => a + b, 0) / table.length);
+    return -(sp.amt as number);
+  }
   if (sp.t === 'tough') return sp.amt as number;
   if (sp.t === 'thief') return -GAME_DATA.thief.steal / 2; // steals up to 2 from someone, if anyone has coins
   if (sp.t === 'move' || sp.t === 'swing') return 0;

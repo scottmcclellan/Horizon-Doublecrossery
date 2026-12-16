@@ -2390,11 +2390,11 @@
           <Border Margin="114,780,0,0" Width="852" Height="960" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
           <Image Margin="90,756,0,0" Width="900" Height="1008" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
           <TextBlock Margin="130,800,0,0" Width="820" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleTitle}" FontSize="52" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-          <TextBlock Margin="130,890,0,0" Width="360" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Attacker" FontSize="40" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,890,0,0" Width="360" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleAttLabel}" FontSize="40" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="130,946,0,0" Width="360" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleAttName}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-          <TextBlock Margin="590,890,0,0" Width="360" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Defender" FontSize="40" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="590,890,0,0" Width="360" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleDefLabel}" FontSize="40" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="590,946,0,0" Width="360" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleDefName}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-          <TextBlock Margin="490,1225,0,0" Width="100" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="vs" FontSize="52" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="490,1225,0,0" Width="100" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleVs}" FontSize="52" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <Grid Margin="212,1144,0,0" Width="300" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0.3267,0.58" IsHitTestVisible="False">
             <Grid.RenderTransform>
               <ScaleTransform ScaleX="2.2" ScaleY="2.2"/>
@@ -2414,7 +2414,20 @@
           <TextBlock Margin="590,1490,0,0" Width="360" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleDefTotal}" FontSize="52" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="130,1560,0,0" Width="360" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleAttTag}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="590,1560,0,0" Width="360" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleDefTag}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-          <TextBlock Margin="130,1640,0,0" Width="820" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Tap to skip" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <Border Margin="560,1090,0,0" Width="390" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding battleRow0Hi}" CornerRadius="10" IsHitTestVisible="False"/>
+          <TextBlock Margin="560,1104,0,0" Width="390" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleRow0Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <Border Margin="560,1090,0,0" Width="390" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding battleRow0Dim}" CornerRadius="10" IsHitTestVisible="False"/>
+          <Border Margin="560,1200,0,0" Width="390" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding battleRow1Hi}" CornerRadius="10" IsHitTestVisible="False"/>
+          <TextBlock Margin="560,1214,0,0" Width="390" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleRow1Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <Border Margin="560,1200,0,0" Width="390" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding battleRow1Dim}" CornerRadius="10" IsHitTestVisible="False"/>
+          <Border Margin="560,1310,0,0" Width="390" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding battleRow2Hi}" CornerRadius="10" IsHitTestVisible="False"/>
+          <TextBlock Margin="560,1324,0,0" Width="390" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleRow2Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <Border Margin="560,1310,0,0" Width="390" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding battleRow2Dim}" CornerRadius="10" IsHitTestVisible="False"/>
+          <Border Margin="560,1420,0,0" Width="390" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding battleRow3Hi}" CornerRadius="10" IsHitTestVisible="False"/>
+          <TextBlock Margin="560,1434,0,0" Width="390" Height="68" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleRow3Text}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <Border Margin="560,1420,0,0" Width="390" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding battleRow3Dim}" CornerRadius="10" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,1500,0,0" Width="820" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleResult}" FontSize="52" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="130,1640,0,0" Width="820" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding battleTap}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
         </Grid>
       </Button>
 

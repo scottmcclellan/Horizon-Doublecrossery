@@ -81,6 +81,7 @@ test('table values are pinned (an accidental edit of RUN_ECONOMY is noticed)', (
     richBids: true,
     bailoutBase: 2,
     bossBailout: 6,
+    treasureTable: [1, 1, 1, 2, 2, 3],
   });
   assert.equal(GOLD_PER_COIN, 1);
 });

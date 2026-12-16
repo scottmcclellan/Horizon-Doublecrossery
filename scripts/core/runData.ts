@@ -1104,6 +1104,8 @@ export const RUN_ECONOMY: {
   readonly bailoutBase: number;
   /** Gold the boss is restored to by its one-time rescue when it would be knocked out (once per board). */
   readonly bossBailout: number;
+  /** Treasure roll of the lucky chamber on run boards: gold by die face (index = face - 1). Absent from the lesson board. */
+  readonly treasureTable: readonly number[];
 } = {
   rivalStartByBoard: [9, 10, 12, 15, 20, 24],
   richRivalByBoard: [0, 0, 0, 24, 36],
@@ -1117,6 +1119,7 @@ export const RUN_ECONOMY: {
   richBids: true,
   bailoutBase: 2,
   bossBailout: 6,
+  treasureTable: [1, 1, 1, 2, 2, 3],
 };
 
 /** Rival names for boards 2 and later; board 1 and the lesson keep the dungeon names of GAME_DATA.botSeats. Names that equal a board-1 name are skipped. */
@@ -1259,6 +1262,7 @@ export function matchSetup(s: RunState, humanSeat = 0): LadderSetup {
     if (BOSS_PACK) for (let i = 0; i < starts.length; i++) if (i !== humanSeat) mods[i] = { ...(mods[i] ?? {}), pack: true };
   }
   config.seatMods = mods;
+  config.treasureTable = [...RUN_ECONOMY.treasureTable];
   return {
     players: 1 + node.rivals.length,
     personas: [undefined, ...node.rivals.map((r) => r.persona)],

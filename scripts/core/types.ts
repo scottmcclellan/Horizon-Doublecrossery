@@ -314,7 +314,7 @@ export type GameEvent =
       paid: number;
     }
   | { type: 'grace'; seat: Seat; set: SetId; owner: Seat }
-  | { type: 'lucky'; seat: Seat; tile: number; amount: number }
+  | { type: 'lucky'; seat: Seat; tile: number; amount: number; roll?: number; table?: number[] }
   | { type: 'tough'; seat: Seat; tile: number; amount: number; paid: number }
   /** Thief space: `target` is null when nobody had coins to steal (then amount and paid are 0). */
   | { type: 'thief'; seat: Seat; tile: number; target: Seat | null; amount: number; paid: number }

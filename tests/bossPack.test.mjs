@@ -288,13 +288,23 @@ test('pack: a thief prompt that lists the person picks the person; a prompt with
   void thiefTargets; void applyIntent;
 });
 
-test('non-boss boards: the AI event streams are identical to the last commit before the boss work (560 matches, 21746 steps pinned)', () => {
+test('non-boss boards: the AI event streams are identical to the last commit before the boss work except for the treasure die (560 matches pinned)', () => {
   const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
+  // The hash covers real run boards (boards 1-5 of two routes), and matchSetup now puts the treasure table on all of them, so each lucky landing
+  // draws one extra die and the stream changes. With the table switched off the stream is byte-identical to e687fdc (the previous commit before the boss work):
+  // the treasure die is the ONLY difference. The table is emptied on the shared object for the one call and restored in finally.
+  const saved = [...RUN_ECONOMY.treasureTable];
+  let off;
+  try { RUN_ECONOMY.treasureTable.length = 0; off = nonBossStreamHash(seeds); } finally { RUN_ECONOMY.treasureTable.push(...saved); }
+  assert.deepEqual([...RUN_ECONOMY.treasureTable], [1, 1, 1, 2, 2, 3]);
+  assert.equal(off.matches, 560);
+  assert.equal(off.steps, 21746);
+  assert.equal(off.hash, '84ab971f382d2c5bcbf670fddfda1461ced89b11d8a13195840ec8caab94a1b1');
+  // as shipped (treasure roll on): re-pinned when the treasure roll landed
   const r = nonBossStreamHash(seeds);
   assert.equal(r.matches, 560);
-  assert.equal(r.steps, 21746);
-  // the hash was computed at e687fdc (git archive of the previous commit) and on the working tree: the same value
-  assert.equal(r.hash, '84ab971f382d2c5bcbf670fddfda1461ced89b11d8a13195840ec8caab94a1b1');
+  assert.equal(r.steps, 22020);
+  assert.equal(r.hash, 'd99941dac2bab32e3a70f895a767f13696e1ea2c70bb6a2b44758ba1b8b4cd58');
 });
 
 test('no board carries the pack flag as shipped; a constructed pack config flags exactly the non-human seats', () => {

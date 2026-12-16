@@ -219,6 +219,7 @@ function setPriceToll(s: GameState, g: SetId): { price: number; toll: number } {
 function sideText(ed: EditionLite, s: GameState, sp: Space): string | null {
   switch (sp.t) {
     case 'lucky':
+      if (s.config.treasureTable && s.config.treasureTable.length > 0) return `+${Math.min(...s.config.treasureTable)} to +${Math.max(...s.config.treasureTable)}`;
       return sp.amt ? `+${sp.amt}` : null;
     case 'tough':
       return sp.amt ? `−${sp.amt}` : null;

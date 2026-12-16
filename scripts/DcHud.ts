@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-15-art-10';
+const BUILD_STAMP = '2026-12-15-art-11';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -272,6 +272,9 @@ const BATTLE_PAUSE_S = 0.5;
 const BATTLE_TAG_DELAY_S = 0.65;
 const BATTLE_HOLD_S = 1.2;
 const BATTLE_FAST_SPEED = 2;
+/** Treasure roll panel (same panel as the siege): the fill behind the result row that matches the roll and the dim fill over the others. */
+const TREASURE_ROW_HI = '#66FFD23F';
+const TREASURE_ROW_DIM = '#B80B1020';
 /** Safety stop: a match never needs this many intents. */
 const MAX_STEPS = 5000;
 /** Chooser rows per page (the XAML pool size). */
@@ -1335,6 +1338,24 @@ export class DcHudViewModel extends UiViewModel {
   public battleDefTotal: string = '';
   public battleAttTag: string = '';
   public battleDefTag: string = '';
+  /** Labels and tap line that the treasure roll reuses (siege: Attacker/Defender/vs/Tap to skip), plus the treasure result line and its four result rows (text, highlight fill behind it, dim fill over it). */
+  public battleAttLabel: string = '';
+  public battleDefLabel: string = '';
+  public battleVs: string = '';
+  public battleTap: string = '';
+  public battleResult: string = '';
+  public battleRow0Text: string = '';
+  public battleRow0Hi: string = '#00000000';
+  public battleRow0Dim: string = '#00000000';
+  public battleRow1Text: string = '';
+  public battleRow1Hi: string = '#00000000';
+  public battleRow1Dim: string = '#00000000';
+  public battleRow2Text: string = '';
+  public battleRow2Hi: string = '#00000000';
+  public battleRow2Dim: string = '#00000000';
+  public battleRow3Text: string = '';
+  public battleRow3Hi: string = '#00000000';
+  public battleRow3Dim: string = '#00000000';
   public battleAttDice: DrawingCommandData = new DrawingCommandData();
   public battleDefDice: DrawingCommandData = new DrawingCommandData();
   public showPopupPlain: boolean = true;
@@ -2383,8 +2404,12 @@ function describeEvent(match: Match, m: MatchEvent): string {
       return `${n(e.seat)} paid ${e.paid} toll to ${n(e.owner)}${e.paid >= e.amount && tollCastleGold(match, e) > 0 ? ` (${tollCastleGold(match, e)} for the castle)` : ''}`;
     case 'grace':
       return `${you(e.owner) ? 'You' : n(e.owner)} spared ${you(e.seat) ? 'you' : n(e.seat)} the toll on ${setName(e.set)}.`;
-    case 'lucky':
+    case 'lucky': {
+      // the treasure roll fields are optional on the core event: read them through a narrow cast so this compiles with or without them
+      const roll = (e as {roll?: number}).roll;
+      if (roll !== undefined) return `${you(e.seat) ? 'You' : n(e.seat)} rolled a ${roll} and found ${e.amount} gold.`;
       return `${n(e.seat)} found ${e.amount} gold`;
+    }
     case 'tough':
       return `${n(e.seat)} lost ${e.paid} gold`;
     case 'thief':
@@ -3272,6 +3297,15 @@ interface BattleInfo {
   /** The event line held back until the reveal, and the siege event whose sound plays at the reveal. */
   ticker: string;
   event: DcFeedbackMatchEvent;
+  /** Set for the treasure roll panel (the siege numbers above are then unused): the same panel shows one die and the result rows. */
+  treasure?: TreasureInfo;
+}
+
+/** The treasure roll: the face rolled, the gold found and the result rows (consecutive faces with the same payout are one row). */
+interface TreasureInfo {
+  roll: number;
+  gold: number;
+  rows: Array<{text: string; hit: boolean}>;
 }
 
 /** The running battle: its popup, seconds elapsed and which sounds have played. */
@@ -3556,6 +3590,40 @@ function battleFor(match: Match, e: Extract<MatchEvent['event'], {type: 'siege'}
     attWins: e.win,
     ticker: text,
     event: e as DcFeedbackMatchEvent,
+  };
+}
+
+/** The treasure panel for the person's own landing on a treasure chamber with a roll (null for a rival, or an event without the roll fields). */
+function treasureFor(match: Match, e: Extract<MatchEvent['event'], {type: 'lucky'}>, text: string): BattleInfo | null {
+  // roll and table are optional on the core event: read them through a narrow cast so this compiles with or without them
+  const x = e as {roll?: number; table?: number[]};
+  const roll = x.roll;
+  const table = x.table;
+  if (roll === undefined || table === undefined || e.seat !== match.humanSeat) return null;
+  const rows: Array<{text: string; hit: boolean}> = [];
+  let from = 0;
+  for (let k = 1; k <= table.length; k++) {
+    if (k < table.length && table[k] === table[from]) continue;
+    const first = from + 1;
+    const last = k;
+    rows.push({text: `${first === last ? first : `${first}-${last}`}   ${table[from]} gold`, hit: roll >= first && roll <= last});
+    from = k;
+  }
+  return {
+    setName: '',
+    attName: '',
+    defName: '',
+    attRoll: roll,
+    defRoll: roll,
+    attOgres: 0,
+    defOgres: 0,
+    castle: 0,
+    attTotal: 0,
+    defTotal: 0,
+    attWins: true,
+    ticker: text,
+    event: e as DcFeedbackMatchEvent,
+    treasure: {roll, gold: e.amount, rows},
   };
 }
 
@@ -5182,7 +5250,7 @@ export class DcHud extends Component {
     if (this.battle === null && pop !== undefined && pop.battle !== null) {
       this.battle = {pop, info: pop.battle, t: 0, attRollSound: false, defRollSound: false, attLanded: false, defLanded: false};
       this.popupSounded = pop; // the battle has its own sounds: its result popup stays silent
-      dcFeedback('siegeStart');
+      dcFeedback(pop.battle.treasure !== undefined ? 'popupOpen' : 'siegeStart');
     }
     const battling = this.battle !== null;
     const exitPop = pop !== undefined && !battling && pop.exit === true;
@@ -6348,6 +6416,7 @@ export class DcHud extends Component {
         }
       }
       if (p !== null && m.event.type === 'siege') p.battle = battleFor(match, m.event, text);
+      if (p !== null && m.event.type === 'lucky') p.battle = treasureFor(match, m.event, text);
       // a siege with a battle panel holds its line (and sound) until the reveal
       if (text !== '' && (p === null || p.battle === null)) {
         if (i > lastMoved && lastMoved >= 0) held = {ticker: text, sub: ''};
@@ -6638,6 +6707,67 @@ export class DcHud extends Component {
     const defStart = attAt + BATTLE_PAUSE_S;
     const defAt = defStart + BATTLE_TUMBLE_S;
     const tagAt = defAt + BATTLE_TAG_DELAY_S;
+    // a die is still (progress 0) until its own tumble starts; a cubic ease-out slows the spin and is settled when the total shows
+    const frame = (value: number, startAt: number): DrawingCommandData => {
+      const p = Math.max(0, Math.min(1, (b.t - startAt) / BATTLE_TUMBLE_S));
+      const roll = 1 - Math.pow(1 - p, 3);
+      const lift = -26 * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p) * (1 - p);
+      return buildDice3D([value], roll, lift);
+    };
+    const tr = i.treasure;
+    if (tr !== undefined) {
+      // treasure roll: one die on the left, the result rows on the right; the matching row lights and the others dim when the die lands
+      const landed = b.t >= attAt;
+      vm.battleTitle = 'Treasure';
+      vm.battleAttLabel = 'Roll';
+      vm.battleDefLabel = 'Results';
+      vm.battleVs = '';
+      vm.battleTap = 'Tap to continue';
+      vm.battleAttName = '';
+      vm.battleDefName = '';
+      vm.battleAttBonus = '';
+      vm.battleDefBonus = '';
+      vm.battleDefCastle = '';
+      vm.battleAttTotal = '';
+      vm.battleDefTotal = '';
+      vm.battleAttTag = '';
+      vm.battleDefTag = '';
+      vm.battleResult = landed ? `You found ${tr.gold} gold.` : '';
+      const hi = (k: number): string => (landed && tr.rows[k]?.hit === true ? TREASURE_ROW_HI : '#00000000');
+      const dim = (k: number): string => (landed && tr.rows[k]?.hit === false ? TREASURE_ROW_DIM : '#00000000');
+      vm.battleRow0Text = tr.rows[0]?.text ?? '';
+      vm.battleRow0Hi = hi(0);
+      vm.battleRow0Dim = dim(0);
+      vm.battleRow1Text = tr.rows[1]?.text ?? '';
+      vm.battleRow1Hi = hi(1);
+      vm.battleRow1Dim = dim(1);
+      vm.battleRow2Text = tr.rows[2]?.text ?? '';
+      vm.battleRow2Hi = hi(2);
+      vm.battleRow2Dim = dim(2);
+      vm.battleRow3Text = tr.rows[3]?.text ?? '';
+      vm.battleRow3Hi = hi(3);
+      vm.battleRow3Dim = dim(3);
+      vm.battleAttDice = frame(tr.roll, BATTLE_INTRO_S);
+      vm.battleDefDice = new DrawingCommandData();
+      return;
+    }
+    vm.battleAttLabel = 'Attacker';
+    vm.battleDefLabel = 'Defender';
+    vm.battleVs = 'vs';
+    vm.battleTap = 'Tap to skip';
+    vm.battleResult = '';
+    vm.battleRow0Text = '';
+    vm.battleRow0Hi = '#00000000';
+    vm.battleRow0Dim = '#00000000';
+    vm.battleRow1Text = '';
+    vm.battleRow1Hi = '#00000000';
+    vm.battleRow1Dim = '#00000000';
+    vm.battleRow2Text = '';
+    vm.battleRow2Hi = '#00000000';
+    vm.battleRow2Dim = '#00000000';
+    vm.battleRow3Text = '';
+    vm.battleRow3Hi = '#00000000';
+    vm.battleRow3Dim = '#00000000';
     vm.battleTitle = `Siege: ${i.setName}`;
     vm.battleAttName = i.attName;
     vm.battleDefName = i.defName;
@@ -6648,13 +6778,6 @@ export class DcHud extends Component {
     vm.battleDefTotal = b.t >= defAt ? `Total ${i.defTotal}` : '';
     vm.battleAttTag = b.t >= tagAt && i.attWins ? 'Victory' : '';
     vm.battleDefTag = b.t >= tagAt && !i.attWins ? 'Victory' : '';
-    // a die is still (progress 0) until its own tumble starts; a cubic ease-out slows the spin and is settled when the total shows
-    const frame = (value: number, startAt: number): DrawingCommandData => {
-      const p = Math.max(0, Math.min(1, (b.t - startAt) / BATTLE_TUMBLE_S));
-      const roll = 1 - Math.pow(1 - p, 3);
-      const lift = -26 * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p) * (1 - p);
-      return buildDice3D([value], roll, lift);
-    };
     vm.battleAttDice = frame(i.attRoll, BATTLE_INTRO_S);
     vm.battleDefDice = frame(i.defRoll, defStart);
   }
@@ -6676,7 +6799,8 @@ export class DcHud extends Component {
       b.attRollSound = true;
       dcFeedback('dieRoll');
     }
-    if (!b.defRollSound && b.t >= defStart) {
+    const treasure = b.info.treasure !== undefined;
+    if (!treasure && !b.defRollSound && b.t >= defStart) {
       b.defRollSound = true;
       dcFeedback('dieRoll');
     }
@@ -6684,11 +6808,13 @@ export class DcHud extends Component {
       b.attLanded = true;
       dcFeedback('introTileLanded');
     }
-    if (!b.defLanded && b.t >= defAt) {
+    if (!treasure && !b.defLanded && b.t >= defAt) {
       b.defLanded = true;
       dcFeedback('introTileLanded');
     }
-    if (b.t >= defAt + BATTLE_TAG_DELAY_S + BATTLE_HOLD_S) {
+    // the treasure panel is the whole popup: it waits for a tap at normal pace and closes itself BATTLE_HOLD_S after the landing in fast pace
+    const closeAt = treasure ? attAt + BATTLE_HOLD_S : defAt + BATTLE_TAG_DELAY_S + BATTLE_HOLD_S;
+    if (b.t >= closeAt && (!treasure || getPace() === 'fast')) {
       this.finishBattle();
       return;
     }
@@ -6701,11 +6827,17 @@ export class DcHud extends Component {
     const match = this.match;
     if (b === null) return;
     this.battle = null;
-    b.pop.battle = null;
     this.popupAge = 0;
     this.ticker = b.info.ticker;
     this.tickerSub = '';
     if (match !== null) dcMatchEventFeedback(b.info.event, match.humanSeat);
+    if (b.info.treasure !== undefined) {
+      // no result popup behind the treasure panel: it is dismissed like a tapped popup
+      if (this.popups[0] === b.pop) this.popups.shift();
+      this.lessonAfterPopup();
+    } else {
+      b.pop.battle = null;
+    }
     this.render();
   }
 

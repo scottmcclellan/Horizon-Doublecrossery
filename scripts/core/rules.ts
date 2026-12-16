@@ -617,6 +617,14 @@ function land(ctx: Ctx, seat: Seat, dice: readonly number[] | null): Prompt | nu
 
   if (sp.t === 'lucky') {
     inc(s.stats.luckyHits, seat);
+    const table = s.config.treasureTable;
+    if (table && table.length === engine.dieSides) {
+      const roll = drawDie(s, ctx.rng);
+      const amount = table[roll - 1];
+      p.coins += amount;
+      ev.push({ type: 'lucky', seat, tile, amount, roll, table: [...table] });
+      return null;
+    }
     const amount = sp.amt as number;
     p.coins += amount;
     ev.push({ type: 'lucky', seat, tile, amount });

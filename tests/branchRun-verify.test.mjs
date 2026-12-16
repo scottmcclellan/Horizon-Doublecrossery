@@ -318,7 +318,8 @@ test('3b. the skill that reaches chooseIntent for each AI seat is that rival ski
 
 /** A run config without the per-seat startBase (every seat) and richBids (every rival) the run economy adds: what the config was before it. */
 function noBase(cfg) {
-  const out = { ...cfg };
+  assert.deepEqual(cfg.treasureTable, [1, 1, 1, 2, 2, 3], 'every run board carries the treasure table');
+  const { treasureTable, ...out } = cfg;
   if (cfg.seatMods === undefined) return out;
   const mods = {};
   for (const [k, m] of Object.entries(cfg.seatMods)) { const { startBase, richBids, ...rest } = m; if (Object.keys(rest).length > 0) mods[k] = rest; }
