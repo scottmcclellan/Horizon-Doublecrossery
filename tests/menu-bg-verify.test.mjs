@@ -19,6 +19,9 @@ const between = (src, from, to) => {
 };
 const CONST_SRC = between(GC, '// Main-menu backdrop:', '// Intro camera tuning');
 const METHODS_SRC = between(GC, '/** Menu entered', '/** HUD: a new board is starting');
+// Per-creature state field, lifted verbatim so the stand-in holds exactly the state the component declares (one CreatureState per CREATURES row).
+const CREATURES_LIFT = between(GC, 'private readonly creatures', 'private menuOrbitT');
+const CREATURES_FIELD = stripTypeScriptTypes('class X {\n  ' + CREATURES_LIFT + '\n}').replace(/^class X \{/, '').replace(/\}\s*$/, '');
 const POSE_SRC = between(GC, 'private sendPose(', 'private snapTiles(');
 // requestTileSync, wantedKey, releaseSlot, releaseSlab, syncSlabs, syncTiles, syncOnce (the rest of the class)
 const SYNC_SRC = GC.slice(GC.indexOf('  private requestTileSync()'), GC.lastIndexOf('\n}'));
@@ -48,7 +51,8 @@ function make({ server = false, spawn, gate, mockKey = 'goblinpit' } = {}) {
   const calls = { stopIntro: [] };
   const stripDecorators = (s) => s.replace(/^\s*@subscribe\(.*\)\s*$/gm, '');
   const src = `class H {
-    poseActive = false; menuShowing = true; menuCreature = null; menuCreatureSpawning = false; menuCreatureTried = false; menuCreaturePlaced = false; menuOrbitT = 0; menuLogPending = true;
+    ${CREATURES_FIELD}
+    poseActive = false; menuShowing = true; menuOrbitT = 0; menuLogPending = true;
     tiles = []; pool = {}; slabs = []; slabPool = [[], [], [], []]; spaceOwners = []; spaceKeys = []; boardLen = 20; keysSig = '';
     syncing = false; again = false; logged = true; intro = null; spawnFailed = []; slabFailures = 0; slabError = ''; stopped = [];
     ensureTray() { return Promise.resolve(); }
@@ -190,7 +194,7 @@ test('leaveMenu: releases every slot and slab to the pools parked at PARK_X, par
   await c.ensureMenuCreature();
   c.menuCamera(0.016);
   assert.equal(c.poseActive, true);
-  assert.ok(!parked(c.menuCreature), 'creature on stage');
+  assert.ok(!parked(c.creatures[0].entity), 'creature on stage');
   c.leaveMenu(false); // the resync variant is covered by its own test
   assert.equal(c.menuShowing, false);
   assert.equal(filled(c), 0);
@@ -198,8 +202,8 @@ test('leaveMenu: releases every slot and slab to the pools parked at PARK_X, par
   for (const k of C.MENU_TILE_KEYS) { assert.equal(c.pool[k].length, 1, k); assert.ok(parked(c.pool[k][0]), k + ' parked'); }
   assert.equal(c.slabPool.reduce((a, l) => a + l.length, 0), 20);
   for (const l of c.slabPool) for (const e of l) assert.ok(parked(e));
-  assert.ok(parked(c.menuCreature));
-  assert.equal(c.menuCreaturePlaced, false);
+  assert.ok(parked(c.creatures[0].entity));
+  assert.equal(c.creatures[0].placed, false);
   assert.equal(sent[sent.length - 1].p.active, false);
   assert.equal(c.poseActive, false);
   const n = sent.length;
@@ -270,13 +274,13 @@ test('onMenuShown after a match: stops a leftover intro, releases all slots/slab
   assert.equal(c.tiles[0].key, 'warroom');
   assert.equal(c.slabs[0].color, 2, 'match owner color');
   c.intro = { keysIn: true, t: 1 };
-  c.menuOrbitT = 33; c.menuLogPending = false; c.menuCreaturePlaced = true; c.spawnFailed = [true];
+  c.menuOrbitT = 33; c.menuLogPending = false; c.creatures[0].placed = true; c.spawnFailed = [true];
   c.onMenuShown();
   assert.deepEqual(c.stopped, [{ why: ' (menu)', done: false }]);
   assert.equal(c.menuShowing, true);
   assert.equal(c.menuOrbitT, 0);
   assert.equal(c.menuLogPending, true);
-  assert.equal(c.menuCreaturePlaced, false);
+  assert.equal(c.creatures[0].placed, false);
   assert.deepEqual(c.spawnFailed, []);
   await new Promise((r) => setTimeout(r, 0));
   while (c.syncing) await new Promise((r) => setTimeout(r, 0));
@@ -465,16 +469,16 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   await c.ensureMenuCreature();
   await c.ensureMenuCreature();
   assert.equal(spawned.length, 1, 'spawned once');
-  assert.equal(c.menuCreature.template, C.MENU_CREATURE_TEMPLATE);
+  assert.equal(c.creatures[0].entity.template, C.MENU_CREATURE_TEMPLATE);
   assert.ok(logs.includes('[DcMenuBg] creature spawned'));
-  assert.ok(parked(c.menuCreature));
-  const tf = c.menuCreature.tf;
+  assert.ok(parked(c.creatures[0].entity));
+  const tf = c.creatures[0].entity.tf;
   let writes = 0;
   let pos = tf.worldPosition;
   Object.defineProperty(tf, 'worldPosition', { get: () => pos, set: (v) => { writes++; pos = v; } });
   c.menuCamera(0.016); // creature exists, slot 5 tile does not yet
   assert.equal(writes, 0, 'no transform write while the tile is missing and the creature is already parked');
-  assert.ok(parked(c.menuCreature));
+  assert.ok(parked(c.creatures[0].entity));
   await c.syncTiles();
   c.menuCamera(0.016);
   near(tf.worldPosition.x, slotXform(5).x + 1.3); near(tf.worldPosition.y, C.MENU_FLOOR_Y); near(tf.worldPosition.z, slotXform(5).z);
@@ -483,19 +487,19 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   pos = new Vec3(1, 2, 3);
   c.menuCamera(0.016);
   near(tf.worldPosition.x, slotXform(5).x + 1.3); // re-placed every frame
-  assert.equal(c.menuCreaturePlaced, true);
+  assert.equal(c.creatures[0].placed, true);
   const w = writes;
   c.releaseSlot(5); // tile gone (e.g. key change): park once
   c.menuCamera(0.016);
-  assert.ok(parked(c.menuCreature));
-  assert.equal(c.menuCreaturePlaced, false);
+  assert.ok(parked(c.creatures[0].entity));
+  assert.equal(c.creatures[0].placed, false);
   const w2 = writes;
   c.menuCamera(0.016); c.menuCamera(0.016);
   assert.equal(writes, w2, 'no per-frame write on the parked creature');
   assert.ok(w2 > w);
   await c.syncTiles();
   c.menuCamera(0.016);
-  assert.ok(!parked(c.menuCreature), 'placed again when the tile returns');
+  assert.ok(!parked(c.creatures[0].entity), 'placed again when the tile returns');
   // no creature spawned yet: no throw
   const t = make();
   assert.doesNotThrow(() => { t.c.menuCamera(0.016); });
@@ -507,7 +511,7 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   u.c.leaveMenu();
   release();
   await p;
-  assert.ok(parked(u.c.menuCreature), 'spawned parked, never staged while the menu is left');
+  assert.ok(parked(u.c.creatures[0].entity), 'spawned parked, never staged while the menu is left');
 });
 
 test('creature failure (throw or invalid): logs "creature failed", not retried, camera keeps working', async () => {
@@ -515,8 +519,8 @@ test('creature failure (throw or invalid): logs "creature failed", not retried, 
     const { c, logs, sent } = make({ spawn: async () => { if (mode === 'throw') throw new Error('nope'); return { valid: false }; } });
     await c.ensureMenuCreature();
     assert.ok(logs.includes(mode === 'throw' ? '[DcMenuBg] creature failed nope' : '[DcMenuBg] creature failed entity not valid'), mode);
-    assert.equal(c.menuCreature, null);
-    assert.equal(c.menuCreatureSpawning, false);
+    assert.equal(c.creatures[0].entity, null);
+    assert.equal(c.creatures[0].spawning, false);
     await c.ensureMenuCreature();
     assert.equal(logs.length, 1, 'no retry');
     c.menuCamera(0.1);

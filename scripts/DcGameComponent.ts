@@ -270,11 +270,19 @@ const TRAY_MIRRORED: boolean = false;
 // Studio's import puts the entrance door at -Z (far end), so the tray is turned 180 degrees to bring it to slot 0 (bottom-left).
 const TRAY_YAW_DEG: number = 180;
 const TRAY_Y: number = 0;
+/** One creature that stands on a home chamber's pad during a match (the menu backdrop uses row 0 only). */
+type CreatureDef = {
+  id: string; // used in logs
+  template: TemplateAsset;
+  homeKeys: string[]; // exact TEMPLATES keys in priority order; the first one on the dealt board and not taken by an earlier row is its home
+  localX: number; // tile-local pad offset (m)
+  yawDeg: number; // turn added to the tile yaw
+  scale: number;
+  floorY: number; // pad floor height above the table (m)
+};
 // Main-menu backdrop: the real board (tray plus 20 chambers) with Bull's Hall in a left-column slot, a minotaur on its pad, and a slow orbiting camera.
 // Wide types so Studio's TS2367 never fires. MENU_TILE_KEYS[slot] is the chamber shown in each slot (index MENU_MINOTAUR_SLOT is Bull's Hall).
 const MENU_MINOTAUR_SLOT: number = 5;
-// Match creature homes in priority order; the first key present on the dealt board gets the minotaur (guided lesson has no Bull's Hall).
-const CREATURE_HOME_KEYS: string[] = ['bullshall', 'fightingpit', 'hornedthrone', 'mazegate', 'warroom'];
 // Board-intro drop-in of the match creature (tunables). It waits this long (s) after its home tile finishes landing and bouncing.
 const CREATURE_DROP_DELAY_S: number = 0.25;
 // Height (m) above the pad floor it falls from.
@@ -302,6 +310,13 @@ const MENU_CREATURE_YAW_DEG: number = 180;
 const MENU_CREATURE_SCALE: number = 1.5; // creator asked for 1.5x the original size
 const MENU_FLOOR_Y: number = 0.0502;
 const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurShapes.hstf');
+// Match creatures, in home-assignment order (an earlier row wins a contested chamber). Adding a creature is one new row.
+// A row may only be enabled after its template exists in Studio, because a TemplateAsset pointing at a missing template breaks the Studio build.
+// {id: 'kobold', template: new TemplateAsset('@Templates/Creatures/KoboldShapes.hstf'), homeKeys: ['oreshaft', 'minecart', 'lamproom'], localX: MENU_CREATURE_LOCAL_X, yawDeg: 0, scale: 1, floorY: MENU_FLOOR_Y},
+// Row 0 (the minotaur) also stands on the menu backdrop. Its homes: the guided lesson has no Bull's Hall, so the later keys cover it.
+const CREATURES: CreatureDef[] = [
+  {id: 'minotaur', template: MENU_CREATURE_TEMPLATE, homeKeys: ['bullshall', 'fightingpit', 'hornedthrone', 'mazegate', 'warroom'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: MENU_CREATURE_SCALE, floorY: MENU_FLOOR_Y},
+];
 // Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
 // 2026-12-07 owner found 3.4 too close (only the dark outer wall faces showed).
 // 2026-12-07 owner asked for another 20% out from 7.0.
@@ -356,6 +371,22 @@ type SpawnedTile = Awaited<ReturnType<typeof WorldService.prototype.spawnTemplat
 interface SlotTile {
   entity: SpawnedTile;
   key: string;
+}
+
+/** Runtime state of one CREATURES row (the array is parallel to the table). Drop state: 0 = not started, 1 = running, 2 = finished or skipped (rest on the pad). */
+interface CreatureState {
+  entity: SpawnedTile | null;
+  spawning: boolean;
+  tried: boolean;
+  placed: boolean;
+  dropState: number;
+  dropT: number;
+  dropSlot: number;
+  landSent: boolean;
+  log: string; // last [DcCreature] verdict logged for this board ('' = none yet)
+  parked: boolean; // standing at PARK_X (the spawn position), so a repeat park needs no transform write
+  homeSlot: number; // the home on the dealt board (-1 = none)
+  homeKey: string;
 }
 
 /**
@@ -416,17 +447,15 @@ export class DcGameComponent extends Component {
   private quickLandings = 0;
   // Menu backdrop: the menu shows first at launch, so this starts true; DcShowMenuEvent re-enters, run/scrimmage/tutorial/intro start leaves.
   private menuShowing = true;
-  private menuCreature: SpawnedTile | null = null;
-  private menuCreatureSpawning = false;
-  private menuCreatureTried = false;
-  private menuCreaturePlaced = false;
-  // Last [DcCreature] verdict logged for the match board ('' = none yet this board).
-  private matchCreatureLog = '';
-  // Creature drop-in on its own clock (survives the intro object ending): state 0 = not started, 1 = running, 2 = finished or skipped (rest on the pad).
-  private creatureDropState: number = 0;
-  private creatureDropT = 0;
-  private creatureDropSlot = -1;
-  private creatureLandSent = false;
+  // Per-creature runtime state, parallel to CREATURES (spawn flags, placement, drop-in clock, last log verdict).
+  private readonly creatures: CreatureState[] = CREATURES.map((): CreatureState => ({
+    entity: null, spawning: false, tried: false, placed: false, dropState: 0, dropT: 0, dropSlot: -1, landSent: false, log: '', parked: true, homeSlot: -1, homeKey: '',
+  }));
+  // Inputs wantedKey reads for a match board, as last used to assign homes (a copy of spaceKeys, compared element by element; homeSigLen -1 = never computed).
+  private homeSigKeys: string[] | null = null;
+  private homeSigLen: number = -1;
+  private homeSigMenu = false;
+  private homeSigKeysIn = false;
   private menuOrbitT = 0;
   private menuLogPending = true;
   // Load screen: set once the first menu pass has placed its tiles; menuReadySent makes DcMenuBgReadyEvent fire once per session.
@@ -445,9 +474,9 @@ export class DcGameComponent extends Component {
     if (NetworkingService.get().isServerContext()) return;
     if (this.intro !== null) this.stopIntro(Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46)), ' (menu)', false);
     this.menuShowing = true;
-    this.resetCreatureDrop();
+    this.resetCreatureDrops();
     this.menuLogPending = true;
-    this.menuCreaturePlaced = false;
+    for (const cs of this.creatures) cs.placed = false;
     this.menuOrbitT = 0;
     this.spawnFailed = [];
     for (let slot = 0; slot < SLOT_COUNT; slot++) {
@@ -476,9 +505,8 @@ export class DcGameComponent extends Component {
   private leaveMenu(resync: boolean = true): void {
     if (NetworkingService.get().isServerContext() || !this.menuShowing) return;
     this.menuShowing = false;
-    this.resetCreatureDrop();
-    this.matchCreatureLog = '';
-    this.parkMenuCreature();
+    this.resetCreatureDrops();
+    for (let i = 0; i < CREATURES.length; i++) this.parkCreature(i);
     for (let slot = 0; slot < SLOT_COUNT; slot++) {
       this.releaseSlot(slot);
       this.releaseSlab(slot);
@@ -489,48 +517,87 @@ export class DcGameComponent extends Component {
     this.releasePose();
   }
 
-  /** Tells the load screen the menu backdrop is in place: every menu tile placed and the minotaur standing on Bull's Hall (or its spawn failed). */
+  /** Tells the load screen the menu backdrop is in place: every menu tile placed and the minotaur (row 0) standing on Bull's Hall (or its spawn failed). */
   private checkMenuReady(): void {
     if (this.menuReadySent || !this.menuTilesReady) return;
-    const creatureDone = this.menuCreaturePlaced || (this.menuCreatureTried && !this.menuCreatureSpawning && this.menuCreature === null);
+    const cs = this.creatures[0]!;
+    const creatureDone = cs.placed || (cs.tried && !cs.spawning && cs.entity === null);
     if (!creatureDone) return;
     this.menuReadySent = true;
     console.log('[DcMenuBg] backdrop ready');
     EventService.sendLocally(DcMenuBgReadyEvent, {});
   }
 
-  private parkMenuCreature(): void {
-    const tf = this.menuCreature?.getComponent(TransformComponent);
-    if (tf) tf.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
-    this.menuCreaturePlaced = false;
+  private parkCreature(i: number): void {
+    const cs = this.creatures[i]!;
+    cs.placed = false;
+    if (cs.parked) return;
+    const tf = cs.entity?.getComponent(TransformComponent);
+    if (tf) {
+      tf.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+      cs.parked = true;
+    }
   }
 
-  /** World spot and tile yaw of the minotaur on Bull's Hall's creature pad (tile-local X rotated by the slot's yaw). */
-  private creaturePad(slot: number): {x: number; z: number; yaw: number} {
+  /** World spot and tile yaw of creature `i`'s pad in `slot` (tile-local X rotated by the slot's yaw). */
+  private creaturePad(slot: number, i: number = 0): {x: number; z: number; yaw: number} {
     const aspect = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
     const p = tileSlotTransform(aspect, slot);
     const yaw = p.flipped ? Math.PI : 0;
-    return {x: p.x + MENU_CREATURE_LOCAL_X * Math.cos(yaw), z: p.z - MENU_CREATURE_LOCAL_X * Math.sin(yaw), yaw};
+    const localX = CREATURES[i]!.localX;
+    return {x: p.x + localX * Math.cos(yaw), z: p.z - localX * Math.sin(yaw), yaw};
   }
 
-  /** Stands the minotaur on the creature pad of the tile in `slot` (no-op until it has spawned). */
-  private placeCreature(slot: number, lift: number = 0): void {
-    const tf = this.menuCreature?.getComponent(TransformComponent);
+  /** Stands creature `i` on its pad in the tile in `slot` (no-op until it has spawned). */
+  private placeCreature(i: number, slot: number, lift: number = 0): void {
+    const cs = this.creatures[i]!;
+    const tf = cs.entity?.getComponent(TransformComponent);
     if (!tf) return;
-    const m = this.creaturePad(slot);
-    this.menuCreaturePlaced = true;
-    tf.worldPosition = new Vec3(m.x, TILE_Y + MENU_FLOOR_Y + lift, m.z);
-    tf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, m.yaw + (MENU_CREATURE_YAW_DEG * Math.PI) / 180);
+    const def = CREATURES[i]!;
+    const m = this.creaturePad(slot, i);
+    cs.placed = true;
+    cs.parked = false;
+    tf.worldPosition = new Vec3(m.x, TILE_Y + def.floorY + lift, m.z);
+    tf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, m.yaw + (def.yawDeg * Math.PI) / 180);
   }
 
-  /** Dealt-board slot of the first CREATURE_HOME_KEYS key present (-1 = none, or keys not in yet); also gives the key. */
-  private creatureHome(): {slot: number; key: string} {
-    for (const key of CREATURE_HOME_KEYS) {
-      for (let s = 0; s < SLOT_COUNT; s++) {
-        if (this.wantedKey(this.boardLen, s)?.key === key) return {slot: s, key};
+  /** The cached copy of spaceKeys the homes were last assigned from (created on first use). */
+  private homeSigStore(): string[] {
+    if (this.homeSigKeys === null || this.homeSigKeys === undefined) this.homeSigKeys = [];
+    return this.homeSigKeys;
+  }
+
+  /** Gives every creature its home on the dealt board: rows in table order, each takes the first of its homeKeys present and not taken by an earlier row (-1 = parked). */
+  private assignCreatureHomes(): void {
+    // wantedKey answers from menuShowing, boardLen, intro (keysIn) and spaceKeys only, so the homes are recomputed only when one of those changed (no per-frame probing garbage)
+    const keysIn = this.intro === null || this.intro.keysIn;
+    const sig = this.homeSigStore();
+    const keys = this.spaceKeys;
+    let same = this.homeSigLen === this.boardLen && this.homeSigMenu === this.menuShowing && this.homeSigKeysIn === keysIn && sig.length === keys.length;
+    for (let k = 0; same && k < keys.length; k++) if (sig[k] !== keys[k]) same = false;
+    if (same) return;
+    sig.length = keys.length;
+    for (let k = 0; k < keys.length; k++) sig[k] = keys[k]!;
+    this.homeSigLen = this.boardLen;
+    this.homeSigMenu = this.menuShowing;
+    this.homeSigKeysIn = keysIn;
+    for (let i = 0; i < CREATURES.length; i++) {
+      const cs = this.creatures[i]!;
+      cs.homeSlot = -1;
+      cs.homeKey = '';
+      for (const key of CREATURES[i]!.homeKeys) {
+        for (let s = 0; s < SLOT_COUNT && cs.homeSlot < 0; s++) {
+          if (this.wantedKey(this.boardLen, s)?.key !== key) continue;
+          let taken = false;
+          for (let j = 0; j < i; j++) if (this.creatures[j]!.homeSlot === s) taken = true;
+          if (!taken) {
+            cs.homeSlot = s;
+            cs.homeKey = key;
+          }
+        }
+        if (cs.homeSlot >= 0) break;
       }
     }
-    return {slot: -1, key: ''};
   }
 
   /** Height (m) above the pad at seconds `e` after the drop starts: t squared fall, then one small parabolic bounce, then 0 (rest). */
@@ -544,109 +611,137 @@ export class DcGameComponent extends Component {
     return CREATURE_BOUNCE_PEAK_M * 4 * u * (1 - u);
   }
 
-  private resetCreatureDrop(): void {
-    this.creatureDropState = 0;
-    this.creatureDropT = 0;
-    this.creatureDropSlot = -1;
-    this.creatureLandSent = false;
+  /** New board or menu: every creature's drop is cancelled and its logged verdict forgotten. */
+  private resetCreatureDrops(): void {
+    for (const cs of this.creatures) {
+      cs.dropState = 0;
+      cs.dropT = 0;
+      cs.dropSlot = -1;
+      cs.landSent = false;
+      cs.log = '';
+    }
   }
 
-  /** Starts the drop clock when the running intro has settled the home tile (called per frame and once more as a natural intro ends). */
-  private armCreatureDrop(intro: IntroState): void {
-    if (this.creatureDropState !== 0 || intro.snapped) return;
-    const home = this.creatureHome();
-    if (home.slot < 0 || this.tiles[home.slot]?.key !== home.key || !intro.done[home.slot]) return;
-    this.creatureDropState = 1;
-    this.creatureDropT = 0;
-    this.creatureDropSlot = home.slot;
-    this.creatureLandSent = false;
+  /** Starts creature `i`'s drop clock when the running intro has settled its home tile (homes must be current: assignCreatureHomes). */
+  private armCreatureDrop(i: number, intro: IntroState): void {
+    const cs = this.creatures[i]!;
+    if (cs.dropState !== 0 || intro.snapped) return;
+    if (cs.homeSlot < 0 || this.tiles[cs.homeSlot]?.key !== cs.homeKey || !intro.done[cs.homeSlot]) return;
+    cs.dropState = 1;
+    cs.dropT = 0;
+    cs.dropSlot = cs.homeSlot;
+    cs.landSent = false;
   }
 
-  /** Match: the minotaur stands on its home chamber's pad (after a board intro it drops in once the tile has settled, on its own clock), parked otherwise. Logs once per board. */
+  /** Match: each creature stands on its home chamber's pad (after a board intro it drops in once the tile has settled, on its own clock), parked otherwise. Logs once per board per creature. */
   private matchCreature(dt: number): void {
     const intro = this.intro;
-    const home = this.creatureHome();
-    const slot = home.slot;
+    this.assignCreatureHomes();
+    for (let i = 0; i < CREATURES.length; i++) this.matchOneCreature(i, intro, dt);
+  }
+
+  private matchOneCreature(i: number, intro: IntroState | null, dt: number): void {
+    const cs = this.creatures[i]!;
+    const id = CREATURES[i]!.id;
+    const slot = cs.homeSlot;
     let lift = 0;
-    let ready = slot >= 0 && this.tiles[slot]?.key === home.key;
-    if (intro !== null && intro.snapped) this.creatureDropState = 2; // max time: straight to rest
-    if (intro !== null) this.armCreatureDrop(intro);
-    if (ready && intro !== null && this.creatureDropState === 0) ready = false; // tile still dropping: stays parked
-    if (this.creatureDropState === 1) {
-      if (ready && slot === this.creatureDropSlot) {
-        this.creatureDropT += dt;
-        const e = this.creatureDropT - CREATURE_DROP_DELAY_S;
+    let ready = slot >= 0 && this.tiles[slot]?.key === cs.homeKey;
+    if (intro !== null && intro.snapped) cs.dropState = 2; // max time: straight to rest
+    if (intro !== null) this.armCreatureDrop(i, intro);
+    if (ready && intro !== null && cs.dropState === 0) ready = false; // tile still dropping: stays parked
+    if (cs.dropState === 1) {
+      if (ready && slot === cs.dropSlot) {
+        cs.dropT += dt;
+        const e = cs.dropT - CREATURE_DROP_DELAY_S;
         if (e < 0) {
           ready = false; // the beat after the tile settles: still parked, never hovering
         } else {
           lift = this.creatureDropLift(e);
-          if (e >= CREATURE_DROP_FALL_S && !this.creatureLandSent) {
-            this.creatureLandSent = true;
+          if (e >= CREATURE_DROP_FALL_S && !cs.landSent) {
+            cs.landSent = true;
             try {
-              const m = this.creaturePad(slot);
+              const m = this.creaturePad(slot, i);
               dcFeedback('introTileLanded', {position: new Vec3(m.x, TILE_Y, m.z), haptic: false}); // the tile thud, sound only
             } catch (error: unknown) {
               this.logFxFailure(error);
             }
           }
-          if (e >= CREATURE_DROP_FALL_S + CREATURE_BOUNCE_S) this.creatureDropState = 2;
+          if (e >= CREATURE_DROP_FALL_S + CREATURE_BOUNCE_S) cs.dropState = 2;
         }
       } else {
         ready = false; // home tile gone mid-drop: park
+        if (intro === null && !this.syncing) {
+          // no intro to wait for and no deal in flight: the tile is gone for good, so the drop is cancelled (the parked verdict logs below)
+          cs.dropState = 0;
+          cs.dropT = 0;
+          cs.dropSlot = -1;
+          cs.landSent = false;
+        }
       }
     }
     if (ready) {
-      this.placeCreature(slot, lift);
-      if (this.menuCreaturePlaced && this.matchCreatureLog !== `slot=${slot}`) {
-        this.matchCreatureLog = `slot=${slot}`;
-        console.log(`[DcCreature] minotaur slot=${slot} key=${home.key}`);
+      this.placeCreature(i, slot, lift);
+      if (cs.placed && cs.log !== `slot=${slot}`) {
+        cs.log = `slot=${slot}`;
+        console.log(`[DcCreature] ${id} slot=${slot} key=${cs.homeKey}`);
       }
       return;
     }
-    if (this.menuCreaturePlaced) this.parkMenuCreature();
+    if (cs.placed) this.parkCreature(i);
     // the "parked" verdict waits for the deal to finish (no intro, no sync in flight) so a half-built board never logs it
-    if (intro === null && !this.syncing && this.creatureDropState !== 1 && this.matchCreatureLog !== 'parked') {
-      this.matchCreatureLog = 'parked';
-      console.log('[DcCreature] minotaur parked');
+    if (intro === null && !this.syncing && cs.dropState !== 1 && cs.log !== 'parked') {
+      cs.log = 'parked';
+      console.log(`[DcCreature] ${id} parked`);
     }
   }
 
-  /** The menu's minotaur spot: Bull's Hall's pad in the menu slot. */
+  /** The menu's minotaur spot: Bull's Hall's pad in the menu slot (the menu uses creature row 0 only). */
   private menuMinotaur(): {x: number; z: number; yaw: number} {
-    return this.creaturePad(MENU_MINOTAUR_SLOT);
+    return this.creaturePad(MENU_MINOTAUR_SLOT, 0);
   }
 
-  /** Spawns the minotaur once, parked. A failure only logs. */
-  private async ensureMenuCreature(): Promise<void> {
-    if (this.menuCreature !== null || this.menuCreatureSpawning || this.menuCreatureTried) return;
-    this.menuCreatureSpawning = true;
-    this.menuCreatureTried = true;
+  /** Spawns creature `i` once, parked. A failure only logs. */
+  private async ensureCreature(i: number): Promise<void> {
+    const cs = this.creatures[i]!;
+    if (cs.entity !== null || cs.spawning || cs.tried) return;
+    const def = CREATURES[i]!;
+    const label = i === 0 ? 'creature' : `creature ${def.id}`;
+    cs.spawning = true;
+    cs.tried = true;
     try {
       const creature = await WorldService.get().spawnTemplate({
-        templateAsset: MENU_CREATURE_TEMPLATE,
+        templateAsset: def.template,
         networkMode: NetworkMode.LocalOnly,
         position: new Vec3(PARK_X, TILE_Y, 0),
         rotation: null,
-        scale: new Vec3(MENU_CREATURE_SCALE, MENU_CREATURE_SCALE, MENU_CREATURE_SCALE),
+        scale: new Vec3(def.scale, def.scale, def.scale),
       });
       if (!creature.valid) throw new Error('entity not valid');
-      this.menuCreature = creature;
-      console.log('[DcMenuBg] creature spawned');
+      cs.entity = creature;
+      console.log(`[DcMenuBg] ${label} spawned`);
     } catch (error: unknown) {
-      console.log(`[DcMenuBg] creature failed ${error instanceof Error ? error.message : String(error)}`);
+      console.log(`[DcMenuBg] ${label} failed ${error instanceof Error ? error.message : String(error)}`);
     }
-    this.menuCreatureSpawning = false;
+    cs.spawning = false;
   }
 
-  /** Per-frame menu camera: slow orbit around the minotaur (also places the minotaur once it exists). */
+  /** Spawns every creature that has not been tried yet (cheap flag checks per frame once they have). */
+  private async ensureMenuCreature(): Promise<void> {
+    for (let i = 0; i < CREATURES.length; i++) {
+      const cs = this.creatures[i]!;
+      if (cs.entity === null && !cs.spawning && !cs.tried) await this.ensureCreature(i);
+    }
+  }
+
+  /** Per-frame menu camera: slow orbit around the minotaur (also places the minotaur once it exists; other creatures stay parked). */
   private menuCamera(dt: number): void {
     this.menuOrbitT += dt;
     const m = this.menuMinotaur();
     if (this.tiles[MENU_MINOTAUR_SLOT] !== undefined) {
       // re-placed every frame so an aspect change follows; the tile must exist first
-      this.placeCreature(MENU_MINOTAUR_SLOT);
-    } else if (this.menuCreaturePlaced) {
-      this.parkMenuCreature();
+      this.placeCreature(0, MENU_MINOTAUR_SLOT);
+    } else if (this.creatures[0]!.placed) {
+      this.parkCreature(0);
     }
     const deg = Math.PI / 180;
     const a = (MENU_ORBIT_START_DEG + (360 * this.menuOrbitT) / MENU_ORBIT_PERIOD_S) * deg;
@@ -673,8 +768,7 @@ export class DcGameComponent extends Component {
       this.releaseSlab(slot);
     }
     this.keysSig = ''; // the keys for this board must trigger a sync even when unchanged
-    this.matchCreatureLog = ''; // new board: log its creature verdict again
-    this.resetCreatureDrop(); // a drop in flight from the old board is cancelled
+    this.resetCreatureDrops(); // new board: drops in flight are cancelled and each creature logs its verdict again
     this.spaceKeys = [];
     this.intro = {
       full: payload.full,
@@ -694,13 +788,13 @@ export class DcGameComponent extends Component {
     this.requestTileSync(); // fresh pass (sets `again` when one is in flight) so no tile is left visible at its slot
   }
 
-  /** The HUD menu / watchdog aborts the intro: tiles to their slots, camera released, no DcIntroDoneEvent. */
+  /** The HUD's 13 s intro watchdog or leaving to the menu aborts the intro (the player cannot skip it): tiles to their slots, camera released, no DcIntroDoneEvent. */
   @subscribe(DcIntroAbortEvent, {execution: ExecuteOn.Everywhere})
   onIntroAbort(): void {
     if (NetworkingService.get().isServerContext()) return;
     const aspect = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
     if (this.intro !== null) this.stopIntro(aspect, ' (aborted)', false);
-    this.creatureDropState = 2; // skipped by the player: the creature goes straight to rest, no drop
+    for (const cs of this.creatures) cs.dropState = 2; // every creature goes straight to rest, no drop
     this.releasePose();
   }
 
@@ -893,7 +987,11 @@ export class DcGameComponent extends Component {
   private stopIntro(aspect: number, why: string, done: boolean): void {
     const intro = this.intro;
     if (intro === null) return;
-    if (done && !intro.snapped) this.armCreatureDrop(intro); // natural end: a home tile that just settled still gets its drop
+    if (done && !intro.snapped) {
+      // natural end: a home tile that just settled still gets its drop
+      this.assignCreatureHomes();
+      for (let i = 0; i < CREATURES.length; i++) this.armCreatureDrop(i, intro);
+    }
     this.intro = null;
     this.parkDust();
     this.snapTiles(aspect);
