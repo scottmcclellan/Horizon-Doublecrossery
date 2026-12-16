@@ -6005,6 +6005,48 @@
       "republishFrom": "",
       "stage": "",
       "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "boss_frostbight.png",
+      "fileName": "",
+      "folderPath": "sprites",
+      "packageName": "boss_frostbight_png_a8504ae3",
+      "packagedFileName": "boss_frostbight.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "boss_gorehorn.png",
+      "fileName": "",
+      "folderPath": "sprites",
+      "packageName": "boss_gorehorn_png_6cacd823",
+      "packagedFileName": "boss_gorehorn.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "boss_ssarak.png",
+      "fileName": "",
+      "folderPath": "sprites",
+      "packageName": "boss_ssarak_png_1223977a",
+      "packagedFileName": "boss_ssarak.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
     }
   ],
   "version": 1
