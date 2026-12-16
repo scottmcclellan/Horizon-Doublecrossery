@@ -261,6 +261,9 @@ export const DC_TEXTURES = {
   run_cleared: new TextureAsset("trashbyrdsteam/run_cleared_png_bb4163c8@run_cleared.png"),
   run_lost: new TextureAsset("trashbyrdsteam/run_lost_png_4f389157@run_lost.png"),
   favors_icon: new TextureAsset("trashbyrdsteam/favors_icon_png_ef911b64@favors_icon.png"),
+  boss_gorehorn: new TextureAsset("trashbyrdsteam/boss_gorehorn_png_6cacd823@boss_gorehorn.png"),
+  boss_ssarak: new TextureAsset("trashbyrdsteam/boss_ssarak_png_1223977a@boss_ssarak.png"),
+  boss_frostbight: new TextureAsset("trashbyrdsteam/boss_frostbight_png_a8504ae3@boss_frostbight.png"),
 };
 
 export type DcTextureKey = keyof typeof DC_TEXTURES;

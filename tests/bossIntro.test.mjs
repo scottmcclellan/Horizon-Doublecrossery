@@ -126,8 +126,8 @@ test('hero art: every key the HUD can assign exists in DC_TEXTURES, so no existi
   assert.ok(TEXTURE_KEYS.size > 100, `parsed ${TEXTURE_KEYS.size} texture keys`);
 });
 
-test('hero art: the boss art keys are deliberately not registered yet, so the boss intro falls back to the plain popup', () => {
-  for (const k of Object.values(BOSS_ART_KEYS)) assert.ok(!TEXTURE_KEYS.has(k), `${k} is not registered (fallback expected)`);
+test('hero art: every boss art key is registered, so the boss intro uses the hero variant; an unknown key still falls back to plain', () => {
+  for (const k of Object.values(BOSS_ART_KEYS)) assert.ok(TEXTURE_KEYS.has(k), `${k} is registered in DC_TEXTURES`);
   // the intro popup only carries a key that resolves, so the plain variant shows without an empty picture
   const q = between('private queueBossIntro(): void {', '/** DcGameComponent -> here');
   assert.match(q, /heroKey: dcTexture\(artKey\) !== null \? artKey : null/);
@@ -147,11 +147,31 @@ test('hero art: the boss art keys are deliberately not registered yet, so the bo
     return { hero: heroArt !== null, plain: heroArt === null, popupArt: heroArt === null && cardKey !== null ? dcTexture(cardKey) : null };
   };
   assert.equal(flags('siege_win_2', null).hero, true);
-  assert.equal(flags('boss_gorehorn', null).hero, false);
-  assert.equal(flags('boss_gorehorn', null).plain, true);
+  assert.equal(flags('boss_unknown_key', null).hero, false);
+  assert.equal(flags('boss_unknown_key', null).plain, true);
   assert.equal(flags(null, null).plain, true);
-  // and the intro's plain popup keeps the plain layout flags for every boss
-  for (const mapId of MAPS) assert.equal(flags(TEXTURE_KEYS.has(BOSS_ART_KEYS[mapId]) ? BOSS_ART_KEYS[mapId] : null, null).plain, true);
+  // and the boss intro uses the hero variant for every boss
+  for (const mapId of MAPS) {
+    const f = flags(BOSS_ART_KEYS[mapId], null);
+    assert.equal(f.hero, true, mapId);
+    assert.equal(f.plain, false, mapId);
+  }
+});
+
+test('DcAssets: every trashbyrdsteam/<package>@ reference has a packageName in .genstudio_asset_refs.json', () => {
+  const names = new Set();
+  const walk = (v) => {
+    if (Array.isArray(v)) v.forEach(walk);
+    else if (v !== null && typeof v === 'object') {
+      if (typeof v.packageName === 'string') names.add(v.packageName);
+      Object.values(v).forEach(walk);
+    }
+  };
+  walk(JSON.parse(fs.readFileSync(new URL('../.genstudio_asset_refs.json', import.meta.url), 'utf8')));
+  const used = [...ASSETS.matchAll(/trashbyrdsteam\/([^@"']+)@/g)].map((m) => m[1]);
+  assert.ok(used.length > 100, `parsed ${used.length} references`);
+  const missing = used.filter((p) => !names.has(p));
+  assert.deepEqual(missing, [], 'references to packages Studio has not registered');
 });
 
 // ---------- G: siege popup title ----------
