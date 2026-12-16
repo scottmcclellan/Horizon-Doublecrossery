@@ -15,6 +15,10 @@ const BASI_URL = new URL('../design-docs/tiles/models/basilisk-parts/basilisk_ke
 const haveBasi = fs.existsSync(BASI_URL);
 const GOB_URL = new URL('../design-docs/tiles/models/goblin-parts/goblin_keyframes.json', import.meta.url);
 const haveGob = fs.existsSync(GOB_URL);
+const WYRM_URL = new URL('../design-docs/tiles/models/wyrm-parts/wyrm_keyframes.json', import.meta.url);
+const haveWyrm = fs.existsSync(WYRM_URL);
+const LICH_URL = new URL('../design-docs/tiles/models/lich-parts/lich_keyframes.json', import.meta.url);
+const haveLich = fs.existsSync(LICH_URL);
 const src = fs.readFileSync(new URL('../scripts/Creatures/CreatureLoopAnimator.ts', import.meta.url), 'utf8');
 
 const finite = (a) => a.every((n) => typeof n === 'number' && Number.isFinite(n));
@@ -147,6 +151,52 @@ test('goblin matches goblin_keyframes.json', { skip: haveGob ? false : 'design-d
   g.posPivots.forEach((p, i) => {
     assert.equal(g.pos[i].length, 3 * 58, 'pos length ' + p);
     g.pos[i].forEach((v, n) => near(v, J.loop.pos[i][n], 1e-4, 'pos ' + p + ' ' + n));
+  });
+});
+
+test('wyrm matches wyrm_keyframes.json', { skip: haveWyrm ? false : 'design-docs wyrm export not present (design-docs is not in git)' }, () => {
+  const J = JSON.parse(fs.readFileSync(WYRM_URL, 'utf8'));
+  const w = CREATURE_LOOPS.wyrm;
+  assert.equal(w.seconds, J.loop.seconds);
+  assert.equal(w.seconds, 6);
+  assert.equal(w.times.length, J.loop.times.length);
+  assert.equal(w.times.length, 82);
+  assert.deepEqual(w.pivots, J.pivots);
+  assert.deepEqual(w.pivots, ['body', 'neck1', 'neck2', 'head', 'jaw', 'tail5', 'tail6']);
+  assert.deepEqual(w.posPivots, []);
+  assert.deepEqual(w.pos, []);
+  assert.deepEqual(w.pivots.filter((_, i) => w.rot[i].length === 0), ['body', 'jaw']);
+  assert.deepEqual(w.pivots.filter((_, i) => w.rot[i].length === 4 * 82), ['neck1', 'neck2', 'head', 'tail5', 'tail6']);
+  const steps = new Set(w.times.slice(1).map((t, k) => Math.round((t - w.times[k]) * 1e3)));
+  assert.ok(steps.size > 1, 'key times are non-uniform');
+  w.times.forEach((t, k) => near(t, J.loop.times[k], 1e-4, 'time ' + k));
+  w.pivots.forEach((p, i) => {
+    assert.equal(w.rot[i].length, J.loop.rot[i].length, 'rot length ' + p);
+    w.rot[i].forEach((v, n) => near(v, J.loop.rot[i][n], 1e-4, 'rot ' + p + ' ' + n));
+  });
+});
+
+test('lich matches lich_keyframes.json', { skip: haveLich ? false : 'design-docs lich export not present (design-docs is not in git)' }, () => {
+  const J = JSON.parse(fs.readFileSync(LICH_URL, 'utf8'));
+  const l = CREATURE_LOOPS.lich;
+  assert.equal(l.seconds, J.loop.seconds);
+  assert.equal(l.seconds, 6);
+  assert.equal(l.times.length, J.loop.times.length);
+  assert.equal(l.times.length, 65);
+  assert.deepEqual(l.pivots, J.pivots);
+  assert.deepEqual(l.pivots, ['pelvis', 'leg_L', 'leg_R', 'torso', 'head', 'upperarm_L', 'forearm_L', 'hand_L', 'fingers1_L', 'fingers2_L', 'upperarm_R', 'forearm_R', 'hand_R']);
+  assert.deepEqual(l.posPivots, J.pos_pivots);
+  assert.deepEqual(l.posPivots, ['pelvis', 'torso', 'head']);
+  assert.equal(l.pivots.filter((_, i) => l.rot[i].length === 0).length, 0, 'no empty rot tracks');
+  assert.equal(l.pivots.filter((_, i) => l.rot[i].length === 4 * 65).length, 13);
+  l.times.forEach((t, k) => near(t, J.loop.times[k], 1e-4, 'time ' + k));
+  l.pivots.forEach((p, i) => {
+    assert.equal(l.rot[i].length, J.loop.rot[i].length, 'rot length ' + p);
+    l.rot[i].forEach((v, n) => near(v, J.loop.rot[i][n], 1e-4, 'rot ' + p + ' ' + n));
+  });
+  l.posPivots.forEach((p, i) => {
+    assert.equal(l.pos[i].length, 3 * 65, 'pos length ' + p);
+    l.pos[i].forEach((v, n) => near(v, J.loop.pos[i][n], 1e-4, 'pos ' + p + ' ' + n));
   });
 });
 
