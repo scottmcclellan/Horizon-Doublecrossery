@@ -25,8 +25,8 @@ const CREATURES_FIELD = stripTypeScriptTypes('class X {\n  ' + CREATURES_LIFT + 
 const POSE_SRC = between(GC, 'private sendPose(', 'private snapTiles(');
 // requestTileSync, wantedKey, releaseSlot, releaseSlab, syncSlabs, syncTiles, syncOnce (the rest of the class)
 const SYNC_SRC = GC.slice(GC.indexOf('  private requestTileSync()'), GC.lastIndexOf('\n}'));
-const NAMES = ['MENU_MINOTAUR_SLOT', 'MENU_TILE_KEYS', 'MENU_CAM_DIST_M', 'MENU_CAM_PITCH_DEG', 'MENU_ORBIT_PERIOD_S', 'MENU_ORBIT_START_DEG', 'MENU_CAM_TARGET_Y', 'MENU_CREATURE_LOCAL_X', 'MENU_CREATURE_YAW_DEG', 'MENU_CREATURE_SCALE', 'MENU_FLOOR_Y', 'MENU_CREATURE_TEMPLATE'];
-const ANNOTATED = NAMES.filter((n) => n !== 'MENU_CREATURE_TEMPLATE' && n !== 'MENU_TILE_KEYS');
+const NAMES = ['MENU_MINOTAUR_SLOT', 'MENU_TILE_KEYS', 'MENU_CAM_DIST_M', 'MENU_CAM_PITCH_DEG', 'MENU_ORBIT_PERIOD_S', 'MENU_ORBIT_START_DEG', 'MENU_CAM_TARGET_Y', 'MENU_CREATURE_LOCAL_X', 'MENU_CREATURE_YAW_DEG', 'MENU_CREATURE_SCALE', 'MENU_FLOOR_Y', 'MENU_CREATURE_TEMPLATE', 'CREATURES'];
+const ANNOTATED = NAMES.filter((n) => n !== 'MENU_CREATURE_TEMPLATE' && n !== 'MENU_TILE_KEYS' && n !== 'CREATURES');
 const TEMPLATE_KEYS = (() => {
   const t = GC.slice(GC.indexOf('const TEMPLATES: Record<string, TemplateAsset> = {'));
   return [...t.slice(0, t.indexOf('\n};')).matchAll(/^  (\w+): /gm)].map((m) => m[1]);
@@ -468,10 +468,15 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   const { c, C, spawned, logs } = make();
   await c.ensureMenuCreature();
   await c.ensureMenuCreature();
-  assert.equal(spawned.length, 1, 'spawned once');
+  assert.equal(C.CREATURES.length, 2, 'shipped table: minotaur + ogre');
+  assert.equal(spawned.length, C.CREATURES.length, 'one spawn per table row, each once');
   assert.equal(c.creatures[0].entity.template, C.MENU_CREATURE_TEMPLATE);
+  assert.equal(c.creatures[1].entity.template, C.CREATURES[1].template);
+  assert.equal(c.creatures[1].entity.template.path, '@Templates/Creatures/OgreShapes.hstf');
   assert.ok(logs.includes('[DcMenuBg] creature spawned'));
+  assert.ok(logs.includes('[DcMenuBg] creature ogre spawned'));
   assert.ok(parked(c.creatures[0].entity));
+  assert.ok(parked(c.creatures[1].entity), 'the ogre is spawned but never staged on the menu backdrop');
   const tf = c.creatures[0].entity.tf;
   let writes = 0;
   let pos = tf.worldPosition;
@@ -500,6 +505,7 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   await c.syncTiles();
   c.menuCamera(0.016);
   assert.ok(!parked(c.creatures[0].entity), 'placed again when the tile returns');
+  assert.ok(parked(c.creatures[1].entity), 'the menu backdrop uses row 0 only: the ogre stays parked throughout');
   // no creature spawned yet: no throw
   const t = make();
   assert.doesNotThrow(() => { t.c.menuCamera(0.016); });
@@ -516,13 +522,14 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
 
 test('creature failure (throw or invalid): logs "creature failed", not retried, camera keeps working', async () => {
   for (const mode of ['throw', 'invalid']) {
-    const { c, logs, sent } = make({ spawn: async () => { if (mode === 'throw') throw new Error('nope'); return { valid: false }; } });
+    const { c, C, logs, sent } = make({ spawn: async () => { if (mode === 'throw') throw new Error('nope'); return { valid: false }; } });
     await c.ensureMenuCreature();
     assert.ok(logs.includes(mode === 'throw' ? '[DcMenuBg] creature failed nope' : '[DcMenuBg] creature failed entity not valid'), mode);
+    assert.ok(logs.includes(mode === 'throw' ? '[DcMenuBg] creature ogre failed nope' : '[DcMenuBg] creature ogre failed entity not valid'), mode + ' ogre');
     assert.equal(c.creatures[0].entity, null);
     assert.equal(c.creatures[0].spawning, false);
     await c.ensureMenuCreature();
-    assert.equal(logs.length, 1, 'no retry');
+    assert.equal(logs.length, C.CREATURES.length, 'one failure log per row, no retry');
     c.menuCamera(0.1);
     assert.equal(sent[sent.length - 1].p.active, true);
   }

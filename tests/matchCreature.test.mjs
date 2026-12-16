@@ -5,8 +5,8 @@ import { stripTypeScriptTypes } from 'node:module';
 import { createLessonMatch } from '../scripts/core/runData.ts';
 import { buildMatchView } from '../scripts/core/matchView.ts';
 
-// art-16: during a match each creature in the CREATURES table stands on the creature pad of its home chamber (first of its homeKeys on the dealt board, not taken by an earlier row).
-// Rows 1 and 2 used by the multi-creature cases are INJECTED into the lifted CREATURES table (stub templates); the shipped table has one row, the minotaur.
+// art-17: during a match each creature in the CREATURES table stands on the creature pad of its home chamber (first of its homeKeys on the dealt board, not taken by an earlier row).
+// Rows 1 and 2 used by the multi-creature cases are INJECTED into the lifted CREATURES table (stub templates); by default the table is reduced to one controlled minotaur row with the legacy five home keys (make({shipped: true}) keeps the real two-row table).
 // After a board intro it waits CREATURE_DROP_DELAY_S once the home tile has settled, falls from CREATURE_DROP_HEIGHT_M, bounces once and rests.
 // DcGameComponent.ts imports meta/worlds so it cannot be loaded: constants and methods are lifted by text (as menu-bg-verify does) and run on stubs.
 // Not exercisable here: the intro tick itself (tile drops, INTRO_MAX_S snapping, doneAt/settle) is not lifted, so intro.done / intro.snapped / endIntro
@@ -56,7 +56,9 @@ const expLift = (e) => {
 };
 
 // `extra` rows are appended to the lifted CREATURES table before the component is built (stub templates, path '@Test/<id>').
-function make({ spawn, extra = [] } = {}) {
+// By default the lifted table is reduced to ONE controlled row (the minotaur with the legacy five-key home list) so the generic behavior cases keep their fixture; { shipped: true } keeps the real shipped table untouched.
+const LEGACY_HOME_KEYS = ['bullshall', 'fightingpit', 'hornedthrone', 'mazegate', 'warroom'];
+function make({ spawn, extra = [], shipped = false } = {}) {
   const logs = [];
   const creatureSpawns = [];
   const feedback = [];
@@ -93,6 +95,10 @@ function make({ spawn, extra = [] } = {}) {
   const { H, C } = factory(Vec3, Quaternion, TemplateAsset, { get: () => ({ isServerContext: () => false }) }, { get: () => world }, class TransformComponent {},
     { LocalOnly: 'LocalOnly' }, PARK, 0, SLOTS, { get: () => camera }, slotXform, true, true, templates, null, { log: (m) => logs.push(m) },
     (name, opts) => feedback.push({ name, opts }), { sendLocally: (e, p) => events.push({ e, p }) }, 'DcIntroDoneEvent');
+  if (!shipped) {
+    C.CREATURES.length = 1;
+    C.CREATURES[0] = { ...C.CREATURES[0], homeKeys: LEGACY_HOME_KEYS };
+  }
   extra.forEach((d, k) => C.CREATURES.push({ id: d.id, template: new TemplateAsset('@Test/' + d.id), homeKeys: d.homeKeys, localX: d.localX ?? -0.7 - 0.1 * k, yawDeg: d.yawDeg ?? 0, scale: d.scale ?? 1, floorY: d.floorY ?? 0.2 }));
   const c = new H();
   return { c, C, logs, camera, creatureSpawns, feedback, events, tf: () => c.creatures[0].entity.tf };
@@ -111,8 +117,8 @@ const settle = async (c) => { await c.ensureMenuCreature(); }; // spawn finished
 const creatureLogs = (logs) => logs.filter((l) => l.startsWith('[DcCreature]'));
 const landed = (t) => t.feedback.filter((f) => f.name === 'introTileLanded');
 const startIntro = (c, full = true, keysIn = true) => { c.onIntroStart({ full }); c.intro.keysIn = keysIn; };
-const matchSetup = async (full = true) => {
-  const t = make();
+const matchSetup = async (full = true, opts = {}) => {
+  const t = make(opts);
   t.c.menuShowing = false;
   await settle(t.c);
   startIntro(t.c, full);
@@ -160,12 +166,22 @@ const unevenDts = (n) => Array.from({ length: n }, (_, i) => UNEVEN[i % UNEVEN.l
 const fixedDts = (n, dt) => Array.from({ length: n }, () => dt);
 
 test('constants and wiring: CREATURE_* values; onUpdate match branch passes the clamped dt to matchCreature; BULLS_HALL_KEY is gone', () => {
-  const { C } = make();
-  assert.equal(C.CREATURES.length, 1, 'the shipped table has exactly one row');
+  const { C } = make({ shipped: true });
+  assert.equal(C.CREATURES.length, 2, 'the shipped table has exactly two rows');
+  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre']);
   const row = C.CREATURES[0];
-  assert.equal(row.id, 'minotaur');
-  assert.deepEqual(row.homeKeys, ['bullshall', 'fightingpit', 'hornedthrone', 'mazegate', 'warroom']);
+  assert.deepEqual(row.homeKeys, ['bullshall', 'hornedthrone', 'mazegate']);
   assert.equal(row.template, C.MENU_CREATURE_TEMPLATE);
+  assert.equal(C.MENU_CREATURE_TEMPLATE.path, '@Templates/Creatures/MinotaurShapes.hstf');
+  const ogre = C.CREATURES[1];
+  assert.equal(ogre.template.path, '@Templates/Creatures/OgreShapes.hstf');
+  assert.deepEqual(ogre.homeKeys, ['fightingpit', 'warroom', 'messhall']);
+  assert.equal(ogre.localX, C.MENU_CREATURE_LOCAL_X);
+  assert.equal(ogre.yawDeg, 180);
+  assert.equal(ogre.scale, 1);
+  assert.equal(ogre.floorY, C.MENU_FLOOR_Y);
+  const all = [...row.homeKeys, ...ogre.homeKeys];
+  assert.equal(new Set(all).size, all.length, 'home sets are disjoint');
   assert.equal(row.localX, C.MENU_CREATURE_LOCAL_X);
   assert.equal(row.yawDeg, C.MENU_CREATURE_YAW_DEG);
   assert.equal(row.scale, C.MENU_CREATURE_SCALE);
@@ -177,7 +193,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(C.CREATURE_BOUNCE_S, BOUNCE);
   assert.ok(!GC.includes('BULLS_HALL_KEY'));
   assert.match(ONUPDATE_HEAD, /else if \(!this\.menuShowing && !NetworkingService\.get\(\)\.isServerContext\(\)\) \{\s+this\.ensureMenuCreature\(\)\.catch\(\(\) => undefined\);\s+this\.matchCreature\(Math\.min\(ev\.deltaTime, 0\.1\)\);/);
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-16-art-16';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-16-art-17';"));
   // the lifted helper agrees with the real slot mapping of the 20-chamber board (slot == space)
   const { c } = make();
   c.menuShowing = false;
@@ -473,33 +489,58 @@ test('(i) the same key twice: the lowest slot gets the creature', async () => {
   assertOnPad(c, C, 0.46, 6);
 });
 
-test('(i) the guided lesson board (LESSON_BOARD from real data): Fighting Pit is space/slot 18 and is the creature home (no Bull\'s Hall, War Room loses to Fighting Pit); drops onto slot 18', async () => {
+test('(i) the guided lesson board (LESSON_BOARD from real data, shipped two-row table): Mess Hall 16, War Room 17, Fighting Pit 18; the ogre takes Fighting Pit (slot 18) and drops there; the minotaur has no home and stays parked', async () => {
   const lesson = createLessonMatch();
   const names = buildMatchView(lesson.game, 0).spaces.map((s) => s.name);
   assert.equal(names.length, 20);
   const validKeys = [...between(MENU, 'const TILE_TEMPLATE_KEYS', '];').matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
   const keyOf = (n) => { const k = n.toLowerCase().replace(/[^a-z]/g, ''); return validKeys.includes(k) ? k : ''; };
   const keys = names.map(keyOf);
-  assert.equal(keys.indexOf('fightingpit'), 18);
+  assert.equal(keys.indexOf('messhall'), 16);
   assert.equal(keys.indexOf('warroom'), 17);
+  assert.equal(keys.indexOf('fightingpit'), 18);
   for (const k of ['bullshall', 'hornedthrone', 'mazegate']) assert.equal(keys.indexOf(k), -1, `${k} not on the lesson board`);
-  const { c, C, logs, feedback } = await matchSetup();
+  const { c, C, logs, feedback } = await matchSetup(true, { shipped: true });
   c.spaceKeys = keys; // what DcTileKeysEvent delivers
   for (let s = 0; s < 20; s++) {
     const w = c.wantedKey(20, s);
     if (w && w.real) tileAt(c, s, w.key);
   }
-  assert.equal(c.home().slot, 18);
-  assert.equal(c.home().key, 'fightingpit');
-  // slot 17 (War Room) settling first does not start anything; only the home slot does
+  assert.equal(c.home(0).slot, -1, 'minotaur: no home on the lesson board');
+  assert.equal(c.home(1).slot, 18);
+  assert.equal(c.home(1).key, 'fightingpit');
+  // slot 17 (War Room) settling first does not start anything; only the ogre's first free home does
   c.intro.done[17] = true;
   for (let i = 0; i < 100; i++) frame(c);
-  assert.ok(parked(c));
+  assert.ok(parked(c, 0));
+  assert.ok(parked(c, 1));
   c.intro.done[18] = true;
   for (let i = 0; i < 80; i++) frame(c);
-  assertOnPad(c, C, 0.46, 18);
-  assert.deepEqual(creatureLogs(logs), ['[DcCreature] minotaur slot=18 key=fightingpit']);
+  assert.ok(parked(c, 0), 'minotaur stays parked');
+  assertOnPad(c, C, 0.46, 18, 1);
+  assert.deepEqual(creatureLogs(logs), ['[DcCreature] ogre slot=18 key=fightingpit'], 'no parked verdict while the intro runs');
+  c.intro = null; // intro over: the minotaur's parked verdict is now logged once
+  for (let i = 0; i < 3; i++) frame(c);
+  assert.deepEqual(creatureLogs(logs), ['[DcCreature] ogre slot=18 key=fightingpit', '[DcCreature] minotaur parked']);
+  assert.ok(parked(c, 0));
   assert.equal(feedback.filter((f) => f.name === 'introTileLanded').length, 1);
+});
+
+test('shipped table: a board holding both home sets places both, each on its own chamber, in table order; disjoint sets never contest', async () => {
+  const { c, C } = make({ shipped: true });
+  c.menuShowing = false;
+  await settle(c);
+  tileAt(c, 3, 'mazegate'); tileAt(c, 5, 'warroom'); tileAt(c, 9, 'hornedthrone'); tileAt(c, 12, 'fightingpit'); tileAt(c, 14, 'messhall');
+  assert.deepEqual(c.home(0), { slot: 9, key: 'hornedthrone' }, 'hornedthrone outranks mazegate');
+  assert.deepEqual(c.home(1), { slot: 12, key: 'fightingpit' });
+  frame(c);
+  assertOnPad(c, C, 0.46, 9, 0);
+  assertOnPad(c, C, 0.46, 12, 1);
+  // the minotaur takes its first key in table order (bullshall > hornedthrone > mazegate), the ogre its own (fightingpit > warroom > messhall)
+  tileAt(c, 7, 'bullshall');
+  assert.equal(c.home(0).slot, 7);
+  assert.equal(c.home(0).key, 'bullshall');
+  assert.equal(c.home(1).slot, 12);
 });
 
 // ---------------------------------------------------------------- (j) drop timeline
