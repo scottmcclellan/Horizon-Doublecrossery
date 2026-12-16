@@ -320,6 +320,9 @@
       <!-- Main screen: title, Play (largest), Scrimmage, Options (smallest) -->
       <Grid Visibility="{Binding showMain, Converter={StaticResource BoolToVis}}">
         <Image Margin="60,60,0,0" Width="960" Height="490" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding titleLogo}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <!-- Invisible tap area over the title: five taps open the debug bestiary (DcMenu.ts handleTitleTap) -->
+        <Button Style="{StaticResource DcSeg}" Margin="60,60,0,0" Width="960" Height="490" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0"
+                Command="{Binding events.onTitleTap}"/>
         <Button Style="{StaticResource DcPaintPlay}" Margin="175,1350,0,0" Width="730" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onDungeonRun}"/>
         <Button Style="{StaticResource DcPaintScrimmage}" Margin="170,1680,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
@@ -434,6 +437,36 @@
         </Grid>
         <Button Style="{StaticResource DcPaintBack}" Margin="270,1600,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onOptionsBack}"/>
+      </Grid>
+
+      <!-- Debug bestiary (five title taps): creature name card at the top, Prev / Back / Next along the bottom; the 3D view shows the creature on its chambers -->
+      <Grid Visibility="{Binding showBestiary, Converter={StaticResource BoolToVis}}">
+        <Grid Margin="140,170,0,0" Width="800" Height="250" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Border Margin="24" Background="#E00B1020" CornerRadius="12"/>
+          <Image Width="800" Height="250" Source="{Binding panelFrameImg}" Stretch="Fill"/>
+          <StackPanel Orientation="Vertical" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Text="BESTIARY" FontSize="36" Foreground="#FFF49D37" TextAlignment="Center" HorizontalAlignment="Center"/>
+            <Viewbox Width="660" Height="90" Stretch="Uniform" StretchDirection="DownOnly">
+              <TextBlock Text="{Binding bestiaryName}" FontSize="80" Foreground="#FFFFD23F" TextAlignment="Center"/>
+            </Viewbox>
+            <Viewbox Width="660" Height="50" Stretch="Uniform" StretchDirection="DownOnly">
+              <TextBlock Text="{Binding bestiaryTiles}" FontSize="40" Foreground="#FFF3E6C8" TextAlignment="Center"/>
+            </Viewbox>
+          </StackPanel>
+        </Grid>
+        <TextBlock Margin="0,1960,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Text="{Binding bestiaryCount}" FontSize="54" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcPlateBtn}" Margin="70,2060,0,0" Width="280" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onBestiaryPrev}">
+          <TextBlock Text="&#x25C0; Prev" FontSize="56" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+        <Button Style="{StaticResource DcPlateBtn}" Margin="400,2060,0,0" Width="280" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onBestiaryBack}">
+          <TextBlock Text="Back" FontSize="56" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+        <Button Style="{StaticResource DcPlateBtn}" Margin="730,2060,0,0" Width="280" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onBestiaryNext}">
+          <TextBlock Text="Next &#x25B6;" FontSize="56" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
       </Grid>
 
       <!-- Intro caption: lower third, shown only while the board tiles fall in (DcMenu.ts showCaption). Never takes taps. -->

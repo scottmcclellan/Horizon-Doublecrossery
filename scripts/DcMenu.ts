@@ -214,6 +214,25 @@ const LOAD_PHRASES = [
 
 /** DcHud -> DcMenu: show the menu (the HUD hides itself). */
 export const DcShowMenuEvent = new LocalEvent('Dc-ShowMenu', DcMenuEmptyPayload);
+/** DcMenu -> DcGameComponent: debug bestiary. open=false closes it; step moves to the next (+1) or previous (-1) creature (0 = keep). */
+@serializable()
+export class DcBestiaryPayload {
+  @property() readonly open: boolean = false;
+  @property() readonly step: number = 0;
+}
+export const DcBestiaryEvent = new LocalEvent('Dc-Bestiary', DcBestiaryPayload);
+/** DcGameComponent -> DcMenu: the creature the bestiary now shows (name, its home chambers, 1-based index of count). */
+@serializable()
+export class DcBestiaryInfoPayload {
+  @property() readonly name: string = '';
+  @property() readonly tiles: string = '';
+  @property() readonly index: number = 0;
+  @property() readonly count: number = 0;
+}
+export const DcBestiaryInfoEvent = new LocalEvent('Dc-BestiaryInfo', DcBestiaryInfoPayload);
+/** Title taps that open the bestiary, and the window (s) they must fall within. */
+const BESTIARY_TAPS = 5;
+const BESTIARY_TAP_WINDOW_S = 3;
 
 /** Event pace: 'normal' popups wait for a tap, 'fast' popups dismiss themselves (DcHud). */
 export type DcPace = 'normal' | 'fast';
@@ -311,10 +330,19 @@ class DcLevelPayload {
 const onMusicLevel = new UiEvent('DcMenu-onMusicLevel', DcLevelPayload);
 const onSfxLevel = new UiEvent('DcMenu-onSfxLevel', DcLevelPayload);
 const onToggleHaptics = new UiEvent('DcMenu-onToggleHaptics');
+const onTitleTap = new UiEvent('DcMenu-onTitleTap');
+const onBestiaryPrev = new UiEvent('DcMenu-onBestiaryPrev');
+const onBestiaryNext = new UiEvent('DcMenu-onBestiaryNext');
+const onBestiaryBack = new UiEvent('DcMenu-onBestiaryBack');
 
 @uiViewModel()
 export class DcMenuViewModel extends UiViewModel {
   public showMain: boolean = true;
+  /** Debug bestiary (five title taps): creature name, its home chambers and 'n / count'. */
+  public showBestiary: boolean = false;
+  public bestiaryName: string = '';
+  public bestiaryTiles: string = '';
+  public bestiaryCount: string = '';
   /** Load screen over the menu at first launch; loadingOpacity fades it out. */
   public showLoading: boolean = true;
   public loadingOpacity: number = 1;
@@ -401,6 +429,10 @@ export class DcMenuViewModel extends UiViewModel {
     onMusicLevel,
     onSfxLevel,
     onToggleHaptics,
+    onTitleTap,
+    onBestiaryPrev,
+    onBestiaryNext,
+    onBestiaryBack,
   };
 }
 
@@ -422,6 +454,9 @@ export class DcMenu extends Component {
   /** True while the intro caption is up. */
   private captionOn = false;
   private captionAge = 0;
+  /** Session clock and the times of recent title taps (bestiary opens on BESTIARY_TAPS within BESTIARY_TAP_WINDOW_S). */
+  private clockT = 0;
+  private titleTaps: number[] = [];
 
   @subscribe(OnEntityStartEvent, {execution: ExecuteOn.Everywhere})
   onStart(): void {
@@ -489,6 +524,7 @@ export class DcMenu extends Component {
   @subscribe(OnWorldUpdateEvent, {execution: ExecuteOn.Everywhere})
   onLoadUpdate(ev: OnWorldUpdateEventPayload): void {
     this.tickCaption(ev.deltaTime);
+    this.clockT += Math.min(ev.deltaTime, 0.1);
     if (this.loadDone || this.customUi === null) return;
     this.loadT += Math.min(ev.deltaTime, 0.1);
     if (this.loadReadyAt < 0 && this.loadT >= LOAD_MAX_S) {
@@ -550,6 +586,7 @@ export class DcMenu extends Component {
     this.viewModel.showScrimmage = scrimmage;
     this.viewModel.showOptions = options;
     this.viewModel.showHow = false;
+    this.viewModel.showBestiary = false;
   }
 
   private showMenu(): void {
@@ -780,5 +817,61 @@ export class DcMenu extends Component {
   handleModeFast(): void {
     dcFeedback('buttonTap');
     this.guard(() => this.setMode('fast'));
+  }
+
+  /** Title logo taps: five within BESTIARY_TAP_WINDOW_S open the debug bestiary (no tap sound, so the title stays a plain logo). */
+  @subscribe(onTitleTap, {execution: ExecuteOn.Everywhere})
+  handleTitleTap(): void {
+    this.guard(() => {
+      if (this.customUi === null || !this.viewModel.showMain || this.viewModel.showLoading) return;
+      this.titleTaps.push(this.clockT);
+      this.titleTaps = this.titleTaps.filter(t => this.clockT - t <= BESTIARY_TAP_WINDOW_S);
+      console.log(`[DcBestiary] title tap ${this.titleTaps.length}/${BESTIARY_TAPS}`);
+      if (this.titleTaps.length < BESTIARY_TAPS) return;
+      this.titleTaps = [];
+      dcFeedback('buttonTap');
+      this.showScreen(false, false, false);
+      this.viewModel.showTint = false;
+      this.viewModel.showBestiary = true;
+      console.log('[DcBestiary] open');
+      EventService.sendLocally(DcBestiaryEvent, {open: true, step: 0});
+    });
+  }
+
+  @subscribe(DcBestiaryInfoEvent, {execution: ExecuteOn.Everywhere})
+  onBestiaryInfo(p: DcBestiaryInfoPayload): void {
+    this.guard(() => {
+      this.viewModel.bestiaryName = p.name;
+      this.viewModel.bestiaryTiles = p.tiles;
+      this.viewModel.bestiaryCount = `${p.index} / ${p.count}`;
+    });
+  }
+
+  @subscribe(onBestiaryPrev, {execution: ExecuteOn.Everywhere})
+  handleBestiaryPrev(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => {
+      if (this.viewModel.showBestiary) EventService.sendLocally(DcBestiaryEvent, {open: true, step: -1});
+    });
+  }
+
+  @subscribe(onBestiaryNext, {execution: ExecuteOn.Everywhere})
+  handleBestiaryNext(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => {
+      if (this.viewModel.showBestiary) EventService.sendLocally(DcBestiaryEvent, {open: true, step: 1});
+    });
+  }
+
+  @subscribe(onBestiaryBack, {execution: ExecuteOn.Everywhere})
+  handleBestiaryBack(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => {
+      if (!this.viewModel.showBestiary) return;
+      EventService.sendLocally(DcBestiaryEvent, {open: false, step: 0});
+      this.viewModel.showTint = true;
+      this.showScreen(true, false, false);
+      console.log('[DcBestiary] closed');
+    });
   }
 }
