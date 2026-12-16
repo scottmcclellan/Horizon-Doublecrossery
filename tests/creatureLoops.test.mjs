@@ -25,6 +25,10 @@ const SHRINE_URL = new URL('../design-docs/tiles/models/shrine-guardians-parts/s
 const haveShrine = fs.existsSync(SHRINE_URL);
 const THIEF_URL = new URL('../design-docs/tiles/models/thief-parts/thief_keyframes.json', import.meta.url);
 const haveThief = fs.existsSync(THIEF_URL);
+const VAMP_URL = new URL('../design-docs/tiles/models/vampire-parts/vampire_keyframes.json', import.meta.url);
+const haveVamp = fs.existsSync(VAMP_URL);
+const WIZ_URL = new URL('../design-docs/tiles/models/wizard-parts/wizard_keyframes.json', import.meta.url);
+const haveWiz = fs.existsSync(WIZ_URL);
 const src = fs.readFileSync(new URL('../scripts/Creatures/CreatureLoopAnimator.ts', import.meta.url), 'utf8');
 
 const finite = (a) => a.every((n) => typeof n === 'number' && Number.isFinite(n));
@@ -339,6 +343,54 @@ test('thief matches thief_keyframes.json', { skip: haveThief ? false : 'design-d
   });
   l.posPivots.forEach((p, i) => {
     assert.equal(l.pos[i].length, 3 * 51, 'pos length ' + p);
+    l.pos[i].forEach((v, n) => near(v, J.loop.pos[i][n], 1e-4, 'pos ' + p + ' ' + n));
+  });
+});
+
+test('vampire matches vampire_keyframes.json', { skip: haveVamp ? false : 'design-docs vampire export not present (design-docs is not in git)' }, () => {
+  const J = JSON.parse(fs.readFileSync(VAMP_URL, 'utf8'));
+  const l = CREATURE_LOOPS.vampire;
+  assert.equal(l.seconds, J.loop.seconds);
+  assert.equal(l.seconds, 5);
+  assert.equal(l.times.length, J.loop.times.length);
+  assert.equal(l.times.length, 31);
+  assert.deepEqual(l.pivots, J.pivots);
+  assert.deepEqual(l.pivots, ['coffin', 'lid', 'torso', 'head', 'jaw', 'collar_L', 'collar_R', 'upperarm_L', 'forearm_L', 'fingers_L', 'upperarm_R', 'forearm_R', 'hand_R', 'fingers_R']);
+  assert.deepEqual(l.posPivots, J.pos_pivots);
+  assert.deepEqual(l.posPivots, ['torso', 'head']);
+  assert.deepEqual(l.pivots.filter((_, i) => l.rot[i].length === 0), ['coffin']);
+  assert.equal(l.pivots.filter((_, i) => l.rot[i].length === 4 * 31).length, 13);
+  l.times.forEach((t, k) => near(t, J.loop.times[k], 1e-4, 'time ' + k));
+  l.pivots.forEach((p, i) => {
+    assert.equal(l.rot[i].length, J.loop.rot[i].length, 'rot length ' + p);
+    l.rot[i].forEach((v, n) => near(v, J.loop.rot[i][n], 1e-4, 'rot ' + p + ' ' + n));
+  });
+  l.posPivots.forEach((p, i) => {
+    assert.equal(l.pos[i].length, 3 * 31, 'pos length ' + p);
+    l.pos[i].forEach((v, n) => near(v, J.loop.pos[i][n], 1e-4, 'pos ' + p + ' ' + n));
+  });
+});
+
+test('wizard matches wizard_keyframes.json', { skip: haveWiz ? false : 'design-docs wizard export not present (design-docs is not in git)' }, () => {
+  const J = JSON.parse(fs.readFileSync(WIZ_URL, 'utf8'));
+  const l = CREATURE_LOOPS.wizard;
+  assert.equal(l.seconds, J.loop.seconds);
+  assert.equal(l.seconds, 4);
+  assert.equal(l.times.length, J.loop.times.length);
+  assert.equal(l.times.length, 59);
+  assert.deepEqual(l.pivots, J.pivots);
+  assert.deepEqual(l.pivots, ['base', 'torso', 'head', 'beard', 'hat_tip', 'arm_L', 'forearm_L', 'imp', 'imp_wing_L', 'imp_wing_R', 'arm_R', 'forearm_R', 'hand_R', 'fingers_R']);
+  assert.deepEqual(l.posPivots, J.pos_pivots);
+  assert.deepEqual(l.posPivots, ['torso', 'head', 'imp']);
+  assert.deepEqual(l.pivots.filter((_, i) => l.rot[i].length === 0), ['base']);
+  assert.equal(l.pivots.filter((_, i) => l.rot[i].length === 4 * 59).length, 13);
+  l.times.forEach((t, k) => near(t, J.loop.times[k], 1e-4, 'time ' + k));
+  l.pivots.forEach((p, i) => {
+    assert.equal(l.rot[i].length, J.loop.rot[i].length, 'rot length ' + p);
+    l.rot[i].forEach((v, n) => near(v, J.loop.rot[i][n], 1e-4, 'rot ' + p + ' ' + n));
+  });
+  l.posPivots.forEach((p, i) => {
+    assert.equal(l.pos[i].length, 3 * 59, 'pos length ' + p);
     l.pos[i].forEach((v, n) => near(v, J.loop.pos[i][n], 1e-4, 'pos ' + p + ' ' + n));
   });
 });
