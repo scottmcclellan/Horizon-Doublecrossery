@@ -23,6 +23,8 @@ const SLIME_URL = new URL('../design-docs/tiles/models/slime-parts/slime_keyfram
 const haveSlime = fs.existsSync(SLIME_URL);
 const SHRINE_URL = new URL('../design-docs/tiles/models/shrine-guardians-parts/shrineguardians_keyframes.json', import.meta.url);
 const haveShrine = fs.existsSync(SHRINE_URL);
+const THIEF_URL = new URL('../design-docs/tiles/models/thief-parts/thief_keyframes.json', import.meta.url);
+const haveThief = fs.existsSync(THIEF_URL);
 const src = fs.readFileSync(new URL('../scripts/Creatures/CreatureLoopAnimator.ts', import.meta.url), 'utf8');
 
 const finite = (a) => a.every((n) => typeof n === 'number' && Number.isFinite(n));
@@ -315,4 +317,28 @@ test('constant (single-key) track and zero-length guard', () => {
   let out;
   sampleRotFn.call({ setRot: (_n, x, y, z, w) => { out = [x, y, z, w]; } }, 'p', [0, 0.6, 0, 0.8], 7, 0.3);
   near(out[1], 0.6, 1e-9, 'y'); near(out[3], 0.8, 1e-9, 'w');
+});
+
+test('thief matches thief_keyframes.json', { skip: haveThief ? false : 'design-docs thief export not present (design-docs is not in git)' }, () => {
+  const J = JSON.parse(fs.readFileSync(THIEF_URL, 'utf8'));
+  const l = CREATURE_LOOPS.thief;
+  assert.equal(l.seconds, J.loop.seconds);
+  assert.equal(l.seconds, 5);
+  assert.equal(l.times.length, J.loop.times.length);
+  assert.equal(l.times.length, 51);
+  assert.deepEqual(l.pivots, J.pivots);
+  assert.deepEqual(l.pivots, ['sack', 'legs', 'pelvis', 'torso', 'head', 'cloak', 'upperarm_L', 'forearm_L', 'hand_L', 'upperarm_R', 'forearm_R', 'hand_R', 'coin']);
+  assert.deepEqual(l.posPivots, J.pos_pivots);
+  assert.deepEqual(l.posPivots, ['pelvis', 'torso', 'coin']);
+  assert.deepEqual(l.pivots.filter((_, i) => l.rot[i].length === 0), ['sack', 'legs', 'pelvis']);
+  assert.equal(l.pivots.filter((_, i) => l.rot[i].length === 4 * 51).length, 10);
+  l.times.forEach((t, k) => near(t, J.loop.times[k], 1e-4, 'time ' + k));
+  l.pivots.forEach((p, i) => {
+    assert.equal(l.rot[i].length, J.loop.rot[i].length, 'rot length ' + p);
+    l.rot[i].forEach((v, n) => near(v, J.loop.rot[i][n], 1e-4, 'rot ' + p + ' ' + n));
+  });
+  l.posPivots.forEach((p, i) => {
+    assert.equal(l.pos[i].length, 3 * 51, 'pos length ' + p);
+    l.pos[i].forEach((v, n) => near(v, J.loop.pos[i][n], 1e-4, 'pos ' + p + ' ' + n));
+  });
 });

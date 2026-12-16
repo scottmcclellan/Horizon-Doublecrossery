@@ -11,6 +11,7 @@ import {WYRM_IDLE} from './wyrmIdle';
 import {LICH_IDLE} from './lichIdle';
 import {SLIME_IDLE} from './slimeIdle';
 import {SHRINEGUARDIANS_IDLE} from './shrineGuardiansIdle';
+import {THIEF_IDLE} from './thiefIdle';
 import type {CreatureLoop} from './creatureLoopTypes';
 
 export const CREATURE_LOOPS: Record<string, CreatureLoop> = {
@@ -22,4 +23,5 @@ export const CREATURE_LOOPS: Record<string, CreatureLoop> = {
   lich: LICH_IDLE,
   slime: SLIME_IDLE,
   shrineguardians: SHRINEGUARDIANS_IDLE,
+  thief: THIEF_IDLE,
 };
