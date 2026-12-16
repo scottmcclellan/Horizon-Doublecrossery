@@ -1216,6 +1216,62 @@
             "version": "0.0.1"
         },
         {
+            "name": "trashbyrdsteam/ogre_part_axe_fbx_85440c23",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_forearm_L_fbx_9866cbcc",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_forearm_R_fbx_b6f37f7b",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_head_fbx_293144cc",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_hoof_L_fbx_25d8684b",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_hoof_R_fbx_70d9b27c",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_pelvis_fbx_f38525b5",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_shin_L_fbx_f69f7ee6",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_shin_R_fbx_f9f7b3d0",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_thigh_L_fbx_c557589d",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_thigh_R_fbx_83129ee6",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_torso_fbx_0a152985",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_upperarm_L_fbx_5af48fa7",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/ogre_part_upperarm_R_fbx_f6ce31d4",
+            "version": "0.0.1"
+        },
+        {
             "name": "trashbyrdsteam/ogre_png_7ac7bd22",
             "version": "0.0.1"
         },
@@ -1768,59 +1824,63 @@
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_torso_fbx_0a152985",
+            "name": "trashbyrdsteam/skeleton_basecolor_png_8e8f5d80",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_pelvis_fbx_f38525b5",
+            "name": "trashbyrdsteam/skeleton_part_forearm_L_fbx_d7bc28fd",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_head_fbx_293144cc",
+            "name": "trashbyrdsteam/skeleton_part_forearm_R_fbx_493c666a",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_hoof_L_fbx_25d8684b",
+            "name": "trashbyrdsteam/skeleton_part_shin_L_fbx_f9b17522",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_shin_L_fbx_f69f7ee6",
+            "name": "trashbyrdsteam/skeleton_part_thigh_L_fbx_de0da1d4",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_thigh_L_fbx_c557589d",
+            "name": "trashbyrdsteam/skeleton_part_hoof_R_fbx_0098e4b3",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_forearm_L_fbx_9866cbcc",
+            "name": "trashbyrdsteam/skeleton_part_thigh_R_fbx_4bbae5d2",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_forearm_R_fbx_b6f37f7b",
+            "name": "trashbyrdsteam/skeleton_part_axe_fbx_20ec1a72",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_upperarm_R_fbx_f6ce31d4",
+            "name": "trashbyrdsteam/skeleton_part_head_fbx_7027492b",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_upperarm_L_fbx_5af48fa7",
+            "name": "trashbyrdsteam/skeleton_part_upperarm_R_fbx_a99caa53",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_axe_fbx_85440c23",
+            "name": "trashbyrdsteam/skeleton_part_shin_R_fbx_7cdc5966",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_hoof_R_fbx_70d9b27c",
+            "name": "trashbyrdsteam/skeleton_part_upperarm_L_fbx_5cf65be6",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_shin_R_fbx_f9f7b3d0",
+            "name": "trashbyrdsteam/skeleton_part_pelvis_fbx_b2a8712e",
             "version": "0.0.1"
         },
         {
-            "name": "trashbyrdsteam/ogre_part_thigh_R_fbx_83129ee6",
+            "name": "trashbyrdsteam/skeleton_part_hoof_L_fbx_b509e345",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/skeleton_part_torso_fbx_a221c9f8",
             "version": "0.0.1"
         }
     ]
