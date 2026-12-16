@@ -1,6 +1,7 @@
 {
   "entries": [
     {
+      "author": "meta",
       "files": [
         {
           "contentHash": "83cb9b46cd1e6671",
@@ -19,9 +20,12 @@
       ],
       "listingId": "1924877038174401",
       "name": "whimsy_and_wonder_QZAAJ1900488",
-      "path": "Audio/Music/meta/meta/whimsy_and_wonder_QZAAJ1900488"
+      "packageName": "whimsy_and_wonder_QZAAJ1900488",
+      "path": "Audio/Music/meta/meta/whimsy_and_wonder_QZAAJ1900488",
+      "version": "0.0.1"
     },
     {
+      "author": "meta",
       "files": [
         {
           "contentHash": "83cb9b46cd1e6671",
@@ -40,9 +44,12 @@
       ],
       "listingId": "1717623632988134",
       "name": "scale_QZAAJ2203934",
-      "path": "Audio/Music/meta/scale_QZAAJ2203934"
+      "packageName": "scale_QZAAJ2203934",
+      "path": "Audio/Music/meta/scale_QZAAJ2203934",
+      "version": "0.0.1"
     },
     {
+      "author": "meta",
       "files": [
         {
           "contentHash": "1507acf595d1889b",
@@ -61,7 +68,9 @@
       ],
       "listingId": "26279033568437311",
       "name": "FBsfx_UI_Click_Warm",
-      "path": "Audio/Sfx/Click/meta/FBsfx_UI_Click_Warm"
+      "packageName": "FBsfx_UI_Click_Warm",
+      "path": "Audio/Sfx/Click/meta/FBsfx_UI_Click_Warm",
+      "version": "0.0.1"
     },
     {
       "author": "meta",
