@@ -22,7 +22,7 @@ const between = (src, from, to) => {
   return src.slice(a, b);
 };
 const near = (x, y, e = 1e-9) => assert.ok(Math.abs(x - y) < e, `${x} vs ${y}`);
-const CONST_SRC = between(GC, '// Main-menu backdrop:', '// Intro camera tuning');
+const CONST_SRC = between(GC, 'const SKELETON_SPREAD_M', '// Intro camera tuning');
 const METHODS_SRC = between(GC, '/** Menu entered', '/** HUD: a new board is starting');
 const INTRO_START_SRC = between(GC, '@subscribe(DcIntroStartEvent', "/** The HUD's 13 s intro watchdog");
 const INTRO_ABORT_SRC = between(GC, '@subscribe(DcIntroAbortEvent', '/** Spawns the dust puffs');
@@ -42,6 +42,7 @@ class Vec3 { constructor(x, y, z) { this.x = x; this.y = y; this.z = z; } }
 Vec3.up = new Vec3(0, 1, 0);
 const Quaternion = { fromAxisAngle: (axis, angle) => ({ axis, angle }) };
 class TemplateAsset { constructor(path) { this.path = path; } }
+class AnimatorStub {}
 const PARK = 5000;
 const SLOTS = 20;
 // Stub layout depends on aspect so an aspect change is observable. Left column (slots 0..9) is flipped.
@@ -71,7 +72,7 @@ function make({ spawn, extra = [], shipped = false } = {}) {
     ${CREATURES_FIELD}
     menuShowing = true; menuOrbitT = 0; menuLogPending = true;
     tiles = []; pool = {}; slabs = []; slabPool = [[], [], [], []]; spaceKeys = []; keysSig = ''; syncing = false; intro = null; boardLen = 20;
-    spawnFailed = []; quickLandings = 0; poseActive = false; syncRequests = 0;
+    bestiaryIdx = -1; bestiaryStages = []; bestiaryT = 0; bestiaryFocus = null; spawnFailed = []; quickLandings = 0; poseActive = false; syncRequests = 0;
     home(i = 0) { this.assignCreatureHomes(); return { slot: this.creatures[i].homeSlot, key: this.creatures[i].homeKey }; }
     ensureTray() { return Promise.resolve(); } ensureDustPool() { return Promise.resolve(); } logFxFailure() {} releasePose() {} parkDust() {}
     requestTileSync() { this.syncRequests++; } checkMenuReady() {} sendPose() {}
@@ -80,7 +81,7 @@ function make({ spawn, extra = [], shipped = false } = {}) {
   return H;`;
   const consts = stripTypeScriptTypes(CONST_SRC);
   const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'TransformComponent', 'NetworkMode', 'PARK_X', 'TILE_Y', 'SLOT_COUNT',
-    'CameraService', 'tileSlotTransform', 'TILE_BOARD_MOCK', 'REAL_TILES_ENABLED', 'TEMPLATES', 'MENU_TILE_KEYS_UNUSED', 'console', 'dcFeedback', 'EventService', 'DcIntroDoneEvent'];
+    'CameraService', 'tileSlotTransform', 'TILE_BOARD_MOCK', 'REAL_TILES_ENABLED', 'TEMPLATES', 'MENU_TILE_KEYS_UNUSED', 'console', 'dcFeedback', 'EventService', 'DcIntroDoneEvent', 'MinotaurShapeAnimator', 'resetMenuZoom', 'stepMenuZoom', 'MENU_ZOOM_MIN'];
   const helpers = `const SLOT_ROWS = 10;\n${stripTypeScriptTypes(SLOT_TO_SPACE_SRC)}\n${stripTypeScriptTypes(MOCK_SRC)}`;
   const factory = new Function(...names, `${consts}\n${helpers}\n${src.replace('return H;', '')}\nreturn {H, C: {${NAMES.join(',')}}};`);
   const world = {
@@ -88,18 +89,19 @@ function make({ spawn, extra = [], shipped = false } = {}) {
       creatureSpawns.push(opts);
       if (spawn) return spawn(opts);
       const tf = { worldPosition: opts.position, worldRotation: opts.rotation };
-      return { valid: true, tf, getComponent: () => tf };
+      const e = { valid: true, tf, phases: [], getComponent: (k) => (k === AnimatorStub ? { setPhase: (v) => e.phases.push(v) } : tf) };
+      return e;
     },
   };
   const templates = Object.fromEntries(TEMPLATE_KEYS.map((k) => [k, {}]));
   const { H, C } = factory(Vec3, Quaternion, TemplateAsset, { get: () => ({ isServerContext: () => false }) }, { get: () => world }, class TransformComponent {},
     { LocalOnly: 'LocalOnly' }, PARK, 0, SLOTS, { get: () => camera }, slotXform, true, true, templates, null, { log: (m) => logs.push(m) },
-    (name, opts) => feedback.push({ name, opts }), { sendLocally: (e, p) => events.push({ e, p }) }, 'DcIntroDoneEvent');
+    (name, opts) => feedback.push({ name, opts }), { sendLocally: (e, p) => events.push({ e, p }) }, 'DcIntroDoneEvent', AnimatorStub, () => {}, () => 1, 0.5);
   if (!shipped) {
     C.CREATURES.length = 1;
     C.CREATURES[0] = { ...C.CREATURES[0], homeKeys: LEGACY_HOME_KEYS };
   }
-  extra.forEach((d, k) => C.CREATURES.push({ id: d.id, template: new TemplateAsset('@Test/' + d.id), homeKeys: d.homeKeys, localX: d.localX ?? -0.7 - 0.1 * k, yawDeg: d.yawDeg ?? 0, scale: d.scale ?? 1, floorY: d.floorY ?? 0.2 }));
+  extra.forEach((d, k) => C.CREATURES.push({ id: d.id, template: new TemplateAsset('@Test/' + d.id), homeKeys: d.homeKeys, localX: d.localX ?? -0.7 - 0.1 * k, yawDeg: d.yawDeg ?? 0, scale: d.scale ?? 1, floorY: d.floorY ?? 0.2, spreadM: d.spreadM }));
   const c = new H();
   return { c, C, logs, camera, creatureSpawns, feedback, events, tf: () => c.creatures[0].entity.tf };
 }
@@ -130,21 +132,30 @@ const floorY = (C) => 0 + C.MENU_FLOOR_Y;
 const rowLocalX = (C, i) => (i === 0 ? C.MENU_CREATURE_LOCAL_X : C.CREATURES[i].localX);
 const rowFloor = (C, i) => (i === 0 ? C.MENU_FLOOR_Y : C.CREATURES[i].floorY);
 const rowYaw = (C, i) => (i === 0 ? C.MENU_CREATURE_YAW_DEG : C.CREATURES[i].yawDeg);
-const expectPad = (C, aspect, slot, i = 0) => {
+// Tile-local (x along the tile's long axis, z across it) rotated by the tile yaw (flipped tiles are turned half a circle).
+const expectPad = (C, aspect, slot, i = 0, ox = 0, oz = 0) => {
   const p = slotXform(aspect, slot);
   const yaw = p.flipped ? Math.PI : 0;
-  const lx = rowLocalX(C, i);
-  return { x: p.x + lx * Math.cos(yaw), z: p.z - lx * Math.sin(yaw), yaw };
+  const lx = rowLocalX(C, i) + ox;
+  return { x: p.x + lx * Math.cos(yaw) + oz * Math.sin(yaw), z: p.z - lx * Math.sin(yaw) + oz * Math.cos(yaw), yaw };
 };
+const spreadOf = (C, i) => C.CREATURES[i].spreadM ?? [[0, 0]];
+const copiesOf = (c, i) => [c.creatures[i].entity, ...c.creatures[i].extras];
+// Every copy of creature i stands at its own offset on the same chamber, all with the same yaw.
 const assertOnPad = (c, C, aspect, slot, i = 0) => {
-  const e = expectPad(C, aspect, slot, i);
-  const tf = c.creatures[i].entity.tf;
-  near(tf.worldPosition.x, e.x); near(tf.worldPosition.z, e.z);
-  assert.equal(tf.worldPosition.y, rowFloor(C, i), 'floor height exactly');
-  near(tf.worldRotation.angle, e.yaw + (rowYaw(C, i) * Math.PI) / 180);
-  assert.equal(tf.worldRotation.axis, Vec3.up);
-  const m = c.creaturePad(slot, i);
-  near(m.x, e.x); near(m.z, e.z); near(m.yaw, e.yaw);
+  const spread = spreadOf(C, i);
+  const copies = copiesOf(c, i);
+  assert.equal(copies.length, spread.length, 'one entity per spread entry');
+  spread.forEach(([ox, oz], k) => {
+    const e = expectPad(C, aspect, slot, i, ox, oz);
+    const tf = copies[k].tf;
+    near(tf.worldPosition.x, e.x); near(tf.worldPosition.z, e.z);
+    assert.equal(tf.worldPosition.y, rowFloor(C, i), 'floor height exactly');
+    near(tf.worldRotation.angle, e.yaw + (rowYaw(C, i) * Math.PI) / 180);
+    assert.equal(tf.worldRotation.axis, Vec3.up);
+    const m = c.creaturePad(slot, i, ox, oz);
+    near(m.x, e.x); near(m.z, e.z); near(m.yaw, e.yaw);
+  });
 };
 // Runs frames with the given dts. `before(i, T)` runs ahead of frame i. Samples: T = drop clock (sum of clamped dt since arming, accumulated like the component), pose and feedback count.
 function run(t, dts, { before } = {}) {
@@ -177,14 +188,18 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(ogre.template.path, '@Templates/Creatures/OgreShapes.hstf');
   assert.deepEqual(ogre.homeKeys, ['fightingpit', 'warroom', 'messhall']);
   assert.equal(ogre.localX, C.MENU_CREATURE_LOCAL_X);
-  assert.equal(ogre.yawDeg, 180);
+  assert.equal(ogre.yawDeg, C.MENU_CREATURE_YAW_DEG);
+  assert.equal(C.MENU_CREATURE_YAW_DEG, 90);
   assert.equal(ogre.scale, 1);
   assert.equal(ogre.floorY, C.MENU_FLOOR_Y);
   const skel = C.CREATURES[2];
   assert.equal(skel.template.path, '@Templates/Creatures/SkeletonShapes.hstf');
   assert.deepEqual(skel.homeKeys, ['ossuary', 'bonestacks', 'catacombstairs']);
   assert.equal(skel.localX, C.MENU_CREATURE_LOCAL_X);
-  assert.equal(skel.yawDeg, 180);
+  assert.equal(skel.yawDeg, C.MENU_CREATURE_YAW_DEG);
+  assert.deepEqual(skel.spreadM, [[0.1, -0.2], [-0.1, 0.2]], 'two skeletons');
+  assert.equal(ogre.spreadM, undefined);
+  assert.equal(row.spreadM, undefined);
   assert.equal(skel.scale, 1);
   assert.equal(skel.floorY, C.MENU_FLOOR_Y);
   const sets = [row.homeKeys, ogre.homeKeys, skel.homeKeys];
@@ -989,7 +1004,8 @@ test('(o) the home tile entity vanishing mid-fall parks the creature (position P
 });
 
 // ================================================================ multi-creature cases (rows 1 and 2 injected into the lifted CREATURES table)
-const okEntity = (opts) => { const tf = { worldPosition: opts.position, worldRotation: opts.rotation }; return { valid: true, tf, getComponent: () => tf }; };
+const okEntity = (opts) => { const tf = { worldPosition: opts.position, worldRotation: opts.rotation }; const e = { valid: true, tf, phases: [], getComponent: (k) => (k === AnimatorStub ? { setPhase: (v) => e.phases.push(v) } : tf) };
+      return e; };
 const matchSetupX = async (extra, full = true) => {
   const t = make({ extra });
   t.c.menuShowing = false;
@@ -1622,4 +1638,137 @@ test('(z) leaveMenu and the spawn path leave every creature at the park position
   u.c.leaveMenu();
   await p;
   assert.equal(u.c.creatures[0].entity.tf.worldPosition.x, PARK);
+});
+
+// ---------------------------------------------------------------- (aa) spreadM: several copies of one creature in one room (skeleton: two)
+const SKEL = 2;
+const skelTiles = (c, slot = 16) => tileAt(c, slot, 'ossuary');
+const copyTfs = (c, i) => copiesOf(c, i).map((e) => e.tf);
+test('(aa) spawn count: one entity per creature plus (spread length - 1) extra copies; extras get their own idle phase; the main entity gets none', async () => {
+  const t = make({ shipped: true });
+  const { c, C, creatureSpawns } = t;
+  await settle(c);
+  const expected = C.CREATURES.reduce((n, d) => n + 1 + ((d.spreadM ?? [[0, 0]]).length - 1), 0);
+  assert.equal(creatureSpawns.length, expected);
+  assert.equal(expected, 4, 'minotaur 1 + ogre 1 + skeleton 2');
+  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 1]);
+  assert.deepEqual(c.creatures[SKEL].entity.phases, []);
+  assert.deepEqual(c.creatures[SKEL].extras[0].phases, [2.37]);
+  for (const cs of c.creatures) for (const e of [cs.entity, ...cs.extras]) assert.equal(e.tf.worldPosition.x, PARK, 'every copy spawns parked');
+  assert.equal(c.creatures[SKEL].parked, false, 'a new copy must be moved by the next park or place');
+  await settle(c);
+  assert.equal(creatureSpawns.length, expected, 'never spawned twice');
+});
+
+test('(aa) every copy stands at its own offset on the same chamber with the same yaw (unflipped and flipped tiles, aspect follows)', async () => {
+  const { c, C, camera } = make({ shipped: true });
+  c.menuShowing = false;
+  await settle(c);
+  for (const slot of [16, 4]) {
+    for (const aspect of [0.46, 1.4]) {
+      camera.aspectRatio = aspect;
+      c.spaceKeys.length = 0; c.tiles.length = 0;
+      skelTiles(c, slot);
+      frame(c);
+      assert.equal(c.creatures[SKEL].homeSlot, slot);
+      assertOnPad(c, C, aspect, slot, SKEL);
+      const [a, b] = copyTfs(c, SKEL);
+      assert.notEqual(a.worldPosition.x === b.worldPosition.x && a.worldPosition.z === b.worldPosition.z, true, 'copies do not overlap');
+      assert.equal(a.worldRotation.angle, b.worldRotation.angle, 'same yaw');
+      assert.equal(a.worldRotation.angle, (slot < 10 ? Math.PI : 0) + (C.MENU_CREATURE_YAW_DEG * Math.PI) / 180);
+    }
+  }
+});
+
+test('(aa) parking (tile gone, board change, leaveMenu) moves every copy; placing again brings them all back', async () => {
+  const { c, C } = make({ shipped: true });
+  c.menuShowing = false;
+  await settle(c);
+  skelTiles(c);
+  frame(c);
+  assertOnPad(c, C, 0.46, 16, SKEL);
+  c.spaceKeys.length = 0; c.tiles.length = 0; // chamber leaves the board
+  frame(c);
+  for (const tf of copyTfs(c, SKEL)) assert.equal(tf.worldPosition.x, PARK);
+  assert.ok(c.creatures[SKEL].parked);
+  skelTiles(c, 17);
+  frame(c);
+  assertOnPad(c, C, 0.46, 17, SKEL);
+  c.parkCreature(SKEL);
+  for (const tf of copyTfs(c, SKEL)) assert.equal(tf.worldPosition.x, PARK);
+  frame(c); // re-placed, then leaveMenu parks everything
+  c.menuShowing = true;
+  c.leaveMenu(false);
+  for (const tf of copyTfs(c, SKEL)) assert.equal(tf.worldPosition.x, PARK);
+});
+
+test('(aa) the drop-in moves every copy together: same lift on every frame, offsets constant, rests on the pad', async () => {
+  const t = await matchSetup(true, { shipped: true });
+  const { c, C } = t;
+  skelTiles(c, 3);
+  c.intro.done[3] = true;
+  let sawAir = false;
+  for (let i = 0; i < 80; i++) {
+    frame(c, 1 / 60);
+    const [a, b] = copyTfs(c, SKEL);
+    if (a.worldPosition.x === PARK) { assert.equal(b.worldPosition.x, PARK, 'parked together while waiting'); continue; }
+    assert.equal(a.worldPosition.y, b.worldPosition.y, 'same height each frame');
+    if (a.worldPosition.y - C.MENU_FLOOR_Y > 1) sawAir = true;
+    const e0 = expectPad(C, 0.46, 3, SKEL, 0.1, -0.2), e1 = expectPad(C, 0.46, 3, SKEL, -0.1, 0.2);
+    near(a.worldPosition.x, e0.x); near(a.worldPosition.z, e0.z);
+    near(b.worldPosition.x, e1.x); near(b.worldPosition.z, e1.z);
+  }
+  assert.ok(sawAir, 'fell from height');
+  assertOnPad(c, C, 0.46, 3, SKEL);
+  assert.equal(t.feedback.filter((f) => f.name === 'introTileLanded').length, 1, 'one touchdown for the pair');
+});
+
+test('(aa) menu backdrop places row 0 only: the skeleton copies are never written while the menu shows, even with their home chamber dealt', async () => {
+  const { c, C } = make({ shipped: true });
+  await settle(c);
+  c.tiles[C.MENU_MINOTAUR_SLOT] = { key: 'bullshall', entity: { valid: true, getComponent: () => ({ worldPosition: new Vec3(0, 0, 0) }) } };
+  skelTiles(c, 9);
+  let writes = 0;
+  for (const tf of copyTfs(c, SKEL)) {
+    let pos = tf.worldPosition;
+    Object.defineProperty(tf, 'worldPosition', { get: () => pos, set: (v) => { writes++; pos = v; } });
+  }
+  for (let i = 0; i < 20; i++) { frame(c); c.menuCamera(0.016); }
+  assert.equal(writes, 0);
+  assertOnPad(c, C, 0.46, C.MENU_MINOTAUR_SLOT, 0);
+});
+
+test('(aa) creaturePad maths: offsetX adds to localX along the tile long axis, offsetZ goes across it, both rotated by the tile yaw', () => {
+  const { c, C } = make();
+  const lx = C.MENU_CREATURE_LOCAL_X;
+  const flip = slotXform(0.46, 4), norm = slotXform(0.46, 12);
+  let m = c.creaturePad(12, 0, 0.3, 0.2); // unflipped: x = p.x + localX + 0.3, z = p.z + 0.2
+  near(m.x, norm.x + lx + 0.3); near(m.z, norm.z + 0.2); near(m.yaw, 0);
+  m = c.creaturePad(4, 0, 0.3, 0.2); // flipped half a circle: both reverse
+  near(m.x, flip.x - (lx + 0.3)); near(m.z, flip.z - 0.2); near(m.yaw, Math.PI);
+  m = c.creaturePad(12, 0);
+  near(m.x, norm.x + lx); near(m.z, norm.z);
+  m = c.creaturePad(12, 0, 0, 0.5);
+  near(m.x, norm.x + lx); near(m.z, norm.z + 0.5);
+});
+
+test('(aa) a failed extra copy leaves the creature with its main body only: placed, spawn not retried per frame', async () => {
+  let calls = 0;
+  const t = make({ shipped: true, spawn: (o) => {
+    calls++;
+    if (o.templateAsset.path.includes('Skeleton') && calls > 3) return { valid: false };
+    const tf = { worldPosition: o.position, worldRotation: o.rotation };
+    return { valid: true, tf, getComponent: () => tf };
+  } });
+  const { c, C, logs } = t;
+  c.menuShowing = false;
+  await settle(c);
+  assert.ok(logs.some((l) => l.includes('copy 1 not valid')));
+  assert.equal(c.creatures[SKEL].extras.length, 0);
+  const n = calls;
+  skelTiles(c);
+  for (let i = 0; i < 10; i++) { frame(c); await settle(c); }
+  assert.equal(calls, n, 'no respawn attempts');
+  const e = expectPad(C, 0.46, 16, SKEL, 0.1, -0.2);
+  near(c.creatures[SKEL].entity.tf.worldPosition.x, e.x);
 });

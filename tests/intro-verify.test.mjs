@@ -228,7 +228,9 @@ test('intro camera: CAM_HEIGHT_M equals CAM_BACK_M (45 degrees) and is at least 
 const SDK_NAMES = ['VfxComponent'];
 
 test('intro-fx: the SDK names are imported from meta/worlds; no module-level SoundAsset or dust TemplateAsset', () => {
-  const imp = GC.slice(GC.indexOf('import {', GC.indexOf("from './Board/BoardCamera'")), GC.indexOf("from 'meta/worlds'"));
+  // every value import from meta/worlds (the touch-input events are a second, separate import line)
+  const imp = [...GC.matchAll(/^import \{([^}]*)\} from 'meta\/worlds';/gm)].map((m) => m[1] + ',').join('\n');
+  assert.ok(imp.length > 0, 'meta/worlds import found');
   for (const n of SDK_NAMES) assert.match(imp, new RegExp(`\\b${n},`), n);
   assert.ok(!/^(?:const|let|var) .*new SoundAsset\(/m.test(GC), 'no module-level SoundAsset');
   assert.ok(!/^(?:const|let|var) \w*DUST\w* = new TemplateAsset/m.test(GC), 'no module-level dust template');

@@ -17,7 +17,7 @@ const between = (src, from, to) => {
   assert.ok(a >= 0 && b > a, `section ${from} .. ${to}`);
   return src.slice(a, b);
 };
-const CONST_SRC = between(GC, '// Main-menu backdrop:', '// Intro camera tuning');
+const CONST_SRC = between(GC, 'const SKELETON_SPREAD_M', '// Intro camera tuning');
 const METHODS_SRC = between(GC, '/** Menu entered', '/** HUD: a new board is starting');
 // Per-creature state field, lifted verbatim so the stand-in holds exactly the state the component declares (one CreatureState per CREATURES row).
 const CREATURES_LIFT = between(GC, 'private readonly creatures', 'private menuOrbitT');
@@ -32,6 +32,7 @@ const TEMPLATE_KEYS = (() => {
   return [...t.slice(0, t.indexOf('\n};')).matchAll(/^  (\w+): /gm)].map((m) => m[1]);
 })();
 
+class AnimatorStub {}
 class Vec3 { constructor(x, y, z) { this.x = x; this.y = y; this.z = z; } }
 Vec3.up = new Vec3(0, 1, 0);
 const Quaternion = { fromAxisAngle: (axis, angle) => ({ axis, angle }) };
@@ -54,7 +55,7 @@ function make({ server = false, spawn, gate, mockKey = 'goblinpit' } = {}) {
     ${CREATURES_FIELD}
     poseActive = false; menuShowing = true; menuOrbitT = 0; menuLogPending = true;
     tiles = []; pool = {}; slabs = []; slabPool = [[], [], [], []]; spaceOwners = []; spaceKeys = []; boardLen = 20; keysSig = '';
-    syncing = false; again = false; logged = true; intro = null; spawnFailed = []; slabFailures = 0; slabError = ''; stopped = [];
+    bestiaryIdx = -1; bestiaryStages = []; bestiaryT = 0; bestiaryFocus = null; syncing = false; again = false; logged = true; intro = null; spawnFailed = []; slabFailures = 0; slabError = ''; stopped = [];
     ensureTray() { return Promise.resolve(); }
     stopIntro(a, why, done) { this.stopped.push({why, done}); this.intro = null; }
     ${stripTypeScriptTypes(`class X {\n${stripDecorators(METHODS_SRC)}\n${POSE_SRC}\n${SYNC_SRC}\n}`).replace(/^class X \{/, '').replace(/\}\s*$/, '')}
@@ -62,13 +63,13 @@ function make({ server = false, spawn, gate, mockKey = 'goblinpit' } = {}) {
   return H;`;
   const consts = stripTypeScriptTypes(CONST_SRC);
   const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'EventService', 'TransformComponent', 'NetworkMode', 'DcBoardCamPoseEvent', 'TEMPLATES', 'LIQUID_TEMPLATES',
-    'PARK_X', 'TILE_Y', 'VAT_OFFSET_X', 'VAT_OFFSET_Y', 'SLOT_COUNT', 'CameraService', 'tileSlotTransform', 'slotToSpace', 'mockTileFor', 'REAL_TILES_ENABLED', 'console'];
+    'PARK_X', 'TILE_Y', 'VAT_OFFSET_X', 'VAT_OFFSET_Y', 'SLOT_COUNT', 'CameraService', 'tileSlotTransform', 'slotToSpace', 'mockTileFor', 'REAL_TILES_ENABLED', 'console', 'MinotaurShapeAnimator', 'resetMenuZoom', 'stepMenuZoom', 'MENU_ZOOM_MIN'];
   const factory = new Function(...names, `${consts}\n${src.replace('return H;', '')}\nreturn {H, C: {${NAMES.join(',')}}};`);
   const templates = {};
   for (const k of TEMPLATE_KEYS) templates[k] = { key: k };
   const mk = (opts) => {
     const tf = { worldPosition: opts.position, worldRotation: opts.rotation };
-    const e = { valid: true, tf, template: opts.templateAsset, getComponent: () => tf };
+    const e = { valid: true, tf, template: opts.templateAsset, getComponent: (k) => (k === AnimatorStub ? { setPhase() {} } : tf) };
     spawned.push(e);
     return e;
   };
@@ -97,6 +98,7 @@ function make({ server = false, spawn, gate, mockKey = 'goblinpit' } = {}) {
     (slot) => mockKey,
     true,
     { log: (m) => logs.push(m) },
+    AnimatorStub, () => {}, () => 1, 0.5,
   );
   return { c: new H(), C, sent, logs, spawned, calls, liquids };
 }
@@ -459,9 +461,12 @@ test('minotaur: stands on slot 5 creature pad (tile-local -X end, away from the 
   assert.ok(Math.sign(m.x - slot.x) === -Math.sign(vatDx), 'opposite end from the vat');
   assert.ok(Math.abs(m.x - slot.x) < 2.2 && Math.abs(m.z - slot.z) < 0.5, 'inside the 4.4 m x 1.0 m footprint');
   const angle = m.yaw + (C.MENU_CREATURE_YAW_DEG * Math.PI) / 180;
-  // built facing -X; rotated by `angle` about +Y: facing x = -cos(angle)
-  const facingX = -Math.cos(angle);
-  assert.ok(facingX * vatDx > 0, 'faces toward the vat');
+  // built facing -X; rotated by `angle` about +Y the facing is (-cos(angle), sin(angle)) in (x, z).
+  // 2026-12-16 (Studio): MENU_CREATURE_YAW_DEG is 90, so creatures face across the chamber (world -Z on a left-column slot), no longer along it toward the vat.
+  const facingX = -Math.cos(angle), facingZ = Math.sin(angle);
+  near(C.MENU_CREATURE_YAW_DEG, 90);
+  near(facingX, 0, 1e-9);
+  near(facingZ, -1, 1e-9);
 });
 
 test('minotaur: spawned parked; menuCamera places it every frame while slot 5 has a tile, parks it once when the tile goes away, no write when no tile', async () => {
@@ -470,7 +475,8 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   await c.ensureMenuCreature();
   assert.equal(C.CREATURES.length, 3, 'shipped table: minotaur + ogre + skeleton');
   assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'skeleton']);
-  assert.equal(spawned.length, C.CREATURES.length, 'one spawn per table row, each once');
+  assert.equal(spawned.length, C.CREATURES.reduce((n, d) => n + (d.spreadM ?? [[0, 0]]).length, 0), 'one spawn per table row plus one per extra copy (spreadM), each once');
+  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 1], 'two skeletons');
   assert.equal(c.creatures[0].entity.template, C.MENU_CREATURE_TEMPLATE);
   assert.equal(c.creatures[1].entity.template, C.CREATURES[1].template);
   assert.equal(c.creatures[1].entity.template.path, '@Templates/Creatures/OgreShapes.hstf');
@@ -492,7 +498,7 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   await c.syncTiles();
   c.menuCamera(0.016);
   near(tf.worldPosition.x, slotXform(5).x + 1.3); near(tf.worldPosition.y, C.MENU_FLOOR_Y); near(tf.worldPosition.z, slotXform(5).z);
-  near(tf.worldRotation.angle, Math.PI + Math.PI);
+  near(tf.worldRotation.angle, Math.PI + (C.MENU_CREATURE_YAW_DEG * Math.PI) / 180);
   assert.equal(tf.worldRotation.axis, Vec3.up);
   pos = new Vec3(1, 2, 3);
   c.menuCamera(0.016);
