@@ -6,10 +6,12 @@
 import {SPIDER_IDLE} from './spiderIdle';
 import {DARKELF_IDLE} from './darkelfIdle';
 import {BASILISK_IDLE} from './basiliskIdle';
+import {GOBLIN_IDLE} from './goblinIdle';
 import type {CreatureLoop} from './creatureLoopTypes';
 
 export const CREATURE_LOOPS: Record<string, CreatureLoop> = {
   spider: SPIDER_IDLE,
   darkelf: DARKELF_IDLE,
   basilisk: BASILISK_IDLE,
+  goblin: GOBLIN_IDLE,
 };

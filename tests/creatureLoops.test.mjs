@@ -13,6 +13,8 @@ const ELF_URL = new URL('../design-docs/tiles/models/dark-elf-parts/darkelf_keyf
 const haveElf = fs.existsSync(ELF_URL);
 const BASI_URL = new URL('../design-docs/tiles/models/basilisk-parts/basilisk_keyframes.json', import.meta.url);
 const haveBasi = fs.existsSync(BASI_URL);
+const GOB_URL = new URL('../design-docs/tiles/models/goblin-parts/goblin_keyframes.json', import.meta.url);
+const haveGob = fs.existsSync(GOB_URL);
 const src = fs.readFileSync(new URL('../scripts/Creatures/CreatureLoopAnimator.ts', import.meta.url), 'utf8');
 
 const finite = (a) => a.every((n) => typeof n === 'number' && Number.isFinite(n));
@@ -121,6 +123,30 @@ test('basilisk matches basilisk_keyframes.json', { skip: haveBasi ? false : 'des
   b.pivots.forEach((p, i) => {
     assert.equal(b.rot[i].length, J.loop.rot[i].length, 'rot length ' + p);
     b.rot[i].forEach((v, n) => near(v, J.loop.rot[i][n], 1e-4, 'rot ' + p + ' ' + n));
+  });
+});
+
+test('goblin matches goblin_keyframes.json', { skip: haveGob ? false : 'design-docs goblin export not present (design-docs is not in git)' }, () => {
+  const J = JSON.parse(fs.readFileSync(GOB_URL, 'utf8'));
+  const g = CREATURE_LOOPS.goblin;
+  assert.equal(g.seconds, J.loop.seconds);
+  assert.equal(g.seconds, 5);
+  assert.equal(g.times.length, J.loop.times.length);
+  assert.equal(g.times.length, 58);
+  assert.deepEqual(g.pivots, J.pivots);
+  assert.equal(g.pivots.length, 16);
+  assert.deepEqual(g.posPivots, J.pos_pivots);
+  assert.deepEqual(g.posPivots, ['pelvis', 'torso']);
+  assert.deepEqual(g.pivots.filter((_, i) => g.rot[i].length === 0), ['feet']);
+  assert.equal(g.pivots.filter((_, i) => g.rot[i].length === 4 * 58).length, 15);
+  g.times.forEach((t, k) => near(t, J.loop.times[k], 1e-4, 'time ' + k));
+  g.pivots.forEach((p, i) => {
+    assert.equal(g.rot[i].length, J.loop.rot[i].length, 'rot length ' + p);
+    g.rot[i].forEach((v, n) => near(v, J.loop.rot[i][n], 1e-4, 'rot ' + p + ' ' + n));
+  });
+  g.posPivots.forEach((p, i) => {
+    assert.equal(g.pos[i].length, 3 * 58, 'pos length ' + p);
+    g.pos[i].forEach((v, n) => near(v, J.loop.pos[i][n], 1e-4, 'pos ' + p + ' ' + n));
   });
 });
 
