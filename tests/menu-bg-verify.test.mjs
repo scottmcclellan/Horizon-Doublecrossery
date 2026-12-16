@@ -468,13 +468,18 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   const { c, C, spawned, logs } = make();
   await c.ensureMenuCreature();
   await c.ensureMenuCreature();
-  assert.equal(C.CREATURES.length, 2, 'shipped table: minotaur + ogre');
+  assert.equal(C.CREATURES.length, 3, 'shipped table: minotaur + ogre + skeleton');
+  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'skeleton']);
   assert.equal(spawned.length, C.CREATURES.length, 'one spawn per table row, each once');
   assert.equal(c.creatures[0].entity.template, C.MENU_CREATURE_TEMPLATE);
   assert.equal(c.creatures[1].entity.template, C.CREATURES[1].template);
   assert.equal(c.creatures[1].entity.template.path, '@Templates/Creatures/OgreShapes.hstf');
   assert.ok(logs.includes('[DcMenuBg] creature spawned'));
   assert.ok(logs.includes('[DcMenuBg] creature ogre spawned'));
+  assert.equal(c.creatures[2].entity.template, C.CREATURES[2].template);
+  assert.equal(c.creatures[2].entity.template.path, '@Templates/Creatures/SkeletonShapes.hstf');
+  assert.ok(logs.includes('[DcMenuBg] creature skeleton spawned'));
+  assert.ok(parked(c.creatures[2].entity), 'the skeleton is spawned but never staged on the menu backdrop');
   assert.ok(parked(c.creatures[0].entity));
   assert.ok(parked(c.creatures[1].entity), 'the ogre is spawned but never staged on the menu backdrop');
   const tf = c.creatures[0].entity.tf;
@@ -506,6 +511,8 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   c.menuCamera(0.016);
   assert.ok(!parked(c.creatures[0].entity), 'placed again when the tile returns');
   assert.ok(parked(c.creatures[1].entity), 'the menu backdrop uses row 0 only: the ogre stays parked throughout');
+  assert.ok(parked(c.creatures[2].entity), 'the menu backdrop uses row 0 only: the skeleton stays parked throughout');
+  assert.deepEqual(c.creatures.map((cs) => cs.placed), [true, false, false], 'only row 0 is placed');
   // no creature spawned yet: no throw
   const t = make();
   assert.doesNotThrow(() => { t.c.menuCamera(0.016); });
@@ -526,6 +533,7 @@ test('creature failure (throw or invalid): logs "creature failed", not retried, 
     await c.ensureMenuCreature();
     assert.ok(logs.includes(mode === 'throw' ? '[DcMenuBg] creature failed nope' : '[DcMenuBg] creature failed entity not valid'), mode);
     assert.ok(logs.includes(mode === 'throw' ? '[DcMenuBg] creature ogre failed nope' : '[DcMenuBg] creature ogre failed entity not valid'), mode + ' ogre');
+    assert.ok(logs.includes(mode === 'throw' ? '[DcMenuBg] creature skeleton failed nope' : '[DcMenuBg] creature skeleton failed entity not valid'), mode + ' skeleton');
     assert.equal(c.creatures[0].entity, null);
     assert.equal(c.creatures[0].spawning, false);
     await c.ensureMenuCreature();

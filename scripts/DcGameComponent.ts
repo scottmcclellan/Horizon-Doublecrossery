@@ -313,10 +313,11 @@ const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurS
 // Match creatures, in home-assignment order (an earlier row wins a contested chamber). Adding a creature is one new row.
 // A row may only be enabled after its template exists in Studio, because a TemplateAsset pointing at a missing template breaks the Studio build.
 // {id: 'kobold', template: new TemplateAsset('@Templates/Creatures/KoboldShapes.hstf'), homeKeys: ['oreshaft', 'minecart', 'lamproom'], localX: MENU_CREATURE_LOCAL_X, yawDeg: 0, scale: 1, floorY: MENU_FLOOR_Y},
-// Row 0 (the minotaur) also stands on the menu backdrop. Homes: the minotaur takes Bull's Hall, Horned Throne and Maze Gate (the guided lesson has no Bull's Hall, so the later keys cover it); the ogre takes Fighting Pit, War Room and Mess Hall.
+// Row 0 (the minotaur) also stands on the menu backdrop. Homes: the minotaur takes Bull's Hall, Horned Throne and Maze Gate (the guided lesson has no Bull's Hall, so the later keys cover it); the ogre takes Fighting Pit, War Room and Mess Hall; the skeleton takes Ossuary, Bone Stacks and Catacomb Stairs.
 const CREATURES: CreatureDef[] = [
   {id: 'minotaur', template: MENU_CREATURE_TEMPLATE, homeKeys: ['bullshall', 'hornedthrone', 'mazegate'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: MENU_CREATURE_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'ogre', template: new TemplateAsset('@Templates/Creatures/OgreShapes.hstf'), homeKeys: ['fightingpit', 'warroom', 'messhall'], localX: MENU_CREATURE_LOCAL_X, yawDeg: 180, scale: 1, floorY: MENU_FLOOR_Y},
+  {id: 'skeleton', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: ['ossuary', 'bonestacks', 'catacombstairs'], localX: MENU_CREATURE_LOCAL_X, yawDeg: 180, scale: 1, floorY: MENU_FLOOR_Y},
 ];
 // Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
 // 2026-12-07 owner found 3.4 too close (only the dark outer wall faces showed).

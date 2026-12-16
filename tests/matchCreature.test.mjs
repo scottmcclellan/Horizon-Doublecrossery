@@ -167,8 +167,8 @@ const fixedDts = (n, dt) => Array.from({ length: n }, () => dt);
 
 test('constants and wiring: CREATURE_* values; onUpdate match branch passes the clamped dt to matchCreature; BULLS_HALL_KEY is gone', () => {
   const { C } = make({ shipped: true });
-  assert.equal(C.CREATURES.length, 2, 'the shipped table has exactly two rows');
-  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre']);
+  assert.equal(C.CREATURES.length, 3, 'the shipped table has exactly three rows');
+  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'skeleton']);
   const row = C.CREATURES[0];
   assert.deepEqual(row.homeKeys, ['bullshall', 'hornedthrone', 'mazegate']);
   assert.equal(row.template, C.MENU_CREATURE_TEMPLATE);
@@ -180,8 +180,17 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(ogre.yawDeg, 180);
   assert.equal(ogre.scale, 1);
   assert.equal(ogre.floorY, C.MENU_FLOOR_Y);
-  const all = [...row.homeKeys, ...ogre.homeKeys];
-  assert.equal(new Set(all).size, all.length, 'home sets are disjoint');
+  const skel = C.CREATURES[2];
+  assert.equal(skel.template.path, '@Templates/Creatures/SkeletonShapes.hstf');
+  assert.deepEqual(skel.homeKeys, ['ossuary', 'bonestacks', 'catacombstairs']);
+  assert.equal(skel.localX, C.MENU_CREATURE_LOCAL_X);
+  assert.equal(skel.yawDeg, 180);
+  assert.equal(skel.scale, 1);
+  assert.equal(skel.floorY, C.MENU_FLOOR_Y);
+  const sets = [row.homeKeys, ogre.homeKeys, skel.homeKeys];
+  for (let a = 0; a < 3; a++) for (let b = a + 1; b < 3; b++) assert.ok(sets[a].every((k) => !sets[b].includes(k)), `home sets ${a} and ${b} are disjoint`);
+  const all = sets.flat();
+  assert.equal(new Set(all).size, 9, 'nine distinct home keys');
   assert.equal(row.localX, C.MENU_CREATURE_LOCAL_X);
   assert.equal(row.yawDeg, C.MENU_CREATURE_YAW_DEG);
   assert.equal(row.scale, C.MENU_CREATURE_SCALE);
@@ -193,7 +202,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(C.CREATURE_BOUNCE_S, BOUNCE);
   assert.ok(!GC.includes('BULLS_HALL_KEY'));
   assert.match(ONUPDATE_HEAD, /else if \(!this\.menuShowing && !NetworkingService\.get\(\)\.isServerContext\(\)\) \{\s+this\.ensureMenuCreature\(\)\.catch\(\(\) => undefined\);\s+this\.matchCreature\(Math\.min\(ev\.deltaTime, 0\.1\)\);/);
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-16-art-17';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-16-art-18';"));
   // the lifted helper agrees with the real slot mapping of the 20-chamber board (slot == space)
   const { c } = make();
   c.menuShowing = false;
@@ -489,13 +498,16 @@ test('(i) the same key twice: the lowest slot gets the creature', async () => {
   assertOnPad(c, C, 0.46, 6);
 });
 
-test('(i) the guided lesson board (LESSON_BOARD from real data, shipped two-row table): Mess Hall 16, War Room 17, Fighting Pit 18; the ogre takes Fighting Pit (slot 18) and drops there; the minotaur has no home and stays parked', async () => {
+test('(i) the guided lesson board (LESSON_BOARD from real data, shipped three-row table): Ossuary 3, Bone Stacks 4, Catacomb Stairs 5, Mess Hall 16, War Room 17, Fighting Pit 18; the skeleton takes Ossuary (slot 3), the ogre Fighting Pit (slot 18), each drops there; the minotaur has no home and stays parked', async () => {
   const lesson = createLessonMatch();
   const names = buildMatchView(lesson.game, 0).spaces.map((s) => s.name);
   assert.equal(names.length, 20);
   const validKeys = [...between(MENU, 'const TILE_TEMPLATE_KEYS', '];').matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
   const keyOf = (n) => { const k = n.toLowerCase().replace(/[^a-z]/g, ''); return validKeys.includes(k) ? k : ''; };
   const keys = names.map(keyOf);
+  assert.equal(keys.indexOf('ossuary'), 3);
+  assert.equal(keys.indexOf('bonestacks'), 4);
+  assert.equal(keys.indexOf('catacombstairs'), 5);
   assert.equal(keys.indexOf('messhall'), 16);
   assert.equal(keys.indexOf('warroom'), 17);
   assert.equal(keys.indexOf('fightingpit'), 18);
@@ -509,21 +521,27 @@ test('(i) the guided lesson board (LESSON_BOARD from real data, shipped two-row 
   assert.equal(c.home(0).slot, -1, 'minotaur: no home on the lesson board');
   assert.equal(c.home(1).slot, 18);
   assert.equal(c.home(1).key, 'fightingpit');
-  // slot 17 (War Room) settling first does not start anything; only the ogre's first free home does
+  assert.equal(c.home(2).slot, 3);
+  assert.equal(c.home(2).key, 'ossuary');
+  // slots 17 (War Room) and 4 (Bone Stacks) settling first start nothing; only each creature's first free home does
   c.intro.done[17] = true;
+  c.intro.done[4] = true;
   for (let i = 0; i < 100; i++) frame(c);
   assert.ok(parked(c, 0));
   assert.ok(parked(c, 1));
+  assert.ok(parked(c, 2));
   c.intro.done[18] = true;
+  c.intro.done[3] = true;
   for (let i = 0; i < 80; i++) frame(c);
   assert.ok(parked(c, 0), 'minotaur stays parked');
   assertOnPad(c, C, 0.46, 18, 1);
-  assert.deepEqual(creatureLogs(logs), ['[DcCreature] ogre slot=18 key=fightingpit'], 'no parked verdict while the intro runs');
+  assertOnPad(c, C, 0.46, 3, 2);
+  assert.deepEqual(creatureLogs(logs).slice().sort(), ['[DcCreature] ogre slot=18 key=fightingpit', '[DcCreature] skeleton slot=3 key=ossuary'], 'no parked verdict while the intro runs');
   c.intro = null; // intro over: the minotaur's parked verdict is now logged once
   for (let i = 0; i < 3; i++) frame(c);
-  assert.deepEqual(creatureLogs(logs), ['[DcCreature] ogre slot=18 key=fightingpit', '[DcCreature] minotaur parked']);
+  assert.deepEqual(creatureLogs(logs).slice().sort(), ['[DcCreature] minotaur parked', '[DcCreature] ogre slot=18 key=fightingpit', '[DcCreature] skeleton slot=3 key=ossuary']);
   assert.ok(parked(c, 0));
-  assert.equal(feedback.filter((f) => f.name === 'introTileLanded').length, 1);
+  assert.equal(feedback.filter((f) => f.name === 'introTileLanded').length, 2);
 });
 
 test('shipped table: a board holding both home sets places both, each on its own chamber, in table order; disjoint sets never contest', async () => {
@@ -541,6 +559,22 @@ test('shipped table: a board holding both home sets places both, each on its own
   assert.equal(c.home(0).slot, 7);
   assert.equal(c.home(0).key, 'bullshall');
   assert.equal(c.home(1).slot, 12);
+});
+
+test('shipped table: a board holding all three home sets places each creature on its own chamber, in table order', async () => {
+  const { c, C } = make({ shipped: true });
+  c.menuShowing = false;
+  await settle(c);
+  tileAt(c, 2, 'catacombstairs'); tileAt(c, 3, 'mazegate'); tileAt(c, 5, 'warroom'); tileAt(c, 8, 'bonestacks'); tileAt(c, 9, 'hornedthrone');
+  tileAt(c, 12, 'fightingpit'); tileAt(c, 14, 'messhall'); tileAt(c, 16, 'ossuary');
+  assert.deepEqual(c.home(0), { slot: 9, key: 'hornedthrone' });
+  assert.deepEqual(c.home(1), { slot: 12, key: 'fightingpit' });
+  assert.deepEqual(c.home(2), { slot: 16, key: 'ossuary' }, 'ossuary outranks bonestacks and catacombstairs');
+  frame(c);
+  assertOnPad(c, C, 0.46, 9, 0);
+  assertOnPad(c, C, 0.46, 12, 1);
+  assertOnPad(c, C, 0.46, 16, 2);
+  assert.equal(new Set([0, 1, 2].map((i) => c.creatures[i].homeSlot)).size, 3, 'three distinct chambers');
 });
 
 // ---------------------------------------------------------------- (j) drop timeline
