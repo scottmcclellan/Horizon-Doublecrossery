@@ -116,6 +116,11 @@ export class MinotaurShapeAnimator extends Component {
       (missing.length ? ` missing=${missing.join(',')}` : ''));
   }
 
+  /** Jump the idle/walk clock to `seconds`, so copies standing together move out of step. */
+  setPhase(seconds: number): void {
+    this.time = seconds;
+  }
+
   /** Switch between the breathing idle and the walk in place. */
   setMode(mode: 'idle' | 'walk'): void {
     this.mode = mode;

@@ -7,6 +7,8 @@ import {
   CREATURE_DELAY_S,
   DcBoardCamPoseEvent,
   DcBoardLenEvent,
+  DcBestiaryEvent,
+  DcBestiaryInfoEvent,
   DcIntroAbortEvent,
   DcIntroDoneEvent,
   DcIntroFadeEvent,
@@ -33,9 +35,13 @@ import {
   introDropStartS,
   tileDropHeight,
 } from './DcMenu';
-import type {DcBoardLenPayload, DcIntroStartPayload, DcSaveWritePayload, DcTileKeysPayload, DcTileOwnersPayload} from './DcMenu';
+import type {DcBestiaryPayload, DcBoardLenPayload, DcIntroStartPayload, DcSaveWritePayload, DcTileKeysPayload, DcTileOwnersPayload} from './DcMenu';
 import {slotCell, slotToSpace} from './DcHud';
 import {dcFeedback} from './DcFeedback';
+import {MinotaurShapeAnimator} from './Creatures/MinotaurShapeAnimator';
+import {MENU_ZOOM_MIN, installMenuZoomKeys, menuZoomTouchEnd, menuZoomTouchMove, menuZoomTouchStart, resetMenuZoom, stepMenuZoom} from './Camera/DcMenuZoom';
+import {OnTouchInputEndedEvent, OnTouchInputMovedEvent, OnTouchInputStartedEvent} from 'meta/worlds';
+import type {TouchInputEventPayload} from 'meta/worlds';
 import {
   CameraService,
   Component,
@@ -279,7 +285,11 @@ type CreatureDef = {
   yawDeg: number; // turn added to the tile yaw
   scale: number;
   floorY: number; // pad floor height above the table (m)
+  spreadM?: number[][]; // tile-local [x, z] offset (m) of each copy standing in the room; omitted = one creature on the pad
 };
+// Creator: two skeletons share their room, a small gap apart, idles out of step (copy k starts its idle clock k * this many seconds in).
+const SKELETON_SPREAD_M: number[][] = [[0.1, -0.2], [-0.1, 0.2]]; // side by side across the chamber, one a step ahead
+const CREATURE_COPY_PHASE_S: number = 2.37;
 // Main-menu backdrop: the real board (tray plus 20 chambers) with Bull's Hall in a left-column slot, a minotaur on its pad, and a slow orbiting camera.
 // Wide types so Studio's TS2367 never fires. MENU_TILE_KEYS[slot] is the chamber shown in each slot (index MENU_MINOTAUR_SLOT is Bull's Hall).
 const MENU_MINOTAUR_SLOT: number = 5;
@@ -304,9 +314,11 @@ const MENU_CAM_PITCH_DEG: number = 30;
 const MENU_ORBIT_PERIOD_S: number = 80;
 const MENU_ORBIT_START_DEG: number = 20;
 const MENU_CAM_TARGET_Y: number = 0.3;
+// Close-up zoom (scripts/Camera/DcMenuZoom.ts): pitch at the closest zoom, so the camera clears the chamber walls.
+const MENU_ZOOM_CLOSE_PITCH_DEG: number = 55;
 // Minotaur on the creature pad (tile-local X, toward -X). Built facing is -X, so tile yaw + 180 turns it toward the vat end. Model is about 0.5 m tall at scale 1.
 const MENU_CREATURE_LOCAL_X: number = -1.3;
-const MENU_CREATURE_YAW_DEG: number = 180;
+const MENU_CREATURE_YAW_DEG: number = 90; // creator: flipped 180 degrees from -90 so creatures face the open room, not the wall
 const MENU_CREATURE_SCALE: number = 1.5; // creator asked for 1.5x the original size
 const MENU_FLOOR_Y: number = 0.0502;
 const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurShapes.hstf');
@@ -316,9 +328,27 @@ const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurS
 // Row 0 (the minotaur) also stands on the menu backdrop. Homes: the minotaur takes Bull's Hall, Horned Throne and Maze Gate (the guided lesson has no Bull's Hall, so the later keys cover it); the ogre takes Fighting Pit, War Room and Mess Hall; the skeleton takes Ossuary, Bone Stacks and Catacomb Stairs.
 const CREATURES: CreatureDef[] = [
   {id: 'minotaur', template: MENU_CREATURE_TEMPLATE, homeKeys: ['bullshall', 'hornedthrone', 'mazegate'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: MENU_CREATURE_SCALE, floorY: MENU_FLOOR_Y},
-  {id: 'ogre', template: new TemplateAsset('@Templates/Creatures/OgreShapes.hstf'), homeKeys: ['fightingpit', 'warroom', 'messhall'], localX: MENU_CREATURE_LOCAL_X, yawDeg: 180, scale: 1, floorY: MENU_FLOOR_Y},
-  {id: 'skeleton', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: ['ossuary', 'bonestacks', 'catacombstairs'], localX: MENU_CREATURE_LOCAL_X, yawDeg: 180, scale: 1, floorY: MENU_FLOOR_Y},
+  {id: 'ogre', template: new TemplateAsset('@Templates/Creatures/OgreShapes.hstf'), homeKeys: ['fightingpit', 'warroom', 'messhall'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y},
+  {id: 'skeleton', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: ['ossuary', 'bonestacks', 'catacombstairs'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, spreadM: SKELETON_SPREAD_M},
 ];
+// Debug bestiary (five title taps on the menu): each creature stands on the middle of its three home chambers, laid out in rows
+// like the board (row pitch as on the board), on a private stage far from the table; the camera swings slowly in front of it.
+const BESTIARY_STAGE_X = -400; // stage of creature i sits at x = BESTIARY_STAGE_X - i * BESTIARY_STAGE_GAP
+const BESTIARY_STAGE_GAP = 40;
+const BESTIARY_ROW_PITCH_M = 1.08;
+const BESTIARY_FACE_YAW_DEG = 180; // creator: flipped 180 from 0 to face the open room; before that: a further 90 degrees clockwise from 90; creature turn on the stage so it faces the camera side (+Z); models are built facing -X (live check: yaw 180 faced +X)
+const BESTIARY_CAM_DIST_M = 8; // board camera lens is narrow (22 deg vertical); pinch / preview zoom keys bring it down to MENU_ZOOM_MIN of this
+const BESTIARY_CAM_PITCH_DEG = 34;
+const BESTIARY_SWING_DEG = 50; // camera swings this far either side of straight-on
+const BESTIARY_SWING_PERIOD_S = 16;
+const BESTIARY_TARGET_Y = 0.32;
+const BESTIARY_FOCUS_K = 7; // 1/s smoothing of the look-at point when stepping between creatures
+const CHAMBER_NAMES: Record<string, string> = {
+  bullshall: "Bull's Hall", hornedthrone: 'Horned Throne', mazegate: 'Maze Gate',
+  fightingpit: 'Fighting Pit', warroom: 'War Room', messhall: 'Mess Hall',
+  ossuary: 'Ossuary', bonestacks: 'Bone Stacks', catacombstairs: 'Catacomb Stairs',
+  oreshaft: 'Ore Shaft', minecart: 'Mine Cart', lamproom: 'Lamp Room',
+};
 // Intro camera tuning (metres). Equal height and back give a 45 degree view down into the chambers. Timing constants live in DcMenu.ts.
 // 2026-12-07 owner found 3.4 too close (only the dark outer wall faces showed).
 // 2026-12-07 owner asked for another 20% out from 7.0.
@@ -378,6 +408,7 @@ interface SlotTile {
 /** Runtime state of one CREATURES row (the array is parallel to the table). Drop state: 0 = not started, 1 = running, 2 = finished or skipped (rest on the pad). */
 interface CreatureState {
   entity: SpawnedTile | null;
+  extras: Entity[]; // further copies of the same creature (CreatureDef.spreadM), placed and parked with it
   spawning: boolean;
   tried: boolean;
   placed: boolean;
@@ -451,7 +482,7 @@ export class DcGameComponent extends Component {
   private menuShowing = true;
   // Per-creature runtime state, parallel to CREATURES (spawn flags, placement, drop-in clock, last log verdict).
   private readonly creatures: CreatureState[] = CREATURES.map((): CreatureState => ({
-    entity: null, spawning: false, tried: false, placed: false, dropState: 0, dropT: 0, dropSlot: -1, landSent: false, log: '', parked: true, homeSlot: -1, homeKey: '',
+    entity: null, extras: [], spawning: false, tried: false, placed: false, dropState: 0, dropT: 0, dropSlot: -1, landSent: false, log: '', parked: true, homeSlot: -1, homeKey: '',
   }));
   // Inputs wantedKey reads for a match board, as last used to assign homes (a copy of spaceKeys, compared element by element; homeSigLen -1 = never computed).
   private homeSigKeys: string[] | null = null;
@@ -459,6 +490,11 @@ export class DcGameComponent extends Component {
   private homeSigMenu = false;
   private homeSigKeysIn = false;
   private menuOrbitT = 0;
+  // Debug bestiary: shown creature (-1 = closed), its stage clock, smoothed look-at point, and the stage chambers per creature (null = not spawned yet).
+  private bestiaryIdx = -1;
+  private bestiaryT = 0;
+  private bestiaryFocus: number[] | null = null;
+  private readonly bestiaryStages: Array<SpawnedTile[] | null> = CREATURES.map(() => null);
   private menuLogPending = true;
   // Load screen: set once the first menu pass has placed its tiles; menuReadySent makes DcMenuBgReadyEvent fire once per session.
   private menuTilesReady = false;
@@ -476,6 +512,8 @@ export class DcGameComponent extends Component {
     if (NetworkingService.get().isServerContext()) return;
     if (this.intro !== null) this.stopIntro(Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46)), ' (menu)', false);
     this.menuShowing = true;
+    this.closeBestiary();
+    resetMenuZoom();
     this.resetCreatureDrops();
     this.menuLogPending = true;
     for (const cs of this.creatures) cs.placed = false;
@@ -506,7 +544,9 @@ export class DcGameComponent extends Component {
   /** Stops the menu poses and returns every menu tile and slab to the pool; the intro/gameplay camera owns the camera from here. */
   private leaveMenu(resync: boolean = true): void {
     if (NetworkingService.get().isServerContext() || !this.menuShowing) return;
+    this.closeBestiary();
     this.menuShowing = false;
+    resetMenuZoom();
     this.resetCreatureDrops();
     for (let i = 0; i < CREATURES.length; i++) this.parkCreature(i);
     for (let slot = 0; slot < SLOT_COUNT; slot++) {
@@ -537,17 +577,21 @@ export class DcGameComponent extends Component {
     const tf = cs.entity?.getComponent(TransformComponent);
     if (tf) {
       tf.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+      for (const extra of cs.extras) {
+        const etf = extra.getComponent(TransformComponent);
+        if (etf) etf.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+      }
       cs.parked = true;
     }
   }
 
   /** World spot and tile yaw of creature `i`'s pad in `slot` (tile-local X rotated by the slot's yaw). */
-  private creaturePad(slot: number, i: number = 0): {x: number; z: number; yaw: number} {
+  private creaturePad(slot: number, i: number = 0, offsetX: number = 0, offsetZ: number = 0): {x: number; z: number; yaw: number} {
     const aspect = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
     const p = tileSlotTransform(aspect, slot);
     const yaw = p.flipped ? Math.PI : 0;
-    const localX = CREATURES[i]!.localX;
-    return {x: p.x + localX * Math.cos(yaw), z: p.z - localX * Math.sin(yaw), yaw};
+    const localX = CREATURES[i]!.localX + offsetX;
+    return {x: p.x + localX * Math.cos(yaw) + offsetZ * Math.sin(yaw), z: p.z - localX * Math.sin(yaw) + offsetZ * Math.cos(yaw), yaw};
   }
 
   /** Stands creature `i` on its pad in the tile in `slot` (no-op until it has spawned). */
@@ -556,11 +600,16 @@ export class DcGameComponent extends Component {
     const tf = cs.entity?.getComponent(TransformComponent);
     if (!tf) return;
     const def = CREATURES[i]!;
-    const m = this.creaturePad(slot, i);
+    const spread = def.spreadM ?? [[0, 0]];
     cs.placed = true;
     cs.parked = false;
-    tf.worldPosition = new Vec3(m.x, TILE_Y + def.floorY + lift, m.z);
-    tf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, m.yaw + (def.yawDeg * Math.PI) / 180);
+    for (let k = 0; k < spread.length; k++) {
+      const ctf = k === 0 ? tf : cs.extras[k - 1]?.getComponent(TransformComponent);
+      if (!ctf) continue;
+      const m = this.creaturePad(slot, i, spread[k]![0]!, spread[k]![1]!);
+      ctf.worldPosition = new Vec3(m.x, TILE_Y + def.floorY + lift, m.z);
+      ctf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, m.yaw + (def.yawDeg * Math.PI) / 180);
+    }
   }
 
   /** The cached copy of spaceKeys the homes were last assigned from (created on first use). */
@@ -721,6 +770,21 @@ export class DcGameComponent extends Component {
       if (!creature.valid) throw new Error('entity not valid');
       cs.entity = creature;
       console.log(`[DcMenuBg] ${label} spawned`);
+      const copies = (def.spreadM ?? [[0, 0]]).length;
+      for (let k = 1; k < copies; k++) {
+        const extra = await WorldService.get().spawnTemplate({
+          templateAsset: def.template,
+          networkMode: NetworkMode.LocalOnly,
+          position: new Vec3(PARK_X, TILE_Y, 0),
+          rotation: null,
+          scale: new Vec3(def.scale, def.scale, def.scale),
+        });
+        if (!extra.valid) throw new Error(`copy ${k} not valid`);
+        extra.getComponent(MinotaurShapeAnimator)?.setPhase(k * CREATURE_COPY_PHASE_S);
+        cs.extras.push(extra);
+        cs.parked = false; // the new copy must be moved by the next park or place
+        console.log(`[DcMenuBg] ${label} copy ${k} spawned phase=${(k * CREATURE_COPY_PHASE_S).toFixed(2)}s`);
+      }
     } catch (error: unknown) {
       console.log(`[DcMenuBg] ${label} failed ${error instanceof Error ? error.message : String(error)}`);
     }
@@ -735,6 +799,108 @@ export class DcGameComponent extends Component {
     }
   }
 
+  /** Bestiary open / step / close (DcMenu). Steps wrap through CREATURES, so a new creature row joins the bestiary by itself. */
+  @subscribe(DcBestiaryEvent, {execution: ExecuteOn.Everywhere})
+  onBestiary(p: DcBestiaryPayload): void {
+    if (NetworkingService.get().isServerContext()) return;
+    if (!p.open) {
+      this.closeBestiary();
+      return;
+    }
+    const n = CREATURES.length;
+    const prev = this.bestiaryIdx;
+    this.bestiaryIdx = prev < 0 ? 0 : (((prev + p.step) % n) + n) % n;
+    if (prev >= 0 && prev !== this.bestiaryIdx) this.unstageCreature(prev);
+    if (prev < 0) {
+      this.bestiaryFocus = null;
+      resetMenuZoom();
+    }
+    this.bestiaryT = 0;
+    const def = CREATURES[this.bestiaryIdx]!;
+    this.ensureBestiaryStage(this.bestiaryIdx).catch(() => undefined);
+    const name = def.id.charAt(0).toUpperCase() + def.id.slice(1);
+    const tiles = def.homeKeys.map(k => CHAMBER_NAMES[k] ?? k).join(' \u00B7 ');
+    console.log(`[DcBestiary] showing ${def.id} (${this.bestiaryIdx + 1}/${n}) on ${def.homeKeys.join(',')}`);
+    EventService.sendLocally(DcBestiaryInfoEvent, {name, tiles, index: this.bestiaryIdx + 1, count: n});
+  }
+
+  /** Leaves the bestiary: the shown creature goes back to where the menu keeps it (the minotaur back on Bull's Hall next frame, the rest parked). */
+  private closeBestiary(): void {
+    if (this.bestiaryIdx < 0) return;
+    this.unstageCreature(this.bestiaryIdx);
+    this.bestiaryIdx = -1;
+    resetMenuZoom();
+    console.log('[DcBestiary] closed');
+  }
+
+  private unstageCreature(i: number): void {
+    const cs = this.creatures[i]!;
+    cs.parked = false; // it stood on the stage, so the park must really move it
+    if (i === 0 && this.menuShowing && this.tiles[MENU_MINOTAUR_SLOT] !== undefined) this.placeCreature(0, MENU_MINOTAUR_SLOT);
+    else this.parkCreature(i);
+  }
+
+  /** Spawns creature `i`'s three home chambers once (local only, never destroyed): first home in the middle row, the others behind and in front. */
+  private async ensureBestiaryStage(i: number): Promise<void> {
+    if (this.bestiaryStages[i] !== null) return;
+    const stage: SpawnedTile[] = [];
+    this.bestiaryStages[i] = stage;
+    const keys = CREATURES[i]!.homeKeys;
+    const rowZ = [0, -BESTIARY_ROW_PITCH_M, BESTIARY_ROW_PITCH_M];
+    const sx = BESTIARY_STAGE_X - i * BESTIARY_STAGE_GAP;
+    for (let r = 0; r < keys.length && r < rowZ.length; r++) {
+      const tpl = TEMPLATES[keys[r]!];
+      if (tpl === undefined) continue;
+      try {
+        const e = await WorldService.get().spawnTemplate({
+          templateAsset: tpl,
+          networkMode: NetworkMode.LocalOnly,
+          position: new Vec3(sx, TILE_Y, rowZ[r]!),
+          rotation: null,
+          scale: null,
+        });
+        if (e.valid) stage.push(e);
+      } catch (error: unknown) {
+        console.log(`[DcBestiary] chamber ${keys[r]} failed ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    console.log(`[DcBestiary] stage ${CREATURES[i]!.id} chambers=${stage.length}/${keys.length}`);
+  }
+
+  /** Per-frame bestiary view: the shown creature stands on its middle chamber's pad, the camera swings slowly in front of it, close up. */
+  private bestiaryCamera(dt: number): void {
+    const i = this.bestiaryIdx;
+    const def = CREATURES[i]!;
+    const cs = this.creatures[i]!;
+    this.bestiaryT += dt;
+    const px = BESTIARY_STAGE_X - i * BESTIARY_STAGE_GAP + def.localX;
+    const pz = 0;
+    const tf = cs.entity?.getComponent(TransformComponent);
+    if (tf) {
+      cs.placed = true;
+      cs.parked = false;
+      const spread = def.spreadM ?? [[0, 0]];
+      for (let k = 0; k < spread.length; k++) {
+        const ctf = k === 0 ? tf : cs.extras[k - 1]?.getComponent(TransformComponent);
+        if (!ctf) continue;
+        ctf.worldPosition = new Vec3(px + spread[k]![0]!, TILE_Y + def.floorY, pz + spread[k]![1]!);
+        ctf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, (BESTIARY_FACE_YAW_DEG * Math.PI) / 180);
+      }
+    }
+    const goal = [px, TILE_Y + BESTIARY_TARGET_Y * def.scale, pz];
+    if (this.bestiaryFocus === null) this.bestiaryFocus = goal.slice();
+    const f = this.bestiaryFocus;
+    const k = 1 - Math.exp(-BESTIARY_FOCUS_K * dt);
+    for (let c = 0; c < 3; c++) f[c] = f[c]! + (goal[c]! - f[c]!) * (Math.abs(goal[c]! - f[c]!) > 20 ? 1 : k); // a jump between far stages cuts
+    const deg = Math.PI / 180;
+    const a = (90 + BESTIARY_SWING_DEG * Math.sin((2 * Math.PI * this.bestiaryT) / BESTIARY_SWING_PERIOD_S)) * deg;
+    const zoom = stepMenuZoom(dt);
+    const dist = BESTIARY_CAM_DIST_M * zoom;
+    const pitch = BESTIARY_CAM_PITCH_DEG * deg;
+    const horiz = dist * Math.cos(pitch);
+    this.sendPose([f[0]! + horiz * Math.cos(a), f[1]! + dist * Math.sin(pitch), f[2]! + horiz * Math.sin(a)], [f[0]!, f[1]!, f[2]!], true);
+  }
+
   /** Per-frame menu camera: slow orbit around the minotaur (also places the minotaur once it exists; other creatures stay parked). */
   private menuCamera(dt: number): void {
     this.menuOrbitT += dt;
@@ -747,9 +913,12 @@ export class DcGameComponent extends Component {
     }
     const deg = Math.PI / 180;
     const a = (MENU_ORBIT_START_DEG + (360 * this.menuOrbitT) / MENU_ORBIT_PERIOD_S) * deg;
-    const pitch = MENU_CAM_PITCH_DEG * deg;
-    const horiz = MENU_CAM_DIST_M * Math.cos(pitch);
-    this.sendPose([m.x + horiz * Math.cos(a), MENU_CAM_TARGET_Y + MENU_CAM_DIST_M * Math.sin(pitch), m.z + horiz * Math.sin(a)], [m.x, MENU_CAM_TARGET_Y, m.z], true);
+    const zoom = stepMenuZoom(dt); // pinch / preview keys bring the orbit in for creature close-ups
+    const closeT = (1 - zoom) / (1 - MENU_ZOOM_MIN); // 0 = normal view, 1 = closest
+    const pitch = (MENU_CAM_PITCH_DEG + (MENU_ZOOM_CLOSE_PITCH_DEG - MENU_CAM_PITCH_DEG) * closeT) * deg; // look down over the tile walls up close
+    const dist = MENU_CAM_DIST_M * zoom;
+    const horiz = dist * Math.cos(pitch);
+    this.sendPose([m.x + horiz * Math.cos(a), MENU_CAM_TARGET_Y + dist * Math.sin(pitch), m.z + horiz * Math.sin(a)], [m.x, MENU_CAM_TARGET_Y, m.z], true);
   }
 
   /** HUD: a new board is starting. Parks every tile and slab (no old map, no placeholders) and starts the intro clock. */
@@ -1007,7 +1176,8 @@ export class DcGameComponent extends Component {
   onUpdate(ev: OnWorldUpdateEventPayload): void {
     if (this.menuShowing && !NetworkingService.get().isServerContext()) {
       this.ensureMenuCreature().catch(() => undefined);
-      this.menuCamera(Math.min(ev.deltaTime, 0.1));
+      if (this.bestiaryIdx >= 0) this.bestiaryCamera(Math.min(ev.deltaTime, 0.1));
+      else this.menuCamera(Math.min(ev.deltaTime, 0.1));
       this.checkMenuReady();
     } else if (!this.menuShowing && !NetworkingService.get().isServerContext()) {
       this.ensureMenuCreature().catch(() => undefined);
@@ -1108,7 +1278,24 @@ export class DcGameComponent extends Component {
   onStart(): void {
     this.saveStart();
     if (NetworkingService.get().isServerContext()) return;
+    installMenuZoomKeys(this);
     if (TILE_BOARD_MOCK) this.requestTileSync();
+  }
+
+  // Menu close-up zoom (DcMenuZoom): pinch is read only while the menu backdrop shows; touches are observed, never consumed.
+  @subscribe(OnTouchInputStartedEvent, {execution: ExecuteOn.Everywhere})
+  onZoomTouchStart(p: TouchInputEventPayload): void {
+    if (this.menuShowing) menuZoomTouchStart(p.interactionIndex, p.screenPosition);
+  }
+
+  @subscribe(OnTouchInputMovedEvent, {execution: ExecuteOn.Everywhere})
+  onZoomTouchMove(p: TouchInputEventPayload): void {
+    if (this.menuShowing) menuZoomTouchMove(p.interactionIndex, p.screenPosition);
+  }
+
+  @subscribe(OnTouchInputEndedEvent, {execution: ExecuteOn.Everywhere})
+  onZoomTouchEnd(p: TouchInputEventPayload): void {
+    menuZoomTouchEnd(p.interactionIndex);
   }
 
   // ---- Run save ----
