@@ -273,6 +273,7 @@ const TRAY_Y: number = 0;
 // Main-menu backdrop: the real board (tray plus 20 chambers) with Bull's Hall in a left-column slot, a minotaur on its pad, and a slow orbiting camera.
 // Wide types so Studio's TS2367 never fires. MENU_TILE_KEYS[slot] is the chamber shown in each slot (index MENU_MINOTAUR_SLOT is Bull's Hall).
 const MENU_MINOTAUR_SLOT: number = 5;
+const BULLS_HALL_KEY: string = 'bullshall';
 const MENU_TILE_KEYS: string[] = [
   'tollgate', 'mazegate', 'goblinpit', 'mudtunnels', 'junkheap',
   'bullshall', 'hornedthrone', 'hoardchamber', 'warroom', 'fightingpit',
@@ -409,6 +410,8 @@ export class DcGameComponent extends Component {
   private menuCreatureSpawning = false;
   private menuCreatureTried = false;
   private menuCreaturePlaced = false;
+  // Last [DcCreature] verdict logged for the match board ('' = none yet this board).
+  private matchCreatureLog = '';
   private menuOrbitT = 0;
   private menuLogPending = true;
   // Load screen: set once the first menu pass has placed its tiles; menuReadySent makes DcMenuBgReadyEvent fire once per session.
@@ -457,6 +460,7 @@ export class DcGameComponent extends Component {
   private leaveMenu(resync: boolean = true): void {
     if (NetworkingService.get().isServerContext() || !this.menuShowing) return;
     this.menuShowing = false;
+    this.matchCreatureLog = '';
     this.parkMenuCreature();
     for (let slot = 0; slot < SLOT_COUNT; slot++) {
       this.releaseSlot(slot);
@@ -485,11 +489,52 @@ export class DcGameComponent extends Component {
   }
 
   /** World spot and tile yaw of the minotaur on Bull's Hall's creature pad (tile-local X rotated by the slot's yaw). */
-  private menuMinotaur(): {x: number; z: number; yaw: number} {
+  private creaturePad(slot: number): {x: number; z: number; yaw: number} {
     const aspect = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
-    const p = tileSlotTransform(aspect, MENU_MINOTAUR_SLOT);
+    const p = tileSlotTransform(aspect, slot);
     const yaw = p.flipped ? Math.PI : 0;
     return {x: p.x + MENU_CREATURE_LOCAL_X * Math.cos(yaw), z: p.z - MENU_CREATURE_LOCAL_X * Math.sin(yaw), yaw};
+  }
+
+  /** Stands the minotaur on the creature pad of the tile in `slot` (no-op until it has spawned). */
+  private placeCreature(slot: number): void {
+    const tf = this.menuCreature?.getComponent(TransformComponent);
+    if (!tf) return;
+    const m = this.creaturePad(slot);
+    this.menuCreaturePlaced = true;
+    tf.worldPosition = new Vec3(m.x, TILE_Y + MENU_FLOOR_Y, m.z);
+    tf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, m.yaw + (MENU_CREATURE_YAW_DEG * Math.PI) / 180);
+  }
+
+  /** Match: the minotaur stands on Bull's Hall once that tile has settled in its slot, parked otherwise. Logs once per board. */
+  private matchCreature(): void {
+    let slot = -1;
+    const intro = this.intro;
+    for (let s = 0; s < SLOT_COUNT; s++) {
+      if (this.tiles[s]?.key !== BULLS_HALL_KEY) continue;
+      if (intro !== null && !intro.done[s] && !intro.snapped) continue; // still dropping: stays parked
+      slot = s;
+      break;
+    }
+    if (slot >= 0) {
+      this.placeCreature(slot);
+      if (this.menuCreaturePlaced && this.matchCreatureLog !== `slot=${slot}`) {
+        this.matchCreatureLog = `slot=${slot}`;
+        console.log(`[DcCreature] minotaur slot=${slot}`);
+      }
+      return;
+    }
+    if (this.menuCreaturePlaced) this.parkMenuCreature();
+    // the "parked" verdict waits for the deal to finish (no intro, no sync in flight) so a half-built board never logs it
+    if (intro === null && !this.syncing && this.matchCreatureLog !== 'parked') {
+      this.matchCreatureLog = 'parked';
+      console.log('[DcCreature] minotaur parked');
+    }
+  }
+
+  /** The menu's minotaur spot: Bull's Hall's pad in the menu slot. */
+  private menuMinotaur(): {x: number; z: number; yaw: number} {
+    return this.creaturePad(MENU_MINOTAUR_SLOT);
   }
 
   /** Spawns the minotaur once, parked. A failure only logs. */
@@ -518,16 +563,11 @@ export class DcGameComponent extends Component {
   private menuCamera(dt: number): void {
     this.menuOrbitT += dt;
     const m = this.menuMinotaur();
-    const tf = this.menuCreature?.getComponent(TransformComponent);
-    if (tf) {
-      if (this.tiles[MENU_MINOTAUR_SLOT] !== undefined) {
-        // re-placed every frame so an aspect change follows; the tile must exist first
-        this.menuCreaturePlaced = true;
-        tf.worldPosition = new Vec3(m.x, TILE_Y + MENU_FLOOR_Y, m.z);
-        tf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, m.yaw + (MENU_CREATURE_YAW_DEG * Math.PI) / 180);
-      } else if (this.menuCreaturePlaced) {
-        this.parkMenuCreature();
-      }
+    if (this.tiles[MENU_MINOTAUR_SLOT] !== undefined) {
+      // re-placed every frame so an aspect change follows; the tile must exist first
+      this.placeCreature(MENU_MINOTAUR_SLOT);
+    } else if (this.menuCreaturePlaced) {
+      this.parkMenuCreature();
     }
     const deg = Math.PI / 180;
     const a = (MENU_ORBIT_START_DEG + (360 * this.menuOrbitT) / MENU_ORBIT_PERIOD_S) * deg;
@@ -554,6 +594,7 @@ export class DcGameComponent extends Component {
       this.releaseSlab(slot);
     }
     this.keysSig = ''; // the keys for this board must trigger a sync even when unchanged
+    this.matchCreatureLog = ''; // new board: log its creature verdict again
     this.spaceKeys = [];
     this.intro = {
       full: payload.full,
@@ -786,6 +827,9 @@ export class DcGameComponent extends Component {
       this.ensureMenuCreature().catch(() => undefined);
       this.menuCamera(Math.min(ev.deltaTime, 0.1));
       this.checkMenuReady();
+    } else if (!this.menuShowing && !NetworkingService.get().isServerContext()) {
+      this.ensureMenuCreature().catch(() => undefined);
+      this.matchCreature();
     }
     const intro = this.intro;
     if (intro === null) return;
