@@ -4,10 +4,10 @@
 // See printHelp() for every flag. Deterministic from --seed. Does not touch game code: variants are applied to the created match state here.
 import { createMatch, commit, matchResult as playResult } from '../../scripts/core/matchController.ts';
 import { chooseIntent } from '../../scripts/core/ai.ts';
-import { applyIntent, netWorth } from '../../scripts/core/rules.ts';
+import { applyIntent, netWorth, carryWorth } from '../../scripts/core/rules.ts';
 import { createRng } from '../../scripts/core/rng.ts';
 import * as R from '../../scripts/core/runData.ts';
-import { DEFAULTS } from '../../scripts/core/data.ts';
+import { DEFAULTS, GAME_DATA } from '../../scripts/core/data.ts';
 
 // ------------------------------------------------------------------ args
 const argv = {};
@@ -30,7 +30,9 @@ const K = {
   route: str('route', 'random'),
   shop: str('shop', 'greedy'),
   purse: str('purse', 'last'),
-  carry: str('carry', 'none'),
+  carry: (str('carry', 'none') === 'worth' || str('carry', 'none') === 'carry') ? 'none' : str('carry', 'none'),
+  // which figure feeds the carried run gold: 'carry' = the product's carryWorth (default, coins + bribes + set prices); 'worth' = the old rule, netWorth (ogres and castles count)
+  carryRule: str('carry', 'none') === 'worth' ? 'worth' : 'carry',
   start1: num('start1', DEFAULTS.start),
   carryFloor: num('carryFloor', 0),
   carryCap: num('carryCap', Infinity),
@@ -70,7 +72,7 @@ const CARRY = K.carry !== 'none';
 
 function printHelp() {
   console.log(`flags (--key=value): runs seed playerSkill=weak|average|sharp playerPersona route=random|easy|hard shop=none|greedy|reserve:<n> (reserve:<n> keeps n Favors) purse=first|last|never (when the greedy shop buys the Coin Purse: before or after the power-ups)
- carry=none|coins|networth start1 carryFloor carryCap winBonus koOwn koAny richFrom richCoins richMult bossRichCoins allRivalsStart rivalScale
+ carry=worth|carry (which figure is carried to the next board: worth = old netWorth rule, carry = the product's carryWorth, default) or the older carry=none|coins|networth purse knob; start1 carryFloor carryCap winBonus koOwn koAny richFrom richCoins richMult bossRichCoins allRivalsStart rivalScale
  richBids=on|off (default: the game's RUN_ECONOMY.richBids) playerRich=on|off (default off: the player stand-in bids rich too)
  stepLimit out=<json path> dump-map help`);
 }
@@ -84,6 +86,14 @@ const SK = { weak: 1, average: 2, sharp: 3 };
 
 // ------------------------------------------------------------------ one board
 /** Plays one board with the human seat driven by chooseIntent(playerSkill, playerPersona). */
+/** carryWorth recomputed here without the product's function, for the sanity counter: coins + own bribes + set prices (size 1/2/3 -> price1/2/3). */
+function independentCarry(g, seat) {
+  let w = g.players[seat].coins;
+  for (const k of Object.keys(g.bribes)) if (g.bribes[k].who === seat) w += g.bribes[k].amount;
+  for (const k of Object.keys(g.owners)) if (g.owners[k] === seat) w += g.config[`price${GAME_DATA.sets[k].size}`];
+  return w;
+}
+
 function playBoard(run, matchSeed, rivalCoinsPlan, humanBase) {
   const set = R.matchSetup(run, 0);
   if (K.richBids !== 'game' || K.playerRich === 'on') {
@@ -156,7 +166,7 @@ function playBoard(run, matchSeed, rivalCoinsPlan, humanBase) {
     won, reason, hitLimit, humanOut, node, siegeWins, steps,
     humanStart, rivalStarts, richStart, mods,
     endReason: g2.endReason, rounds: g2.round,
-    endCoins, endNet: netWorth(g2, hs), kos, kosOwn, kosUnattributed, kosOwnReal: R.ownKnockouts(g2, hs),
+    endCoins, endNet: netWorth(g2, hs), endCarry: carryWorth(g2, hs), endCarryIndep: independentCarry(g2, hs), kos, kosOwn, kosUnattributed, kosOwnReal: R.ownKnockouts(g2, hs),
     nRivals: set.players - 1,
     skillMix: node.rivals.map((r) => r.skill),
     humanStartEngine: engineStart,
@@ -264,7 +274,8 @@ function playRun(runIdx, S) {
     T.wins++;
     T.endCoinsWin.push(b.endCoins); T.endNetWin.push(b.endNet);
     // gold for the win: the real function (default) or the carried amount plus bonuses (carry modes)
-    const realAfter = R.goldAfterWin(run, b.endNet, true); // new run gold: exactly the net worth at the end (it replaces the purse); bounty and knockouts pay Favors
+    const carried = K.carryRule === 'worth' ? b.endNet : b.endCarry; // the figure the chosen rule carries: carryWorth (product) or netWorth (old rule)
+    const realAfter = R.goldAfterWin(run, carried, true); // new run gold: exactly that figure at the end (it replaces the purse); bounty and knockouts pay Favors
     const bonus = K.winBonus + K.koOwn * b.kosOwn + K.koAny * b.kos;
     let goldAfter = realAfter + bonus;
     let newPurse = null;
@@ -273,7 +284,7 @@ function playRun(runIdx, S) {
       goldAfter = 0;
     } else {
       // sanity against the documented formula: net worth at end
-      const expect = b.endNet;
+      const expect = K.carryRule === 'worth' ? b.endNet : b.endCarryIndep;
       if (realAfter !== expect) S.check.goldFormula++;
     }
     const favorsBefore = run.favors;

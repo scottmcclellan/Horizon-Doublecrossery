@@ -205,6 +205,14 @@ export function netWorth(state: GameState, seat: Seat): number {
   return w;
 }
 
+/** The gold a person carries to the next run board: coins + outstanding bribes + printed price of each owned set. Ogres and castles are worth nothing here (netWorth, which picks the winner at the round cap, still counts them). */
+export function carryWorth(state: GameState, seat: Seat): number {
+  let w = state.players[seat].coins;
+  for (const g of Object.keys(state.bribes)) if (state.bribes[g].who === seat) w += state.bribes[g].amount;
+  for (const g of Object.keys(state.owners)) if (state.owners[g] === seat) w += setPrice(state.config, g);
+  return w;
+}
+
 /** Roll bonus of `n` units on one set: only `engine.reinforcementMaxCounted` of them count (extras are spare lives). */
 export function unitBonus(n: number): number {
   if (n <= 0) return 0;

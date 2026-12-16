@@ -32,7 +32,7 @@ import {buildDice3D} from './DcDice3D';
 import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcOpenStoreEvent, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, setSavedRunPending, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
-import {netWorth, seatMod, unitBonus} from './core/rules';
+import {carryWorth, netWorth, seatMod, unitBonus} from './core/rules';
 import {RUN_ECONOMY, BOSS_PACK, bossArtKeyFor, bossNameFor, bossPowerText, LESSON_DONE_LINE, LESSON_SEED,LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeItemIds, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-15-art-11';
+const BUILD_STAMP = '2026-12-15-art-12';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -5334,7 +5334,7 @@ export class DcHud extends Component {
       vm.endArtShow = endBanner !== null;
       vm.endPlainShow = endBanner === null;
       vm.endTitle = result.winner === null ? 'No winner' : result.humanWon ? 'You win!' : `${winnerName} wins`;
-      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.runCanAdvance && this.run !== null ? ` Board ${Math.min(runBoardTotal(this.run), this.run.boardIndex + 1)} of ${runBoardTotal(this.run)} is next.` : '');
+      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.runCanAdvance && this.run !== null ? ` Board ${Math.min(runBoardTotal(this.run), this.run.boardIndex + 1)} of ${runBoardTotal(this.run)} is next. You carry ${Math.max(1, this.run.gold) + itemLevel(this.run, 'deep-pockets')} gold to the next board.` : '');
       const lines = view.seats.map((s) => `${s.name}  ${s.isOut ? 'Out' : s.goldText}  ${s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`}`);
       vm.endL0 = lines[0] ?? '';
       vm.endL1 = lines[1] ?? '';
@@ -6909,8 +6909,8 @@ export class DcHud extends Component {
       const board = run.boardIndex;
       const match = this.match;
       const humanCoins = match !== null ? (match.game.players[match.humanSeat]?.coins ?? 0) : 0;
-      // every won board (the tutorial board too) carries the person's net worth: coins plus the face value of what they own; Favors pay the rivals' skill and knockouts
-      const goldAfter = goldAfterWin(run, match !== null ? netWorth(match.game, match.humanSeat) : humanCoins, humanWon);
+      // every won board (the tutorial board too) carries the person's carry worth: coins, bribes held and the face value of owned sets (ogres and castles do not carry); Favors pay the rivals' skill and knockouts
+      const goldAfter = goldAfterWin(run, match !== null ? carryWorth(match.game, match.humanSeat) : humanCoins, humanWon);
       const ownKos = match !== null ? ownKnockouts(match.game, match.humanSeat) : 0;
       const bailoutUsed = match !== null && (match.game.bailouts ?? []).includes(match.humanSeat);
       this.run = runMatchResult(run, {won: humanWon, siegeWins: this.boardSiegeWins, goldAfter, ownKnockouts: ownKos, bailoutUsed});
