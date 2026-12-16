@@ -19,6 +19,10 @@ const WYRM_URL = new URL('../design-docs/tiles/models/wyrm-parts/wyrm_keyframes.
 const haveWyrm = fs.existsSync(WYRM_URL);
 const LICH_URL = new URL('../design-docs/tiles/models/lich-parts/lich_keyframes.json', import.meta.url);
 const haveLich = fs.existsSync(LICH_URL);
+const SLIME_URL = new URL('../design-docs/tiles/models/slime-parts/slime_keyframes.json', import.meta.url);
+const haveSlime = fs.existsSync(SLIME_URL);
+const SHRINE_URL = new URL('../design-docs/tiles/models/shrine-guardians-parts/shrineguardians_keyframes.json', import.meta.url);
+const haveShrine = fs.existsSync(SHRINE_URL);
 const src = fs.readFileSync(new URL('../scripts/Creatures/CreatureLoopAnimator.ts', import.meta.url), 'utf8');
 
 const finite = (a) => a.every((n) => typeof n === 'number' && Number.isFinite(n));
@@ -196,6 +200,49 @@ test('lich matches lich_keyframes.json', { skip: haveLich ? false : 'design-docs
   });
   l.posPivots.forEach((p, i) => {
     assert.equal(l.pos[i].length, 3 * 65, 'pos length ' + p);
+    l.pos[i].forEach((v, n) => near(v, J.loop.pos[i][n], 1e-4, 'pos ' + p + ' ' + n));
+  });
+});
+
+test('slime matches slime_keyframes.json', { skip: haveSlime ? false : 'design-docs slime export not present (design-docs is not in git)' }, () => {
+  const J = JSON.parse(fs.readFileSync(SLIME_URL, 'utf8'));
+  const l = CREATURE_LOOPS.slime;
+  assert.equal(l.seconds, J.loop.seconds);
+  assert.equal(l.seconds, 4);
+  assert.equal(l.times.length, J.loop.times.length);
+  assert.equal(l.times.length, 25);
+  assert.deepEqual(l.pivots, J.pivots);
+  assert.deepEqual(l.pivots, ['base', 'lower_a', 'lower_b', 'middle_a', 'middle_b', 'upper_a', 'upper_b', 'crown_a', 'crown_b', 'dome']);
+  assert.deepEqual(l.posPivots, J.pos_pivots);
+  assert.deepEqual(l.posPivots, ['lower_a', 'lower_b', 'middle_a', 'middle_b', 'upper_a', 'upper_b', 'crown_a', 'crown_b', 'dome']);
+  assert.deepEqual(l.pivots.filter((_, i) => l.rot[i].length === 0), ['base']);
+  assert.equal(l.pivots.filter((_, i) => l.rot[i].length === 4 * 25).length, 9);
+  l.times.forEach((t, k) => near(t, J.loop.times[k], 1e-4, 'time ' + k));
+  l.pivots.forEach((p, i) => {
+    assert.equal(l.rot[i].length, J.loop.rot[i].length, 'rot length ' + p);
+    l.rot[i].forEach((v, n) => near(v, J.loop.rot[i][n], 1e-4, 'rot ' + p + ' ' + n));
+  });
+  l.posPivots.forEach((p, i) => {
+    assert.equal(l.pos[i].length, 3 * 25, 'pos length ' + p);
+    l.pos[i].forEach((v, n) => near(v, J.loop.pos[i][n], 1e-4, 'pos ' + p + ' ' + n));
+  });
+});
+
+test('shrineguardians matches shrineguardians_keyframes.json', { skip: haveShrine ? false : 'design-docs shrine guardians export not present (design-docs is not in git)' }, () => {
+  const J = JSON.parse(fs.readFileSync(SHRINE_URL, 'utf8'));
+  const l = CREATURE_LOOPS.shrineguardians;
+  assert.equal(l.seconds, J.loop.seconds);
+  assert.equal(l.seconds, 4);
+  assert.equal(l.times.length, J.loop.times.length);
+  assert.equal(l.times.length, 31);
+  assert.deepEqual(l.pivots, J.pivots);
+  assert.deepEqual(l.pivots, ['base', 'orb']);
+  assert.deepEqual(l.posPivots, J.pos_pivots);
+  assert.deepEqual(l.posPivots, ['orb']);
+  assert.deepEqual(l.rot, [[], []]);
+  l.times.forEach((t, k) => near(t, J.loop.times[k], 1e-4, 'time ' + k));
+  l.posPivots.forEach((p, i) => {
+    assert.equal(l.pos[i].length, 3 * 31, 'pos length ' + p);
     l.pos[i].forEach((v, n) => near(v, J.loop.pos[i][n], 1e-4, 'pos ' + p + ' ' + n));
   });
 });

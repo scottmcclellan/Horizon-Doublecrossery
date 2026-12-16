@@ -9,6 +9,8 @@ import {BASILISK_IDLE} from './basiliskIdle';
 import {GOBLIN_IDLE} from './goblinIdle';
 import {WYRM_IDLE} from './wyrmIdle';
 import {LICH_IDLE} from './lichIdle';
+import {SLIME_IDLE} from './slimeIdle';
+import {SHRINEGUARDIANS_IDLE} from './shrineGuardiansIdle';
 import type {CreatureLoop} from './creatureLoopTypes';
 
 export const CREATURE_LOOPS: Record<string, CreatureLoop> = {
@@ -18,4 +20,6 @@ export const CREATURE_LOOPS: Record<string, CreatureLoop> = {
   goblin: GOBLIN_IDLE,
   wyrm: WYRM_IDLE,
   lich: LICH_IDLE,
+  slime: SLIME_IDLE,
+  shrineguardians: SHRINEGUARDIANS_IDLE,
 };
