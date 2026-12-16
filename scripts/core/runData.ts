@@ -833,6 +833,23 @@ export function bossRestrictionIdsFor(seed: number): string[] {
   return shuffled(BOSS_RESTRICTIONS.map((r) => r.id), seed, 'boss').slice(0, BOSS_RESTRICTION_COUNT);
 }
 
+/**
+ * Gold the Lean Purses boss restriction takes from the purse the run carries into its next board: 0 unless every board that can
+ * follow the node just cleared is the boss board and the run's boss restriction is Lean Purses. The purse counts as max(1, gold),
+ * the same floor matchSetup applies, and the Deep Pockets bonus is not part of it.
+ */
+export function leanPursesCut(s: RunState): number {
+  if (!bossRestrictionIdsFor(s.seed).includes('lean-purses')) return 0;
+  const map = runMap(s);
+  const next = branchNextNodes(map, runNode(s).id);
+  if (next.length === 0 || !next.every((id) => map.nodes.find((n) => n.id === id)?.boss === true)) return 0;
+  const rule = BOSS_RESTRICTIONS.find((r) => r.id === 'lean-purses');
+  let delta = 0;
+  for (const c of rule?.changes ?? []) if (c.field === 'start' && c.op === 'add') delta += c.value as number;
+  const coins = Math.max(1, s.gold);
+  return coins - Math.max(1, coins + delta);
+}
+
 export type RunPhase = 'match' | 'choose' | 'stop' | 'done';
 
 export interface RunPosition {

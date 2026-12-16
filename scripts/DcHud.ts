@@ -40,7 +40,7 @@ import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
+import {BOSS_RESTRICTIONS, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leanPursesCut, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
 import type {BranchNode, LessonCard, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {Intent, LegalIntent, Seat} from './core/types';
@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-15-art-12';
+const BUILD_STAMP = '2026-12-15-art-13';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -5334,7 +5334,7 @@ export class DcHud extends Component {
       vm.endArtShow = endBanner !== null;
       vm.endPlainShow = endBanner === null;
       vm.endTitle = result.winner === null ? 'No winner' : result.humanWon ? 'You win!' : `${winnerName} wins`;
-      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.runCanAdvance && this.run !== null ? ` Board ${Math.min(runBoardTotal(this.run), this.run.boardIndex + 1)} of ${runBoardTotal(this.run)} is next. You carry ${Math.max(1, this.run.gold) + itemLevel(this.run, 'deep-pockets')} gold to the next board.` : '');
+      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.runCanAdvance && this.run !== null ? ` Board ${Math.min(runBoardTotal(this.run), this.run.boardIndex + 1)} of ${runBoardTotal(this.run)} is next. You carry ${Math.max(1, this.run.gold) + itemLevel(this.run, 'deep-pockets') - leanPursesCut(this.run)} gold to the next board${leanPursesCut(this.run) > 0 ? `, after Lean Purses takes ${leanPursesCut(this.run)}` : ''}.` : '');
       const lines = view.seats.map((s) => `${s.name}  ${s.isOut ? 'Out' : s.goldText}  ${s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`}`);
       vm.endL0 = lines[0] ?? '';
       vm.endL1 = lines[1] ?? '';

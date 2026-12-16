@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createGame, applyIntent, netWorth, carryWorth } from '../scripts/core/rules.ts';
 import { GAME_DATA, DEFAULTS } from '../scripts/core/data.ts';
 import {
-  createRun, matchResult, matchSetup, goldAfterWin, runConfig, itemLevel, POWER_UPS, PERMANENT_ITEMS, bossRestrictionIdsFor, runNode,
+  createRun, matchResult, matchSetup, goldAfterWin, runConfig, itemLevel, POWER_UPS, PERMANENT_ITEMS, bossRestrictionIdsFor, runNode, leanPursesCut, buyCoinPurse, leaveStop,
 } from '../scripts/core/runData.ts';
 import { toMatch, buildMatch, runBoards, MAPS, seedOfMap } from './bossHelpers.mjs';
 
@@ -149,8 +149,9 @@ test('source shape: the end text on a won run board says how much gold is carrie
   const line = hud.split('\n').find((l) => l.includes('vm.endReason ='));
   assert.ok(line);
   assert.ok(line.includes("this.runCanAdvance && this.run !== null ? ` Board ${"), 'only when the run advances');
-  assert.ok(line.includes(' You carry ${Math.max(1, this.run.gold) + itemLevel(this.run, \'deep-pockets\')} gold to the next board.`'));
-  assert.equal((hud.match(/gold to the next board\./g) ?? []).length, 1);
+  const want = ` You carry \${Math.max(1, this.run.gold) + itemLevel(this.run, 'deep-pockets') - leanPursesCut(this.run)} gold to the next board\${leanPursesCut(this.run) > 0 ? \`, after Lean Purses takes \${leanPursesCut(this.run)}\` : ''}.\``;
+  assert.ok(line.includes(want));
+  assert.equal((hud.match(/gold to the next board/g) ?? []).length, 1);
   assert.ok(hud.includes("this.runCanAdvance = humanWon && this.run.status === 'playing';"), 'runCanAdvance is only set by a won board');
 });
 
@@ -177,33 +178,83 @@ test('end text N equals the next board start of the human for several seeds (ord
   assert.ok(checked >= 100, `checked ${checked}`);
 });
 
-test('known limit: a boss with the Lean Purses restriction starts the human lower than the end text says (min(3, N - 1 - dp) gold)', () => {
-  const rows = [];
-  for (const mapId of MAPS) {
-    for (let seed = seedOfMap(mapId); seed < seedOfMap(mapId) + 400; seed++) {
-      if (mapIdOf(seed) !== mapId) continue;
-      if (!bossRestrictionIdsFor(seed).includes('lean-purses')) continue;
-      const boards = runBoards(seed);
-      if (boards.length < 2) continue;
-      const prev = boards[boards.length - 2];
-      for (const carried of [0, 1, 2, 3, 4, 10, 25]) {
-        const next = toMatch(matchResult(prev, { won: true, goldAfter: carried }));
-        if (!runNode(next).boss) continue;
-        const n = statedN(next);
-        const real = buildMatch(next);
-        const start = real.game.players[real.humanSeat].coins;
-        const dp = itemLevel(next, 'deep-pockets');
-        const gap = n - start;
-        assert.equal(gap, Math.max(1, carried) - Math.max(1, Math.max(1, carried) - 3), `seed ${seed} carried ${carried}`);
-        rows.push({ carried, gap, dp });
+/** Every settled board of one route (the run as the HUD sees it right after a win: phase choose or stop, the cleared node last in visited). */
+function settledBoards(seed, pick, carried, dp) {
+  const out = [];
+  let s = toMatch(createRun(seed), pick);
+  while (s.status === 'playing') {
+    const settled = { ...matchResult({ ...s, ownedItemIds: Array(dp).fill('deep-pockets') }, { won: true, goldAfter: carried }) };
+    if (settled.status !== 'playing') break;
+    out.push(settled);
+    s = toMatch(settled, pick);
+  }
+  return out;
+}
+
+test('Lean Purses: end text N and K agree with the real start of the next board (boss with and without the restriction)', () => {
+  let bossLean = 0, bossPlain = 0, nonBoss = 0, cutPositive = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const lean = bossRestrictionIdsFor(seed).includes('lean-purses');
+    for (const pick of [0, 1]) {
+      for (const dp of [0, 1, 3]) {
+        for (const carried of [0, 1, 2, 3, 4, 9, 23]) {
+          for (const settled of settledBoards(seed, pick, carried, dp)) {
+            const plain = Math.max(1, settled.gold) + itemLevel(settled, 'deep-pockets');
+            const k = leanPursesCut(settled);
+            const next = toMatch(settled, pick);
+            const nextIsBoss = runNode(next).boss === true;
+            const stated = plain - k;
+            const m = buildMatch(next);
+            const label = `seed ${seed} pick ${pick} dp ${dp} carried ${carried} board ${settled.boardIndex}`;
+            assert.equal(m.game.players[m.humanSeat].coins, stated, `${label}: stated N is the real start`);
+            if (nextIsBoss && lean) {
+              assert.equal(k, Math.max(1, carried) - Math.max(1, Math.max(1, carried) - 3), label);
+              assert.equal(plain - stated, k, label);
+              bossLean++; if (k > 0) cutPositive++;
+            } else {
+              assert.equal(k, 0, `${label}: no cut off the boss board or without the restriction`);
+              if (nextIsBoss) bossPlain++; else nonBoss++;
+            }
+          }
+        }
       }
-      break;
     }
   }
-  assert.ok(rows.length > 0, 'at least one lean-purses boss seed was found');
-  // pinned: the stated gold is 3 too high whenever 4+ gold is carried; 0 carried: no gap; 1 -> 0, 2 -> 1, 3 -> 2
-  for (const r of rows) assert.equal(r.gap, Math.min(3, Math.max(1, r.carried) - 1));
+  assert.ok(bossLean > 20 && bossPlain > 20 && nonBoss > 100 && cutPositive > 10, `${bossLean} ${bossPlain} ${nonBoss} ${cutPositive}`);
 });
+
+test('Lean Purses: the cut is min(3, N - 1) of the carried purse', () => {
+  for (const [carried, cut] of [[0, 0], [1, 0], [2, 1], [3, 2], [4, 3], [9, 3], [23, 3]]) {
+    let found = false;
+    for (let seed = 1; seed <= 40 && !found; seed++) {
+      if (!bossRestrictionIdsFor(seed).includes('lean-purses')) continue;
+      const boards = settledBoards(seed, 0, carried, 0);
+      const last = boards[boards.length - 1];
+      assert.equal(leanPursesCut(last), cut, `carried ${carried}`);
+      found = true;
+    }
+    assert.ok(found);
+  }
+});
+
+test('Lean Purses: a shop purchase after the end text can move the real start away from the stated N (known; the text is read before the shop)', () => {
+  // The Coin Purse adds gold at a shop between boards; leanPursesCut/N were computed from the pre-shop purse.
+  let checked = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    for (const settled of settledBoards(seed, 0, 9, 0)) {
+      if (settled.position.phase !== 'stop') continue;
+      const before = Math.max(1, settled.gold) + itemLevel(settled, 'deep-pockets') - leanPursesCut(settled);
+      const bought = buyCoinPurse({ ...settled, favors: 999 });
+      const next = toMatch(leaveStop(bought), 0);
+      const m = buildMatch(next);
+      const real = m.game.players[m.humanSeat].coins;
+      assert.ok(real > before, `seed ${seed}: the purse raised the real start (${before} -> ${real})`);
+      checked++;
+    }
+  }
+  assert.ok(checked > 0);
+});
+
 import { mapIdForSeed as mapIdOf } from '../scripts/core/runData.ts';
 
 test('item text: Easy Stays and Sure Footing say 1 gold, not 2', () => {
