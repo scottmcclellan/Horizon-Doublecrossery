@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { createLessonMatch } from '../scripts/core/runData.ts';
 import { buildMatchView } from '../scripts/core/matchView.ts';
+import { BOSS_TILE_SLOT, bossTileKey, bossNameFor, BRANCH_MAP_IDS, runNode as runNodeOf } from '../scripts/core/runData.ts';
+import { runBoards, seedOfMap, buildMatch } from './bossHelpers.mjs';
 
 // art-17: during a match each creature in the CREATURES table stands on the creature pad of its home chamber (first of its homeKeys on the dealt board, not taken by an earlier row).
 // Rows 1 and 2 used by the multi-creature cases are INJECTED into the lifted CREATURES table (stub templates); by default the table is reduced to one controlled minotaur row with the legacy five home keys (make({shipped: true}) keeps the real two-row table).
@@ -178,8 +180,8 @@ const fixedDts = (n, dt) => Array.from({ length: n }, () => dt);
 
 test('constants and wiring: CREATURE_* values; onUpdate match branch passes the clamped dt to matchCreature; BULLS_HALL_KEY is gone', () => {
   const { C } = make({ shipped: true });
-  assert.equal(C.CREATURES.length, 11, 'the shipped table has exactly eleven rows');
-  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'skeleton', 'spider', 'darkelf', 'basilisk', 'kobold', 'goblin', 'wyrm', 'slime', 'lich']);
+  assert.equal(C.CREATURES.length, 14, 'the shipped table has exactly fourteen rows');
+  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'skeleton', 'spider', 'darkelf', 'basilisk', 'kobold', 'goblin', 'wyrm', 'slime', 'lich', 'gorehorn', 'ssarak', 'frostbight']);
   const row = C.CREATURES[0];
   assert.deepEqual(row.homeKeys, ['bullshall', 'hornedthrone', 'mazegate']);
   assert.equal(row.template, C.MENU_CREATURE_TEMPLATE);
@@ -218,7 +220,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   const basilisk = C.CREATURES[5];
   assert.equal(basilisk.template.path, '@Templates/Creatures/BasiliskShapes.hstf');
   assert.deepEqual(basilisk.homeKeys, ['stonegarden', 'serpentpit']);
-  assert.equal(basilisk.scale, 1.2);
+  assert.equal(basilisk.scale, 1.8);
   assert.equal(basilisk.yawDeg, C.MENU_CREATURE_YAW_DEG);
   assert.equal(basilisk.spreadM, undefined);
   const kobold = C.CREATURES[6];
@@ -237,7 +239,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   const wyrm = C.CREATURES[8];
   assert.equal(wyrm.template.path, '@Templates/Creatures/WyrmShapes.hstf');
   assert.deepEqual(wyrm.homeKeys, ['scorchedhall', 'hoardchamber']);
-  assert.equal(wyrm.scale, 1);
+  assert.equal(wyrm.scale, 1.5);
   assert.equal(wyrm.yawDeg, C.MENU_CREATURE_YAW_DEG + 90, 'the wyrm snout points to model +Z like the kobold');
   assert.equal(wyrm.spreadM, undefined);
   const slime = C.CREATURES[9];
@@ -267,7 +269,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(C.CREATURE_BOUNCE_S, BOUNCE);
   assert.ok(!GC.includes('BULLS_HALL_KEY'));
   assert.match(ONUPDATE_HEAD, /else if \(!this\.menuShowing && !NetworkingService\.get\(\)\.isServerContext\(\)\) \{\s+this\.ensureMenuCreature\(\)\.catch\(\(\) => undefined\);\s+this\.matchCreature\(Math\.min\(ev\.deltaTime, 0\.1\)\);/);
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-16-art-25';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-16-art-26';"));
   // the lifted helper agrees with the real slot mapping of the 20-chamber board (slot == space)
   const { c } = make();
   c.menuShowing = false;
@@ -604,7 +606,7 @@ test('(i) the guided lesson board (LESSON_BOARD from real data, shipped three-ro
   assert.deepEqual(creatureLogs(logs).slice().sort(), ['[DcCreature] ogre slot=18 key=fightingpit', '[DcCreature] skeleton slot=3 key=ossuary'], 'no parked verdict while the intro runs');
   c.intro = null; // intro over: the minotaur's parked verdict is now logged once
   for (let i = 0; i < 3; i++) frame(c);
-  assert.deepEqual(creatureLogs(logs).slice().sort(), ['[DcCreature] basilisk slot=10 key=stonegarden', '[DcCreature] darkelf slot=7 key=poisongarden', '[DcCreature] goblin parked', '[DcCreature] kobold parked', '[DcCreature] lich parked', '[DcCreature] minotaur parked', '[DcCreature] ogre slot=18 key=fightingpit', '[DcCreature] skeleton slot=3 key=ossuary', '[DcCreature] slime parked', '[DcCreature] spider slot=0 key=webbedhall', '[DcCreature] wyrm parked']);
+  assert.deepEqual(creatureLogs(logs).slice().sort(), ['[DcCreature] basilisk slot=10 key=stonegarden', '[DcCreature] darkelf slot=7 key=poisongarden', '[DcCreature] frostbight parked', '[DcCreature] goblin parked', '[DcCreature] gorehorn parked', '[DcCreature] kobold parked', '[DcCreature] lich parked', '[DcCreature] minotaur parked', '[DcCreature] ogre slot=18 key=fightingpit', '[DcCreature] skeleton slot=3 key=ossuary', '[DcCreature] slime parked', '[DcCreature] spider slot=0 key=webbedhall', '[DcCreature] ssarak parked', '[DcCreature] wyrm parked']);
   assert.ok(parked(c, 0));
   assert.equal(feedback.filter((f) => f.name === 'introTileLanded').length, 2);
 });
@@ -1700,8 +1702,8 @@ test('(aa) spawn count: one entity per creature plus (spread length - 1) extra c
   await settle(c);
   const expected = C.CREATURES.reduce((n, d) => n + 1 + ((d.spreadM ?? [[0, 0]]).length - 1), 0);
   assert.equal(creatureSpawns.length, expected);
-  assert.equal(expected, 12, 'minotaur 1 + ogre 1 + skeleton 2 + spider 1 + darkelf 1 + basilisk 1 + kobold 1 + goblin 1 + wyrm 1 + slime 1 + lich 1');
-  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(expected, 15, 'minotaur 1 + ogre 1 + skeleton 2 + spider 1 + darkelf 1 + basilisk 1 + kobold 1 + goblin 1 + wyrm 1 + slime 1 + lich 1 + three bosses 3');
+  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   assert.deepEqual(c.creatures[SKEL].entity.phases, []);
   assert.deepEqual(c.creatures[SKEL].extras[0].phases, [2.37]);
   for (const cs of c.creatures) for (const e of [cs.entity, ...cs.extras]) assert.equal(e.tf.worldPosition.x, PARK, 'every copy spawns parked');
@@ -1839,4 +1841,94 @@ test('(aa) a failed extra copy leaves the creature with its main body only: plac
   assert.equal(calls, n, 'no respawn attempts');
   const e = expectPad(C, 0.46, 16, SKEL, 0.1, -0.2);
   near(c.creatures[SKEL].entity.tf.worldPosition.x, e.x);
+});
+
+// ---------------------------------------------------------------- (bb) boss tile and boss creature, boss board only
+const BOSS_TILES = { forest: 'gorehornthrone', desert: 'ssaraktomb', mountain: 'frostbightcitadel' };
+const BOSS_ROWS = { forest: 'gorehorn', desert: 'ssarak', mountain: 'frostbight' };
+// DcHud.useTileKeys lifted by text and run on a stub `this` with the real run, view, slot maths and helpers.
+const USE_TILE_KEYS_SRC = between(HUD, '  private useTileKeys(', "  /** Tells the 3D tiles (DcGameComponent) each space's owner");
+const USE_TILE_KEYS = (() => {
+  const body = stripTypeScriptTypes(`class X {\n${USE_TILE_KEYS_SRC}\n}`).replace(/^class X \{/, '').replace(/\}\s*$/, '');
+  const names = ['runNode', 'BOSS_TILE_SLOT', 'bossTileKey', 'tileTemplateKey', 'EventService', 'DcTileKeysEvent'];
+  const tileTemplateKey = (n) => { const k = n.toLowerCase().replace(/[^a-z]/g, ''); return TEMPLATE_KEYS.includes(k) ? k : ''; };
+  return (run, view, lesson = null) => {
+    const sent = [];
+    const f = new Function(...names, `const SLOT_ROWS = 10;\n${stripTypeScriptTypes(SLOT_TO_SPACE_SRC)}\nreturn function useTileKeys(view) {${body.slice(body.indexOf('{') + 1, body.lastIndexOf('}'))}};`);
+    f(runNodeOf, BOSS_TILE_SLOT, bossTileKey, tileTemplateKey, { sendLocally: (e, p) => sent.push(p.keys) }, 'DcTileKeysEvent').call({ run, lesson, sentTileKeys: '', sentTileOwners: '' }, view);
+    return sent.length === 0 ? null : sent[0].split(',');
+  };
+})();
+
+
+test('(bb) helper: BOSS_TILE_SLOT is the top of the right column and bossTileKey names a TEMPLATES key per territory', () => {
+  assert.equal(BOSS_TILE_SLOT, 10);
+  assert.deepEqual([...BRANCH_MAP_IDS].sort(), ['desert', 'forest', 'mountain']);
+  for (const m of BRANCH_MAP_IDS) {
+    assert.equal(bossTileKey(m), BOSS_TILES[m]);
+    assert.ok(TEMPLATE_KEYS.includes(bossTileKey(m)), `${m}: TEMPLATES has the key`);
+    assert.ok(GC.includes(`@Templates/Tiles/${{ forest: 'GorehornThrone', desert: 'SsarakTomb', mountain: 'FrostbightCitadel' }[m]}.hstf`));
+  }
+});
+
+test('(bb) shipped rows: the three bosses follow the lich, each homed on its own tile, scale BOSS_SCALE, floor above the tile floor', () => {
+  const { C } = make({ shipped: true });
+  const rows = C.CREATURES.slice(11);
+  assert.deepEqual(rows.map((r) => r.id), ['gorehorn', 'ssarak', 'frostbight']);
+  assert.deepEqual(rows.map((r) => r.homeKeys), [['gorehornthrone'], ['ssaraktomb'], ['frostbightcitadel']]);
+  assert.deepEqual(rows.map((r) => r.template.path), ['@Templates/Creatures/GorehornShapes.hstf', '@Templates/Creatures/SsarakShapes.hstf', '@Templates/Creatures/FrostbightShapes.hstf']);
+  assert.deepEqual(rows.map((r) => r.localX), [-1.25, -1.25, -1.22]);
+  for (const r of rows) {
+    assert.equal(r.yawDeg, C.MENU_CREATURE_YAW_DEG);
+    assert.equal(r.scale, 0.7);
+    near(r.floorY, C.MENU_FLOOR_Y + 0.3);
+    assert.equal(r.localZ, undefined);
+    assert.equal(r.spreadM, undefined);
+  }
+});
+
+for (const mapId of BRANCH_MAP_IDS) {
+  test(`(bb) ${mapId}: the boss tile and the boss ${BOSS_ROWS[mapId]} appear on the boss board only, in slot 10, and no other territory's boss does`, () => {
+    const boards = runBoards(seedOfMap(mapId));
+    assert.ok(boards.length >= 5);
+    boards.forEach((s, bi) => {
+      const isBoss = bi === boards.length - 1;
+      assert.equal(runNodeOf(s).boss === true, isBoss);
+      const m = buildMatch(s);
+      const view = buildMatchView(m.game, 0);
+      const keys = USE_TILE_KEYS(s, view);
+      assert.equal(keys.length, view.spaces.length);
+      const plain = view.spaces.map((sp) => { const k = sp.name.toLowerCase().replace(/[^a-z]/g, ''); return TEMPLATE_KEYS.includes(k) ? k : ''; });
+      const bossSpace = view.spaces.length / 2; // slot 10 is the first space of the right column
+      const t = make({ shipped: true });
+      t.c.menuShowing = false;
+      t.c.boardLen = view.spaces.length;
+      t.c.spaceKeys = keys;
+      const homes = [11, 12, 13].map((i) => t.c.home(i));
+      if (isBoss) {
+        assert.equal(keys[bossSpace], BOSS_TILES[mapId], `board ${bi + 1}: boss tile in the first right-column space`);
+        keys.forEach((k, i) => { if (i !== bossSpace) assert.equal(k, plain[i], `board ${bi + 1} space ${i} unchanged`); });
+        assert.equal(Object.values(BOSS_TILES).filter((b) => keys.includes(b)).length, 1, 'only this territory boss tile');
+        const order = ['forest', 'desert', 'mountain'];
+        order.forEach((o, k) => {
+          if (o === mapId) assert.deepEqual(homes[k], { slot: 10, key: BOSS_TILES[mapId] }, `${BOSS_ROWS[o]} stands on slot 10`);
+          else assert.deepEqual(homes[k], { slot: -1, key: '' }, `${BOSS_ROWS[o]} stays parked`);
+        });
+      } else {
+        assert.deepEqual(keys, plain, `board ${bi + 1}: keys are exactly the chamber keys`);
+        for (const h of homes) assert.deepEqual(h, { slot: -1, key: '' }, 'no boss creature off the boss board');
+      }
+    });
+  });
+}
+
+test('(bb) outside a run (no run, or the lesson) the keys are exactly the chamber keys; the boss is named by bossNameFor', () => {
+  const lesson = createLessonMatch();
+  const view = buildMatchView(lesson.game, 0);
+  const plain = view.spaces.map((sp) => { const k = sp.name.toLowerCase().replace(/[^a-z]/g, ''); return TEMPLATE_KEYS.includes(k) ? k : ''; });
+  assert.deepEqual(USE_TILE_KEYS(null, view), plain);
+  const boss = runBoards(seedOfMap('forest')).at(-1);
+  assert.deepEqual(USE_TILE_KEYS(boss, view, lesson).length, plain.length);
+  assert.deepEqual(USE_TILE_KEYS(boss, view, lesson), plain, 'a lesson never swaps a tile');
+  assert.equal(bossNameFor('forest'), 'Gorehorn');
 });

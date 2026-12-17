@@ -40,7 +40,7 @@ import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leanPursesCut, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
+import {BOSS_RESTRICTIONS, BOSS_TILE_SLOT, bossTileKey, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leanPursesCut, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
 import type {BranchNode, LessonCard, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {Intent, LegalIntent, Seat} from './core/types';
@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-16-art-25';
+const BUILD_STAMP = '2026-12-16-art-26';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -7008,7 +7008,8 @@ export class DcHud extends Component {
 
   /** Tells the 3D tiles (DcGameComponent) which template each space wants, only when the list changed. */
   private useTileKeys(view: MatchView): void {
-    const keys = view.spaces.map((sp) => tileTemplateKey(sp.name)).join(',');
+    const bossSpace = this.run !== null && this.lesson === null && runNode(this.run).boss ? slotToSpace(view.spaces.length, BOSS_TILE_SLOT) : -1; // boss board only: that one chamber shows the boss's throne room
+    const keys = view.spaces.map((sp, i) => (i === bossSpace && this.run !== null ? bossTileKey(this.run.mapId) : tileTemplateKey(sp.name))).join(',');
     if (keys === this.sentTileKeys) return;
     this.sentTileKeys = keys;
     EventService.sendLocally(DcTileKeysEvent, {keys});
