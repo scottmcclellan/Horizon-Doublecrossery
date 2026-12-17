@@ -1,0 +1,15 @@
+CSN2
+V6
+E 5a6d0000-7367-4700-8000-000000000ffd|ShrineGuardiansShapes
+C Tx|3|P(0.0,0.0,0.0)
+C CreatureLoopAnimator|-|{"creature":"shrineguardians","speed":1,"frameFix":"yaw180"}|$D:"@s16212686674365818645/s9095830546545150569/s13757290649408948066"
+E 5a6d0000-7367-4700-8000-000000000001|base|5a6d0000-7367-4700-8000-000000000ffd
+C Tx|3|P(0.0,0.0,0.0)
+E 5a6d0000-7367-4700-8001-000000000001|shrineguardians_part_base|5a6d0000-7367-4700-8000-000000000001
+ET "@s9686339175085654890/s14262580762499862684/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s5831184889069918252/s16915718763308572383"]}}}],"attributes":[]}]
+E 5a6d0000-7367-4700-8000-000000000002|orb|5a6d0000-7367-4700-8000-000000000ffd
+C Tx|3|P(0.0,0.198,-0.045)
+E 5a6d0000-7367-4700-8001-000000000002|shrineguardians_part_orb|5a6d0000-7367-4700-8000-000000000002
+ET "@s1544686973798593487/s15545338001532559398/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s5831184889069918252/s16915718763308572383"]}}}],"attributes":[]}]

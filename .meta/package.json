@@ -2910,6 +2910,74 @@
         {
             "name": "trashbyrdsteam/orc_part_thigh_L_fbx_c08aced2",
             "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/thief-den_basecolor_png_0f9abe2f",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/thief-den_basecolor_png_8ee88abd",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/treasure_basecolor_png_70cdd528",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/gem-cache_basecolor_png_1da59283",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/trap_basecolor_png_59fb78c1",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/deathtrap_basecolor_png_080823dd",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/thief-den_fbx_6509f4fa",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/treasure_fbx_00da9b58",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/deathtrap_fbx_8fe37310",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/gem-cache_fbx_47f10a5f",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/trap_fbx_3b9a50ae",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/cave-in_basecolor_png_edbc3a1e",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/chain-swing_basecolor_png_379ea4dd",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/tribute_basecolor_png_04f6acdf",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/tribute_fbx_d08175b4",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/cave-in_fbx_dad47d9a",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/chain-swing_fbx_172c7d1c",
+            "version": "0.0.1"
         }
     ]
 }
