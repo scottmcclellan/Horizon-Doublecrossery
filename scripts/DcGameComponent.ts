@@ -323,6 +323,7 @@ const MENU_CREATURE_LOCAL_X: number = -1.3;
 const MENU_CREATURE_YAW_DEG: number = 180;
 const MENU_CREATURE_SCALE: number = 1.5; // creator asked for 1.5x the original size
 const SPIDER_SCALE: number = 1.5; // the spider model is small, tuned on screen
+const DARKELF_SCALE: number = 1.2; // the seated dark elf model is 0.566 m high, tuned on screen
 // The spider is built with its head toward -Z, where the bipeds face -X (live board check: at MENU_CREATURE_YAW_DEG it stood
 // side-on to the room, head at a side wall), so it turns a further 90 degrees to face the open room like the others.
 const SPIDER_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 90;
@@ -337,6 +338,7 @@ const CREATURES: CreatureDef[] = [
   {id: 'ogre', template: new TemplateAsset('@Templates/Creatures/OgreShapes.hstf'), homeKeys: ['fightingpit', 'warroom', 'messhall'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y},
   {id: 'skeleton', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: ['ossuary', 'bonestacks', 'catacombstairs'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, spreadM: SKELETON_SPREAD_M},
   {id: 'spider', template: new TemplateAsset('@Templates/Creatures/SpiderShapes.hstf'), homeKeys: ['webbedhall', 'eggchamber', 'silkshaft'], localX: MENU_CREATURE_LOCAL_X, yawDeg: SPIDER_YAW_DEG, scale: SPIDER_SCALE, floorY: MENU_FLOOR_Y},
+  {id: 'darkelf', template: new TemplateAsset('@Templates/Creatures/DarkElfShapes.hstf'), homeKeys: ['poisongarden', 'shadowcourt', 'assassinsgate'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: DARKELF_SCALE, floorY: MENU_FLOOR_Y},
 ];
 // Debug bestiary (five title taps on the menu): each creature stands on the middle of its three home chambers, laid out in rows
 // like the board (row pitch as on the board), on a private stage far from the table; the camera swings slowly in front of it.
