@@ -6,6 +6,8 @@ import {gameplayCameraPose, hudPxPerMeter, hudPxToTable} from './Board/BoardCame
 import {
   CREATURE_DELAY_S,
   DcBoardCamPoseEvent,
+  DcPiecesStandingEvent,
+  DcTilePiecesEvent,
   DcBoardLenEvent,
   DcBestiaryEvent,
   DcBestiaryInfoEvent,
@@ -35,7 +37,7 @@ import {
   introDropStartS,
   tileDropHeight,
 } from './DcMenu';
-import type {DcBestiaryPayload, DcBoardLenPayload, DcIntroStartPayload, DcSaveWritePayload, DcTileKeysPayload, DcTileOwnersPayload} from './DcMenu';
+import type {DcBestiaryPayload, DcBoardLenPayload, DcIntroStartPayload, DcSaveWritePayload, DcTileKeysPayload, DcTileOwnersPayload, DcTilePiecesPayload} from './DcMenu';
 import {slotCell, slotToSpace} from './DcHud';
 import {dcFeedback} from './DcFeedback';
 import {MinotaurShapeAnimator} from './Creatures/MinotaurShapeAnimator';
@@ -358,13 +360,28 @@ const BOSS_STAND_LOCAL_X: number = 1.25; // Gorehorn and Ssarak: centre of the r
 const FROSTBIGHT_STAND_LOCAL_X: number = 1.22; // Frostbight's citadel stands a little nearer the middle, also at the vat end
 const BOSS_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 180; // the bosses stand at the vat end and face back down the room
 const BOSS_STAND_Y: number = MENU_FLOOR_Y + 0.30; // standing area top above the tile floor
+// Tile pieces: a 3D ogre or castle stands on a tile whose owner bought one (DcTilePiecesEvent); the HUD hides that slot's 2D sprite while the piece stands (DcPiecesStandingEvent).
+// Position and scale to confirm on screen. Starting values from design-docs/tiles/models/castle/placement.txt: pad centre (the code's local -1.30 is the model's +1.30, Studio turns tiles 180 degrees), scale 1.10, offset toward the camera.
+// That file also pitches the piece 54 degrees back; the SDK stub has no quaternion multiply, so pieces stand upright for now.
+const PIECE_LOCAL_X: number = MENU_CREATURE_LOCAL_X; // tile-local, rotated with the tile like a creature pad; pieces stand where the resident creature does, so TOWARD_CAMERA keeps them apart
+const PIECE_LOCAL_Z: number = 0;
+const PIECE_TOWARD_CAMERA_M: number = 0.25; // world +Z (the camera side), not rotated with the tile; placement.txt gives 0.65 for the pitched piece, less here as it stands upright inside the tile
+const PIECE_YAW_DEG: number = 0; // castle: door faces the camera after Studio's 180 degree import turn (world yaw, not added to the tile yaw so both columns face the camera)
+const PIECE_YAW_DEG_OGRE: number = 90; // the ogre is built facing -X (the creature rows), so a quarter turn faces the camera
+const PIECE_SCALE_OGRE: number = 1.1;
+const PIECE_SCALE_CASTLE: number = 1.1;
+const PIECE_OGRE_POOL_MAX = 8; // ogre pieces ever spawned; a bought ogre beyond this keeps its 2D sprite
+const PIECE_CASTLE_POOL_MAX = 8; // per owner color
+const PIECE_OGRE_TEMPLATE = new TemplateAsset('@Templates/Creatures/OgreShapes.hstf');
+// Castle piece per owner seat color index 0..5. EMPTY until the six templates (@Templates/Pieces/Castle0.hstf .. Castle5.hstf) exist in Studio: a TemplateAsset pointing at a missing file breaks the Studio build, so add the entries then. With no entry for a color no 3D castle is placed and the 2D sprite shows.
+const CASTLE_TEMPLATES: TemplateAsset[] = [];
 const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurShapes.hstf');
 // Match creatures, in home-assignment order (an earlier row wins a contested chamber). Adding a creature is one new row.
 // A row may only be enabled after its template exists in Studio, because a TemplateAsset pointing at a missing template breaks the Studio build.
-// Row 0 (the minotaur) also stands on the menu backdrop. Homes: the minotaur takes Bull's Hall, Horned Throne and Maze Gate (the guided lesson has no Bull's Hall, so the later keys cover it); the ogre takes Spore Field, Fungal Arch and Glowcap Den (the Mushroom Grove set); the orc takes Fighting Pit, War Room and Mess Hall; the vampire takes Coffin Hall and Blood Fountain; the wizard takes Wizard's Tower; the skeleton takes Ossuary, Bone Stacks and Catacomb Stairs.
+// Row 0 (the minotaur) also stands on the menu backdrop. Homes: the minotaur takes Bull's Hall, Horned Throne and Maze Gate (the guided lesson has no Bull's Hall, so the later keys cover it); the ogre has no home (it stands on bought tiles, see the tile pieces); the orc takes Fighting Pit, War Room and Mess Hall; the vampire takes Coffin Hall and Blood Fountain; the wizard takes Wizard's Tower; the skeleton takes Ossuary, Bone Stacks and Catacomb Stairs.
 const CREATURES: CreatureDef[] = [
   {id: 'minotaur', template: MENU_CREATURE_TEMPLATE, homeKeys: ['bullshall', 'hornedthrone', 'mazegate'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: MENU_CREATURE_SCALE, floorY: MENU_FLOOR_Y},
-  {id: 'ogre', template: new TemplateAsset('@Templates/Creatures/OgreShapes.hstf'), homeKeys: ['sporefield', 'fungalarch', 'glowcapden'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // the ogre lives in the Mushroom Grove (lime) set: Spore Field, Fungal Arch, Glowcap Den; yaw and scale to confirm on screen
+  {id: 'ogre', template: new TemplateAsset('@Templates/Creatures/OgreShapes.hstf'), homeKeys: [], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // the ogre has no home chamber: a 3D ogre stands on a tile only when a player buys an ogre for it (the tile pieces below); the row stays for the debug bestiary
   {id: 'orc', template: new TemplateAsset('@Templates/Creatures/OrcShapes.hstf'), homeKeys: ['fightingpit', 'warroom', 'messhall'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // faces +X like the ogre; yaw and scale to confirm on screen
   {id: 'skeleton', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: ['ossuary', 'bonestacks', 'catacombstairs'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, spreadM: SKELETON_SPREAD_M},
   {id: 'spider', template: new TemplateAsset('@Templates/Creatures/SpiderShapes.hstf'), homeKeys: ['webbedhall', 'eggchamber', 'silkshaft'], localX: MENU_CREATURE_LOCAL_X, yawDeg: SPIDER_YAW_DEG, scale: SPIDER_SCALE, floorY: MENU_FLOOR_Y},
@@ -379,7 +396,7 @@ const CREATURES: CreatureDef[] = [
   {id: 'wizard', template: new TemplateAsset('@Templates/Creatures/WizardShapes.hstf'), homeKeys: ['wizardstower'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
   {id: 'cultist', template: new TemplateAsset('@Templates/Creatures/CultistShapes.hstf'), homeKeys: ['candlenave', 'ritualcircle', 'cryptstairs'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
   {id: 'shrineguardians', template: new TemplateAsset('@Templates/Creatures/ShrineGuardiansShapes.hstf'), homeKeys: ['forgottenshrine'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
-  {id: 'toad', template: new TemplateAsset('@Templates/Creatures/ToadShapes.hstf'), homeKeys: ['sporefield', 'fungalarch', 'glowcapden'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // the Poison Toad lives in the fungal tile set, the same three chambers as the ogre (the ogre row is earlier, so it wins a contested chamber); yaw and scale to confirm on screen
+  {id: 'toad', template: new TemplateAsset('@Templates/Creatures/ToadShapes.hstf'), homeKeys: ['sporefield', 'fungalarch', 'glowcapden'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // the Poison Toad lives in the fungal tile set, the same three chambers as the ogre (the toad is the only creature homed there now); yaw and scale to confirm on screen
   {id: 'lich', template: new TemplateAsset('@Templates/Creatures/LichShapes.hstf'), homeKeys: ['bonethrone'], localX: LICH_SEAT_LOCAL_X, localZ: LICH_SEAT_LOCAL_Z, yawDeg: LICH_YAW_DEG, bestiaryYawDeg: LICH_YAW_DEG, scale: LICH_SCALE, floorY: MENU_FLOOR_Y + LICH_SEAT_HEIGHT_M},
   {id: 'gorehorn', template: new TemplateAsset('@Templates/Creatures/GorehornShapes.hstf'), homeKeys: ['gorehornthrone'], localX: BOSS_STAND_LOCAL_X, yawDeg: BOSS_YAW_DEG, bestiaryYawDeg: BOSS_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
   {id: 'ssarak', template: new TemplateAsset('@Templates/Creatures/SsarakShapes.hstf'), homeKeys: ['ssaraktomb'], localX: BOSS_STAND_LOCAL_X, yawDeg: BOSS_YAW_DEG, bestiaryYawDeg: BOSS_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
@@ -476,6 +493,13 @@ interface CreatureState {
   homeKey: string;
 }
 
+/** A pooled piece standing on a slot: key 0 = ogre, 1 + c = castle of color c; aspect = the camera aspect it was placed for (-1 = not placed yet). */
+interface PieceSlot {
+  key: number;
+  entity: SpawnedTile;
+  aspect: number;
+}
+
 /**
  * World position and orientation for an HUD slot. Slots 0..9 run up the left column (slot 0 at the bottom row);
  * slots 10..19 run down the right column (slot 10 at the top row); DcHud's slotCell gives column and row.
@@ -514,6 +538,18 @@ export class DcGameComponent extends Component {
   private slabFailures = 0;
   private slabError = '';
   private ownersSig = '';
+  // Tile pieces: wanted kind (0 none, 1 ogre, 2 castle) and owner color per space from DcHud, the piece standing per HUD slot, parked pieces and spawn bookkeeping per piece key (0 ogre, 1 + color castle).
+  private pieceKind: number[] = [];
+  private pieceColor: number[] = [];
+  private piecesSig = '';
+  private readonly pieceSlots: Array<PieceSlot | undefined> = [];
+  private readonly pieceFree: SpawnedTile[][] = [[], [], [], [], [], [], []];
+  private readonly pieceCount: number[] = [0, 0, 0, 0, 0, 0, 0];
+  private readonly pieceSpawning: boolean[] = [false, false, false, false, false, false, false];
+  private readonly pieceFailed: boolean[] = [false, false, false, false, false, false, false];
+  private readonly pieceStand: number[] = [];
+  private pieceStandSent = '';
+  private piecesOut = false; // some piece is placed on a tile (so the menu must park it)
   private syncing = false;
   private again = false;
   private logged = false;
@@ -1579,6 +1615,142 @@ export class DcGameComponent extends Component {
     this.ownersSig = payload.owners;
     this.spaceOwners = payload.owners === '' ? [] : payload.owners.split(',').map((x) => Number(x));
     this.requestTileSync();
+  }
+
+  @subscribe(DcTilePiecesEvent, {execution: ExecuteOn.Everywhere})
+  onTilePieces(payload: DcTilePiecesPayload): void {
+    if (NetworkingService.get().isServerContext() || payload.pieces === this.piecesSig) return;
+    this.piecesSig = payload.pieces;
+    const tokens = payload.pieces === '' ? [] : payload.pieces.split(',');
+    this.pieceKind = tokens.map((t) => (t.charAt(0) === 'o' ? 1 : t.charAt(0) === 'c' ? 2 : 0));
+    this.pieceColor = tokens.map((t) => (t.length > 1 ? Number(t.slice(1)) : -1));
+  }
+
+  /** Piece key wanted on `slot` right now (-1 = none): the space's piece when its 3D tile is standing there, no intro runs and, for a castle, a template exists for the owner's color. No allocation. */
+  private wantedPieceKey(slot: number): number {
+    if (this.menuShowing || this.intro !== null) return -1;
+    const space = slotToSpace(this.boardLen, slot);
+    const tile = this.tiles[slot];
+    if (space < 0 || tile === undefined || tile.key === '' || tile.key !== this.spaceKeys[space]) return -1;
+    const kind = this.pieceKind[space] ?? 0;
+    if (kind === 1) return 0;
+    const color = this.pieceColor[space] ?? -1;
+    return kind === 2 && CASTLE_TEMPLATES[color] !== undefined ? 1 + color : -1;
+  }
+
+  /** Spawns one more pooled piece of `key`, parked; one spawn at a time per key, never past the cap, and one failure ends spawning for that key (no retry loop). */
+  private async spawnPiece(key: number): Promise<void> {
+    const template = key === 0 ? PIECE_OGRE_TEMPLATE : CASTLE_TEMPLATES[key - 1];
+    const max = key === 0 ? PIECE_OGRE_POOL_MAX : PIECE_CASTLE_POOL_MAX;
+    const scale = key === 0 ? PIECE_SCALE_OGRE : PIECE_SCALE_CASTLE;
+    if (template === undefined || this.pieceSpawning[key] || this.pieceFailed[key] || this.pieceCount[key]! >= max) return;
+    this.pieceSpawning[key] = true;
+    this.pieceCount[key] = this.pieceCount[key]! + 1;
+    try {
+      const entity = await WorldService.get().spawnTemplate({
+        templateAsset: template,
+        networkMode: NetworkMode.LocalOnly,
+        position: new Vec3(PARK_X, TILE_Y, 0),
+        rotation: null,
+        scale: new Vec3(scale, scale, scale),
+      });
+      if (!entity.valid) throw new Error('entity not valid');
+      this.pieceFree[key]!.push(entity);
+      console.log(`[DcPiece] key=${key} spawned (${this.pieceCount[key]})`);
+    } catch (error: unknown) {
+      this.pieceFailed[key] = true;
+      this.pieceCount[key] = this.pieceCount[key]! - 1;
+      console.log(`[DcPiece] key=${key} failed ${error instanceof Error ? error.message : String(error)}`);
+    }
+    this.pieceSpawning[key] = false;
+  }
+
+  /** Moves a slot's piece onto its tile: the pad point turned with the tile, then a world offset toward the camera. */
+  private placePiece(slot: number, piece: PieceSlot, aspect: number): boolean {
+    const tf = piece.entity.getComponent(TransformComponent);
+    if (!tf) return false;
+    const p = tileSlotTransform(aspect, slot);
+    const yaw = p.flipped ? Math.PI : 0;
+    tf.worldPosition = new Vec3(
+      p.x + PIECE_LOCAL_X * Math.cos(yaw) + PIECE_LOCAL_Z * Math.sin(yaw),
+      TILE_Y + MENU_FLOOR_Y,
+      p.z - PIECE_LOCAL_X * Math.sin(yaw) + PIECE_LOCAL_Z * Math.cos(yaw) + PIECE_TOWARD_CAMERA_M,
+    );
+    tf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, (((piece.key === 0 ? PIECE_YAW_DEG_OGRE : PIECE_YAW_DEG)) * Math.PI) / 180);
+    piece.aspect = aspect;
+    return true;
+  }
+
+  /** A slot's piece goes back to the parked pool of its key. */
+  private releasePiece(slot: number): void {
+    const cur = this.pieceSlots[slot];
+    if (cur === undefined) return;
+    this.pieceSlots[slot] = undefined;
+    const tf = cur.entity.getComponent(TransformComponent);
+    if (tf) tf.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+    this.pieceFree[cur.key]!.push(cur.entity);
+  }
+
+  /** Match, every frame: each slot whose 3D tile is up and whose space holds a bought ogre or castle gets a pooled piece (placed again only when the camera aspect changed), the rest are parked. Reports the standing spaces to the HUD when they changed. */
+  private matchPieces(): void {
+    const aspect = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
+    for (let i = 0; i < SLOT_COUNT; i++) this.pieceStand[i] = 0;
+    let anyOut = false;
+    for (let slot = 0; slot < SLOT_COUNT; slot++) {
+      const want = this.wantedPieceKey(slot);
+      let cur = this.pieceSlots[slot];
+      if (cur !== undefined && cur.key !== want) {
+        this.releasePiece(slot);
+        cur = undefined;
+      }
+      if (want < 0) continue;
+      if (cur === undefined) {
+        const entity = this.pieceFree[want]!.pop();
+        if (entity === undefined) {
+          this.spawnPiece(want).catch(() => undefined); // no-op when spawning, failed or at the cap; the sprite shows meanwhile
+          continue;
+        }
+        cur = {key: want, entity, aspect: -1};
+        this.pieceSlots[slot] = cur;
+      }
+      anyOut = true;
+      if (cur.aspect !== aspect && !this.placePiece(slot, cur, aspect)) continue;
+      this.pieceStand[slotToSpace(this.boardLen, slot)] = 1; // want >= 0 means the slot has a space
+    }
+    this.reportPieces();
+  }
+
+  /** Own per-frame hook (kept out of onUpdate): the tile pieces follow the match boards only. */
+  @subscribe(OnWorldUpdateEvent, {execution: ExecuteOn.Everywhere})
+  onUpdatePieces(): void {
+    if (NetworkingService.get().isServerContext()) return;
+    if (this.menuShowing) {
+      if (this.pieceStandSent !== '' || this.piecesOut) this.parkAllPieces(); // menu (or match left): every piece parked once
+      return;
+    }
+    this.matchPieces();
+  }
+
+  /** Parks every piece (menu, match end) and tells the HUD nothing stands. */
+  private parkAllPieces(): void {
+    for (let slot = 0; slot < SLOT_COUNT; slot++) this.releasePiece(slot);
+    for (let i = 0; i < SLOT_COUNT; i++) this.pieceStand[i] = 0;
+    this.piecesOut = false;
+    this.reportPieces();
+  }
+
+  /** Sends DcPiecesStandingEvent when the standing spaces differ from the last report. The string is built only on a change. */
+  private reportPieces(): void {
+    let any = false;
+    for (let i = 0; i < SLOT_COUNT; i++) if (this.pieceStand[i] === 1) any = true;
+    if (!any && this.pieceStandSent === '') return;
+    let standing = '';
+    if (any) {
+      for (let i = 0; i < this.boardLen && i < SLOT_COUNT; i++) standing += this.pieceStand[i] === 1 ? '1' : '0';
+    }
+    if (standing === this.pieceStandSent) return;
+    this.pieceStandSent = standing;
+    EventService.sendLocally(DcPiecesStandingEvent, {standing});
   }
 
   private requestTileSync(): void {

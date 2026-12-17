@@ -68,6 +68,18 @@ export class DcTileOwnersPayload {
   @property() readonly owners: string = '';
 }
 export const DcTileOwnersEvent = new LocalEvent('Dc-TileOwners', DcTileOwnersPayload);
+/** DcHud -> DcGameComponent: the 3D piece each space wants, one token per space joined by ',': '-' none, 'o<c>' ogre, 'c<c>' castle (c = owner seat color index, -1 when unknown). */
+@serializable()
+export class DcTilePiecesPayload {
+  @property() readonly pieces: string = '';
+}
+export const DcTilePiecesEvent = new LocalEvent('Dc-TilePieces', DcTilePiecesPayload);
+/** DcGameComponent -> DcHud: which spaces have a 3D ogre or castle actually standing, one '1' or '0' per space (the HUD hides that slot's 2D sprite only while it is '1'). Empty = none. */
+@serializable()
+export class DcPiecesStandingPayload {
+  @property() readonly standing: string = '';
+}
+export const DcPiecesStandingEvent = new LocalEvent('Dc-PiecesStanding', DcPiecesStandingPayload);
 
 const TILE_TEMPLATE_KEYS: readonly string[] = [
   'tollgate', 'glowcapden', 'mazegate', 'bullshall', 'hornedthrone',

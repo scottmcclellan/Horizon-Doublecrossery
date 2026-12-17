@@ -29,7 +29,7 @@ import {dcFeedback, dcMatchEventFeedback, fxLabel, fxLevel, onFxChanged, setFxLe
 import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
 import {buildDice3D} from './DcDice3D';
-import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, tileTemplateKey, DcOpenStoreEvent, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, setSavedRunPending, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, DcTilePiecesEvent, DcPiecesStandingEvent, DcPiecesStandingPayload, tileTemplateKey, DcOpenStoreEvent, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, setSavedRunPending, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {carryWorth, netWorth, seatMod, unitBonus} from './core/rules';
@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-17-art-34';
+const BUILD_STAMP = '2026-12-17-art-35';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2453,7 +2453,8 @@ function describeEvent(match: Match, m: MatchEvent): string {
   }
 }
 
-function pushView(vm: DcHudViewModel, view: MatchView): void {
+/** standing[space] = true while that space has a 3D ogre or castle standing (DcGameComponent), so its 2D sprite is hidden. */
+function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolean[] = []): void {
   const boardLen = view.spaces.length;
   vm.waitDy = (boardRows(boardLen) - SLOT_ROWS) * ROW_PITCH;
   vm.roundText = view.header.roundText;
@@ -2557,8 +2558,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s0Good = k.good;
         vm.s0Bad = k.bad;
         vm.s0Here = sp.isCurrentPlayerHere;
-        vm.s0Ogre = sp.ogres > 0;
-        vm.s0Castle = sp.hasCastle;
+        vm.s0Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 0)] !== true;
+        vm.s0Castle = sp.hasCastle && standing[slotToSpace(boardLen, 0)] !== true;
         vm.s0T0 = k.tagColor === 0;
         vm.s0T1 = k.tagColor === 1;
         vm.s0T2 = k.tagColor === 2;
@@ -2593,8 +2594,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s1Good = k.good;
         vm.s1Bad = k.bad;
         vm.s1Here = sp.isCurrentPlayerHere;
-        vm.s1Ogre = sp.ogres > 0;
-        vm.s1Castle = sp.hasCastle;
+        vm.s1Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 1)] !== true;
+        vm.s1Castle = sp.hasCastle && standing[slotToSpace(boardLen, 1)] !== true;
         vm.s1T0 = k.tagColor === 0;
         vm.s1T1 = k.tagColor === 1;
         vm.s1T2 = k.tagColor === 2;
@@ -2629,8 +2630,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s2Good = k.good;
         vm.s2Bad = k.bad;
         vm.s2Here = sp.isCurrentPlayerHere;
-        vm.s2Ogre = sp.ogres > 0;
-        vm.s2Castle = sp.hasCastle;
+        vm.s2Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 2)] !== true;
+        vm.s2Castle = sp.hasCastle && standing[slotToSpace(boardLen, 2)] !== true;
         vm.s2T0 = k.tagColor === 0;
         vm.s2T1 = k.tagColor === 1;
         vm.s2T2 = k.tagColor === 2;
@@ -2665,8 +2666,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s3Good = k.good;
         vm.s3Bad = k.bad;
         vm.s3Here = sp.isCurrentPlayerHere;
-        vm.s3Ogre = sp.ogres > 0;
-        vm.s3Castle = sp.hasCastle;
+        vm.s3Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 3)] !== true;
+        vm.s3Castle = sp.hasCastle && standing[slotToSpace(boardLen, 3)] !== true;
         vm.s3T0 = k.tagColor === 0;
         vm.s3T1 = k.tagColor === 1;
         vm.s3T2 = k.tagColor === 2;
@@ -2701,8 +2702,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s4Good = k.good;
         vm.s4Bad = k.bad;
         vm.s4Here = sp.isCurrentPlayerHere;
-        vm.s4Ogre = sp.ogres > 0;
-        vm.s4Castle = sp.hasCastle;
+        vm.s4Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 4)] !== true;
+        vm.s4Castle = sp.hasCastle && standing[slotToSpace(boardLen, 4)] !== true;
         vm.s4T0 = k.tagColor === 0;
         vm.s4T1 = k.tagColor === 1;
         vm.s4T2 = k.tagColor === 2;
@@ -2737,8 +2738,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s5Good = k.good;
         vm.s5Bad = k.bad;
         vm.s5Here = sp.isCurrentPlayerHere;
-        vm.s5Ogre = sp.ogres > 0;
-        vm.s5Castle = sp.hasCastle;
+        vm.s5Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 5)] !== true;
+        vm.s5Castle = sp.hasCastle && standing[slotToSpace(boardLen, 5)] !== true;
         vm.s5T0 = k.tagColor === 0;
         vm.s5T1 = k.tagColor === 1;
         vm.s5T2 = k.tagColor === 2;
@@ -2773,8 +2774,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s6Good = k.good;
         vm.s6Bad = k.bad;
         vm.s6Here = sp.isCurrentPlayerHere;
-        vm.s6Ogre = sp.ogres > 0;
-        vm.s6Castle = sp.hasCastle;
+        vm.s6Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 6)] !== true;
+        vm.s6Castle = sp.hasCastle && standing[slotToSpace(boardLen, 6)] !== true;
         vm.s6T0 = k.tagColor === 0;
         vm.s6T1 = k.tagColor === 1;
         vm.s6T2 = k.tagColor === 2;
@@ -2809,8 +2810,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s7Good = k.good;
         vm.s7Bad = k.bad;
         vm.s7Here = sp.isCurrentPlayerHere;
-        vm.s7Ogre = sp.ogres > 0;
-        vm.s7Castle = sp.hasCastle;
+        vm.s7Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 7)] !== true;
+        vm.s7Castle = sp.hasCastle && standing[slotToSpace(boardLen, 7)] !== true;
         vm.s7T0 = k.tagColor === 0;
         vm.s7T1 = k.tagColor === 1;
         vm.s7T2 = k.tagColor === 2;
@@ -2845,8 +2846,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s8Good = k.good;
         vm.s8Bad = k.bad;
         vm.s8Here = sp.isCurrentPlayerHere;
-        vm.s8Ogre = sp.ogres > 0;
-        vm.s8Castle = sp.hasCastle;
+        vm.s8Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 8)] !== true;
+        vm.s8Castle = sp.hasCastle && standing[slotToSpace(boardLen, 8)] !== true;
         vm.s8T0 = k.tagColor === 0;
         vm.s8T1 = k.tagColor === 1;
         vm.s8T2 = k.tagColor === 2;
@@ -2881,8 +2882,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s9Good = k.good;
         vm.s9Bad = k.bad;
         vm.s9Here = sp.isCurrentPlayerHere;
-        vm.s9Ogre = sp.ogres > 0;
-        vm.s9Castle = sp.hasCastle;
+        vm.s9Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 9)] !== true;
+        vm.s9Castle = sp.hasCastle && standing[slotToSpace(boardLen, 9)] !== true;
         vm.s9T0 = k.tagColor === 0;
         vm.s9T1 = k.tagColor === 1;
         vm.s9T2 = k.tagColor === 2;
@@ -2917,8 +2918,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s10Good = k.good;
         vm.s10Bad = k.bad;
         vm.s10Here = sp.isCurrentPlayerHere;
-        vm.s10Ogre = sp.ogres > 0;
-        vm.s10Castle = sp.hasCastle;
+        vm.s10Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 10)] !== true;
+        vm.s10Castle = sp.hasCastle && standing[slotToSpace(boardLen, 10)] !== true;
         vm.s10T0 = k.tagColor === 0;
         vm.s10T1 = k.tagColor === 1;
         vm.s10T2 = k.tagColor === 2;
@@ -2953,8 +2954,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s11Good = k.good;
         vm.s11Bad = k.bad;
         vm.s11Here = sp.isCurrentPlayerHere;
-        vm.s11Ogre = sp.ogres > 0;
-        vm.s11Castle = sp.hasCastle;
+        vm.s11Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 11)] !== true;
+        vm.s11Castle = sp.hasCastle && standing[slotToSpace(boardLen, 11)] !== true;
         vm.s11T0 = k.tagColor === 0;
         vm.s11T1 = k.tagColor === 1;
         vm.s11T2 = k.tagColor === 2;
@@ -2989,8 +2990,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s12Good = k.good;
         vm.s12Bad = k.bad;
         vm.s12Here = sp.isCurrentPlayerHere;
-        vm.s12Ogre = sp.ogres > 0;
-        vm.s12Castle = sp.hasCastle;
+        vm.s12Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 12)] !== true;
+        vm.s12Castle = sp.hasCastle && standing[slotToSpace(boardLen, 12)] !== true;
         vm.s12T0 = k.tagColor === 0;
         vm.s12T1 = k.tagColor === 1;
         vm.s12T2 = k.tagColor === 2;
@@ -3025,8 +3026,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s13Good = k.good;
         vm.s13Bad = k.bad;
         vm.s13Here = sp.isCurrentPlayerHere;
-        vm.s13Ogre = sp.ogres > 0;
-        vm.s13Castle = sp.hasCastle;
+        vm.s13Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 13)] !== true;
+        vm.s13Castle = sp.hasCastle && standing[slotToSpace(boardLen, 13)] !== true;
         vm.s13T0 = k.tagColor === 0;
         vm.s13T1 = k.tagColor === 1;
         vm.s13T2 = k.tagColor === 2;
@@ -3061,8 +3062,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s14Good = k.good;
         vm.s14Bad = k.bad;
         vm.s14Here = sp.isCurrentPlayerHere;
-        vm.s14Ogre = sp.ogres > 0;
-        vm.s14Castle = sp.hasCastle;
+        vm.s14Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 14)] !== true;
+        vm.s14Castle = sp.hasCastle && standing[slotToSpace(boardLen, 14)] !== true;
         vm.s14T0 = k.tagColor === 0;
         vm.s14T1 = k.tagColor === 1;
         vm.s14T2 = k.tagColor === 2;
@@ -3097,8 +3098,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s15Good = k.good;
         vm.s15Bad = k.bad;
         vm.s15Here = sp.isCurrentPlayerHere;
-        vm.s15Ogre = sp.ogres > 0;
-        vm.s15Castle = sp.hasCastle;
+        vm.s15Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 15)] !== true;
+        vm.s15Castle = sp.hasCastle && standing[slotToSpace(boardLen, 15)] !== true;
         vm.s15T0 = k.tagColor === 0;
         vm.s15T1 = k.tagColor === 1;
         vm.s15T2 = k.tagColor === 2;
@@ -3133,8 +3134,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s16Good = k.good;
         vm.s16Bad = k.bad;
         vm.s16Here = sp.isCurrentPlayerHere;
-        vm.s16Ogre = sp.ogres > 0;
-        vm.s16Castle = sp.hasCastle;
+        vm.s16Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 16)] !== true;
+        vm.s16Castle = sp.hasCastle && standing[slotToSpace(boardLen, 16)] !== true;
         vm.s16T0 = k.tagColor === 0;
         vm.s16T1 = k.tagColor === 1;
         vm.s16T2 = k.tagColor === 2;
@@ -3169,8 +3170,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s17Good = k.good;
         vm.s17Bad = k.bad;
         vm.s17Here = sp.isCurrentPlayerHere;
-        vm.s17Ogre = sp.ogres > 0;
-        vm.s17Castle = sp.hasCastle;
+        vm.s17Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 17)] !== true;
+        vm.s17Castle = sp.hasCastle && standing[slotToSpace(boardLen, 17)] !== true;
         vm.s17T0 = k.tagColor === 0;
         vm.s17T1 = k.tagColor === 1;
         vm.s17T2 = k.tagColor === 2;
@@ -3205,8 +3206,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s18Good = k.good;
         vm.s18Bad = k.bad;
         vm.s18Here = sp.isCurrentPlayerHere;
-        vm.s18Ogre = sp.ogres > 0;
-        vm.s18Castle = sp.hasCastle;
+        vm.s18Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 18)] !== true;
+        vm.s18Castle = sp.hasCastle && standing[slotToSpace(boardLen, 18)] !== true;
         vm.s18T0 = k.tagColor === 0;
         vm.s18T1 = k.tagColor === 1;
         vm.s18T2 = k.tagColor === 2;
@@ -3241,8 +3242,8 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
         vm.s19Good = k.good;
         vm.s19Bad = k.bad;
         vm.s19Here = sp.isCurrentPlayerHere;
-        vm.s19Ogre = sp.ogres > 0;
-        vm.s19Castle = sp.hasCastle;
+        vm.s19Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 19)] !== true;
+        vm.s19Castle = sp.hasCastle && standing[slotToSpace(boardLen, 19)] !== true;
         vm.s19T0 = k.tagColor === 0;
         vm.s19T1 = k.tagColor === 1;
         vm.s19T2 = k.tagColor === 2;
@@ -4512,6 +4513,9 @@ export class DcHud extends Component {
   private sentBoardLen: number = 0;
   private sentTileKeys: string = '';
   private sentTileOwners: string = '';
+  private sentTilePieces: string = '';
+  /** Per space: a 3D ogre or castle is standing there (DcGameComponent report); that space's 2D sprite is hidden. */
+  private piecesStanding: boolean[] = [];
   /** Board intro (DcGameComponent): while true the HUD is hidden and match progress is held (onTick returns before any AI step, timer or popup). */
   private introActive: boolean = false;
   private introAge: number = 0;
@@ -4727,6 +4731,8 @@ export class DcHud extends Component {
     this.matchesStarted += 1;
     this.sentTileOwners = '';
     this.sentTileKeys = ''; // resend the tile keys for the new match even when the board is unchanged
+    this.sentTilePieces = '';
+    this.piecesStanding = [];
     this.players = players;
     this.variant = variant;
     this.runCanAdvance = false;
@@ -5137,7 +5143,8 @@ export class DcHud extends Component {
     this.useBoardLen(view.spaces.length);
     this.useTileKeys(view);
     this.useTileOwners(view);
-    pushView(vm, view);
+    this.useTilePieces(view);
+    pushView(vm, view, this.piecesStanding);
     this.applyLastRounds(match, view);
     if (!this.firstViewLogged) {
       this.firstViewLogged = true;
@@ -7018,6 +7025,8 @@ export class DcHud extends Component {
     this.sentTileKeys = keys;
     EventService.sendLocally(DcTileKeysEvent, {keys});
     this.sentTileOwners = ''; // a new board resets the owners on the receiving side
+    this.sentTilePieces = '';
+    this.piecesStanding = [];
   }
 
   /** Tells the 3D tiles (DcGameComponent) each space's owner seat color index (-1 unowned; bids do not count), only when the list changed. */
@@ -7026,6 +7035,26 @@ export class DcHud extends Component {
     if (owners === this.sentTileOwners) return;
     this.sentTileOwners = owners;
     EventService.sendLocally(DcTileOwnersEvent, {owners});
+  }
+
+  /** Tells the 3D tiles which space wants an ogre or castle piece and in whose color ('-' none, 'o<c>' ogre, 'c<c>' castle), only when the list changed. A tile never holds both. */
+  private useTilePieces(view: MatchView): void {
+    const pieces = view.spaces.map((sp) => (sp.ogres > 0 ? 'o' : sp.hasCastle ? 'c' : '-') + (sp.ogres > 0 || sp.hasCastle ? String(sp.ownerColor !== null ? colorIndex(sp.ownerColor) : -1) : '')).join(',');
+    if (pieces === this.sentTilePieces) return;
+    this.sentTilePieces = pieces;
+    EventService.sendLocally(DcTilePiecesEvent, {pieces});
+  }
+
+  /** DcGameComponent -> here: which spaces have a 3D piece standing; re-renders so the 2D ogre / castle sprite shows exactly where no 3D piece stands. */
+  @subscribe(DcPiecesStandingEvent, {execution: ExecuteOn.Everywhere})
+  onPiecesStanding(payload: DcPiecesStandingPayload): void {
+    const next: boolean[] = [];
+    for (let k = 0; k < payload.standing.length; k++) next.push(payload.standing.charAt(k) === '1');
+    let same = next.length === this.piecesStanding.length;
+    for (let k = 0; same && k < next.length; k++) if (next[k] !== this.piecesStanding[k]) same = false;
+    if (same) return;
+    this.piecesStanding = next;
+    if (this.match !== null) this.render();
   }
 
   /** Hides the HUD and shows the menu; the running match (if any) is discarded. */
@@ -7264,6 +7293,8 @@ export class DcHud extends Component {
         this.introActive = false;
         this.sentTileOwners = '';
         this.sentTileKeys = '';
+        this.sentTilePieces = '';
+        this.piecesStanding = [];
         this.resendTicks = CAMERA_RESEND_TICKS;
         this.runContinue(true);
       }
