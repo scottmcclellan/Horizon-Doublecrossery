@@ -258,8 +258,8 @@ test('Lean Purses: a shop purchase after the end text can move the real start aw
 import { mapIdForSeed as mapIdOf } from '../scripts/core/runData.ts';
 
 test('item text: Easy Stays and Sure Footing say 1 gold, not 2', () => {
-  assert.equal(POWER_UPS.find((x) => x.id === 'easy-stays').effect, 'Next board: staying on a Rope Bridge or Cave-in costs 1 gold, not 2.');
-  assert.equal(PERMANENT_ITEMS.find((x) => x.id === 'sure-footing').effect, 'Staying put on a Rope Bridge or Cave-in costs 1 gold, not 2.');
+  assert.equal(POWER_UPS.find((x) => x.id === 'easy-stays').effect, 'Next board: staying on a Cave-in costs 1 gold, not 2.');
+  assert.equal(PERMANENT_ITEMS.find((x) => x.id === 'sure-footing').effect, 'Staying put on a Cave-in costs 1 gold, not 2.');
 });
 
 /** The stay cost offered in the move prompt for seat 0 under the given owned power-ups and gems. */

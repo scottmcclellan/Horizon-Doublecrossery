@@ -189,7 +189,8 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(C.MENU_CREATURE_TEMPLATE.path, '@Templates/Creatures/MinotaurShapes.hstf');
   const ogre = byId('ogre');
   assert.equal(ogre.template.path, '@Templates/Creatures/OgreShapes.hstf');
-  assert.deepEqual(ogre.homeKeys, ['sporefield', 'fungalarch', 'glowcapden']);
+  assert.deepEqual(ogre.homeKeys, [], 'the ogre has no home chamber; a 3D ogre stands only on a tile a player bought one for');
+  assert.deepEqual(byId('toad').homeKeys, ['sporefield', 'fungalarch', 'glowcapden'], 'the Poison Toad alone homes in the fungal tile set');
   assert.equal(ogre.localX, C.MENU_CREATURE_LOCAL_X);
   assert.equal(ogre.yawDeg, C.MENU_CREATURE_YAW_DEG);
   assert.equal(C.MENU_CREATURE_YAW_DEG, 180);
@@ -255,7 +256,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(lich.scale, 1);
   assert.equal(lich.yawDeg, C.MENU_CREATURE_YAW_DEG + 180, 'the lich is turned half a turn from the default to put his back to the backrest (LICH_YAW_DEG)');
   assert.equal(lich.spreadM, undefined);
-  const sets = [row.homeKeys, ogre.homeKeys, skel.homeKeys, spider.homeKeys, darkelf.homeKeys, basilisk.homeKeys, kobold.homeKeys, goblin.homeKeys, wyrm.homeKeys, slime.homeKeys, lich.homeKeys];
+  const sets = [row.homeKeys, byId('toad').homeKeys, skel.homeKeys, spider.homeKeys, darkelf.homeKeys, basilisk.homeKeys, kobold.homeKeys, goblin.homeKeys, wyrm.homeKeys, slime.homeKeys, lich.homeKeys];
   for (let a = 0; a < 11; a++) for (let b = a + 1; b < 11; b++) assert.ok(sets[a].every((k) => !sets[b].includes(k)), `home sets ${a} and ${b} are disjoint`);
   const all = sets.flat();
   assert.equal(new Set(all).size, 29, 'twenty-nine distinct home keys');
@@ -270,7 +271,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(C.CREATURE_BOUNCE_S, BOUNCE);
   assert.ok(!GC.includes('BULLS_HALL_KEY'));
   assert.match(ONUPDATE_HEAD, /else if \(!this\.menuShowing && !NetworkingService\.get\(\)\.isServerContext\(\)\) \{\s+this\.ensureMenuCreature\(\)\.catch\(\(\) => undefined\);\s+this\.matchCreature\(Math\.min\(ev\.deltaTime, 0\.1\)\);/);
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-33';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-37';"));
   // the lifted helper agrees with the real slot mapping of the 20-chamber board (slot == space)
   const { c } = make();
   c.menuShowing = false;
@@ -620,7 +621,8 @@ test('shipped table: a board holding both home sets places both, each on its own
   await settle(c);
   tileAt(c, 3, 'mazegate'); tileAt(c, 5, 'warroom'); tileAt(c, 9, 'hornedthrone'); tileAt(c, 12, 'fightingpit'); tileAt(c, 14, 'messhall');
   assert.deepEqual(c.home(0), { slot: 9, key: 'hornedthrone' }, 'hornedthrone outranks mazegate');
-  assert.deepEqual(c.home(1), { slot: 2, key: 'glowcapden' }, 'ogre: the empty-slot mock pattern deals Glowcap Den at slot 2');
+  assert.deepEqual(c.home(1), { slot: -1, key: '' }, 'ogre: no home');
+  assert.deepEqual(c.home(16), { slot: 2, key: 'glowcapden' }, 'toad (row 16): the empty-slot mock pattern deals Glowcap Den at slot 2');
   assert.deepEqual(c.home(2), { slot: 12, key: 'fightingpit' }, 'orc');
   frame(c);
   assertOnPad(c, C, 0.46, 9, 0);
@@ -639,14 +641,15 @@ test('shipped table: a board holding all three home sets places each creature on
   tileAt(c, 2, 'catacombstairs'); tileAt(c, 3, 'mazegate'); tileAt(c, 5, 'warroom'); tileAt(c, 8, 'bonestacks'); tileAt(c, 9, 'hornedthrone');
   tileAt(c, 12, 'fightingpit'); tileAt(c, 14, 'messhall'); tileAt(c, 16, 'ossuary');
   assert.deepEqual(c.home(0), { slot: 9, key: 'hornedthrone' });
-  assert.deepEqual(c.home(1), { slot: 6, key: 'glowcapden' }, 'ogre: the empty-slot mock pattern deals Glowcap Den at slot 6');
+  assert.deepEqual(c.home(1), { slot: -1, key: '' }, 'ogre: no home');
+  assert.deepEqual(c.home(16), { slot: 6, key: 'glowcapden' }, 'toad (row 16): the empty-slot mock pattern deals Glowcap Den at slot 6');
   assert.deepEqual(c.home(2), { slot: 12, key: 'fightingpit' }, 'orc');
   assert.deepEqual(c.home(3), { slot: 16, key: 'ossuary' }, 'ossuary outranks bonestacks and catacombstairs');
   frame(c);
   assertOnPad(c, C, 0.46, 9, 0);
   assertOnPad(c, C, 0.46, 12, 2);
   assertOnPad(c, C, 0.46, 16, 3);
-  assert.equal(new Set([0, 1, 2, 3].map((i) => c.creatures[i].homeSlot)).size, 4, 'four distinct chambers');
+  assert.equal(new Set([0, 16, 2, 3].map((i) => c.creatures[i].homeSlot)).size, 4, 'four distinct chambers');
 });
 
 // ---------------------------------------------------------------- (j) drop timeline
