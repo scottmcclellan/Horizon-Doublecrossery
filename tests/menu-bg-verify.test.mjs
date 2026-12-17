@@ -473,10 +473,10 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   const { c, C, spawned, logs } = make();
   await c.ensureMenuCreature();
   await c.ensureMenuCreature();
-  assert.equal(C.CREATURES.length, 3, 'shipped table: minotaur + ogre + skeleton');
-  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'skeleton']);
+  assert.equal(C.CREATURES.length, 4, 'shipped table: minotaur + ogre + skeleton + spider');
+  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'skeleton', 'spider']);
   assert.equal(spawned.length, C.CREATURES.reduce((n, d) => n + (d.spreadM ?? [[0, 0]]).length, 0), 'one spawn per table row plus one per extra copy (spreadM), each once');
-  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 1], 'two skeletons');
+  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 1, 0], 'two skeletons');
   assert.equal(c.creatures[0].entity.template, C.MENU_CREATURE_TEMPLATE);
   assert.equal(c.creatures[1].entity.template, C.CREATURES[1].template);
   assert.equal(c.creatures[1].entity.template.path, '@Templates/Creatures/OgreShapes.hstf');
@@ -518,7 +518,7 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   assert.ok(!parked(c.creatures[0].entity), 'placed again when the tile returns');
   assert.ok(parked(c.creatures[1].entity), 'the menu backdrop uses row 0 only: the ogre stays parked throughout');
   assert.ok(parked(c.creatures[2].entity), 'the menu backdrop uses row 0 only: the skeleton stays parked throughout');
-  assert.deepEqual(c.creatures.map((cs) => cs.placed), [true, false, false], 'only row 0 is placed');
+  assert.deepEqual(c.creatures.map((cs) => cs.placed), [true, false, false, false], 'only row 0 is placed');
   // no creature spawned yet: no throw
   const t = make();
   assert.doesNotThrow(() => { t.c.menuCamera(0.016); });
