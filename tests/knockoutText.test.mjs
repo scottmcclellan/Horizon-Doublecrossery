@@ -178,7 +178,7 @@ test('toll on a chamber whose resident is an eater: names it, rival and human, l
 
 test('toll on a chamber whose resident is not an eater: "is/are knocked out", never the word eaten, for every non-eater with a home key', () => {
   const drivable = CREATURE_PROFILES.filter((p) => !p.eats && p.homeKeys.length > 0);
-  assert.ok(drivable.length >= 10, 'the non-eaters: ' + drivable.map((p) => p.id).join(','));
+  assert.ok(drivable.length >= 8, 'the non-eaters: ' + drivable.map((p) => p.id).join(','));
   for (const p of drivable) {
     for (const key of p.homeKeys) {
       const st = chamberWithKey(key);

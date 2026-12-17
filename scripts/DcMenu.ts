@@ -121,8 +121,8 @@ export const CREATURE_PROFILES: readonly CreatureProfile[] = [
   {id: 'toad', name: 'the Poison Toad', eats: true, homeKeys: ['sporefield', 'fungalarch', 'glowcapden']},
   {id: 'lich', name: 'the Lich', eats: false, homeKeys: ['bonethrone']},
   {id: 'gorehorn', name: 'Gorehorn', eats: true, homeKeys: ['gorehornthrone']},
-  {id: 'ssarak', name: 'Ssarak', eats: false, homeKeys: ['ssaraktomb']}, // kind not clear from the id: not an eater
-  {id: 'frostbight', name: 'Frostbight', eats: false, homeKeys: ['frostbightcitadel']}, // kind not clear from the id: not an eater
+  {id: 'ssarak', name: 'Ssarak', eats: true, homeKeys: ['ssaraktomb']}, // monster boss: an eater
+  {id: 'frostbight', name: 'Frostbight', eats: true, homeKeys: ['frostbightcitadel']}, // monster boss: an eater
 ];
 
 /** Home chamber keys of a creature (the same array every call; do not modify). */
