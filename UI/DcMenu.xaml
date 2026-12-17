@@ -331,7 +331,7 @@
                 Command="{Binding events.onOptions}"/>
         <Button Style="{StaticResource DcPlateBtn}" Margin="270,2066,0,0" Width="540" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onGemStore}">
-          <TextBlock Text="Gem Store" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Text="Gem Store" FontSize="60" FontWeight="Bold" Foreground="#FFE8A33A" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
         <Button Style="{StaticResource DcPlateBtn}" Margin="270,2198,0,0" Width="540" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showTutorial, Converter={StaticResource BoolToVis}}"
                 Command="{Binding events.onTutorial}">
