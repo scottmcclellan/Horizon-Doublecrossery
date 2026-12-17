@@ -318,9 +318,14 @@ const MENU_CAM_TARGET_Y: number = 0.3;
 const MENU_ZOOM_CLOSE_PITCH_DEG: number = 55;
 // Minotaur on the creature pad (tile-local X, toward -X). Built facing is -X, so tile yaw + 180 turns it toward the vat end. Model is about 0.5 m tall at scale 1.
 const MENU_CREATURE_LOCAL_X: number = -1.3;
-const MENU_CREATURE_YAW_DEG: number = 90; // creator: flipped 180 degrees from -90 so creatures face the open room, not the wall
+// Turn added to the tile's yaw so each creature faces from its pad (vat end, tile -X) toward the open room (tile +X), in every slot;
+// left-column tiles carry their own 180 flip. Matches BESTIARY_FACE_YAW_DEG on the unturned bestiary tiles (creator: face the open room).
+const MENU_CREATURE_YAW_DEG: number = 180;
 const MENU_CREATURE_SCALE: number = 1.5; // creator asked for 1.5x the original size
 const SPIDER_SCALE: number = 1.5; // the spider model is small, tuned on screen
+// The spider is built with its head toward -Z, where the bipeds face -X (live board check: at MENU_CREATURE_YAW_DEG it stood
+// side-on to the room, head at a side wall), so it turns a further 90 degrees to face the open room like the others.
+const SPIDER_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 90;
 const MENU_FLOOR_Y: number = 0.0502;
 const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurShapes.hstf');
 // Match creatures, in home-assignment order (an earlier row wins a contested chamber). Adding a creature is one new row.
@@ -331,7 +336,7 @@ const CREATURES: CreatureDef[] = [
   {id: 'minotaur', template: MENU_CREATURE_TEMPLATE, homeKeys: ['bullshall', 'hornedthrone', 'mazegate'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: MENU_CREATURE_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'ogre', template: new TemplateAsset('@Templates/Creatures/OgreShapes.hstf'), homeKeys: ['fightingpit', 'warroom', 'messhall'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y},
   {id: 'skeleton', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: ['ossuary', 'bonestacks', 'catacombstairs'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, spreadM: SKELETON_SPREAD_M},
-  {id: 'spider', template: new TemplateAsset('@Templates/Creatures/SpiderShapes.hstf'), homeKeys: ['webbedhall', 'eggchamber', 'silkshaft'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: SPIDER_SCALE, floorY: MENU_FLOOR_Y},
+  {id: 'spider', template: new TemplateAsset('@Templates/Creatures/SpiderShapes.hstf'), homeKeys: ['webbedhall', 'eggchamber', 'silkshaft'], localX: MENU_CREATURE_LOCAL_X, yawDeg: SPIDER_YAW_DEG, scale: SPIDER_SCALE, floorY: MENU_FLOOR_Y},
 ];
 // Debug bestiary (five title taps on the menu): each creature stands on the middle of its three home chambers, laid out in rows
 // like the board (row pitch as on the board), on a private stage far from the table; the camera swings slowly in front of it.
