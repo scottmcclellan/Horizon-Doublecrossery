@@ -374,7 +374,7 @@ export const RAW_GAME_DATA = {
       ],
       "lucky": {
         "name": "Treasure",
-        "bigName": "Gem Cache",
+        "bigName": "Treasure Trove",
         "flavor": [
           "Pried open a chest of coins",
           "Looted a fallen adventurer",

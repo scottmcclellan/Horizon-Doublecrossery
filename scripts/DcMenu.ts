@@ -68,6 +68,18 @@ export class DcTileOwnersPayload {
   @property() readonly owners: string = '';
 }
 export const DcTileOwnersEvent = new LocalEvent('Dc-TileOwners', DcTileOwnersPayload);
+/** DcHud -> DcGameComponent: the 3D piece each space wants, one token per space joined by ',': '-' none, 'o<c>' ogre, 'c<c>' castle (c = owner seat color index, -1 when unknown). */
+@serializable()
+export class DcTilePiecesPayload {
+  @property() readonly pieces: string = '';
+}
+export const DcTilePiecesEvent = new LocalEvent('Dc-TilePieces', DcTilePiecesPayload);
+/** DcGameComponent -> DcHud: which spaces have a 3D ogre or castle actually standing, one '1' or '0' per space (the HUD hides that slot's 2D sprite only while it is '1'). Empty = none. */
+@serializable()
+export class DcPiecesStandingPayload {
+  @property() readonly standing: string = '';
+}
+export const DcPiecesStandingEvent = new LocalEvent('Dc-PiecesStanding', DcPiecesStandingPayload);
 
 const TILE_TEMPLATE_KEYS: readonly string[] = [
   'tollgate', 'glowcapden', 'mazegate', 'bullshall', 'hornedthrone',
@@ -78,12 +90,50 @@ const TILE_TEMPLATE_KEYS: readonly string[] = [
   'lamproom', 'minecart', 'mudtunnels', 'oozepit', 'oreshaft', 'ossuary',
   'poisongarden', 'serpentpit', 'shadowcourt', 'silkshaft', 'sporefield', 'stonegarden',
   'webbedhall', 'wizardstower',
+  'treasure', 'treasuretrove', 'trap', 'deathtrap', 'thief', 'tribute', 'chainswing', 'cavein',
 ];
 
 /** Template key for a chamber name: lower-case letters only, or '' when no real tile exists. TILE_TEMPLATE_KEYS is the source of the valid keys and must match TEMPLATES in DcGameComponent.ts. */
 export function tileTemplateKey(name: string): string {
   const k = name.toLowerCase().replace(/[^a-z]/g, '');
   return TILE_TEMPLATE_KEYS.indexOf(k) >= 0 ? k : '';
+}
+
+/** One creature of the dungeon: the single source of its home chambers (DcGameComponent CREATURES rows read homeKeys from here), its display name for text, and whether it is a beast or monster that eats people (never a human-like creature, undead, statue or boss of unclear kind). Table order is the home-assignment order. */
+export type CreatureProfile = {id: string; name: string; eats: boolean; homeKeys: string[]};
+export const CREATURE_PROFILES: readonly CreatureProfile[] = [
+  {id: 'minotaur', name: 'the Minotaur', eats: true, homeKeys: ['bullshall', 'hornedthrone', 'mazegate']},
+  {id: 'ogre', name: 'the Ogre', eats: true, homeKeys: []}, // no home chamber: a 3D ogre stands on a tile only when a player buys an ogre for it
+  {id: 'orc', name: 'the Orc', eats: true, homeKeys: ['fightingpit', 'warroom', 'messhall']},
+  {id: 'skeleton', name: 'the Skeleton', eats: false, homeKeys: ['ossuary', 'bonestacks', 'catacombstairs']},
+  {id: 'spider', name: 'the Giant Spider', eats: true, homeKeys: ['webbedhall', 'eggchamber', 'silkshaft']},
+  {id: 'darkelf', name: 'the Dark Elf', eats: false, homeKeys: ['poisongarden', 'shadowcourt', 'assassinsgate']},
+  {id: 'basilisk', name: 'the Basilisk', eats: true, homeKeys: ['stonegarden', 'serpentpit']},
+  {id: 'kobold', name: 'the Kobold', eats: true, homeKeys: ['oreshaft', 'minecart', 'lamproom']},
+  {id: 'goblin', name: 'the Goblin', eats: true, homeKeys: ['mudtunnels', 'goblinpit', 'junkheap']},
+  {id: 'wyrm', name: 'the Wyrm', eats: true, homeKeys: ['scorchedhall', 'hoardchamber']},
+  {id: 'slime', name: 'the Slime', eats: true, homeKeys: ['oozepit', 'greengrotto', 'dripcave']},
+  {id: 'thief', name: 'the Thief', eats: false, homeKeys: ['thief']},
+  {id: 'vampire', name: 'the Vampire', eats: false, homeKeys: ['coffinhall', 'bloodfountain']},
+  {id: 'wizard', name: 'the Wizard', eats: false, homeKeys: ['wizardstower']},
+  {id: 'cultist', name: 'the Cultist', eats: false, homeKeys: ['candlenave', 'ritualcircle', 'cryptstairs']},
+  {id: 'shrineguardians', name: 'the Shrine Guardians', eats: false, homeKeys: ['forgottenshrine']},
+  {id: 'toad', name: 'the Poison Toad', eats: true, homeKeys: ['sporefield', 'fungalarch', 'glowcapden']},
+  {id: 'lich', name: 'the Lich', eats: false, homeKeys: ['bonethrone']},
+  {id: 'gorehorn', name: 'Gorehorn', eats: true, homeKeys: ['gorehornthrone']},
+  {id: 'ssarak', name: 'Ssarak', eats: true, homeKeys: ['ssaraktomb']}, // monster boss: an eater
+  {id: 'frostbight', name: 'Frostbight', eats: true, homeKeys: ['frostbightcitadel']}, // monster boss: an eater
+];
+
+/** Home chamber keys of a creature (the same array every call; do not modify). */
+export function creatureHomeKeys(id: string): string[] {
+  return CREATURE_PROFILES.find((c) => c.id === id)?.homeKeys ?? [];
+}
+
+/** The resident of a chamber key: the first creature whose homeKeys contain it, or null. */
+export function creatureHomingOn(key: string): CreatureProfile | null {
+  if (key === '') return null;
+  return CREATURE_PROFILES.find((c) => c.homeKeys.indexOf(key) >= 0) ?? null;
 }
 /** DcHud -> DcGameComponent: a new board is starting; the tiles fall in (full = the camera flies over the board too; false = quick drop, camera stays). Sent just before the tile keys. */
 @serializable()
@@ -376,9 +426,13 @@ export class DcMenuViewModel extends UiViewModel {
   public playBtnImg: Maybe<TextureAsset> = null;
   public scrimmageBtnImg: Maybe<TextureAsset> = null;
   public optionsBtnImg: Maybe<TextureAsset> = null;
+  public gemStoreBtnImg: Maybe<TextureAsset> = null;
+  public tutorialBtnImg: Maybe<TextureAsset> = null;
   public playBtnPressedImg: Maybe<TextureAsset> = null;
   public scrimmageBtnPressedImg: Maybe<TextureAsset> = null;
   public optionsBtnPressedImg: Maybe<TextureAsset> = null;
+  public gemStoreBtnPressedImg: Maybe<TextureAsset> = null;
+  public tutorialBtnPressedImg: Maybe<TextureAsset> = null;
   public startBtnImg: Maybe<TextureAsset> = null;
   public startBtnPressedImg: Maybe<TextureAsset> = null;
   public backBtnImg: Maybe<TextureAsset> = null;
@@ -469,9 +523,13 @@ export class DcMenu extends Component {
       this.viewModel.playBtnImg = dcTexture('uia_btn_play_b');
       this.viewModel.scrimmageBtnImg = dcTexture('uia_btn_scrimmage');
       this.viewModel.optionsBtnImg = dcTexture('uia_btn_options');
+      this.viewModel.gemStoreBtnImg = dcTexture('uia_btn_gemstore');
+      this.viewModel.tutorialBtnImg = dcTexture('uia_btn_tutorial');
       this.viewModel.playBtnPressedImg = dcTexture('uia_btn_play_pressed_b');
       this.viewModel.scrimmageBtnPressedImg = dcTexture('uia_btn_scrimmage_pressed');
       this.viewModel.optionsBtnPressedImg = dcTexture('uia_btn_options_pressed');
+      this.viewModel.gemStoreBtnPressedImg = dcTexture('uia_btn_gemstore_pressed');
+      this.viewModel.tutorialBtnPressedImg = dcTexture('uia_btn_tutorial_pressed');
       this.viewModel.startBtnImg = dcTexture('uia_btn_start');
       this.viewModel.startBtnPressedImg = dcTexture('uia_btn_start_pressed');
       this.viewModel.backBtnImg = dcTexture('uia_btn_back');

@@ -73,6 +73,8 @@ export interface SpaceView {
   /** Sprite key in DcAssets, e.g. "cards_brown_0_640". */
   cardKey: string;
   name: string;
+  /** True for the boss chamber (boss board only). */
+  isBossChamber: boolean;
   /** Set colour of a property space, else null. */
   setColor: string | null;
   /** "Cost 6g" (property spaces), else null. */
@@ -180,6 +182,24 @@ export function cardSpriteKey(sp: Space): string {
   return `cards_${cardArtKeyOf(sp).replace(/-/g, '_')}_640`;
 }
 
+/** Card sprite key tried first for the boss chamber ("cards_boss_<letters of its name>_640"); no such art is registered yet, so the HUD falls back to BOSS_CARD_FALLBACK_KEY. */
+export function bossCardKey(name: string): string {
+  return `cards_boss_${name.toLowerCase().replace(/[^a-z]/g, '')}_640`;
+}
+/** Existing single-chamber card image the HUD shows for the boss chamber until its own card art exists. */
+export const BOSS_CARD_FALLBACK_KEY = 'cards_s2_0_640';
+
+/** Name of the boss chamber of `s` when `sp` is its tile, else null. */
+function bossNameOf(s: GameState, sp: Space): string | null {
+  return s.bossChamber !== undefined && sp.t === 'prop' && sp.g === s.bossChamber.set ? s.bossChamber.name : null;
+}
+
+/** Sprite key of a space of `s`: the boss chamber gets its own card key (see bossCardKey), everything else cardSpriteKey. */
+export function cardSpriteKeyIn(s: GameState, sp: Space): string {
+  const boss = bossNameOf(s, sp);
+  return boss !== null ? bossCardKey(boss) : cardSpriteKey(sp);
+}
+
 function spaceName(ed: EditionLite, sp: Space): string {
   switch (sp.t) {
     case 'prop':
@@ -202,7 +222,7 @@ function spaceName(ed: EditionLite, sp: Space): string {
 /** Player-facing chamber name for a board index of this game state, or "chamber N" when the index is not on the board. */
 export function chamberNameAt(s: GameState, index: number): string {
   const sp = s.spaces[index];
-  return sp === undefined ? `chamber ${index}` : spaceName(edition(), sp);
+  return sp === undefined ? `chamber ${index}` : (bossNameOf(s, sp) ?? spaceName(edition(), sp));
 }
 
 /** Web ui/theme.ts setPriceToll. */
@@ -235,7 +255,7 @@ function sideText(ed: EditionLite, s: GameState, sp: Space): string | null {
 }
 
 function promptText(ed: EditionLite, s: GameState, p: Prompt): string {
-  const setName = (g: SetId): string => ed.sets[g]?.name ?? g;
+  const setName = (g: SetId): string => (s.bossChamber !== undefined && g === s.bossChamber.set ? s.bossChamber.name : (ed.sets[g]?.name ?? g));
   switch (p.kind) {
     case 'bribe':
       return `Bribe for ${setName(p.set)} (${money(ed, p.min)} to ${money(ed, p.max)})`;
@@ -244,7 +264,7 @@ function promptText(ed: EditionLite, s: GameState, p: Prompt): string {
     case 'reinforce':
       return `Add ${ed.unit} to ${setName(p.set)} for ${money(ed, p.price)}?`;
     case 'move_choice':
-      return `Move to ${spaceName(ed, s.spaces[p.dest]!)} or stay for ${money(ed, p.cost)}?`;
+      return `Move to ${bossNameOf(s, s.spaces[p.dest]!) ?? spaceName(ed, s.spaces[p.dest]!)} or stay for ${money(ed, p.cost)}?`;
     case 'swing':
       return 'Swing which way?';
     case 'thief':
@@ -299,8 +319,9 @@ export function buildMatchView(state: GameState, localSeat: Seat): MatchView {
     spaces.push({
       index: i,
       rect: rects[i]!,
-      cardKey: cardSpriteKey(sp),
-      name: spaceName(ed, sp),
+      cardKey: cardSpriteKeyIn(state, sp),
+      name: bossNameOf(state, sp) ?? spaceName(ed, sp),
+      isBossChamber: bossNameOf(state, sp) !== null,
       setColor: g ? (GAME_DATA.sets[g]?.color ?? null) : null,
       priceText,
       tollText,

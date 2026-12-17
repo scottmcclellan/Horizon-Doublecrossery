@@ -134,7 +134,7 @@ test('hero art: every boss art key is registered, so the boss intro uses the her
   // the render chain is generic and every flag follows the RESOLVED art, not the key
   const chain = between('const heroKey = pop !== undefined ? pop.heroKey : null;', 'this.renderTutorial(');
   assert.match(chain, /const heroArt = heroKey !== null \? dcTexture\(heroKey\) : null;/);
-  assert.match(chain, /vm\.popupArt = pop !== undefined && heroArt === null && pop\.cardKey !== null \? dcTexture\(pop\.cardKey\) : null;/);
+  assert.match(chain, /vm\.popupArt = pop !== undefined && heroArt === null && pop\.cardKey !== null \? cardTexture\(pop\.cardKey\) : null;/);
   assert.match(chain, /vm\.showPopupHero = heroArt !== null;/);
   assert.match(chain, /const exitBanner = exitPop && heroArt === null \? dcTexture\('end_lose'\) : null;/);
   assert.match(chain, /vm\.showPopupPlain = heroArt === null && exitBanner === null;/);

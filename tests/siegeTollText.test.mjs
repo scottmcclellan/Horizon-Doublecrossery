@@ -29,7 +29,7 @@ const parts = [
 ];
 const code = [
   `import { GAME_DATA } from ${JSON.stringify(pathToFileURL(new URL('scripts/core/data.ts', root).pathname.replace(/^\/([A-Za-z]:)/, '$1')).href)};`,
-  `import { cardSpriteKey, chamberNameAt } from ${JSON.stringify(pathToFileURL(new URL('scripts/core/matchView.ts', root).pathname.replace(/^\/([A-Za-z]:)/, '$1')).href)};`,
+  `import { cardSpriteKeyIn, chamberNameAt } from ${JSON.stringify(pathToFileURL(new URL('scripts/core/matchView.ts', root).pathname.replace(/^\/([A-Za-z]:)/, '$1')).href)};`,
   ...parts,
   'export { describeEvent, popupFor, tollCastleGold };',
 ].join('\n');

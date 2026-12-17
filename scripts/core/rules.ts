@@ -31,6 +31,7 @@ import type {
   Seat,
   SetId,
   SettledSet,
+  Space,
   SiegeOption,
   Snapshot,
   Stats,
@@ -70,8 +71,29 @@ function setToll(c: Config, g: SetId): number {
 }
 
 /** One per-seat bonus (SeatMods) of `seat`; 0 when the seat has none. The single read point for every seat modifier. */
-export function seatMod(s: GameState, seat: Seat, key: Exclude<keyof SeatMods, 'richBids' | 'pack' | 'housePriceFixed' | 'castlePriceFixed'>): number {
+export function seatMod(s: GameState, seat: Seat, key: Exclude<keyof SeatMods, 'richBids' | 'pack' | 'housePriceFixed' | 'castlePriceFixed' | 'bossChamber'>): number {
   return s.config.seatMods?.[seat]?.[key] ?? 0;
+}
+
+/** True when set `g` is the boss chamber of this game (boss board only): owned by the boss seat for good, never sold, sieged or doublecrossed. */
+export function isBossChamber(s: GameState, g: SetId | undefined): boolean {
+  return s.bossChamber !== undefined && g !== undefined && g === s.bossChamber.set;
+}
+
+/**
+ * Boss board: puts the boss chamber on the dealt board. It is the first dealt single (size-1 set); when the deal has none, it takes the place
+ * of the last side card on the board (the least valuable slot: it breaks no set); with neither (or a fallback prefix deal) it takes the last tile.
+ */
+function placeBossChamber(spaces: Space[]): SetId {
+  const single = spaces.find((sp) => sp.t === 'prop' && sp.g !== undefined && GAME_DATA.sets[sp.g].size === 1);
+  if (single?.g !== undefined) return single.g;
+  const singleSet = Object.keys(GAME_DATA.sets).find((g) => GAME_DATA.sets[g].size === 1) as SetId;
+  let at = spaces.length - 1;
+  for (let i = spaces.length - 1; i >= 0; i--) {
+    if (spaces[i].t !== 'prop') { at = i; break; }
+  }
+  spaces[at] = { t: 'prop', g: singleSet, k: 0 };
+  return singleSet;
 }
 
 /** Ogre or castle price for `seat`: table price plus the seat's delta (never below 0), or 0 while a free one is left. */
@@ -245,7 +267,7 @@ export function siegeOptions(state: GameState, seat: Seat): SiegeOption[] {
     if (!a) continue;
     for (const h of adjacentSets(state.spaces, g)) {
       const o = state.owners[h];
-      if (o == null || o === seat) continue;
+      if (o == null || o === seat || isBossChamber(state, h)) continue; // the boss chamber cannot be sieged
       const cur = best[h];
       if (!cur || a > cur.att) {
         const def = setReinforced(state, h).length;
@@ -305,9 +327,9 @@ export function legalIntents(state: GameState, seat: Seat): LegalIntent[] {
       ];
     case 'swing':
       return [
-        { type: 'swing', dir: 1 },
-        { type: 'swing', dir: -1 },
-        ...(pr.across !== undefined ? [{ type: 'swing', dir: 0 } as const] : []),
+        ...(swingTargetOf(pr, 1) !== null ? [{ type: 'swing', dir: 1 } as const] : []),
+        ...(swingTargetOf(pr, -1) !== null ? [{ type: 'swing', dir: -1 } as const] : []),
+        ...(swingTargetOf(pr, 0) !== null ? [{ type: 'swing', dir: 0 } as const] : []),
       ];
     case 'thief':
       return pr.targets.map((t) => ({ type: 'thief', target: t.seat, preferred: t.seat === pr.preferred }));
@@ -360,8 +382,15 @@ export function createGame(opts: CreateGameOptions): GameState {
   const rng = createRng(opts.seed);
   const len = config.boardLen || lenFromPlayers;
   const sideCards = config.sideCards ?? 'all';
-  const dealt = opts.starterBoard ? dealStarterChecked(rng, len, sideCards) : dealBoardChecked(rng, len, sideCards);
+  const bossSeatIdx = config.seatMods ? Object.keys(config.seatMods).map(Number).find((i) => config.seatMods?.[i]?.bossChamber !== undefined) : undefined;
+  let dealt = opts.starterBoard ? dealStarterChecked(rng, len, sideCards) : dealBoardChecked(rng, len, sideCards);
+  // Boss board: a deal with no single and no side card has no slot the boss chamber can take without breaking a set, so deal again (bounded).
+  const canHostBossChamber = (sp: Space[]): boolean => sp.some((x) => x.t !== 'prop' || (x.g !== undefined && GAME_DATA.sets[x.g].size === 1));
+  if (bossSeatIdx !== undefined && !opts.starterBoard) {
+    for (let tries = 0; tries < engine.dealTries && !canHostBossChamber(dealt.spaces); tries++) dealt = dealBoardChecked(rng, len, sideCards);
+  }
   const spaces = dealt.spaces;
+  const bossSet = bossSeatIdx !== undefined ? placeBossChamber(spaces) : undefined;
 
   let aiIdx = 0;
   const base = opts.players.map((p, i) => {
@@ -396,7 +425,7 @@ export function createGame(opts: CreateGameOptions): GameState {
     else delete config.seatMods;
   }
 
-  return {
+  const state: GameState = {
     config,
     phase: config.layaway ? 'bribe' : 'main',
     step: 'await_action',
@@ -418,6 +447,15 @@ export function createGame(opts: CreateGameOptions): GameState {
     ...(queue ? { diceQueue: queue } : {}),
     stats: emptyStats(),
   };
+  // The boss seat (engine seat of the flagged input seat) owns the boss chamber from the first turn.
+  if (bossSet !== undefined) {
+    const bossSeat = players.findIndex((pl) => seatMods[pl.seat]?.bossChamber !== undefined);
+    if (bossSeat >= 0) {
+      state.bossChamber = { set: bossSet, seat: bossSeat, name: seatMods[bossSeat].bossChamber as string };
+      state.owners[bossSet] = bossSeat;
+    }
+  }
+  return state;
 }
 
 /* ---------- movement ---------- */
@@ -584,6 +622,7 @@ function placeBribe(ctx: Ctx, seat: Seat, g: SetId, amount: number, surcharge: n
 
 /** The bribe prompt `seat` gets for landing on set `g` at `tile`, or null when they cannot or need not bribe. */
 function bribePrompt(s: GameState, seat: Seat, tile: number, g: SetId): Prompt | null {
+  if (isBossChamber(s, g)) return null; // never for sale
   const p = s.players[seat];
   const need = bribeNeed(s, seat, g);
   if (need.top && need.top.who === seat) return null;
@@ -650,6 +689,7 @@ function land(ctx: Ctx, seat: Seat, dice: readonly number[] | null): Prompt | nu
     const across = swingAcrossTarget(s, tile);
     return { kind: 'swing', seat, tile, ahead, back, ...(across !== null ? { across } : {}) };
   }
+  // (a chained swing prompt, with `barred`, comes from landChained)
   if (sp.t === 'thief') {
     const targets = thiefTargets(s, seat);
     if (!targets.length) {
@@ -687,14 +727,15 @@ function land(ctx: Ctx, seat: Seat, dice: readonly number[] | null): Prompt | nu
   const g = sp.g as SetId;
   const o = s.owners[g] ?? null;
 
-  if (s.phase === 'bribe') return bribePrompt(s, seat, tile, g);
+  if (s.phase === 'bribe' && !isBossChamber(s, g)) return bribePrompt(s, seat, tile, g);
   if (o === null) {
+    if (isBossChamber(s, g)) return null; // its boss seat is out: the chamber stays unowned and inert, never for sale
     const price = setPrice(s.config, g);
     if (p.coins <= price) return null;
     return { kind: 'buy', seat, set: g, tile, price, size: setSize(g) };
   }
   if (o === seat) {
-    if (s.config.favor && !justWon && isDoubles(dice)) {
+    if (s.config.favor && !justWon && isDoubles(dice) && !isBossChamber(s, g)) {
       const hs = setPieces(s, g);
       if (hs.length) {
         const j = hs.includes(tile) ? tile : hs[0];
@@ -797,10 +838,30 @@ function hopAcross(ctx: Ctx, seat: Seat, to: number): void {
   if (income) ev.push({ type: 'castle_income', seat, space: income.tile, amount: income.amount });
 }
 
-/** Landing after a swing / move_choice step: move and swing spaces do nothing further. */
-function landChained(ctx: Ctx, seat: Seat): Prompt | null {
-  const t = ctx.s.spaces[ctx.s.players[seat].pos].t;
-  return t === 'move' || t === 'swing' ? null : land(ctx, seat, null);
+/** Whether a swing prompt offers `dir` (1 ahead, -1 back, 0 across): the target must exist and not be a barred space. */
+export function swingTargetOf(pr: Extract<Prompt, { kind: 'swing' }>, dir: 1 | -1 | 0): number | null {
+  const to = dir === 1 ? pr.ahead : dir === -1 ? pr.back : pr.across;
+  return to === undefined || (pr.barred !== undefined && pr.barred.includes(to)) ? null : to;
+}
+
+/**
+ * Landing after a swing / move_choice step: move spaces do nothing further. Landing on a swing space after a swing
+ * forces another swing that may not go back to any space already swung from in this chain (`barred`, so the chain
+ * is finite on any board); if no target is left the pawn stays. A move_choice step onto a swing space does nothing.
+ */
+function landChained(ctx: Ctx, seat: Seat, swungFrom?: number[]): Prompt | null {
+  const { s } = ctx;
+  const pos = s.players[seat].pos;
+  const t = s.spaces[pos].t;
+  if (t === 'move') return null;
+  if (t === 'swing') {
+    if (swungFrom === undefined) return null;
+    const L = s.spaces.length;
+    const across = swingAcrossTarget(s, pos);
+    const pr: Extract<Prompt, { kind: 'swing' }> = { kind: 'swing', seat, tile: pos, ahead: (pos + 1) % L, back: (pos - 1 + L) % L, ...(across !== null ? { across } : {}), barred: swungFrom };
+    return ([1, -1, 0] as const).some((d) => swingTargetOf(pr, d) !== null) ? pr : null;
+  }
+  return land(ctx, seat, null);
 }
 
 /* ---------- attacks ---------- */
@@ -813,6 +874,7 @@ function drawDie(s: GameState, rng: Rng): number {
 
 function doSiege(ctx: Ctx, seat: Seat, o: SiegeOption): void {
   const { s, ev, rng } = ctx;
+  if (isBossChamber(s, o.to)) throw new Error('doSiege: the boss chamber cannot be sieged'); // siegeOptions never offers it
   const sides = engine.dieSides;
   const attRoll = drawDie(s, rng);
   const defRoll = drawDie(s, rng);
@@ -1031,6 +1093,7 @@ export function applyIntent(state: GameState, seat: Seat, intent: Intent): Apply
       if (intent.dir === 0) {
         if (pr.across === undefined) return reject('swinging across is not available');
       } else if (intent.dir !== 1 && intent.dir !== -1) return reject('dir must be 1, -1 or 0 (across)');
+      if (swingTargetOf(pr, intent.dir) === null) return reject('cannot swing back to the chain swing you came from');
       break;
     case 'thief':
       if (state.step !== 'prompt' || !pr || pr.kind !== 'thief') return reject('no thief prompt');
@@ -1130,9 +1193,10 @@ export function applyIntent(state: GameState, seat: Seat, intent: Intent): Apply
     }
     case 'swing': {
       s.prompt = null;
+      const swungFrom = [...((pr as Extract<Prompt, { kind: 'swing' }>).barred ?? []), p.pos];
       if (intent.dir === 0) hopAcross(ctx, seat, (pr as Extract<Prompt, { kind: 'swing' }>).across as number);
       else stepOnce(ctx, seat, intent.dir, 'swing');
-      conclude(ctx, seat, landChained(ctx, seat));
+      conclude(ctx, seat, landChained(ctx, seat, swungFrom));
       break;
     }
     case 'thief': {

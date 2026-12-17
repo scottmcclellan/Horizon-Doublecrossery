@@ -27,7 +27,7 @@ const parts = [
 ];
 const build = (packOn) => [
   `import { GAME_DATA } from ${JSON.stringify(url('scripts/core/data.ts'))};`,
-  `import { cardSpriteKey, chamberNameAt } from ${JSON.stringify(url('scripts/core/matchView.ts'))};`,
+  `import { cardSpriteKeyIn, chamberNameAt } from ${JSON.stringify(url('scripts/core/matchView.ts'))};`,
   `import { RUN_ECONOMY, BOSS_RESTRICTIONS, bossRestrictionIdsFor, bossPowerText, mapIdForSeed${packOn === null ? ', BOSS_PACK' : ''} } from ${JSON.stringify(url('scripts/core/runData.ts'))};`,
   ...(packOn === null ? [] : [`const BOSS_PACK = ${packOn};`]),
   ...parts,

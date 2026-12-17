@@ -164,7 +164,7 @@ export const POWER_UPS: readonly RunItem[] = [
   { id: 'thief-card', name: 'Thief Card', effect: 'On your next board, your first landing on a rival-owned chamber also lets you steal from someone.', changes: [], seat: { thiefCards: 1 }, price: FAVOR_TIERS.mid, scope: 'person' },
   { id: 'cheap-ogres', name: 'Cheap Ogres', effect: 'On your next board, your ogres cost 1 less.', changes: [], seat: { housePriceDelta: -1 }, price: FAVOR_TIERS.cheap, scope: 'person' },
   { id: 'cheap-sieges', name: 'Cheap Sieges', effect: 'On your next board, your siege fee drops by 1.', changes: [], seat: { siegeFeeDelta: -1 }, price: FAVOR_TIERS.cheap, scope: 'person' },
-  { id: 'easy-stays', name: 'Easy Stays', effect: 'Next board: staying on a Rope Bridge or Cave-in costs 1 gold, not 2.', changes: [], seat: { moveCostDelta: -1 }, price: FAVOR_TIERS.cheap, scope: 'person' },
+  { id: 'easy-stays', name: 'Easy Stays', effect: 'Next board: staying on a Cave-in costs 1 gold, not 2.', changes: [], seat: { moveCostDelta: -1 }, price: FAVOR_TIERS.cheap, scope: 'person' },
   { id: 'second-wind', name: 'Second Wind', effect: 'A one-time bailout with 2 gold. It stays until you use it.', changes: [{ field: 'bailout', op: 'set', value: true }], price: FAVOR_TIERS.dear, scope: 'person' },
   { id: 'toll-collector', name: 'Toll Collector', effect: 'On your next board, every toll you collect is 1 higher.', changes: [], seat: { tollBonus: 1 }, price: FAVOR_TIERS.dear, scope: 'person' },
   { id: 'tribute-rights', name: 'Tribute Rights', effect: 'On your next board, tribute cards pay you 1 more per rival.', changes: [], seat: { tributeBonus: 1 }, price: FAVOR_TIERS.mid, scope: 'person' },
@@ -191,7 +191,7 @@ export const PERMANENT_ITEMS: readonly PermanentItem[] = [
   { id: 'ogre-discount', name: 'Ogre Discount', effect: 'Your ogres cost 1 less.', changes: [], seat: { housePriceDelta: -1 }, prices: [80], scope: 'person' },
   { id: 'lasting-bailout', name: 'Lasting Bailout', effect: 'Your bailout restores 1 more gold.', changes: [{ field: 'bailoutCoins', op: 'add', value: 1 }], prices: [25, 50, 100, 200, 400], scope: 'person' },
   { id: 'cheaper-sieges', name: 'Cheaper Sieges', effect: 'Your siege fee drops by 1.', changes: [], seat: { siegeFeeDelta: -1 }, prices: [60], scope: 'person' },
-  { id: 'sure-footing', name: 'Sure Footing', effect: 'Staying put on a Rope Bridge or Cave-in costs 1 gold, not 2.', changes: [], seat: { moveCostDelta: -1 }, prices: [60], scope: 'person' },
+  { id: 'sure-footing', name: 'Sure Footing', effect: 'Staying put on a Cave-in costs 1 gold, not 2.', changes: [], seat: { moveCostDelta: -1 }, prices: [60], scope: 'person' },
   { id: 'wide-roads', name: 'Wide Roads', effect: 'Swing chambers can hop straight across the board.', changes: [{ field: 'swingAcross', op: 'set', value: true }], prices: [80], scope: 'table' },
   { id: 'sharper-revenge', name: 'Sharper Revenge', effect: 'Taking back a captured set pays 1 more.', changes: [], seat: { revengeBonus: 1 }, prices: [80], scope: 'person' },
   { id: 'castle-deal', name: 'Castle Deal', effect: 'Your castles cost 1 less.', changes: [], seat: { castlePriceDelta: -1 }, prices: [100], scope: 'person' },
@@ -442,7 +442,7 @@ export const LESSON_CARDS: Readonly<Record<LessonTeachId, LessonCard>> = {
   swing2: { title: 'Castle shortcut', body: 'Swing across to land on your castle and collect its gold. A quick way to get paid.', art: 'lesson_castle_swing' },
   thief: { title: 'Use the thief', body: 'A thief chamber lets you steal up to 2 gold from a rival. You landed on it, so take their gold.', art: 'lesson_thief' },
   crossed: { title: 'Doublecrossery!', body: 'Doubles on your own set is a Doublecrossery: you lose one ogre or castle there, or the whole set if it has neither.', art: 'lesson_crossed2' },
-  broke: { title: 'Bram is broke', body: 'He cannot pay your toll, so he is out. Last one standing wins the board.', art: 'lesson_broke' },
+  broke: { title: 'Bram is broke', body: 'He cannot pay your toll, so the monsters eat him. Last one standing wins the board.', art: 'lesson_broke' },
 };
 
 /** The very first card of the guided lesson board, shown before the roll card (the HUD owns it, the scripted beats do not). */
@@ -1094,6 +1094,11 @@ export function leaveStop(s: RunState): RunState {
   return n;
 }
 
+/** Gold a typical player carries onto the gauntlet (board 3 of the shortcut route): mean of 5000-run balance simulations (tests/sim/runBalance.mjs, three seeds, 'P start' of the gauntlet row = 12.3, 11.9, 12.4). Tune here. */
+export const GAUNTLET_TYPICAL_CARRY = 12;
+/** The gauntlet's richest rival starts with this many times the typical carried gold (a fixed figure, never read from the player's own gold): taking the shortcut is a real risk. Tune here. */
+export const GAUNTLET_RICH_MULTIPLE = 2;
+
 /**
  * Every number of the run's gold economy (from the headless balance simulation). Boards are counted 1-based by position in
  * the run; the last entry of a per-board list repeats.
@@ -1126,7 +1131,7 @@ export const RUN_ECONOMY: {
 } = {
   rivalStartByBoard: [9, 10, 12, 15, 20, 24],
   richRivalByBoard: [0, 0, 0, 24, 36],
-  gauntletRich: 22,
+  gauntletRich: GAUNTLET_TYPICAL_CARRY * GAUNTLET_RICH_MULTIPLE,
   bossRich: 50,
   bossStartGold: 60,
   bossRivalStartGold: { min: 16, max: 20 },
@@ -1171,11 +1176,21 @@ export const BOSS_ART_KEYS: Readonly<Record<BranchMapId, string>> = { forest: 'b
 export function bossArtKeyFor(mapId: BranchMapId): string {
   return BOSS_ART_KEYS[mapId];
 }
-/** Boss board only: the XAML slot (10 = top of the right column) whose 3D tile is replaced by the boss's throne-room tile. */
-export const BOSS_TILE_SLOT: number = 10;
-/** The 3D tile key (a TEMPLATES key in DcGameComponent) of the boss's throne room on the boss board of a map. */
+/** Name of each territory's boss chamber (the single the boss owns for good on the boss board; its player-facing name). */
+export const BOSS_CHAMBER_NAMES: Readonly<Record<BranchMapId, string>> = { forest: 'Gorehorn’s Throne', desert: 'Ssarak’s Tomb', mountain: 'Frostbight’s Citadel' };
+/** The name of the boss chamber of a map. */
+export function bossChamberNameFor(mapId: BranchMapId): string {
+  return BOSS_CHAMBER_NAMES[mapId];
+}
+/** The 3D tile key (a TEMPLATES key in DcGameComponent) of the boss's chamber on the boss board of a map. */
 export function bossTileKey(mapId: BranchMapId): string {
   return mapId === 'forest' ? 'gorehornthrone' : mapId === 'desert' ? 'ssaraktomb' : 'frostbightcitadel';
+}
+/** The 3D tile key of a boss chamber by its name (as in GameState.bossChamber.name), or '' when the name is not a boss chamber. */
+export function bossTileKeyForName(name: string): string {
+  const maps: BranchMapId[] = ['forest', 'desert', 'mountain'];
+  const hit = maps.find((m) => BOSS_CHAMBER_NAMES[m] === name);
+  return hit !== undefined ? bossTileKey(hit) : '';
 }
 /** Pack rule switch: when true every non-human seat of the boss board plays as one pack against the person (SeatMods.pack); off by owner decision. */
 export const BOSS_PACK: boolean = false;
@@ -1280,7 +1295,7 @@ export function matchSetup(s: RunState, humanSeat = 0): LadderSetup {
   // the boss board's named boss (the first rival, the warlord) gets its territory's power and its one-time bailout
   if (node.boss) {
     const bossIdx = humanSeat === 0 ? 1 : 0;
-    mods[bossIdx] = { ...(mods[bossIdx] ?? {}), ...bossSeatMods(s.mapId) };
+    mods[bossIdx] = { ...(mods[bossIdx] ?? {}), ...bossSeatMods(s.mapId), bossChamber: bossChamberNameFor(s.mapId) };
     // with the pack rule on, every non-human seat of the boss board is in the pack (see SeatMods.pack and ai.ts)
     if (BOSS_PACK) for (let i = 0; i < starts.length; i++) if (i !== humanSeat) mods[i] = { ...(mods[i] ?? {}), pack: true };
   }

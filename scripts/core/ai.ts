@@ -8,7 +8,7 @@
 import { GAME_DATA, feeOf, type Persona, type RivalSkill } from './data';
 import { adjacentSets } from './deal';
 import { createRng, type Rng } from './rng';
-import { applyIntent, createGame, netWorth, setsOwned, siegeOptions, suddenDeathTargetOf, type CreateGameOptions } from './rules';
+import { applyIntent, createGame, netWorth, setsOwned, siegeOptions, swingTargetOf, suddenDeathTargetOf, type CreateGameOptions } from './rules';
 import type { EndReason, GameState, Intent, Seat, SetId, SiegeOption } from './types';
 
 /**
@@ -338,11 +338,11 @@ export function chooseIntent(state: GameState, seat: Seat, persona: string, rng:
       return { type: 'move_choice', move: destCost(state, seat, pr.dest) < pr.cost };
     case 'swing': {
       // Landing value plus a look-ahead of the enemy toll the next roll could run into from that space; lower is better.
-      const options: Array<{ dir: 1 | -1 | 0; to: number }> = [
-        { dir: 1, to: pr.ahead },
-        { dir: -1, to: pr.back },
-        ...(pr.across !== undefined ? [{ dir: 0 as const, to: pr.across }] : []),
-      ];
+      const options: Array<{ dir: 1 | -1 | 0; to: number }> = [];
+      for (const dir of [1, -1, 0] as const) {
+        const to = swingTargetOf(pr, dir);
+        if (to !== null) options.push({ dir, to });
+      }
       const scored = options.map((o) => ({ dir: o.dir, score: destCost(state, seat, o.to) + AI_TUNING.swingExposureWeight * tollExposure(state, seat, o.to) }));
       const best = Math.min(...scored.map((o) => o.score));
       const tied = scored.filter((o) => o.score - best <= AI_TUNING.swingTieEpsilon);

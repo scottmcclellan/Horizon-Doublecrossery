@@ -4,7 +4,7 @@ import { createGame } from '../scripts/core/rules.ts';
 import {
   createRun, runNext, chooseNode, matchResult, buyPowerUp, buyCoinPurse, leaveStop, matchSetup, stopOffers, runNode, runMap, mapIdForSeed, goldAfterWin, matchSkills,
   generateBranchMap, branchNextNodes, branchRewardBonus, goldFromMatch, runConfig, bossRestrictionIdsFor,
-  BOSS_RESTRICTIONS, GEM_REWARDS, bossSeatMods, bossNameFor, bossPowerText, bossArtKeyFor, stopAfterBoard, POWER_UPS, RUN_BOARD_COUNT, BRANCH_MAP_IDS,
+  BOSS_RESTRICTIONS, GEM_REWARDS, bossSeatMods, bossChamberNameFor, bossNameFor, bossPowerText, bossArtKeyFor, stopAfterBoard, POWER_UPS, RUN_BOARD_COUNT, BRANCH_MAP_IDS,
 } from '../scripts/core/runData.ts';
 
 function deepFreeze(o) {
@@ -86,6 +86,9 @@ function noBossBase(cfg, mapId) {
   for (const k of ['2', '3']) assert.ok(copy[k].startBase >= 16 + delta && copy[k].startBase <= 20 + delta, 'rival ' + k + ' start ' + copy[k].startBase);
   for (const [key, val] of Object.entries(boss)) assert.equal(copy[1][key], val, 'boss seat ' + key);
   for (const k of ['2', '3']) for (const key of Object.keys(boss)) assert.equal(copy[k][key], undefined, 'rival ' + k + ' has no boss ' + key);
+  assert.equal(copy[1].bossChamber, bossChamberNameFor(mapId), 'the boss seat carries its chamber name');
+  for (const k of ['0', '2', '3']) assert.equal(copy[k]?.bossChamber, undefined, 'only the boss seat owns a boss chamber');
+  delete copy[1].bossChamber;
   for (const key of Object.keys(boss)) delete copy[1][key];
   return noBase({ ...cfg, seatMods: copy });
 }

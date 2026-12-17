@@ -28,7 +28,7 @@ test('exact tile names map to keys', () => {
 });
 
 test('real chambers map to their key, every other string maps to empty', () => {
-  assert.equal(KEYS.length, 42);
+  assert.equal(KEYS.length, 50);
   const keySet = new Set(KEYS);
   for (const s of strings) {
     const k = s.toLowerCase().replace(/[^a-z]/g, '');
@@ -46,7 +46,9 @@ test('TILE_TEMPLATE_KEYS equals the TEMPLATES keys in DcGameComponent.ts', () =>
   assert.ok(tm, 'TEMPLATES found');
   const tk = [...tm[1].matchAll(/^\s*([a-z]+):/gm)].map((x) => x[1]);
   assert.equal(new Set(tk).size, tk.length, 'no duplicate TEMPLATES keys');
-  assert.deepEqual([...tk].sort(), [...KEYS].sort());
+  const bossTiles = ['gorehornthrone', 'ssaraktomb', 'frostbightcitadel']; // boss board tiles are chosen by the HUD (bossTileKey), never by a chamber name
+  assert.deepEqual(tk.filter((k) => !bossTiles.includes(k)).sort(), [...KEYS].sort());
+  for (const b of bossTiles) assert.ok(tk.includes(b), b + ' in TEMPLATES');
 });
 
 test('every referenced tile template file exists under Templates/Tiles', () => {

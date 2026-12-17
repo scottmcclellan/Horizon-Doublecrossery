@@ -112,6 +112,8 @@ export type Prompt =
       back: number;
       /** Swing across on only: the opposite space (L-1-tile), present when it differs from `ahead` and `back`. */
       across?: number;
+      /** Chained swing only: Chain Swing spaces already swung from in this chain; ahead / back / across targets in this list are not offered. */
+      barred?: number[];
     }
   | {
       kind: 'thief';
@@ -226,6 +228,11 @@ export interface GameState {
   bailouts?: Seat[];
   /** Free ogres / castles / thief cards a seat has used up (SeatMods); entries appear on first use only. */
   seatUsed?: Record<Seat, { ogres?: number; castles?: number; thief?: number }>;
+  /**
+   * Boss board only (absent everywhere else, and in saves made before it existed): the boss chamber, a single set dealt in place of an
+   * ordinary single. `seat` is the boss seat, the only seat that can ever own it; `name` is its player-facing name.
+   */
+  bossChamber?: { set: SetId; seat: Seat; name: string };
   /** Seeded generator state (one stream for deal, turn order and every die). */
   rng: number;
   /** Tutorial only: scripted die values consumed before the rng; honoured only when `config.scripted` is true. */
