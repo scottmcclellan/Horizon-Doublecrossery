@@ -78,6 +78,7 @@ const TILE_TEMPLATE_KEYS: readonly string[] = [
   'lamproom', 'minecart', 'mudtunnels', 'oozepit', 'oreshaft', 'ossuary',
   'poisongarden', 'serpentpit', 'shadowcourt', 'silkshaft', 'sporefield', 'stonegarden',
   'webbedhall', 'wizardstower',
+  'treasure', 'treasuretrove', 'trap', 'deathtrap', 'thief', 'tribute', 'chainswing', 'cavein',
 ];
 
 /** Template key for a chamber name: lower-case letters only, or '' when no real tile exists. TILE_TEMPLATE_KEYS is the source of the valid keys and must match TEMPLATES in DcGameComponent.ts. */

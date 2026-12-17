@@ -250,6 +250,14 @@ const TEMPLATES: Record<string, TemplateAsset> = {
   stonegarden: STONE_GARDEN_TEMPLATE,
   webbedhall: WEBBED_HALL_TEMPLATE,
   wizardstower: WIZARDS_TOWER_TEMPLATE,
+  treasure: new TemplateAsset('@Templates/Tiles/Treasure.hstf'),
+  treasuretrove: new TemplateAsset('@Templates/Tiles/GemCache.hstf'),
+  trap: new TemplateAsset('@Templates/Tiles/Trap.hstf'),
+  deathtrap: new TemplateAsset('@Templates/Tiles/Deathtrap.hstf'),
+  thief: new TemplateAsset('@Templates/Tiles/ThiefDen.hstf'),
+  tribute: new TemplateAsset('@Templates/Tiles/Tribute.hstf'),
+  chainswing: new TemplateAsset('@Templates/Tiles/ChainSwing.hstf'),
+  cavein: new TemplateAsset('@Templates/Tiles/CaveIn.hstf'),
   gorehornthrone: new TemplateAsset('@Templates/Tiles/GorehornThrone.hstf'),
   ssaraktomb: new TemplateAsset('@Templates/Tiles/SsarakTomb.hstf'),
   frostbightcitadel: new TemplateAsset('@Templates/Tiles/FrostbightCitadel.hstf'),
@@ -366,9 +374,11 @@ const CREATURES: CreatureDef[] = [
   {id: 'goblin', template: new TemplateAsset('@Templates/Creatures/GoblinShapes.hstf'), homeKeys: ['mudtunnels', 'goblinpit', 'junkheap'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: GOBLIN_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'wyrm', template: new TemplateAsset('@Templates/Creatures/WyrmShapes.hstf'), homeKeys: ['scorchedhall', 'hoardchamber'], localX: MENU_CREATURE_LOCAL_X, yawDeg: WYRM_YAW_DEG, scale: WYRM_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'slime', template: new TemplateAsset('@Templates/Creatures/SlimeShapes.hstf'), homeKeys: ['oozepit', 'greengrotto', 'dripcave'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: SLIME_SCALE, floorY: MENU_FLOOR_Y},
-  {id: 'thief', template: new TemplateAsset('@Templates/Creatures/ThiefShapes.hstf'), homeKeys: [], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // home chamber (Thief Den) has no TEMPLATES key yet; yaw and scale to confirm on screen
+  {id: 'thief', template: new TemplateAsset('@Templates/Creatures/ThiefShapes.hstf'), homeKeys: ['thief'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // the thief lives in the Thief space; yaw and scale to confirm on screen
   {id: 'vampire', template: new TemplateAsset('@Templates/Creatures/VampireShapes.hstf'), homeKeys: ['coffinhall', 'bloodfountain'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
   {id: 'wizard', template: new TemplateAsset('@Templates/Creatures/WizardShapes.hstf'), homeKeys: ['wizardstower'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
+  {id: 'cultist', template: new TemplateAsset('@Templates/Creatures/CultistShapes.hstf'), homeKeys: ['candlenave', 'ritualcircle', 'cryptstairs'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
+  {id: 'shrineguardians', template: new TemplateAsset('@Templates/Creatures/ShrineGuardiansShapes.hstf'), homeKeys: ['forgottenshrine'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
   {id: 'toad', template: new TemplateAsset('@Templates/Creatures/ToadShapes.hstf'), homeKeys: [], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // home chamber not decided yet; yaw and scale to confirm on screen
   {id: 'lich', template: new TemplateAsset('@Templates/Creatures/LichShapes.hstf'), homeKeys: ['bonethrone'], localX: LICH_SEAT_LOCAL_X, localZ: LICH_SEAT_LOCAL_Z, yawDeg: LICH_YAW_DEG, bestiaryYawDeg: LICH_YAW_DEG, scale: LICH_SCALE, floorY: MENU_FLOOR_Y + LICH_SEAT_HEIGHT_M},
   {id: 'gorehorn', template: new TemplateAsset('@Templates/Creatures/GorehornShapes.hstf'), homeKeys: ['gorehornthrone'], localX: BOSS_STAND_LOCAL_X, yawDeg: BOSS_YAW_DEG, bestiaryYawDeg: BOSS_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
