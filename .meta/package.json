@@ -2086,6 +2086,206 @@
         {
             "name": "trashbyrdsteam/kobold_part_upperarm_R_fbx_88e42f85",
             "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_basecolor_png_44d81042",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_torso_fbx_704e9bce",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_ear_L_fbx_4f9bddb4",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_feet_fbx_d8ade616",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_forearm_R_fbx_af7ebcad",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_shin_R_fbx_119af9ad",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_thigh_R_fbx_ae2b3ce8",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_fingers_L_fbx_d27c7559",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_arm_L_fbx_919f2554",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_arm_R_fbx_69a9a4ee",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_ear_R_fbx_4bc4eeaf",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_forearm_L_fbx_ad41f2a2",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_hand_R_fbx_c8e949aa",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_head_fbx_f5adfe50",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_pelvis_fbx_a45338ee",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_shin_L_fbx_63cbb5cb",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/goblin_part_thigh_L_fbx_6959ac12",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wyrm_basecolor_png_463c2d5a",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wyrm_part_neck1_fbx_669ca6a2",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wyrm_part_body_fbx_0f25a0c1",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wyrm_part_jaw_fbx_9314657e",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wyrm_part_tail5_fbx_38f7fec1",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wyrm_part_tail6_fbx_a09eae53",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wyrm_part_head_fbx_71f6179d",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/wyrm_part_neck2_fbx_16f2fdc7",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/slime_basecolor_png_3c510683",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/slime_part_lower_b_fbx_606889fc",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/slime_part_base_fbx_ec3c746c",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/slime_part_crown_b_fbx_faa0f0c5",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/slime_part_dome_fbx_2e417aa6",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/slime_part_lower_a_fbx_ee4b4cbf",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/slime_part_middle_b_fbx_0da7b640",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/slime_part_crown_a_fbx_f89e586b",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/slime_part_upper_b_fbx_ae0910ea",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/slime_part_middle_a_fbx_0fcf8da5",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/slime_part_upper_a_fbx_6b7cfbf9",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_basecolor_png_c4a257c6",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_fingers2_L_fbx_ec013830",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_hand_L_fbx_cb980c01",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_forearm_R_fbx_9a294d81",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_forearm_L_fbx_40a011c1",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_fingers1_L_fbx_9a60f6c5",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_hand_R_fbx_0fee9649",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_leg_L_fbx_ecd82ffb",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_head_fbx_f8a83d9c",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_leg_R_fbx_e5755015",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_pelvis_fbx_1851c0f2",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_torso_fbx_4e81d4e6",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_upperarm_L_fbx_c989bf69",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/lich_part_upperarm_R_fbx_69ff7016",
+            "version": "0.0.1"
         }
     ]
 }
