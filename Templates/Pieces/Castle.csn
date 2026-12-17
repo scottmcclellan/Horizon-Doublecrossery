@@ -1,0 +1,7 @@
+CSN2
+V6
+E 7c3a1e52-9b4d-4f6a-8e21-3d5c0a9b7f10|Castle
+C Tx|3|{}
+E 2e8f4b61-5a7c-4d39-9f02-6b1c8e4a2d73|castle|7c3a1e52-9b4d-4f6a-8e21-3d5c0a9b7f10
+ET "@s13788820053118530117/s8265431377823013320/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s8574666988007543296/s16915718763308572383"]}}}],"attributes":[]}]

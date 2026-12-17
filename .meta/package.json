@@ -2978,6 +2978,38 @@
         {
             "name": "trashbyrdsteam/chain-swing_fbx_172c7d1c",
             "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/castle_basecolor_5_png_a969d92a",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/castle_basecolor_2_png_86aa578c",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/castle_basecolor_0_png_a485ec02",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/castle_basecolor_1_png_7d61ffbf",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/castle_basecolor_3_png_a7a17118",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/castle_basecolor_4_png_760ba94a",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/castle_basecolor_png_924614fd",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/castle_fbx_78421bab",
+            "version": "0.0.1"
         }
     ]
 }
