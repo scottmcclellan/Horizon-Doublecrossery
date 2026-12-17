@@ -42,6 +42,7 @@ import type {DcBestiaryPayload, DcBoardLenPayload, DcIntroStartPayload, DcSaveWr
 import {slotCell, slotToSpace} from './DcHud';
 import {dcFeedback} from './DcFeedback';
 import {MinotaurShapeAnimator} from './Creatures/MinotaurShapeAnimator';
+import {CreatureLoopAnimator} from './Creatures/CreatureLoopAnimator';
 import {MENU_ZOOM_MIN, installMenuZoomKeys, menuZoomTouchEnd, menuZoomTouchMove, menuZoomTouchStart, resetMenuZoom, stepMenuZoom} from './Camera/DcMenuZoom';
 import {OnTouchInputEndedEvent, OnTouchInputMovedEvent, OnTouchInputStartedEvent} from 'meta/worlds';
 import type {TouchInputEventPayload} from 'meta/worlds';
@@ -302,10 +303,19 @@ type CreatureDef = {
   scale: number;
   floorY: number; // pad floor height above the table (m)
   spreadM?: number[][]; // tile-local [x, z] offset (m) of each copy standing in the room; omitted = one creature on the pad
+  bestiaryKeys?: string[]; // chambers the debug bestiary stands it on instead of homeKeys (for a piece with no home chamber)
 };
 // Creator: two skeletons share their room, a small gap apart, idles out of step (copy k starts its idle clock k * this many seconds in).
 const SKELETON_SPREAD_M: number[][] = [[0.1, -0.2], [-0.1, 0.2]]; // side by side across the chamber, one a step ahead
 const CREATURE_COPY_PHASE_S: number = 2.37;
+// Creator: one more cultist in its room too, idles out of step like the skeletons. Slime and orc: exactly one per chamber tile (creator), so they have no spread.
+const CULTIST_SPREAD_M: number[][] = [[0.1, -0.2], [-0.1, 0.2]];
+const ORC_SCALE: number = 1.5; // owner asked for 1.5x
+const THIEF_SCALE: number = 1.5; // owner asked for 1.5x
+const VAMPIRE_SCALE: number = 1.25; // owner asked for 1.25x
+const WIZARD_SCALE: number = 2.0; // owner asked for 2.0x
+const TOAD_SCALE: number = 2.0; // owner asked for 2.0x
+const SHRINEGUARDIANS_SCALE: number = 1.5; // owner asked for 1.5x
 // Main-menu backdrop: the real board (tray plus 20 chambers) with Bull's Hall in a left-column slot, a minotaur on its pad, and a slow orbiting camera.
 // Wide types so Studio's TS2367 never fires. MENU_TILE_KEYS[slot] is the chamber shown in each slot (index MENU_MINOTAUR_SLOT is Bull's Hall).
 const MENU_MINOTAUR_SLOT: number = 5;
@@ -345,7 +355,7 @@ const KOBOLD_SCALE: number = 1.15; // the kobold model is about 0.45 m high, tun
 const GOBLIN_SCALE: number = 1.4; // the goblin model is 0.32 m high, tuned on screen
 const WYRM_SCALE: number = 1.5; // the curled wyrm model is 0.345 m high and 0.72 x 0.60 m on the floor, owner asked for 50% larger
 const SLIME_SCALE: number = 1.3; // the slime model is 0.379 m high and 0.51 x 0.47 m on the floor
-const LICH_SCALE: number = 1; // the seated lich model is 0.494 m high and 0.387 x 0.307 m on the floor
+const LICH_SCALE: number = 1.5; // owner asked for 1.5x; the seated lich model is 0.494 m high and 0.387 x 0.307 m on the floor
 const LICH_SEAT_LOCAL_X: number = 1.08; // Bone Throne seat centre: the tile model's (-1.08, -0.19) turned 180 degrees by Studio's import, so it is at the vat end
 const LICH_SEAT_LOCAL_Z: number = 0.19;
 const LICH_SEAT_HEIGHT_M: number = 0.16; // seat slab top above the tile floor; the lich pose assumes it 0.16 m above his origin
@@ -366,24 +376,30 @@ const BOSS_STAND_Y: number = MENU_FLOOR_Y + 0.30; // standing area top above the
 // That file also pitches the piece 54 degrees back; the SDK stub has no quaternion multiply, so pieces stand upright for now.
 const PIECE_LOCAL_X: number = -MENU_CREATURE_LOCAL_X; // tile-local, rotated with the tile like a creature pad; mirrored so the piece never overlaps the resident creature
 const PIECE_LOCAL_Z: number = 0;
+// Creator: the ogre and castle overlapped the coloured vat liquid (tile-local x 1.79-2.12) by the side wall, so each stands further in from it. The castle is 0.81 m wide at scale 1.1 (outer edge 1.51); the ogre at scale 2 and a quarter turn reaches 0.88 m to one side and 0.66 m to the other (0.88 on a flipped tile), so it stands nearer the middle (outer edge 1.58 at most).
+const PIECE_LOCAL_X_OGRE: number = 0.7;
+const PIECE_LOCAL_X_CASTLE: number = 1.1;
 const PIECE_TOWARD_CAMERA_M: number = 0.25; // tunable: world +Z (the camera side), not rotated with the tile; placement.txt gives 0.65 for the pitched piece, less here as it stands upright inside the tile
 const PIECE_YAW_DEG: number = 0; // castle: door faces the camera after Studio's 180 degree import turn (world yaw, not added to the tile yaw so both columns face the camera)
 const PIECE_YAW_DEG_OGRE: number = 90; // the ogre is built facing -X (the creature rows), so a quarter turn faces the camera
-const PIECE_SCALE_OGRE: number = 2.0; // owner: about twice the size it was seen at (scale 1); the castle stays 1.1
+const PIECE_SCALE_OGRE: number = 1.6; // owner: 20% smaller than the earlier 2.0 (board and bestiary); the castle stays 1.1
 const PIECE_SCALE_CASTLE: number = 1.1;
 const PIECE_OGRE_POOL_MAX = 8; // ogre pieces ever spawned; a bought ogre beyond this keeps its 2D sprite
 const PIECE_CASTLE_POOL_MAX = 8; // castle pieces ever spawned (one template shared by every owner); a bought castle beyond this keeps its 2D sprite
 const PIECE_OGRE_TEMPLATE = new TemplateAsset('@Templates/Creatures/OgreShapes.hstf');
 // One castle template for every owner (neutral flag; the tile color already shows the owner). The template exists on main. Set it back to null to switch the 3D castle off (the 2D sprite then shows).
 const CASTLE_TEMPLATE: TemplateAsset | null = new TemplateAsset('@Templates/Pieces/Castle.hstf');
+// Creator: ogre and castle in the bestiary. Neither has a home chamber, so each gets its own bestiary tile set: the ogre its old fungal set, the castle a treasure-hall set.
+const OGRE_BESTIARY_KEYS: string[] = ['sporefield', 'fungalarch', 'glowcapden'];
+const CASTLE_BESTIARY_KEYS: string[] = ['tollgate', 'hoardchamber', 'treasuretrove'];
 const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurShapes.hstf');
 // Match creatures, in home-assignment order (an earlier row wins a contested chamber). Adding a creature is one new row.
 // A row may only be enabled after its template exists in Studio, because a TemplateAsset pointing at a missing template breaks the Studio build.
 // Row 0 (the minotaur) also stands on the menu backdrop. Homes: the minotaur takes Bull's Hall, Horned Throne and Maze Gate (the guided lesson has no Bull's Hall, so the later keys cover it); the ogre has no home (it stands on bought tiles, see the tile pieces); the orc takes Fighting Pit, War Room and Mess Hall; the vampire takes Coffin Hall and Blood Fountain; the wizard takes Wizard's Tower; the skeleton takes Ossuary, Bone Stacks and Catacomb Stairs.
 const CREATURES: CreatureDef[] = [
   {id: 'minotaur', template: MENU_CREATURE_TEMPLATE, homeKeys: creatureHomeKeys('minotaur'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: MENU_CREATURE_SCALE, floorY: MENU_FLOOR_Y},
-  {id: 'ogre', template: new TemplateAsset('@Templates/Creatures/OgreShapes.hstf'), homeKeys: creatureHomeKeys('ogre'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // the ogre has no home chamber: a 3D ogre stands on a tile only when a player buys an ogre for it (the tile pieces below); the row stays for the debug bestiary
-  {id: 'orc', template: new TemplateAsset('@Templates/Creatures/OrcShapes.hstf'), homeKeys: creatureHomeKeys('orc'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // faces +X like the ogre; yaw and scale to confirm on screen
+  {id: 'ogre', template: new TemplateAsset('@Templates/Creatures/OgreShapes.hstf'), homeKeys: creatureHomeKeys('ogre'), localX: PIECE_LOCAL_X_OGRE, yawDeg: MENU_CREATURE_YAW_DEG, bestiaryYawDeg: PIECE_YAW_DEG_OGRE, scale: PIECE_SCALE_OGRE, floorY: MENU_FLOOR_Y, bestiaryKeys: OGRE_BESTIARY_KEYS}, // the ogre has no home chamber: a 3D ogre stands on a tile only when a player buys an ogre for it (the tile pieces below); the row stays for the debug bestiary
+  {id: 'orc', template: new TemplateAsset('@Templates/Creatures/OrcShapes.hstf'), homeKeys: creatureHomeKeys('orc'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: ORC_SCALE, floorY: MENU_FLOOR_Y}, // faces +X like the ogre; yaw and scale to confirm on screen
   {id: 'skeleton', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: creatureHomeKeys('skeleton'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, spreadM: SKELETON_SPREAD_M},
   {id: 'spider', template: new TemplateAsset('@Templates/Creatures/SpiderShapes.hstf'), homeKeys: creatureHomeKeys('spider'), localX: MENU_CREATURE_LOCAL_X, yawDeg: SPIDER_YAW_DEG, scale: SPIDER_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'darkelf', template: new TemplateAsset('@Templates/Creatures/DarkElfShapes.hstf'), homeKeys: creatureHomeKeys('darkelf'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: DARKELF_SCALE, floorY: MENU_FLOOR_Y},
@@ -392,15 +408,16 @@ const CREATURES: CreatureDef[] = [
   {id: 'goblin', template: new TemplateAsset('@Templates/Creatures/GoblinShapes.hstf'), homeKeys: creatureHomeKeys('goblin'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: GOBLIN_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'wyrm', template: new TemplateAsset('@Templates/Creatures/WyrmShapes.hstf'), homeKeys: creatureHomeKeys('wyrm'), localX: MENU_CREATURE_LOCAL_X, yawDeg: WYRM_YAW_DEG, scale: WYRM_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'slime', template: new TemplateAsset('@Templates/Creatures/SlimeShapes.hstf'), homeKeys: creatureHomeKeys('slime'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: SLIME_SCALE, floorY: MENU_FLOOR_Y},
-  {id: 'thief', template: new TemplateAsset('@Templates/Creatures/ThiefShapes.hstf'), homeKeys: creatureHomeKeys('thief'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // the thief lives in the Thief space; yaw and scale to confirm on screen
-  {id: 'vampire', template: new TemplateAsset('@Templates/Creatures/VampireShapes.hstf'), homeKeys: creatureHomeKeys('vampire'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
-  {id: 'wizard', template: new TemplateAsset('@Templates/Creatures/WizardShapes.hstf'), homeKeys: creatureHomeKeys('wizard'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
-  {id: 'cultist', template: new TemplateAsset('@Templates/Creatures/CultistShapes.hstf'), homeKeys: creatureHomeKeys('cultist'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
-  {id: 'shrineguardians', template: new TemplateAsset('@Templates/Creatures/ShrineGuardiansShapes.hstf'), homeKeys: creatureHomeKeys('shrineguardians'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
-  {id: 'toad', template: new TemplateAsset('@Templates/Creatures/ToadShapes.hstf'), homeKeys: creatureHomeKeys('toad'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y}, // the Poison Toad lives in the fungal tile set, the same three chambers as the ogre (the toad is the only creature homed there now); yaw and scale to confirm on screen
-  {id: 'lich', template: new TemplateAsset('@Templates/Creatures/LichShapes.hstf'), homeKeys: creatureHomeKeys('lich'), localX: LICH_SEAT_LOCAL_X, localZ: LICH_SEAT_LOCAL_Z, yawDeg: LICH_YAW_DEG, bestiaryYawDeg: LICH_YAW_DEG, scale: LICH_SCALE, floorY: MENU_FLOOR_Y + LICH_SEAT_HEIGHT_M},
+  {id: 'thief', template: new TemplateAsset('@Templates/Creatures/ThiefShapes.hstf'), homeKeys: creatureHomeKeys('thief'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: THIEF_SCALE, floorY: MENU_FLOOR_Y}, // the thief lives in the Thief space; yaw and scale to confirm on screen
+  {id: 'vampire', template: new TemplateAsset('@Templates/Creatures/VampireShapes.hstf'), homeKeys: creatureHomeKeys('vampire'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: VAMPIRE_SCALE, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
+  {id: 'wizard', template: new TemplateAsset('@Templates/Creatures/WizardShapes.hstf'), homeKeys: creatureHomeKeys('wizard'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: WIZARD_SCALE, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
+  {id: 'cultist', template: new TemplateAsset('@Templates/Creatures/CultistShapes.hstf'), homeKeys: creatureHomeKeys('cultist'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, spreadM: CULTIST_SPREAD_M}, // yaw and scale to confirm on screen
+  {id: 'shrineguardians', template: new TemplateAsset('@Templates/Creatures/ShrineGuardiansShapes.hstf'), homeKeys: creatureHomeKeys('shrineguardians'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: SHRINEGUARDIANS_SCALE, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
+  {id: 'toad', template: new TemplateAsset('@Templates/Creatures/ToadShapes.hstf'), homeKeys: creatureHomeKeys('toad'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: TOAD_SCALE, floorY: MENU_FLOOR_Y}, // the Poison Toad lives in the fungal tile set, the same three chambers as the ogre (the toad is the only creature homed there now); yaw and scale to confirm on screen
+  {id: 'lich', template: new TemplateAsset('@Templates/Creatures/LichShapes.hstf'), homeKeys: creatureHomeKeys('lich'), localX: LICH_SEAT_LOCAL_X, localZ: LICH_SEAT_LOCAL_Z, yawDeg: LICH_YAW_DEG, bestiaryYawDeg: LICH_YAW_DEG, scale: LICH_SCALE, floorY: MENU_FLOOR_Y + LICH_SEAT_HEIGHT_M * (1 - LICH_SCALE)}, // his seat contact is LICH_SEAT_HEIGHT_M above his origin at scale 1 and grows with his scale, so his origin drops to keep it on the seat top (owner saw him floating)
   {id: 'gorehorn', template: new TemplateAsset('@Templates/Creatures/GorehornShapes.hstf'), homeKeys: creatureHomeKeys('gorehorn'), localX: BOSS_STAND_LOCAL_X, yawDeg: BOSS_YAW_DEG, bestiaryYawDeg: BOSS_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
   {id: 'ssarak', template: new TemplateAsset('@Templates/Creatures/SsarakShapes.hstf'), homeKeys: creatureHomeKeys('ssarak'), localX: BOSS_STAND_LOCAL_X, yawDeg: BOSS_YAW_DEG, bestiaryYawDeg: BOSS_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
+  {id: 'castle', template: new TemplateAsset('@Templates/Pieces/Castle.hstf'), homeKeys: [], localX: PIECE_LOCAL_X_CASTLE, yawDeg: PIECE_YAW_DEG, bestiaryYawDeg: PIECE_YAW_DEG, scale: PIECE_SCALE_CASTLE, floorY: MENU_FLOOR_Y, bestiaryKeys: CASTLE_BESTIARY_KEYS}, // creator: the castle in the bestiary; no home chamber (it stands on bought tiles as a tile piece), so it is never placed on the board through this row
   {id: 'frostbight', template: new TemplateAsset('@Templates/Creatures/FrostbightShapes.hstf'), homeKeys: creatureHomeKeys('frostbight'), localX: FROSTBIGHT_STAND_LOCAL_X, yawDeg: BOSS_YAW_DEG, bestiaryYawDeg: BOSS_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
 ];
 // Debug bestiary (five title taps on the menu): each creature stands on the middle of its three home chambers, laid out in rows
@@ -873,6 +890,7 @@ export class DcGameComponent extends Component {
         });
         if (!extra.valid) throw new Error(`copy ${k} not valid`);
         extra.getComponent(MinotaurShapeAnimator)?.setPhase(k * CREATURE_COPY_PHASE_S);
+        extra.getComponent(CreatureLoopAnimator)?.setPhase(k * CREATURE_COPY_PHASE_S);
         cs.extras.push(extra);
         cs.parked = false; // the new copy must be moved by the next park or place
         console.log(`[DcMenuBg] ${label} copy ${k} spawned phase=${(k * CREATURE_COPY_PHASE_S).toFixed(2)}s`);
@@ -911,8 +929,8 @@ export class DcGameComponent extends Component {
     const def = CREATURES[this.bestiaryIdx]!;
     this.ensureBestiaryStage(this.bestiaryIdx).catch(() => undefined);
     const name = def.id.charAt(0).toUpperCase() + def.id.slice(1);
-    const tiles = def.homeKeys.map(k => CHAMBER_NAMES[k] ?? k).join(' \u00B7 ');
-    console.log(`[DcBestiary] showing ${def.id} (${this.bestiaryIdx + 1}/${n}) on ${def.homeKeys.join(',')}`);
+    const tiles = (def.bestiaryKeys ?? def.homeKeys).map(k => CHAMBER_NAMES[k] ?? k).join(' \u00B7 ');
+    console.log(`[DcBestiary] showing ${def.id} (${this.bestiaryIdx + 1}/${n}) on ${(def.bestiaryKeys ?? def.homeKeys).join(',')}`);
     EventService.sendLocally(DcBestiaryInfoEvent, {name, tiles, index: this.bestiaryIdx + 1, count: n});
   }
 
@@ -937,7 +955,7 @@ export class DcGameComponent extends Component {
     if (this.bestiaryStages[i] !== null) return;
     const stage: SpawnedTile[] = [];
     this.bestiaryStages[i] = stage;
-    const keys = CREATURES[i]!.homeKeys;
+    const keys = CREATURES[i]!.bestiaryKeys ?? CREATURES[i]!.homeKeys;
     const rowZ = [0, -BESTIARY_ROW_PITCH_M, BESTIARY_ROW_PITCH_M];
     const sx = BESTIARY_STAGE_X - i * BESTIARY_STAGE_GAP;
     for (let r = 0; r < keys.length && r < rowZ.length; r++) {
@@ -1675,10 +1693,11 @@ export class DcGameComponent extends Component {
     if (!tf) return false;
     const p = tileSlotTransform(aspect, slot);
     const yaw = p.flipped ? Math.PI : 0;
+    const pieceX = piece.key === 0 ? PIECE_LOCAL_X_OGRE : PIECE_LOCAL_X_CASTLE;
     tf.worldPosition = new Vec3(
-      p.x + PIECE_LOCAL_X * Math.cos(yaw) + PIECE_LOCAL_Z * Math.sin(yaw),
+      p.x + pieceX * Math.cos(yaw) + PIECE_LOCAL_Z * Math.sin(yaw),
       TILE_Y + MENU_FLOOR_Y,
-      p.z - PIECE_LOCAL_X * Math.sin(yaw) + PIECE_LOCAL_Z * Math.cos(yaw) + PIECE_TOWARD_CAMERA_M,
+      p.z - pieceX * Math.sin(yaw) + PIECE_LOCAL_Z * Math.cos(yaw) + PIECE_TOWARD_CAMERA_M,
     );
     tf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, (((piece.key === 0 ? PIECE_YAW_DEG_OGRE : PIECE_YAW_DEG)) * Math.PI) / 180);
     piece.aspect = aspect;

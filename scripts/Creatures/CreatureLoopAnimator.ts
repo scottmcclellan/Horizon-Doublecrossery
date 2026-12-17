@@ -44,6 +44,11 @@ export class CreatureLoopAnimator extends Component {
   private time = 0;
   private ready = false;
 
+  /** Jump the loop clock to `seconds`, so copies standing together move out of step. */
+  setPhase(seconds: number): void {
+    this.time = seconds;
+  }
+
   @subscribe(OnEntityStartEvent, {execution: ExecuteOn.Everywhere})
   onStart(): void {
     const loop = CREATURE_LOOPS[this.creature];
