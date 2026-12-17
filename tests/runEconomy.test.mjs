@@ -71,7 +71,7 @@ test('table values are pinned (an accidental edit of RUN_ECONOMY is noticed)', (
   assert.deepEqual(JSON.parse(JSON.stringify(E)), {
     rivalStartByBoard: [9, 10, 12, 15, 20, 24],
     richRivalByBoard: [0, 0, 0, 24, 36],
-    gauntletRich: 22,
+    gauntletRich: 24,
     bossRich: 50,
     bossStartGold: 60,
     bossRivalStartGold: { min: 16, max: 20 },
@@ -170,7 +170,7 @@ test('exactly one rich rival (the highest-skill seat) on rich normal boards and 
       const pts = node.rivals.map((r) => BRANCH_SKILL_POINTS[r.skill]);
       assert.equal(pts[starts.indexOf(rich)], Math.max(...pts));
       assert.equal(starts.indexOf(rich), pts.indexOf(Math.max(...pts)));
-      if (node.gauntlet) { assert.equal(rich, 22); seen.gauntlet++; } else seen.normalRich++;
+      if (node.gauntlet) { assert.equal(rich, 24); seen.gauntlet++; } else seen.normalRich++;
     }
   }
   assert.ok(seen.boss > 0 && seen.gauntlet > 0 && seen.normalRich > 0, JSON.stringify(seen));
@@ -279,7 +279,9 @@ test('a 60-gold boss never breaks net worth or the start of a match: netWorth is
     assert.equal(bossP.coins, 60 + lean, 'the boss seat holds 60 (less Lean Purses)');
     for (const p of g0.players) {
       assert.ok(Number.isInteger(p.coins) && p.coins >= 1);
-      assert.equal(netWorth(g0, p.seat), p.coins, `seat ${p.seat}: with no sets owned, net worth equals the coins`);
+      // the boss seat owns the boss chamber (a single, printed price price1) from turn one; nobody else owns anything yet
+      const owned = p.seat === g0.bossChamber.seat ? g0.config.price1 : 0;
+      assert.equal(netWorth(g0, p.seat), p.coins + owned, `seat ${p.seat}: net worth is the coins plus the boss chamber for the boss seat only`);
       assert.ok(Number.isFinite(netWorth(g0, p.seat)));
     }
     assert.equal(g0.phase === 'over', false, 'the 60-gold boss does not end the match at once');

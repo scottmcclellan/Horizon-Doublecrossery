@@ -288,7 +288,7 @@ test('pack: a thief prompt that lists the person picks the person; a prompt with
   void thiefTargets; void applyIntent;
 });
 
-test('non-boss boards: the AI event streams are identical to the last commit before the boss work except for the treasure die (560 matches pinned)', () => {
+test('non-boss boards: the AI event streams are identical to the last commit before the boss work except for the treasure die and the gauntlet rich rival (560 matches pinned)', () => {
   const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
   // The hash covers real run boards (boards 1-5 of two routes), and matchSetup now puts the treasure table on all of them, so each lucky landing
   // draws one extra die and the stream changes. With the table switched off the stream is byte-identical to e687fdc (the previous commit before the boss work):
@@ -298,13 +298,13 @@ test('non-boss boards: the AI event streams are identical to the last commit bef
   try { RUN_ECONOMY.treasureTable.length = 0; off = nonBossStreamHash(seeds); } finally { RUN_ECONOMY.treasureTable.push(...saved); }
   assert.deepEqual([...RUN_ECONOMY.treasureTable], [1, 1, 1, 2, 2, 3]);
   assert.equal(off.matches, 560);
-  assert.equal(off.steps, 21746);
-  assert.equal(off.hash, '84ab971f382d2c5bcbf670fddfda1461ced89b11d8a13195840ec8caab94a1b1');
+  assert.equal(off.steps, 21783);
+  assert.equal(off.hash, '4b863a6df391553347f5a7151238dca894c408311e81fa71f2b9841cf6ef6ad4');
   // as shipped (treasure roll on): re-pinned when the treasure roll landed
   const r = nonBossStreamHash(seeds);
   assert.equal(r.matches, 560);
-  assert.equal(r.steps, 22020);
-  assert.equal(r.hash, 'd99941dac2bab32e3a70f895a767f13696e1ea2c70bb6a2b44758ba1b8b4cd58');
+  assert.equal(r.steps, 22089);
+  assert.equal(r.hash, '413058593432523ef0e24121df1f76893d633475f82a71bd63c90bdf6a2f3fbc');
 });
 
 test('no board carries the pack flag as shipped; a constructed pack config flags exactly the non-human seats', () => {

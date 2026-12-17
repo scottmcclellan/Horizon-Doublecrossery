@@ -644,7 +644,7 @@ test('cardOpacity: easeCamera writes it every tick from the eased s (no early re
 
 test('cards: all 20 s{N}Card are always the card texture (no 3D-mode null) and the XAML binds cardOpacity on exactly those Images', () => {
   assert.doesNotMatch(HUD, /Card = SHOW_3D_TILES \? null/);
-  for (let n = 0; n < 20; n++) assert.equal([...HUD.matchAll(new RegExp(`vm\\.s${n}Card = dcTexture\\(sp\\.cardKey\\);`, 'g'))].length, 1, `s${n}Card`);
+  for (let n = 0; n < 20; n++) assert.equal([...HUD.matchAll(new RegExp(`vm\\.s${n}Card = cardTexture\\(sp\\.cardKey\\);`, 'g'))].length, 1, `s${n}Card`);
   assert.doesNotMatch(HUD, /s\d+Card = null/, 'no card nulling anywhere else');
   assert.equal([...XAML.matchAll(/cardOpacity/g)].length, 20);
   for (let n = 0; n < 20; n++) assert.equal([...XAML.matchAll(new RegExp(`<Image Width="402" HorizontalAlignment="${n < 10 ? 'Right' : 'Left'}" Source="\\{Binding s${n}Card\\}" Opacity="\\{Binding cardOpacity\\}" Stretch="UniformToFill"/>`, 'g'))].length, 1, `Image s${n}Card`);

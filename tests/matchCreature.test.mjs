@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { createLessonMatch } from '../scripts/core/runData.ts';
 import { buildMatchView } from '../scripts/core/matchView.ts';
-import { BOSS_TILE_SLOT, bossTileKey, bossNameFor, BRANCH_MAP_IDS, runNode as runNodeOf } from '../scripts/core/runData.ts';
+import { bossTileKey, bossTileKeyForName, bossChamberNameFor, bossNameFor, BRANCH_MAP_IDS, runNode as runNodeOf } from '../scripts/core/runData.ts';
 import { runBoards, seedOfMap, buildMatch } from './bossHelpers.mjs';
 
 // art-17: during a match each creature in the CREATURES table stands on the creature pad of its home chamber (first of its homeKeys on the dealt board, not taken by an earlier row).
@@ -269,7 +269,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(C.CREATURE_BOUNCE_S, BOUNCE);
   assert.ok(!GC.includes('BULLS_HALL_KEY'));
   assert.match(ONUPDATE_HEAD, /else if \(!this\.menuShowing && !NetworkingService\.get\(\)\.isServerContext\(\)\) \{\s+this\.ensureMenuCreature\(\)\.catch\(\(\) => undefined\);\s+this\.matchCreature\(Math\.min\(ev\.deltaTime, 0\.1\)\);/);
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-16-art-28';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-16-art-29';"));
   // the lifted helper agrees with the real slot mapping of the 20-chamber board (slot == space)
   const { c } = make();
   c.menuShowing = false;
@@ -1850,22 +1850,23 @@ const BOSS_ROWS = { forest: 'gorehorn', desert: 'ssarak', mountain: 'frostbight'
 const USE_TILE_KEYS_SRC = between(HUD, '  private useTileKeys(', "  /** Tells the 3D tiles (DcGameComponent) each space's owner");
 const USE_TILE_KEYS = (() => {
   const body = stripTypeScriptTypes(`class X {\n${USE_TILE_KEYS_SRC}\n}`).replace(/^class X \{/, '').replace(/\}\s*$/, '');
-  const names = ['runNode', 'BOSS_TILE_SLOT', 'bossTileKey', 'tileTemplateKey', 'EventService', 'DcTileKeysEvent'];
+  const names = ['bossTileKeyForName', 'tileTemplateKey', 'EventService', 'DcTileKeysEvent'];
   const tileTemplateKey = (n) => { const k = n.toLowerCase().replace(/[^a-z]/g, ''); return TEMPLATE_KEYS.includes(k) ? k : ''; };
   return (run, view, lesson = null) => {
     const sent = [];
     const f = new Function(...names, `const SLOT_ROWS = 10;\n${stripTypeScriptTypes(SLOT_TO_SPACE_SRC)}\nreturn function useTileKeys(view) {${body.slice(body.indexOf('{') + 1, body.lastIndexOf('}'))}};`);
-    f(runNodeOf, BOSS_TILE_SLOT, bossTileKey, tileTemplateKey, { sendLocally: (e, p) => sent.push(p.keys) }, 'DcTileKeysEvent').call({ run, lesson, sentTileKeys: '', sentTileOwners: '' }, view);
+    f(bossTileKeyForName, tileTemplateKey, { sendLocally: (e, p) => sent.push(p.keys) }, 'DcTileKeysEvent').call({ run, lesson, sentTileKeys: '', sentTileOwners: '' }, view);
     return sent.length === 0 ? null : sent[0].split(',');
   };
 })();
 
 
-test('(bb) helper: BOSS_TILE_SLOT is the top of the right column and bossTileKey names a TEMPLATES key per territory', () => {
-  assert.equal(BOSS_TILE_SLOT, 10);
+test('(bb) helper: bossTileKey names a TEMPLATES key per territory and bossTileKeyForName maps the chamber name to it', () => {
+  assert.ok(!HUD.includes('BOSS_TILE_SLOT'), 'the fixed-slot swap is gone');
   assert.deepEqual([...BRANCH_MAP_IDS].sort(), ['desert', 'forest', 'mountain']);
   for (const m of BRANCH_MAP_IDS) {
     assert.equal(bossTileKey(m), BOSS_TILES[m]);
+    assert.equal(bossTileKeyForName(bossChamberNameFor(m)), BOSS_TILES[m]);
     assert.ok(TEMPLATE_KEYS.includes(bossTileKey(m)), `${m}: TEMPLATES has the key`);
     assert.ok(GC.includes(`@Templates/Tiles/${{ forest: 'GorehornThrone', desert: 'SsarakTomb', mountain: 'FrostbightCitadel' }[m]}.hstf`));
   }
@@ -1888,7 +1889,7 @@ test('(bb) shipped rows: the three bosses follow the lich, each homed on its own
 });
 
 for (const mapId of BRANCH_MAP_IDS) {
-  test(`(bb) ${mapId}: the boss tile and the boss ${BOSS_ROWS[mapId]} appear on the boss board only, in slot 10, and no other territory's boss does`, () => {
+  test(`(bb) ${mapId}: the boss tile and the boss ${BOSS_ROWS[mapId]} appear on the boss board only, the tile wherever the boss chamber was dealt, and no other territory's boss does`, () => {
     const boards = runBoards(seedOfMap(mapId));
     assert.ok(boards.length >= 5);
     boards.forEach((s, bi) => {
@@ -1899,19 +1900,21 @@ for (const mapId of BRANCH_MAP_IDS) {
       const keys = USE_TILE_KEYS(s, view);
       assert.equal(keys.length, view.spaces.length);
       const plain = view.spaces.map((sp) => { const k = sp.name.toLowerCase().replace(/[^a-z]/g, ''); return TEMPLATE_KEYS.includes(k) ? k : ''; });
-      const bossSpace = view.spaces.length / 2; // slot 10 is the first space of the right column
+      const bossSpace = view.spaces.findIndex((sp) => sp.isBossChamber); // wherever the deal put the boss chamber
       const t = make({ shipped: true });
       t.c.menuShowing = false;
       t.c.boardLen = view.spaces.length;
       t.c.spaceKeys = keys;
       const homes = [11, 12, 13].map((i) => t.c.home(i));
       if (isBoss) {
-        assert.equal(keys[bossSpace], BOSS_TILES[mapId], `board ${bi + 1}: boss tile in the first right-column space`);
+        assert.ok(bossSpace >= 0, 'the boss board has a boss chamber');
+        assert.equal(view.spaces.filter((sp) => sp.isBossChamber).length, 1);
+        assert.equal(keys[bossSpace], BOSS_TILES[mapId], `board ${bi + 1}: boss tile on the boss chamber's space`);
         keys.forEach((k, i) => { if (i !== bossSpace) assert.equal(k, plain[i], `board ${bi + 1} space ${i} unchanged`); });
         assert.equal(Object.values(BOSS_TILES).filter((b) => keys.includes(b)).length, 1, 'only this territory boss tile');
         const order = ['forest', 'desert', 'mountain'];
         order.forEach((o, k) => {
-          if (o === mapId) assert.deepEqual(homes[k], { slot: 10, key: BOSS_TILES[mapId] }, `${BOSS_ROWS[o]} stands on slot 10`);
+          if (o === mapId) assert.deepEqual(homes[k], { slot: bossSpace, key: BOSS_TILES[mapId] }, `${BOSS_ROWS[o]} stands on the boss chamber's slot`);
           else assert.deepEqual(homes[k], { slot: -1, key: '' }, `${BOSS_ROWS[o]} stays parked`);
         });
       } else {

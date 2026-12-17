@@ -31,6 +31,7 @@ import type {
   Seat,
   SetId,
   SettledSet,
+  Space,
   SiegeOption,
   Snapshot,
   Stats,
@@ -70,8 +71,29 @@ function setToll(c: Config, g: SetId): number {
 }
 
 /** One per-seat bonus (SeatMods) of `seat`; 0 when the seat has none. The single read point for every seat modifier. */
-export function seatMod(s: GameState, seat: Seat, key: Exclude<keyof SeatMods, 'richBids' | 'pack' | 'housePriceFixed' | 'castlePriceFixed'>): number {
+export function seatMod(s: GameState, seat: Seat, key: Exclude<keyof SeatMods, 'richBids' | 'pack' | 'housePriceFixed' | 'castlePriceFixed' | 'bossChamber'>): number {
   return s.config.seatMods?.[seat]?.[key] ?? 0;
+}
+
+/** True when set `g` is the boss chamber of this game (boss board only): owned by the boss seat for good, never sold, sieged or doublecrossed. */
+export function isBossChamber(s: GameState, g: SetId | undefined): boolean {
+  return s.bossChamber !== undefined && g !== undefined && g === s.bossChamber.set;
+}
+
+/**
+ * Boss board: puts the boss chamber on the dealt board. It is the first dealt single (size-1 set); when the deal has none, it takes the place
+ * of the last side card on the board (the least valuable slot: it breaks no set); with neither (or a fallback prefix deal) it takes the last tile.
+ */
+function placeBossChamber(spaces: Space[]): SetId {
+  const single = spaces.find((sp) => sp.t === 'prop' && sp.g !== undefined && GAME_DATA.sets[sp.g].size === 1);
+  if (single?.g !== undefined) return single.g;
+  const singleSet = Object.keys(GAME_DATA.sets).find((g) => GAME_DATA.sets[g].size === 1) as SetId;
+  let at = spaces.length - 1;
+  for (let i = spaces.length - 1; i >= 0; i--) {
+    if (spaces[i].t !== 'prop') { at = i; break; }
+  }
+  spaces[at] = { t: 'prop', g: singleSet, k: 0 };
+  return singleSet;
 }
 
 /** Ogre or castle price for `seat`: table price plus the seat's delta (never below 0), or 0 while a free one is left. */
@@ -245,7 +267,7 @@ export function siegeOptions(state: GameState, seat: Seat): SiegeOption[] {
     if (!a) continue;
     for (const h of adjacentSets(state.spaces, g)) {
       const o = state.owners[h];
-      if (o == null || o === seat) continue;
+      if (o == null || o === seat || isBossChamber(state, h)) continue; // the boss chamber cannot be sieged
       const cur = best[h];
       if (!cur || a > cur.att) {
         const def = setReinforced(state, h).length;
@@ -360,8 +382,15 @@ export function createGame(opts: CreateGameOptions): GameState {
   const rng = createRng(opts.seed);
   const len = config.boardLen || lenFromPlayers;
   const sideCards = config.sideCards ?? 'all';
-  const dealt = opts.starterBoard ? dealStarterChecked(rng, len, sideCards) : dealBoardChecked(rng, len, sideCards);
+  const bossSeatIdx = config.seatMods ? Object.keys(config.seatMods).map(Number).find((i) => config.seatMods?.[i]?.bossChamber !== undefined) : undefined;
+  let dealt = opts.starterBoard ? dealStarterChecked(rng, len, sideCards) : dealBoardChecked(rng, len, sideCards);
+  // Boss board: a deal with no single and no side card has no slot the boss chamber can take without breaking a set, so deal again (bounded).
+  const canHostBossChamber = (sp: Space[]): boolean => sp.some((x) => x.t !== 'prop' || (x.g !== undefined && GAME_DATA.sets[x.g].size === 1));
+  if (bossSeatIdx !== undefined && !opts.starterBoard) {
+    for (let tries = 0; tries < engine.dealTries && !canHostBossChamber(dealt.spaces); tries++) dealt = dealBoardChecked(rng, len, sideCards);
+  }
   const spaces = dealt.spaces;
+  const bossSet = bossSeatIdx !== undefined ? placeBossChamber(spaces) : undefined;
 
   let aiIdx = 0;
   const base = opts.players.map((p, i) => {
@@ -396,7 +425,7 @@ export function createGame(opts: CreateGameOptions): GameState {
     else delete config.seatMods;
   }
 
-  return {
+  const state: GameState = {
     config,
     phase: config.layaway ? 'bribe' : 'main',
     step: 'await_action',
@@ -418,6 +447,15 @@ export function createGame(opts: CreateGameOptions): GameState {
     ...(queue ? { diceQueue: queue } : {}),
     stats: emptyStats(),
   };
+  // The boss seat (engine seat of the flagged input seat) owns the boss chamber from the first turn.
+  if (bossSet !== undefined) {
+    const bossSeat = players.findIndex((pl) => seatMods[pl.seat]?.bossChamber !== undefined);
+    if (bossSeat >= 0) {
+      state.bossChamber = { set: bossSet, seat: bossSeat, name: seatMods[bossSeat].bossChamber as string };
+      state.owners[bossSet] = bossSeat;
+    }
+  }
+  return state;
 }
 
 /* ---------- movement ---------- */
@@ -584,6 +622,7 @@ function placeBribe(ctx: Ctx, seat: Seat, g: SetId, amount: number, surcharge: n
 
 /** The bribe prompt `seat` gets for landing on set `g` at `tile`, or null when they cannot or need not bribe. */
 function bribePrompt(s: GameState, seat: Seat, tile: number, g: SetId): Prompt | null {
+  if (isBossChamber(s, g)) return null; // never for sale
   const p = s.players[seat];
   const need = bribeNeed(s, seat, g);
   if (need.top && need.top.who === seat) return null;
@@ -687,14 +726,15 @@ function land(ctx: Ctx, seat: Seat, dice: readonly number[] | null): Prompt | nu
   const g = sp.g as SetId;
   const o = s.owners[g] ?? null;
 
-  if (s.phase === 'bribe') return bribePrompt(s, seat, tile, g);
+  if (s.phase === 'bribe' && !isBossChamber(s, g)) return bribePrompt(s, seat, tile, g);
   if (o === null) {
+    if (isBossChamber(s, g)) return null; // its boss seat is out: the chamber stays unowned and inert, never for sale
     const price = setPrice(s.config, g);
     if (p.coins <= price) return null;
     return { kind: 'buy', seat, set: g, tile, price, size: setSize(g) };
   }
   if (o === seat) {
-    if (s.config.favor && !justWon && isDoubles(dice)) {
+    if (s.config.favor && !justWon && isDoubles(dice) && !isBossChamber(s, g)) {
       const hs = setPieces(s, g);
       if (hs.length) {
         const j = hs.includes(tile) ? tile : hs[0];
@@ -813,6 +853,7 @@ function drawDie(s: GameState, rng: Rng): number {
 
 function doSiege(ctx: Ctx, seat: Seat, o: SiegeOption): void {
   const { s, ev, rng } = ctx;
+  if (isBossChamber(s, o.to)) throw new Error('doSiege: the boss chamber cannot be sieged'); // siegeOptions never offers it
   const sides = engine.dieSides;
   const attRoll = drawDie(s, rng);
   const defRoll = drawDie(s, rng);

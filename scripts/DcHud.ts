@@ -36,14 +36,14 @@ import {carryWorth, netWorth, seatMod, unitBonus} from './core/rules';
 import {RUN_ECONOMY, BOSS_PACK, bossArtKeyFor, bossNameFor, bossPowerText, LESSON_DONE_LINE, LESSON_SEED,LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeItemIds, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
-import {buildMatchView, cardSpriteKey, chamberNameAt} from './core/matchView';
+import {BOSS_CARD_FALLBACK_KEY, buildMatchView, cardSpriteKeyIn, chamberNameAt} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, BOSS_TILE_SLOT, bossTileKey, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leanPursesCut, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
+import {BOSS_RESTRICTIONS, bossTileKeyForName, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leanPursesCut, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
 import type {BranchNode, LessonCard, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
-import type {Intent, LegalIntent, Seat} from './core/types';
+import type {GameState, Intent, LegalIntent, Seat} from './core/types';
 import {confirmSkipCard} from './core/tutorial/coach-text';
 import type {TutorialCard} from './core/tutorial/coach-text';
 import {memoryStorage} from './core/tutorial/controller';
@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-16-art-28';
+const BUILD_STAMP = '2026-12-16-art-29';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2378,14 +2378,19 @@ function money(n: number): string {
   return `${EDITION.moneyPrefix}${n}${EDITION.moneySuffix}`;
 }
 
-function setNameOf(g: string): string {
-  return plain(EDITION.sets[g]?.name ?? g);
+function setNameOf(g: string, game?: GameState): string {
+  return plain(game?.bossChamber !== undefined && game.bossChamber.set === g ? game.bossChamber.name : (EDITION.sets[g]?.name ?? g));
+}
+
+/** Card art of a board card: the key's own texture, or, for a boss chamber card whose own art is not registered yet, the generic single card (BOSS_CARD_FALLBACK_KEY). */
+function cardTexture(key: string): Maybe<TextureAsset> {
+  return dcTexture(key) ?? (key.startsWith('cards_boss_') ? dcTexture(BOSS_CARD_FALLBACK_KEY) : null);
 }
 
 /** One event in words, or '' when it is not worth a ticker line. */
 function describeEvent(match: Match, m: MatchEvent): string {
   const n = (seat: number | null): string => (seat === null ? 'nobody' : (match.game.players[seat]?.name ?? '?'));
-  const setName = setNameOf;
+  const setName = (g: string): string => setNameOf(g, match.game);
   const you = (seat: number | null): boolean => seat !== null && seat === match.humanSeat;
   const e = m.event;
   switch (e.type) {
@@ -2543,7 +2548,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s0Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s0Card = dcTexture(sp.cardKey);
+        vm.s0Card = cardTexture(sp.cardKey);
         vm.s0Name = sp.name;
         vm.s0L1 = k.badge;
         vm.s0L2 = k.tag;
@@ -2579,7 +2584,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s1Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s1Card = dcTexture(sp.cardKey);
+        vm.s1Card = cardTexture(sp.cardKey);
         vm.s1Name = sp.name;
         vm.s1L1 = k.badge;
         vm.s1L2 = k.tag;
@@ -2615,7 +2620,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s2Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s2Card = dcTexture(sp.cardKey);
+        vm.s2Card = cardTexture(sp.cardKey);
         vm.s2Name = sp.name;
         vm.s2L1 = k.badge;
         vm.s2L2 = k.tag;
@@ -2651,7 +2656,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s3Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s3Card = dcTexture(sp.cardKey);
+        vm.s3Card = cardTexture(sp.cardKey);
         vm.s3Name = sp.name;
         vm.s3L1 = k.badge;
         vm.s3L2 = k.tag;
@@ -2687,7 +2692,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s4Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s4Card = dcTexture(sp.cardKey);
+        vm.s4Card = cardTexture(sp.cardKey);
         vm.s4Name = sp.name;
         vm.s4L1 = k.badge;
         vm.s4L2 = k.tag;
@@ -2723,7 +2728,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s5Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s5Card = dcTexture(sp.cardKey);
+        vm.s5Card = cardTexture(sp.cardKey);
         vm.s5Name = sp.name;
         vm.s5L1 = k.badge;
         vm.s5L2 = k.tag;
@@ -2759,7 +2764,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s6Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s6Card = dcTexture(sp.cardKey);
+        vm.s6Card = cardTexture(sp.cardKey);
         vm.s6Name = sp.name;
         vm.s6L1 = k.badge;
         vm.s6L2 = k.tag;
@@ -2795,7 +2800,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s7Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s7Card = dcTexture(sp.cardKey);
+        vm.s7Card = cardTexture(sp.cardKey);
         vm.s7Name = sp.name;
         vm.s7L1 = k.badge;
         vm.s7L2 = k.tag;
@@ -2831,7 +2836,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s8Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s8Card = dcTexture(sp.cardKey);
+        vm.s8Card = cardTexture(sp.cardKey);
         vm.s8Name = sp.name;
         vm.s8L1 = k.badge;
         vm.s8L2 = k.tag;
@@ -2867,7 +2872,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s9Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s9Card = dcTexture(sp.cardKey);
+        vm.s9Card = cardTexture(sp.cardKey);
         vm.s9Name = sp.name;
         vm.s9L1 = k.badge;
         vm.s9L2 = k.tag;
@@ -2903,7 +2908,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s10Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s10Card = dcTexture(sp.cardKey);
+        vm.s10Card = cardTexture(sp.cardKey);
         vm.s10Name = sp.name;
         vm.s10L1 = k.badge;
         vm.s10L2 = k.tag;
@@ -2939,7 +2944,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s11Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s11Card = dcTexture(sp.cardKey);
+        vm.s11Card = cardTexture(sp.cardKey);
         vm.s11Name = sp.name;
         vm.s11L1 = k.badge;
         vm.s11L2 = k.tag;
@@ -2975,7 +2980,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s12Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s12Card = dcTexture(sp.cardKey);
+        vm.s12Card = cardTexture(sp.cardKey);
         vm.s12Name = sp.name;
         vm.s12L1 = k.badge;
         vm.s12L2 = k.tag;
@@ -3011,7 +3016,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s13Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s13Card = dcTexture(sp.cardKey);
+        vm.s13Card = cardTexture(sp.cardKey);
         vm.s13Name = sp.name;
         vm.s13L1 = k.badge;
         vm.s13L2 = k.tag;
@@ -3047,7 +3052,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s14Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s14Card = dcTexture(sp.cardKey);
+        vm.s14Card = cardTexture(sp.cardKey);
         vm.s14Name = sp.name;
         vm.s14L1 = k.badge;
         vm.s14L2 = k.tag;
@@ -3083,7 +3088,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s15Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s15Card = dcTexture(sp.cardKey);
+        vm.s15Card = cardTexture(sp.cardKey);
         vm.s15Name = sp.name;
         vm.s15L1 = k.badge;
         vm.s15L2 = k.tag;
@@ -3119,7 +3124,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s16Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s16Card = dcTexture(sp.cardKey);
+        vm.s16Card = cardTexture(sp.cardKey);
         vm.s16Name = sp.name;
         vm.s16L1 = k.badge;
         vm.s16L2 = k.tag;
@@ -3155,7 +3160,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s17Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s17Card = dcTexture(sp.cardKey);
+        vm.s17Card = cardTexture(sp.cardKey);
         vm.s17Name = sp.name;
         vm.s17L1 = k.badge;
         vm.s17L2 = k.tag;
@@ -3191,7 +3196,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s18Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s18Card = dcTexture(sp.cardKey);
+        vm.s18Card = cardTexture(sp.cardKey);
         vm.s18Name = sp.name;
         vm.s18L1 = k.badge;
         vm.s18L2 = k.tag;
@@ -3227,7 +3232,7 @@ function pushView(vm: DcHudViewModel, view: MatchView): void {
       vm.s19Ot = fb.tint;
       if (sp !== undefined) {
         const k = cardBits(view, sp);
-        vm.s19Card = dcTexture(sp.cardKey);
+        vm.s19Card = cardTexture(sp.cardKey);
         vm.s19Name = sp.name;
         vm.s19L1 = k.badge;
         vm.s19L2 = k.tag;
@@ -3529,7 +3534,7 @@ function popupFor(match: Match, m: MatchEvent, text: string, step: readonly Matc
   // castle gold the person gets from a swing landing on their own castle shows (walking past stays quiet)
   if (m.event.type === 'castle_income' && seat === match.humanSeat && step.some((x) => x.event.type === 'moved' && x.event.via === 'swing' && x.event.seat === match.humanSeat)) {
     const at = match.game.spaces[m.event.space];
-    return {title: 'Castle gold', body: `Your castle at ${plain(chamberNameAt(match.game, m.event.space))} paid you ${m.event.amount} gold`, battle: null, cardKey: at !== undefined ? cardSpriteKey(at) : null, heroKey: null};
+    return {title: 'Castle gold', body: `Your castle at ${plain(chamberNameAt(match.game, m.event.space))} paid you ${m.event.amount} gold`, battle: null, cardKey: at !== undefined ? cardSpriteKeyIn(match.game, at) : null, heroKey: null};
   }
   if (seat === match.humanSeat && OWN_QUIET.has(m.kind)) return null;
   const tile = (m.event as {tile?: number}).tile;
@@ -3538,7 +3543,7 @@ function popupFor(match: Match, m: MatchEvent, text: string, step: readonly Matc
   if (m.event.type === 'phase_ended') {
     // The title already says "Bribes settled": the body lists only the winners comma separated (this HUD uses no line breaks in text).
     const name = (who: number | null): string => (who === null ? 'nobody' : (match.game.players[who]?.name ?? '?'));
-    body = m.event.settled.map((w) => `${name(w.who)} won ${setNameOf(w.set)} for ${money(w.amount)}`).join(', ');
+    body = m.event.settled.map((w) => `${name(w.who)} won ${setNameOf(w.set, match.game)} for ${money(w.amount)}`).join(', ');
   } else if (m.event.type === 'siege') {
     const e = m.event;
     const att = e.seat === match.humanSeat ? 'You' : (match.game.players[e.seat]?.name ?? '?');
@@ -3565,12 +3570,12 @@ function popupFor(match: Match, m: MatchEvent, text: string, step: readonly Matc
     body = `${match.game.players[m.event.seat]?.name ?? '?'} was down to nothing and was bailed out with ${m.event.coins} gold.`;
   } else if (m.event.type === 'grace') {
     const e = m.event;
-    const set = setNameOf(e.set);
+    const set = setNameOf(e.set, match.game);
     if (e.seat === match.humanSeat) body = `${match.game.players[e.owner]?.name ?? '?'} now owns ${set}. You were spared the toll this once.`;
     else if (e.owner === match.humanSeat) body = `You now own ${set}. ${match.game.players[e.seat]?.name ?? '?'} was spared the toll this once.`;
   }
   const title = m.event.type === 'siege' ? (m.event.win ? 'Siege succeeded' : 'Siege failed') : (EVENT_TITLES[m.kind] ?? 'Event');
-  return {title, body, battle: null, cardKey: sp !== undefined ? cardSpriteKey(sp) : null, heroKey: null};
+  return {title, body, battle: null, cardKey: sp !== undefined ? cardSpriteKeyIn(match.game, sp) : null, heroKey: null};
 }
 
 /** The battle panel's numbers for a siege event. defBonus already holds the castle part (castleDef), so ogres = defBonus - castleDef. */
@@ -5277,7 +5282,7 @@ export class DcHud extends Component {
       : this.popups.length > 1 ? `Tap to continue (${this.popups.length - 1} more)` : 'Tap to continue';
     const heroKey = pop !== undefined ? pop.heroKey : null;
     const heroArt = heroKey !== null ? dcTexture(heroKey) : null; // any hero key that resolves to a texture; one that does not falls back to the plain variant
-    vm.popupArt = pop !== undefined && heroArt === null && pop.cardKey !== null ? dcTexture(pop.cardKey) : null;
+    vm.popupArt = pop !== undefined && heroArt === null && pop.cardKey !== null ? cardTexture(pop.cardKey) : null;
     vm.showPopupHero = heroArt !== null;
     const exitBanner = exitPop && heroArt === null ? dcTexture('end_lose') : null;
     vm.popupExitBanner = exitBanner;
@@ -6411,7 +6416,7 @@ export class DcHud extends Component {
           crossHeld = true;
         } else {
           const ogre = m.event.removedTile !== null && !this.castlesBefore.includes(m.event.removedTile);
-          const lost = m.event.outcome === 'set_lost' ? setNameOf(m.event.set) : `${ogre ? 'an ogre' : 'a castle'} on ${setNameOf(m.event.set)}`;
+          const lost = m.event.outcome === 'set_lost' ? setNameOf(m.event.set, match.game) : `${ogre ? 'an ogre' : 'a castle'} on ${setNameOf(m.event.set, match.game)}`;
           p.body = `Doubles on your own set. You lost ${lost}.`;
         }
       }
@@ -7008,8 +7013,7 @@ export class DcHud extends Component {
 
   /** Tells the 3D tiles (DcGameComponent) which template each space wants, only when the list changed. */
   private useTileKeys(view: MatchView): void {
-    const bossSpace = this.run !== null && this.lesson === null && runNode(this.run).boss ? slotToSpace(view.spaces.length, BOSS_TILE_SLOT) : -1; // boss board only: that one chamber shows the boss's throne room
-    const keys = view.spaces.map((sp, i) => (i === bossSpace && this.run !== null ? bossTileKey(this.run.mapId) : tileTemplateKey(sp.name))).join(',');
+    const keys = view.spaces.map((sp) => (sp.isBossChamber ? bossTileKeyForName(sp.name) : tileTemplateKey(sp.name))).join(','); // the boss chamber (boss board only) shows its throne room wherever it was dealt
     if (keys === this.sentTileKeys) return;
     this.sentTileKeys = keys;
     EventService.sendLocally(DcTileKeysEvent, {keys});

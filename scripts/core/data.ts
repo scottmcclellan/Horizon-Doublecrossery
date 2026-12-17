@@ -47,6 +47,8 @@ export interface SeatMods {
   pack?: boolean;
   /** AI only: this rival bids with spare gold (see RICH_BID in ai.ts). Not a number bonus, so seatMod() does not read it. */
   richBids?: boolean;
+  /** Boss board only: this seat is the boss seat and owns the boss chamber of this name from the first turn (see GameState.bossChamber). Text, so seatMod() does not read it. */
+  bossChamber?: string;
 }
 
 export interface Defaults {
