@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
+import { creatureHomeKeys } from './menuProfiles.mjs';
 
 // 2026-12-07 (menu-4): the menu backdrop is the REAL board (tray + 20 chambers via wantedKey/syncTiles/syncSlabs), a minotaur on slot 5's creature pad and an orbiting camera.
 // DcGameComponent.ts imports meta/worlds (SDK) so it cannot be loaded: the menu constants and methods are lifted by text and run against stubs.
@@ -64,7 +65,8 @@ function make({ server = false, spawn, gate, mockKey = 'goblinpit' } = {}) {
   const consts = stripTypeScriptTypes(CONST_SRC);
   const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'EventService', 'TransformComponent', 'NetworkMode', 'DcBoardCamPoseEvent', 'TEMPLATES', 'LIQUID_TEMPLATES',
     'PARK_X', 'TILE_Y', 'VAT_OFFSET_X', 'VAT_OFFSET_Y', 'SLOT_COUNT', 'CameraService', 'tileSlotTransform', 'slotToSpace', 'mockTileFor', 'REAL_TILES_ENABLED', 'console', 'MinotaurShapeAnimator', 'resetMenuZoom', 'stepMenuZoom', 'MENU_ZOOM_MIN'];
-  const factory = new Function(...names, `${consts}\n${src.replace('return H;', '')}\nreturn {H, C: {${NAMES.join(',')}}};`);
+  const factoryFn = new Function(...names, 'creatureHomeKeys', `${consts}\n${src.replace('return H;', '')}\nreturn {H, C: {${NAMES.join(',')}}};`);
+  const factory = (...a) => factoryFn(...a, creatureHomeKeys); // the REAL creatureHomeKeys of DcMenu.ts
   const templates = {};
   for (const k of TEMPLATE_KEYS) templates[k] = { key: k };
   const mk = (opts) => {

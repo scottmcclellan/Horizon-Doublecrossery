@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
+import { creatureHomeKeys } from './menuProfiles.mjs';
 import { GAME_DATA } from '../scripts/core/data.ts';
 
 // Tile pieces (commits 561d69f, 8cb3872, 8f65a06): a 3D ogre or castle stands on a tile whose owner bought one.
@@ -10,7 +11,7 @@ import { GAME_DATA } from '../scripts/core/data.ts';
 // Lifted verbatim: the piece constants, fields and methods of DcGameComponent (onTilePieces .. reportPieces, onTileKeys), the real slotToSpace of DcHud,
 // and from DcHud pushView, useTilePieces, useTileKeys and onPiecesStanding.
 // Not drivable here: the real Studio spawn, transforms and event bus (all stubs); the real tile sync (tiles are set by hand); the match-start reset in
-// DcHud.startMatch (pinned by source text only); the HUD's 3D castle with the shipped CASTLE_TEMPLATE (it is null; a second harness swaps in a template to test the castle path).
+// DcHud.startMatch (pinned by source text only); the real Castle.hstf asset (the shipped CASTLE_TEMPLATE is a TemplateAsset path; a second harness variant swaps it for null to test the no-template path).
 const read = (rel) => fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8').split('\r\n').join('\n');
 const GC = read('scripts/DcGameComponent.ts');
 const HUD = read('scripts/DcHud.ts');
@@ -54,16 +55,16 @@ const slotXform = (aspect, slot) => ({ x: (slot < 10 ? -2.5 : 2.5) * aspect, z: 
 const PIECES_STANDING = 'DcPiecesStandingEvent';
 
 // ---------------------------------------------------------------- 3D harness
-function make3d({ spawn, castleTemplate = false } = {}) {
+function make3d({ spawn, noCastleTemplate = false } = {}) {
   const events = [];
   const spawns = [];
   const logs = [];
   const camera = { aspectRatio: 0.46 };
   let constText = CONST_SRC;
-  if (castleTemplate) {
-    const marker = 'const CASTLE_TEMPLATE: TemplateAsset | null = null;';
-    assert.ok(constText.includes(marker), 'CASTLE_TEMPLATE is null in the shipped source');
-    constText = constText.replace(marker, "const CASTLE_TEMPLATE: TemplateAsset | null = new TemplateAsset('@Test/Castle');");
+  if (noCastleTemplate) {
+    const marker = "const CASTLE_TEMPLATE: TemplateAsset | null = new TemplateAsset('@Templates/Pieces/Castle.hstf');";
+    assert.ok(constText.includes(marker), 'CASTLE_TEMPLATE is the Castle.hstf asset in the shipped source');
+    constText = constText.replace(marker, 'const CASTLE_TEMPLATE: TemplateAsset | null = null;');
   }
   const consts = stripTypeScriptTypes(constText);
   const src = `class H {
@@ -77,7 +78,8 @@ function make3d({ spawn, castleTemplate = false } = {}) {
   const PIECE_NAMES = ['PIECE_LOCAL_X', 'PIECE_LOCAL_Z', 'PIECE_TOWARD_CAMERA_M', 'PIECE_YAW_DEG', 'PIECE_YAW_DEG_OGRE', 'PIECE_SCALE_OGRE', 'PIECE_SCALE_CASTLE', 'PIECE_OGRE_POOL_MAX', 'PIECE_CASTLE_POOL_MAX', 'PIECE_OGRE_TEMPLATE', 'CASTLE_TEMPLATE', 'MENU_CREATURE_LOCAL_X', 'MENU_FLOOR_Y'];
   const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'TransformComponent', 'NetworkMode', 'PARK_X', 'TILE_Y', 'SLOT_COUNT', 'CameraService',
     'tileSlotTransform', 'TILE_BOARD_MOCK', 'REAL_TILES_ENABLED', 'TEMPLATES', 'MENU_TILE_KEYS_UNUSED', 'console', 'EventService', 'DcPiecesStandingEvent', 'DcIntroDoneEvent', 'MinotaurShapeAnimator', 'resetMenuZoom', 'stepMenuZoom', 'MENU_ZOOM_MIN', 'SLOT_ROWS'];
-  const factory = new Function(...names, `${consts}\n${stripTypeScriptTypes(SLOT_TO_SPACE_SRC)}\n${src.replace('return H;', '')}\nreturn {H, C: {${PIECE_NAMES.join(',')}}};`);
+  const factoryFn = new Function(...names, 'creatureHomeKeys', `${consts}\n${stripTypeScriptTypes(SLOT_TO_SPACE_SRC)}\n${src.replace('return H;', '')}\nreturn {H, C: {${PIECE_NAMES.join(',')}}};`);
+  const factory = (...a) => factoryFn(...a, creatureHomeKeys); // the REAL creatureHomeKeys of DcMenu.ts
   const world = {
     spawnTemplate: async (opts) => {
       spawns.push(opts);
@@ -359,27 +361,39 @@ test('3. no piece without its 3D tile: tile missing or showing another template,
 });
 
 // ================================================================ 4. castle
-test('4. castle token with the shipped CASTLE_TEMPLATE (null): nothing spawned, nothing reported standing', async () => {
+test('4. castle token with the shipped CASTLE_TEMPLATE (Castle.hstf): one castle per wanted slot from the castle template, at the piece pad with PIECE_SCALE_CASTLE, reported standing', async () => {
   const t = make3d();
-  assert.equal(t.C.CASTLE_TEMPLATE, null, 'shipped: the castle template is null until Castle.hstf is on main');
+  assert.equal(t.C.CASTLE_TEMPLATE.path, '@Templates/Pieces/Castle.hstf', 'shipped: the castle template is the Castle.hstf asset');
+  matchWith(t);
+  pieces(t.c, board(20, { 2: 'c0', 12: 'c3' }));
+  await settle(t, 8);
+  assert.equal(t.spawns.length, 2, 'one pooled castle per wanted slot');
+  assert.ok(t.spawns.every((s) => s.templateAsset === t.C.CASTLE_TEMPLATE), 'the same template whatever the owner color');
+  assert.equal(t.spawns[0].scale.x, t.C.PIECE_SCALE_CASTLE);
+  assert.equal(standingEvents(t).at(-1), [...'0'.repeat(20)].map((_, i) => (i === 2 || i === 12 ? '1' : '0')).join(''));
+  near(t.c.pieceSlots[12].entity.tf.worldRotation.angle, (t.C.PIECE_YAW_DEG * Math.PI) / 180);
+  // pad maths (independent): space 2 is a flipped (left column) tile, space 12 an unflipped one
+  const a = t.camera.aspectRatio;
+  const p2 = slotXform(a, 2), p12 = slotXform(a, 12);
+  assert.equal(p2.flipped, true);
+  assert.equal(p12.flipped, false);
+  const e2 = t.c.pieceSlots[2].entity, e12 = t.c.pieceSlots[12].entity;
+  near(e2.tf.worldPosition.x, p2.x + t.C.PIECE_LOCAL_X * Math.cos(Math.PI), 1e-9);
+  near(e2.tf.worldPosition.z, p2.z + t.C.PIECE_TOWARD_CAMERA_M, 1e-9);
+  near(e2.tf.worldPosition.y, 0 + t.C.MENU_FLOOR_Y, 1e-9);
+  near(e12.tf.worldPosition.x, p12.x + t.C.PIECE_LOCAL_X, 1e-9);
+  near(e12.tf.worldPosition.z, p12.z + t.C.PIECE_TOWARD_CAMERA_M, 1e-9);
+});
+
+test('4. castle token with the castle template set to null (variant): nothing spawned, nothing reported standing', async () => {
+  const t = make3d({ noCastleTemplate: true });
+  assert.equal(t.C.CASTLE_TEMPLATE, null);
   matchWith(t);
   pieces(t.c, board(20, { 2: 'c0', 12: 'c3' }));
   await settle(t, 6);
   assert.equal(t.spawns.length, 0);
   assert.deepEqual(standingEvents(t), []);
   assert.equal(t.c.piecesOut, false);
-});
-
-test('4. with a castle template set: one shared template for every owner, placed like the ogre with PIECE_YAW_DEG, reported standing', async () => {
-  const t = make3d({ castleTemplate: true });
-  matchWith(t);
-  pieces(t.c, board(20, { 2: 'c0', 12: 'c3' }));
-  await settle(t, 8);
-  assert.equal(t.spawns.length, 2, 'one pooled castle per wanted slot');
-  assert.ok(t.spawns.every((s) => s.templateAsset.path === '@Test/Castle'), 'the same template whatever the owner color');
-  assert.equal(t.spawns[0].scale.x, t.C.PIECE_SCALE_CASTLE);
-  assert.equal(standingEvents(t).at(-1), [...'0'.repeat(20)].map((_, i) => (i === 2 || i === 12 ? '1' : '0')).join(''));
-  near(t.c.pieceSlots[12].entity.tf.worldRotation.angle, (t.C.PIECE_YAW_DEG * Math.PI) / 180);
 });
 
 // ================================================================ 5. pool cap
@@ -427,7 +441,7 @@ for (const how of ['throw', 'invalid']) {
 }
 
 test('6. a castle failure does not disable the ogre key', async () => {
-  const t = make3d({ castleTemplate: true, spawn: (o, n) => { if (o.templateAsset.path === '@Test/Castle') throw new Error('x'); const tf = { worldPosition: o.position, worldRotation: o.rotation }; return { valid: true, tf, getComponent: (k) => (k === TransformComponent ? tf : null) }; } });
+  const t = make3d({ spawn: (o, n) => { if (o.templateAsset.path === '@Templates/Pieces/Castle.hstf') throw new Error('x'); const tf = { worldPosition: o.position, worldRotation: o.rotation }; return { valid: true, tf, getComponent: (k) => (k === TransformComponent ? tf : null) }; } });
   matchWith(t);
   pieces(t.c, board(20, { 2: 'c0', 3: 'o0' }));
   await settle(t, 10);
