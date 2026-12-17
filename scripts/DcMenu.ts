@@ -98,6 +98,43 @@ export function tileTemplateKey(name: string): string {
   const k = name.toLowerCase().replace(/[^a-z]/g, '');
   return TILE_TEMPLATE_KEYS.indexOf(k) >= 0 ? k : '';
 }
+
+/** One creature of the dungeon: the single source of its home chambers (DcGameComponent CREATURES rows read homeKeys from here), its display name for text, and whether it is a beast or monster that eats people (never a human-like creature, undead, statue or boss of unclear kind). Table order is the home-assignment order. */
+export type CreatureProfile = {id: string; name: string; eats: boolean; homeKeys: string[]};
+export const CREATURE_PROFILES: readonly CreatureProfile[] = [
+  {id: 'minotaur', name: 'the Minotaur', eats: true, homeKeys: ['bullshall', 'hornedthrone', 'mazegate']},
+  {id: 'ogre', name: 'the Ogre', eats: true, homeKeys: []}, // no home chamber: a 3D ogre stands on a tile only when a player buys an ogre for it
+  {id: 'orc', name: 'the Orc', eats: true, homeKeys: ['fightingpit', 'warroom', 'messhall']},
+  {id: 'skeleton', name: 'the Skeleton', eats: false, homeKeys: ['ossuary', 'bonestacks', 'catacombstairs']},
+  {id: 'spider', name: 'the Giant Spider', eats: true, homeKeys: ['webbedhall', 'eggchamber', 'silkshaft']},
+  {id: 'darkelf', name: 'the Dark Elf', eats: false, homeKeys: ['poisongarden', 'shadowcourt', 'assassinsgate']},
+  {id: 'basilisk', name: 'the Basilisk', eats: true, homeKeys: ['stonegarden', 'serpentpit']},
+  {id: 'kobold', name: 'the Kobold', eats: true, homeKeys: ['oreshaft', 'minecart', 'lamproom']},
+  {id: 'goblin', name: 'the Goblin', eats: true, homeKeys: ['mudtunnels', 'goblinpit', 'junkheap']},
+  {id: 'wyrm', name: 'the Wyrm', eats: true, homeKeys: ['scorchedhall', 'hoardchamber']},
+  {id: 'slime', name: 'the Slime', eats: true, homeKeys: ['oozepit', 'greengrotto', 'dripcave']},
+  {id: 'thief', name: 'the Thief', eats: false, homeKeys: ['thief']},
+  {id: 'vampire', name: 'the Vampire', eats: false, homeKeys: ['coffinhall', 'bloodfountain']},
+  {id: 'wizard', name: 'the Wizard', eats: false, homeKeys: ['wizardstower']},
+  {id: 'cultist', name: 'the Cultist', eats: false, homeKeys: ['candlenave', 'ritualcircle', 'cryptstairs']},
+  {id: 'shrineguardians', name: 'the Shrine Guardians', eats: false, homeKeys: ['forgottenshrine']},
+  {id: 'toad', name: 'the Poison Toad', eats: true, homeKeys: ['sporefield', 'fungalarch', 'glowcapden']},
+  {id: 'lich', name: 'the Lich', eats: false, homeKeys: ['bonethrone']},
+  {id: 'gorehorn', name: 'Gorehorn', eats: true, homeKeys: ['gorehornthrone']},
+  {id: 'ssarak', name: 'Ssarak', eats: false, homeKeys: ['ssaraktomb']}, // kind not clear from the id: not an eater
+  {id: 'frostbight', name: 'Frostbight', eats: false, homeKeys: ['frostbightcitadel']}, // kind not clear from the id: not an eater
+];
+
+/** Home chamber keys of a creature (the same array every call; do not modify). */
+export function creatureHomeKeys(id: string): string[] {
+  return CREATURE_PROFILES.find((c) => c.id === id)?.homeKeys ?? [];
+}
+
+/** The resident of a chamber key: the first creature whose homeKeys contain it, or null. */
+export function creatureHomingOn(key: string): CreatureProfile | null {
+  if (key === '') return null;
+  return CREATURE_PROFILES.find((c) => c.homeKeys.indexOf(key) >= 0) ?? null;
+}
 /** DcHud -> DcGameComponent: a new board is starting; the tiles fall in (full = the camera flies over the board too; false = quick drop, camera stays). Sent just before the tile keys. */
 @serializable()
 export class DcIntroStartPayload {

@@ -29,7 +29,7 @@ import {dcFeedback, dcMatchEventFeedback, fxLabel, fxLevel, onFxChanged, setFxLe
 import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
 import {buildDice3D} from './DcDice3D';
-import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, DcTilePiecesEvent, DcPiecesStandingEvent, DcPiecesStandingPayload, tileTemplateKey, DcOpenStoreEvent, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, setSavedRunPending, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, DcTilePiecesEvent, DcPiecesStandingEvent, DcPiecesStandingPayload, tileTemplateKey, creatureHomingOn, DcOpenStoreEvent, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, setSavedRunPending, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {carryWorth, netWorth, seatMod, unitBonus} from './core/rules';
@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-17-art-38';
+const BUILD_STAMP = '2026-12-17-art-39';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2387,11 +2387,37 @@ function cardTexture(key: string): Maybe<TextureAsset> {
   return dcTexture(key) ?? (key.startsWith('cards_boss_') ? dcTexture(BOSS_CARD_FALLBACK_KEY) : null);
 }
 
+/** Template key of a board space: the boss chamber's throne room on the boss board, else the chamber name's tile key ('' when none). */
+function spaceTileKey(game: GameState, i: number): string {
+  const name = chamberNameAt(game, i);
+  return game.bossChamber !== undefined && name === game.bossChamber.name ? bossTileKeyForName(name) : tileTemplateKey(name);
+}
+
+/** The creature that lives on the chamber where a toll knocked a player out (a pure lookup by tile keys, independent of the 3D side): the creature homed on that exact chamber, else the first creature homed on another chamber of the same set, else null (no resident). */
+function tollResident(match: Match, tile: number): {name: string; eats: boolean} | null {
+  const game = match.game;
+  const sp = game.spaces[tile];
+  if (sp === undefined) return null;
+  const own = creatureHomingOn(spaceTileKey(game, tile));
+  if (own !== null || sp.t !== 'prop') return own;
+  for (let i = 0; i < game.spaces.length; i++) {
+    const o = game.spaces[i]!;
+    if (i === tile || o.t !== 'prop' || o.g !== sp.g) continue;
+    const c = creatureHomingOn(spaceTileKey(game, i));
+    if (c !== null) return c;
+  }
+  return null;
+}
+
 /** The cause sentence of a knockout without its final period (the dungeon edition, which is the only one this HUD runs: EDITION above), or null for a cause with no special wording (the caller keeps the plain "knocked out" text). The cause comes from the knocked_out event, never from the position. */
-function knockoutCauseText(match: Match, seat: number, cause: string): string | null {
+function knockoutCauseText(match: Match, seat: number, cause: string, tile: number): string | null {
   const who = seat === match.humanSeat ? 'You' : (match.game.players[seat]?.name ?? '?');
   const human = seat === match.humanSeat;
-  if (cause === 'toll') return `${who} couldn't pay the toll and ${human ? 'were' : 'was'} eaten`;
+  if (cause === 'toll') {
+    const res = tollResident(match, tile);
+    if (res !== null && !res.eats) return `${who} couldn't pay the toll and ${human ? 'are' : 'is'} knocked out`; // a human-like or otherwise non-eating resident never eats anyone
+    return `${who} couldn't pay the toll and ${human ? 'were' : 'was'} eaten${res !== null ? ` by ${res.name}` : ''}`;
+  }
   if (cause === 'tough') return `${who} never escaped the dungeon`;
   return null;
 }
@@ -2448,7 +2474,7 @@ function describeEvent(match: Match, m: MatchEvent): string {
     case 'phase_ended':
       return e.settled.length === 0 ? '' : `Bribes settled: ${e.settled.map((s) => `${n(s.who)} won ${setName(s.set)} for ${s.amount}`).join(', ')}`;
     case 'knocked_out':
-      return knockoutCauseText(match, e.seat, e.cause) ?? `${n(e.seat)} ${you(e.seat) ? 'are' : 'is'} knocked out`;
+      return knockoutCauseText(match, e.seat, e.cause, e.tile) ?? `${n(e.seat)} ${you(e.seat) ? 'are' : 'is'} knocked out`;
     case 'timed_out':
       return `${n(e.seat)} ran out of time`;
     case 'game_over':
@@ -3577,7 +3603,7 @@ function popupFor(match: Match, m: MatchEvent, text: string, step: readonly Matc
       body = `${payer} paid ${owner} ${e.paid} gold. That includes ${castle} gold for ${own} castle.`;
     }
   } else if (m.event.type === 'knocked_out') {
-    const cause = knockoutCauseText(match, m.event.seat, m.event.cause);
+    const cause = knockoutCauseText(match, m.event.seat, m.event.cause, m.event.tile);
     if (cause !== null) body = `${cause}.`;
   } else if (m.event.type === 'bailout' && m.event.seat !== match.humanSeat) {
     body = `${match.game.players[m.event.seat]?.name ?? '?'} was down to nothing and was bailed out with ${m.event.coins} gold.`;
