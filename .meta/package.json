@@ -1986,6 +1986,46 @@
         {
             "name": "trashbyrdsteam/darkelf_part_pelvis_fbx_ce0144c8",
             "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/basilisk_basecolor_png_4016fc21",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/basilisk_part_body_fbx_f53db568",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/basilisk_part_foreleg_R_fbx_cb9176e1",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/basilisk_part_head_fbx_5c75feae",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/basilisk_part_jaw_fbx_16fc1c1b",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/basilisk_part_neck_fbx_52916097",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/basilisk_part_tail2_fbx_b50cf51b",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/basilisk_part_tail3_fbx_04d70868",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/basilisk_part_tail5_fbx_b16910f6",
+            "version": "0.0.1"
+        },
+        {
+            "name": "trashbyrdsteam/basilisk_part_tail4_fbx_701994a4",
+            "version": "0.0.1"
         }
     ]
 }
