@@ -28,7 +28,7 @@ test('exact tile names map to keys', () => {
 });
 
 test('real chambers map to their key, every other string maps to empty', () => {
-  assert.equal(KEYS.length, 42);
+  assert.equal(KEYS.length, 50);
   const keySet = new Set(KEYS);
   for (const s of strings) {
     const k = s.toLowerCase().replace(/[^a-z]/g, '');
