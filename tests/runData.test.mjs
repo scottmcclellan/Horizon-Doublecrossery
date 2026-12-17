@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame } from '../scripts/core/rules.ts';
 import { DEFAULTS, GAME_DATA } from '../scripts/core/data.ts';
-import { LADDER, ladderConfig, POWER_UPS, PERMANENT_ITEMS, PAWN_SKINS, BOSS_RESTRICTIONS, STOP_AFTER_BOARDS, stopAfterBoard, RUN_BOARD_COUNT, GEM_REWARDS } from '../scripts/core/runData.ts';
+import { LADDER, ladderConfig, POWER_UPS, PERMANENT_ITEMS, PAWN_SKINS, RETIRED_PAWN_SKIN_IDS, BOSS_RESTRICTIONS, STOP_AFTER_BOARDS, stopAfterBoard, RUN_BOARD_COUNT, GEM_REWARDS } from '../scripts/core/runData.ts';
 
 const OPTIONAL_FIELDS = ['castles', 'swingAcross', 'suddenDeath', 'sideCards', 'bailout', 'bailoutCoins', 'bailoutSeat'];
 const SIDE = ['lucky', 'tough', 'thief', 'tribute', 'swing', 'move'];
@@ -76,7 +76,9 @@ test('pawn skin ids are unique and the default is free', () => {
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(PAWN_SKINS[0].id, 'basic');
   assert.equal(PAWN_SKINS[0].price, 0);
-  assert.ok(PAWN_SKINS.length >= 5 && PAWN_SKINS.length <= 7);
+  // wyrm, goblin, ogre and tower were retired 2026-12-17; custom hero avatars come later
+  assert.deepEqual(ids, ['basic']);
+  for (const id of ['wyrm', 'goblin', 'ogre', 'tower']) assert.ok(RETIRED_PAWN_SKIN_IDS.includes(id) && !ids.includes(id), `${id} is retired`);
 });
 
 test('stop cadence (provisional): markets after boards 2, 4 and 5 only, always a market, gems named', () => {

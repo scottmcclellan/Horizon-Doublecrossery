@@ -298,15 +298,16 @@ export interface PawnSkin {
   price: number;
   /** Key for a future 3D model; no asset exists yet. */
   model: string;
+  /** Achievement id (ACHIEVEMENT_ORDER) that must be earned before this skin can be bought; absent = no lock. */
+  unlockedBy?: string;
 }
 
 export const PAWN_SKINS: readonly PawnSkin[] = [
   { id: 'basic', name: 'Basic Pawn', description: 'The plain pawn, tinted in your seat color.', price: 0, model: 'pawn_basic' },
-  { id: 'wyrm', name: 'Wyrm Miniature', description: 'A coiled metal wyrm with a tiny silver fang.', price: 10, model: 'pawn_wyrm' },
-  { id: 'goblin', name: 'Goblin Miniature', description: 'A grinning pewter goblin clutching a stolen coin.', price: 6, model: 'pawn_goblin' },
-  { id: 'ogre', name: 'Ogre Miniature', description: 'A hulking metal ogre with a spiked club.', price: 8, model: 'pawn_ogre' },
-  { id: 'tower', name: 'Castle Tower Miniature', description: 'A battlemented pewter tower, no bigger than a thumb.', price: 12, model: 'pawn_tower' },
 ];
+
+/** Pawn skins retired 2026-12-17 (avatars become custom hero characters; no refund, nobody owned one). A save naming one drops it silently and falls back to 'basic'. */
+export const RETIRED_PAWN_SKIN_IDS: readonly string[] = ['wyrm', 'goblin', 'ogre', 'tower'];
 
 // ---------- Gem rewards (proposals) ----------
 
@@ -896,6 +897,24 @@ export interface RunState {
   bailoutUsed: boolean;
   status: RunStatus;
   history: RunHistoryEntry[];
+  /** Per-run achievement counters (see foldMatchIntoRun). */
+  siegesTried: number;
+  /** Boards in this run on which the person won at least one siege. */
+  siegeWinBoards: number;
+  /** Doublecrossery hits on the person's sets (saved or lost), all boards. */
+  dxHits: number;
+  castles: number;
+  ogres: number;
+  /** Gold the person paid in tolls, all boards. */
+  tollsPaid: number;
+  /** Still true while every finished board was won with every rival knocked out by the person's own tolls. */
+  feedAll: boolean;
+  /** Still true while every finished board was won without losing a set or suffering a lost doublecrossery. */
+  flawless: boolean;
+  /** This run played the scripted lesson board. */
+  lessonRun: boolean;
+  /** Seconds of active play (the HUD feeds it per frame while a board is on screen). */
+  playSecs: number;
 }
 
 export interface CreateRunOptions {
@@ -934,6 +953,7 @@ export function createRun(seed: number, opts: CreateRunOptions = {}): RunState {
     bailoutUsed: false,
     status: 'playing',
     history: [],
+    ...RUN_COUNTER_DEFAULTS,
   };
 }
 
@@ -952,6 +972,9 @@ function stopOf(s: RunState): RunMapNode {
   if (!node || node.id !== s.position.nodeId) throw new Error(`no stop ${s.position.nodeId}`);
   return node;
 }
+
+const RUN_COUNTER_DEFAULTS = { siegesTried: 0, siegeWinBoards: 0, dxHits: 0, castles: 0, ogres: 0, tollsPaid: 0, feedAll: true, flawless: true, lessonRun: false, playSecs: 0 } as const;
+const PLAY_SECS_MAX = 1e7;
 
 function cloneState(s: RunState): RunState {
   return { ...s, visited: [...s.visited], position: { ...s.position }, ownedPowerUpIds: [...s.ownedPowerUpIds], ownedItemIds: [...s.ownedItemIds], ownedPawnSkinIds: [...s.ownedPawnSkinIds], history: [...s.history] };
@@ -1041,6 +1064,69 @@ export function ownKnockouts(game: GameState, humanSeat: Seat): number {
   let n = 0;
   for (const p of game.players) if (p.ko !== undefined && p.ko.creditor === humanSeat && p.seat !== humanSeat) n++;
   return n;
+}
+
+/**
+ * Gold the person on `seat` gained from rules events (pure, exact: every amount comes from the event itself). Counted: tolls received (paid),
+ * tribute collected (sum of payers' paid), thief steals (paid), treasure (lucky amount when positive), castle income, siege revenge bonus,
+ * and the siege fee when the defense held and the fee went to the person. Not counted: bribe refunds (own coins coming back), the
+ * bailout restore, and anything the person spends. Never reduced by spending.
+ */
+export function goldGainFromEvents(events: readonly GameEvent[], seat: Seat): number {
+  let n = 0;
+  for (const e of events) {
+    if (e.type === 'toll_paid') { if (e.owner === seat) n += e.paid; }
+    else if (e.type === 'tribute') { if (e.seat === seat) for (const q of e.payers) n += q.paid; }
+    else if (e.type === 'thief') { if (e.seat === seat && e.target !== null) n += e.paid; }
+    else if (e.type === 'lucky') { if (e.seat === seat && e.amount > 0) n += e.amount; }
+    else if (e.type === 'castle_income') { if (e.seat === seat) n += e.amount; }
+    else if (e.type === 'siege') {
+      if (e.seat === seat) n += Math.max(0, e.revengeBonus);
+      if (e.defender === seat && e.feeToDefender === true && e.fee !== undefined) n += Math.max(0, e.fee);
+    }
+  }
+  return n;
+}
+
+/** Reinforcements the person on `seat` placed in these events: castles and ogres (a free ogre from a power-up counts as placed). */
+export function buildsFromEvents(events: readonly GameEvent[], seat: Seat): { castles: number; ogres: number } {
+  let castles = 0;
+  let ogres = 0;
+  for (const e of events) if (e.type === 'reinforced' && e.seat === seat) { if (e.castle === true) castles++; else ogres++; }
+  return { castles, ogres };
+}
+
+/**
+ * Folds a finished board into the run's achievement counters (pure). `game` is the final state, `humanSeat` the person, `won` the
+ * board result, `built` the castles and ogres the person placed on it (buildsFromEvents over the board's events; the state alone
+ * cannot tell them apart), `lessonBoard` whether it was the scripted lesson. Call once per board, before or after matchResult.
+ */
+export function foldMatchIntoRun(run: RunState, game: GameState, humanSeat: Seat, won: boolean, built: { castles: number; ogres: number }, lessonBoard: boolean): RunState {
+  const st = game.stats;
+  const mine = st.siegeLog.filter((e) => e.att === humanSeat);
+  const dxSave = st.dxSave[humanSeat] ?? 0;
+  const dxLost = st.dxLost[humanSeat] ?? 0;
+  const lostSet = st.siegeLog.some((e) => e.def === humanSeat && e.captured);
+  const rivals = game.players.filter((p) => p.seat !== humanSeat);
+  const fed = won && rivals.length > 0 && rivals.every((p) => p.ko !== undefined && p.ko.cause === 'toll' && p.ko.creditor === humanSeat);
+  return {
+    ...cloneState(run),
+    siegesTried: run.siegesTried + mine.length,
+    siegeWinBoards: run.siegeWinBoards + (mine.some((e) => e.win) ? 1 : 0),
+    dxHits: run.dxHits + dxSave + dxLost,
+    castles: run.castles + built.castles,
+    ogres: run.ogres + built.ogres,
+    tollsPaid: run.tollsPaid + (st.tollPaid[humanSeat] ?? 0),
+    feedAll: run.feedAll && fed,
+    flawless: run.flawless && won && !lostSet && dxLost === 0,
+    lessonRun: run.lessonRun || lessonBoard,
+  };
+}
+
+/** Adds seconds of active play (whole or fractional, clamped) to the run. */
+export function addRunPlaySecs(run: RunState, secs: number): RunState {
+  if (!Number.isFinite(secs) || secs <= 0) return run;
+  return { ...run, playSecs: Math.min(PLAY_SECS_MAX, run.playSecs + secs) };
 }
 
 /**
@@ -1499,6 +1585,116 @@ export interface Profile {
   runsWon: number;
   /** Id (`seed:runNo`) of the last run profileAfterRun settled; a second settle of the same run changes nothing. '' = none. */
   settledRun: string;
+  /** Lifetime: gold ever gained from rules events on boards (goldGainFromEvents) plus Coin Purse gold; never reduced by spending. */
+  goldEarned: number;
+  /** Lifetime: seconds of active play. */
+  playSecs: number;
+  /** Lifetime: rivals the person knocked out. (Run wins are runsWon.) */
+  knockouts: number;
+  /** Bosses beaten: bit 0 forest, bit 1 desert, bit 2 mountain (a won run on that map). */
+  bossesBeaten: number;
+  /** Runs won in a row; a lost or abandoned run resets it. */
+  winStreak: number;
+  /** Earned achievements as hex over ACHIEVEMENT_ORDER (nibble k = ids 4k..4k+3, lowest id in the lowest bit, trailing zeros trimmed). '' = none. */
+  earnedAchievements: string;
+}
+
+/**
+ * The 70 achievement ids in the order of design-docs/ACHIEVEMENTS.md (sections A, B, C). APPEND-ONLY: the earned bitmask in the
+ * save is indexed by position, so never reorder, remove or insert in the middle.
+ */
+export const ACHIEVEMENT_ORDER: readonly string[] = [
+  'comeback',
+  'odds',
+  'deadman',
+  'jaws',
+  'bribed',
+  'overextended',
+  'dominator',
+  'untouchable',
+  'blitz',
+  'lastgasp',
+  'tycoon',
+  'warlord',
+  'ironwall',
+  'revenge',
+  'baron',
+  'saved',
+  'tugofwar',
+  'contested',
+  'feud',
+  'grudge',
+  'foreverwar',
+  'nemesis',
+  'conqueror',
+  'fortress',
+  'hattrick',
+  'highway',
+  'army',
+  'luckyrun',
+  'rags',
+  'bridesmaid',
+  'poacher',
+  'bidwar',
+  'nocompetition',
+  'island',
+  'stars',
+  'collection',
+  'block',
+  'wire',
+  'trophy',
+  'cursed',
+  'jinxed',
+  'landlord',
+  'customer',
+  'ropes',
+  'firstdescent',
+  'bossslayer',
+  'gorehorn',
+  'ssarak',
+  'frostbight',
+  'threecrowns',
+  'monsterchow',
+  'doubleswing',
+  'castlebuilder',
+  'nosafetynet',
+  'flawlessrun',
+  'pacifist',
+  'warlordrun',
+  'cleanhands',
+  'opendoor',
+  'nohiredmuscle',
+  'barehands',
+  'pennypincher',
+  'tollfree',
+  'feedingtime',
+  'speedrun',
+  'gauntletrunner',
+  'back5',
+  'back10',
+  'hot2',
+  'hot3',
+];
+
+const EARNED_MAX_CHARS = Math.ceil(ACHIEVEMENT_ORDER.length / 4) + 4;
+
+/** True when the achievement id has been earned (false for an unknown id). */
+export function hasAchievement(earned: string, id: string): boolean {
+  const i = ACHIEVEMENT_ORDER.indexOf(id);
+  if (i < 0) return false;
+  const nib = parseInt(earned.charAt(i >> 2) || '0', 16);
+  return ((Number.isNaN(nib) ? 0 : nib) >> (i & 3) & 1) === 1;
+}
+
+/** The earned text with the id's bit set (unchanged for an unknown id or one already set). */
+export function withAchievement(earned: string, id: string): string {
+  const i = ACHIEVEMENT_ORDER.indexOf(id);
+  if (i < 0 || hasAchievement(earned, id)) return earned;
+  const chars = earned.split('');
+  while (chars.length <= (i >> 2)) chars.push('0');
+  const nib = parseInt(chars[i >> 2] as string, 16) | (1 << (i & 3));
+  chars[i >> 2] = nib.toString(16);
+  return chars.join('');
 }
 
 /** A match in progress: the engine state plus the controller state needed to continue it exactly. */
@@ -1511,6 +1707,20 @@ export interface MatchSnapshot {
   s: number;
   /** The whole engine state (config, board, players, rng, stats). */
   g: GameState;
+  /** Per-board accumulators the HUD keeps in memory: [gold gained, castles built, ogres bought] by the person this board. Absent (old saves) = zeros. */
+  a?: [number, number, number];
+}
+
+/** Union of two earned-achievement hex masks (nibble-wise OR); tolerates different lengths and empty text. Trailing zeros are trimmed. */
+export function mergeAchievements(a: string, b: string): string {
+  const n = Math.max(a.length, b.length);
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    const x = i < a.length ? parseInt(a[i]!, 16) : 0;
+    const y = i < b.length ? parseInt(b[i]!, 16) : 0;
+    out += ((Number.isNaN(x) ? 0 : x) | (Number.isNaN(y) ? 0 : y)).toString(16);
+  }
+  return out.replace(/0+$/, '');
 }
 
 export interface SaveData {
@@ -1527,7 +1737,7 @@ export type DecodeResult =
   | { ok: false; reason: string };
 
 export function defaultProfile(): Profile {
-  return { gems: 0, ownedItemIds: [], ownedPawnSkinIds: [], pawnSkinId: 'basic', lessonDone: false, runsStarted: 0, runsWon: 0, settledRun: '' };
+  return { gems: 0, ownedItemIds: [], ownedPawnSkinIds: [], pawnSkinId: 'basic', lessonDone: false, runsStarted: 0, runsWon: 0, settledRun: '', goldEarned: 0, playSecs: 0, knockouts: 0, bossesBeaten: 0, winStreak: 0, earnedAchievements: '' };
 }
 
 export function defaultSave(): SaveData {
@@ -1573,6 +1783,7 @@ function encodeRun(r: RunState): unknown[] {
   return [
     r.seed, r.mapId, r.visited, PHASE_CODE[r.position.phase], r.position.phase === 'stop' ? r.position.nodeId : '', r.position.picks,
     r.gold, r.gems, r.ownedPowerUpIds, r.ownedItemIds, r.pawnSkinId, r.bailoutUsed ? 1 : 0, STATUS_CODE[r.status], r.history.map(encodeHistory), r.ownedPawnSkinIds, r.runNo, r.gemsEarned, r.favors, r.favorsEarned,
+    [r.siegesTried, r.siegeWinBoards, r.dxHits, r.castles, r.ogres, r.tollsPaid, r.feedAll ? 1 : 0, r.flawless ? 1 : 0, r.lessonRun ? 1 : 0, Math.floor(r.playSecs)],
   ];
 }
 
@@ -1580,10 +1791,11 @@ function encodeText(data: SaveData, withMatch: boolean, dropped: boolean): strin
   const p = data.profile;
   const o: Record<string, unknown> = {
     v: SAVE_VERSION,
-    p: [p.gems, p.ownedItemIds, p.ownedPawnSkinIds, p.pawnSkinId, p.lessonDone ? 1 : 0, p.runsStarted, p.runsWon, p.settledRun],
+    p: [p.gems, p.ownedItemIds, p.ownedPawnSkinIds, p.pawnSkinId, p.lessonDone ? 1 : 0, p.runsStarted, p.runsWon, p.settledRun, [p.goldEarned, p.playSecs, p.knockouts, p.bossesBeaten, p.winStreak, p.earnedAchievements]],
   };
   if (data.run) o.r = encodeRun(data.run);
-  if (withMatch && data.match) o.m = [data.match.h, data.match.b, data.match.s, data.match.g];
+  // 5th part: the board accumulators [gold, castles, ogres]. When the snapshot is dropped for size they restart at 0 for that board.
+  if (withMatch && data.match) o.m = data.match.a ? [data.match.h, data.match.b, data.match.s, data.match.g, data.match.a] : [data.match.h, data.match.b, data.match.s, data.match.g];
   if (dropped) o.d = 1;
   return JSON.stringify(o);
 }
@@ -1662,8 +1874,15 @@ function keepKnown(ids: string[], known: ReadonlySet<string>): string[] {
   return out;
 }
 
+function earnedOf(x: unknown): string {
+  if (typeof x !== 'string' || x.length > EARNED_MAX_CHARS || !/^[0-9a-f]*$/.test(x)) bad('profile.earnedAchievements: expected short hex text');
+  return x;
+}
+
 function decodeProfile(x: unknown): Profile {
-  const a = arrOf(x, 8, 'profile');
+  if (Array.isArray(x) && x.length === 8) x = [...x, 0]; // older saves lack the lifetime stats
+  const a = arrOf(x, 9, 'profile');
+  const life = a[8] === 0 ? [0, 0, 0, 0, 0, ''] : arrOf(a[8], 6, 'profile.life');
   const rawItems = strList(a[1], 'profile.items');
   const items = clampItemIds(rawItems);
   const skins = keepKnown(strList(a[2], 'profile.skins'), new Set(PAWN_SKINS.map((i) => i.id)));
@@ -1677,6 +1896,12 @@ function decodeProfile(x: unknown): Profile {
     runsStarted: numIn(a[5], 0, COUNT_MAX, 'profile.runsStarted'),
     runsWon: numIn(a[6], 0, COUNT_MAX, 'profile.runsWon'),
     settledRun: strOf(a[7], 'profile.settledRun'),
+    goldEarned: numIn(life[0], 0, COUNT_MAX, 'profile.goldEarned'),
+    playSecs: numIn(life[1], 0, COUNT_MAX, 'profile.playSecs'),
+    knockouts: numIn(life[2], 0, COUNT_MAX, 'profile.knockouts'),
+    bossesBeaten: numIn(life[3], 0, 7, 'profile.bossesBeaten'),
+    winStreak: numIn(life[4], 0, COUNT_MAX, 'profile.winStreak'),
+    earnedAchievements: earnedOf(life[5]),
   };
 }
 
@@ -1698,8 +1923,9 @@ function drop(reason: string): never {
 }
 
 function decodeRun(x: unknown): RunState {
-  if (Array.isArray(x) && x.length >= 16 && x.length <= 18) x = [...x, ...new Array<number>(19 - x.length).fill(0)]; // older saves lack gemsEarned, favors, favorsEarned
-  const a = arrOf(x, 19, 'run');
+  if (Array.isArray(x) && x.length >= 16 && x.length <= 19) x = [...x, ...new Array<number>(20 - x.length).fill(0)]; // older saves lack gemsEarned, favors, favorsEarned, the counters
+  const a = arrOf(x, 20, 'run');
+  const c = a[19] === 0 ? [0, 0, 0, 0, 0, 0, 1, 1, 0, 0] : arrOf(a[19], 10, 'run.counters'); // no counters saved: zeros, the two 'still true' flags true
   const seed = numIn(a[0], 0, 4294967295, 'run.seed');
   const mapId = strOf(a[1], 'run.mapId');
   const visited = strList(a[2], 'run.visited');
@@ -1724,6 +1950,18 @@ function decodeRun(x: unknown): RunState {
   const gemsEarned = numIn(a[16], 0, GEMS_MAX, 'run.gemsEarned');
   const favors = numIn(a[17], 0, FAVORS_MAX, 'run.favors');
   const favorsEarned = numIn(a[18], 0, FAVORS_MAX, 'run.favorsEarned');
+  const counters = {
+    siegesTried: numIn(c[0], 0, COUNT_MAX, 'run.siegesTried'),
+    siegeWinBoards: numIn(c[1], 0, COUNT_MAX, 'run.siegeWinBoards'),
+    dxHits: numIn(c[2], 0, COUNT_MAX, 'run.dxHits'),
+    castles: numIn(c[3], 0, COUNT_MAX, 'run.castles'),
+    ogres: numIn(c[4], 0, COUNT_MAX, 'run.ogres'),
+    tollsPaid: numIn(c[5], 0, COUNT_MAX, 'run.tollsPaid'),
+    feedAll: flag(c[6], 'run.feedAll'),
+    flawless: flag(c[7], 'run.flawless'),
+    lessonRun: flag(c[8], 'run.lessonRun'),
+    playSecs: numIn(c[9], 0, PLAY_SECS_MAX, 'run.playSecs'),
+  };
 
   if (!(BRANCH_MAP_IDS as readonly string[]).includes(mapId)) drop(`unknown map ${mapId}`);
   const map = generateBranchMap(mapId as BranchMapId, seed);
@@ -1760,7 +1998,7 @@ function decodeRun(x: unknown): RunState {
       if (m[3] !== undefined || m[4] === undefined) bad(`run.history: bad token ${t}`);
       e.ref = m[4];
       if ((type === 'stop' || type === 'leave') && !nodeIds.has(e.ref)) drop(`unknown stop ${e.ref}`);
-      if ((type === 'buy' || type === 'take') && !known.has(e.ref) && RETIRED_ITEM_PRICES[e.ref] === undefined && e.ref !== 'minotaur' && e.ref !== 'fat-purse') drop(`unknown item ${e.ref}`);
+      if ((type === 'buy' || type === 'take') && !known.has(e.ref) && RETIRED_ITEM_PRICES[e.ref] === undefined && !RETIRED_PAWN_SKIN_IDS.includes(e.ref) && e.ref !== 'minotaur' && e.ref !== 'fat-purse') drop(`unknown item ${e.ref}`);
     }
     return e;
   });
@@ -1779,7 +2017,7 @@ function decodeRun(x: unknown): RunState {
 
   return {
     seed, mapId: mapId as BranchMapId, visited, position: { phase, nodeId, picks }, boardIndex, gold, favors, favorsEarned, gems, gemsEarned,
-    ownedPowerUpIds: powerUps, ownedItemIds: items, pawnSkinId: pawn, ownedPawnSkinIds: skins, runNo, bailoutUsed, status, history,
+    ownedPowerUpIds: powerUps, ownedItemIds: items, pawnSkinId: pawn, ownedPawnSkinIds: skins, runNo, bailoutUsed, status, history, ...counters,
   };
 }
 
@@ -1852,7 +2090,8 @@ function checkGameShape(g: Record<string, unknown>, seats: number): void {
 
 /** Throws (caught by the caller) for a snapshot that does not fit the run or cannot be resumed. */
 function decodeMatch(x: unknown, run: RunState): MatchSnapshot {
-  const a = arrOf(x, 4, 'match');
+  const a = Array.isArray(x) && x.length === 5 ? (x as unknown[]) : arrOf(x, 4, 'match'); // a 5th part holds the board accumulators
+  const acc = a.length === 5 ? arrOf(a[4], 3, 'match.a') : [0, 0, 0];
   const g = a[3];
   if (!isObj(g) || !Array.isArray(g.players) || !Array.isArray(g.spaces) || !isObj(g.config) || typeof g.rng !== 'number') bad('match.g: not an engine state');
   const seats = g.players.length;
@@ -1864,6 +2103,7 @@ function decodeMatch(x: unknown, run: RunState): MatchSnapshot {
   if (!Array.isArray(a[1]) || a[1].length !== seats) bad('match.b: one rng state per seat');
   const b = a[1].map((n, i) => numIn(n, 0, 4294967295, `match.b[${i}]`));
   const snap: MatchSnapshot = { h, b, s: numIn(a[2], 0, COUNT_MAX, 'match.s'), g: g as unknown as GameState };
+  if (a.length === 5) snap.a = [numIn(acc[0], 0, GOLD_MAX, 'match.a.gold', false), numIn(acc[1], 0, COUNT_MAX, 'match.a.castles'), numIn(acc[2], 0, COUNT_MAX, 'match.a.ogres')];
   const m = restoreMatch(snap, skills);
   const acting = whoActs(m);
   if (acting) legalIntents(m.game, acting.seat);
@@ -1951,8 +2191,31 @@ export function profileAfterRun(profile: Profile, run: RunState): Profile {
   for (const id of skins) if (id !== 'basic' && !p.ownedPawnSkinIds.includes(id)) p.ownedPawnSkinIds.push(id);
   p.pawnSkinId = run.pawnSkinId;
   p.runsStarted += 1;
-  if (run.status === 'won') p.runsWon += 1;
+  if (run.status === 'won') {
+    p.runsWon += 1;
+    p.winStreak += 1;
+    const bit = BRANCH_MAP_IDS.indexOf(run.mapId);
+    if (bit >= 0) p.bossesBeaten |= 1 << bit;
+  } else {
+    p.winStreak = 0; // a lost or abandoned run
+  }
   return p;
+}
+
+/** The profile with a finished board's lifetime numbers added: gold gained (goldGainFromEvents plus Coin Purse gold) and rivals knocked out. Pure. */
+export function profileAddMatchStats(profile: Profile, add: { goldEarned?: number; knockouts?: number }): Profile {
+  const p = copyProfile(profile);
+  const g = add.goldEarned ?? 0;
+  const k = add.knockouts ?? 0;
+  if (Number.isFinite(g) && g > 0) p.goldEarned = Math.min(COUNT_MAX, p.goldEarned + Math.floor(g));
+  if (Number.isFinite(k) && k > 0) p.knockouts = Math.min(COUNT_MAX, p.knockouts + Math.floor(k));
+  return p;
+}
+
+/** The profile with seconds of active play added (clamped). Pure. */
+export function profileAddPlaySecs(profile: Profile, secs: number): Profile {
+  if (!Number.isFinite(secs) || secs <= 0) return profile;
+  return { ...profile, playSecs: Math.min(COUNT_MAX, profile.playSecs + Math.floor(secs)) };
 }
 
 /**

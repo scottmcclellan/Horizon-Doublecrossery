@@ -109,7 +109,7 @@ test('encodeSave/decodeSave round-trips gemsEarned (17th element, SAVE_VERSION 2
       assert.equal(d.data.run.gemsEarned, run.gemsEarned);
       assert.deepEqual(d.data.run, run);
       const arr = unpack(text).r;
-      assert.ok(Array.isArray(arr) && arr.length === 19, 'run encodes as 19 elements');
+      assert.ok(Array.isArray(arr) && arr.length === 20, 'run encodes as 20 elements');
     }
   }
   // mid-run (playing) round trip with earned > 0 and spent gems
@@ -118,13 +118,13 @@ test('encodeSave/decodeSave round-trips gemsEarned (17th element, SAVE_VERSION 2
   assert.equal(d.data.run.gemsEarned, 6);
 });
 
-test('a legacy 16-element run decodes with gemsEarned 0 and re-encodes as 19', () => {
+test('a legacy 16-element run decodes with gemsEarned 0 and re-encodes as 20', () => {
   let s = matchResult(createRun(8), { won: true, siegeWins: 1 });
   const text = encodeSave(saveFromRun(defaultProfile(), s, null));
   const parsed = unpack(text);
   const path = [];
   const find = (o) => {
-    if (Array.isArray(o) && o.length === 19 && typeof o[0] === 'number' && typeof o[1] === 'string') return o;
+    if (Array.isArray(o) && o.length === 20 && typeof o[0] === 'number' && typeof o[1] === 'string') return o;
     if (o && typeof o === 'object') for (const k of Object.keys(o)) { const r = find(o[k]); if (r) { path.push(k); return r; } }
     return null;
   };
@@ -144,7 +144,7 @@ test('a garbage gemsEarned is rejected, not clamped', () => {
   const s = createRun(4);
   const parsed = unpack(encodeSave(saveFromRun(defaultProfile(), s, null)));
   const find = (o) => {
-    if (Array.isArray(o) && o.length === 19 && typeof o[1] === 'string') return o;
+    if (Array.isArray(o) && o.length === 20 && typeof o[1] === 'string') return o;
     if (o && typeof o === 'object') for (const k of Object.keys(o)) { const r = find(o[k]); if (r) return r; }
     return null;
   };

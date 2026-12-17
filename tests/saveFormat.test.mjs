@@ -65,7 +65,7 @@ test('200 varied run states round trip deep-equal and fit; sizes reported', () =
   const sizes = [];
   const kinds = new Set();
   for (const run of runs) {
-    const profile = { ...defaultProfile(), gems: 7, ownedItemIds: [PERMANENT_ITEMS[0].id], ownedPawnSkinIds: [PAWN_SKINS[1].id], pawnSkinId: PAWN_SKINS[1].id, lessonDone: true, runsStarted: 2, runsWon: 1 };
+    const profile = { ...defaultProfile(), gems: 7, ownedItemIds: [PERMANENT_ITEMS[0].id], ownedPawnSkinIds: [], pawnSkinId: 'basic', lessonDone: true, runsStarted: 2, runsWon: 1 }; // every old skin is retired, only 'basic' exists
     const data = saveFromRun(profile, run, null);
     const text = encodeSave(data);
     assert.ok(text.length <= SAVE_MAX_CHARS);
@@ -213,16 +213,19 @@ test('helpers: profileAfterRun, createRunFromProfile', () => {
   assert.equal(s.gems, 30);
   assert.deepEqual(s.ownedItemIds, [PERMANENT_ITEMS[0].id]);
   // pawn skins owned out of run carry into the run and back into the profile
-  const base = { ...p0, runsStarted: 1, gems: 100, ownedPawnSkinIds: ['wyrm'], pawnSkinId: 'wyrm' };
+  // (the shipped skins are all retired, so a stand-in id proves the pure carry; decode then drops the unknown id with no gem change)
+  const base = { ...p0, runsStarted: 1, gems: 100, ownedPawnSkinIds: ['hero-test'], pawnSkinId: 'hero-test' };
   const r = createRunFromProfile(3, base);
-  assert.equal(r.pawnSkinId, 'wyrm');
-  assert.deepEqual(r.ownedPawnSkinIds, ['basic', 'wyrm']);
+  assert.equal(r.pawnSkinId, 'hero-test');
+  assert.deepEqual(r.ownedPawnSkinIds, ['basic', 'hero-test']);
   const after = profileAfterRun(base, r);
   assert.equal(after.gems, r.gems);
-  assert.equal(after.pawnSkinId, 'wyrm');
-  assert.ok(after.ownedPawnSkinIds.includes('wyrm'));
+  assert.equal(after.pawnSkinId, 'hero-test');
+  assert.ok(after.ownedPawnSkinIds.includes('hero-test'));
   assert.equal(after.runsStarted, 2);
-  assert.deepEqual(decodeSave(encodeSave(saveFromRun(after, null, null))).data.profile, after);
+  const reloaded = decodeSave(encodeSave(saveFromRun(after, null, null))).data.profile;
+  assert.deepEqual(reloaded, { ...after, ownedPawnSkinIds: [], pawnSkinId: 'basic' });
+  assert.equal(reloaded.gems, after.gems);
 });
 
 test('match snapshot: restore + continue is identical for 30 matches incl. the lesson', () => {
@@ -280,7 +283,7 @@ test('full save with a mid-match snapshot: sizes over 2-4 seats, 12/16/20 spaces
       const run = runWithSeats(n);
       const snap = snapshotMatch(m);
       matchSizes.push(JSON.stringify(snap).length);
-      const profile = { ...defaultProfile(), gems: 99, ownedItemIds: PERMANENT_ITEMS.map((i) => i.id), ownedPawnSkinIds: PAWN_SKINS.slice(1).map((i) => i.id), pawnSkinId: 'tower', lessonDone: true, runsStarted: 12, runsWon: 5 };
+      const profile = { ...defaultProfile(), gems: 99, ownedItemIds: PERMANENT_ITEMS.map((i) => i.id), ownedPawnSkinIds: PAWN_SKINS.slice(1).map((i) => i.id), pawnSkinId: 'basic', lessonDone: true, runsStarted: 12, runsWon: 5 };
       const text = encodeSave(saveFromRun(profile, run, snap));
       assert.ok(text.length <= SAVE_MAX_CHARS);
       sizes.push(text.length);
@@ -401,7 +404,7 @@ test('a saved run holding the retired minotaur skin id is kept with the basic pa
     assert.deepEqual(again.data, r.data, name);
   }
   const owned = rt(base); variants.owned(owned);
-  assert.deepEqual(decodeSave(seal(owned)).data.run.ownedPawnSkinIds, ['basic', 'wyrm'], 'other skins stay');
+  assert.deepEqual(decodeSave(seal(owned)).data.run.ownedPawnSkinIds, ['basic'], 'wyrm is retired too, so only basic stays');
   // other unknown history refs still drop the run
   const bad = rt(base); bad.r[13] = ['b1:ghost'];
   assert.equal(decodeSave(seal(bad)).data.run, null);

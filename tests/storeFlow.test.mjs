@@ -5,7 +5,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { createGame, netWorth } from '../scripts/core/rules.ts';
 import { GAME_DATA } from '../scripts/core/data.ts';
 import {
-  PAWN_SKINS, PERMANENT_ITEMS, LADDER, itemPrice, itemLevel, itemMaxLevel, mergeItemIds, defaultProfile, profileBuyItem, profileAfterRun, createRunFromProfile, matchResult, saveFromRun, encodeSave, decodeSave,
+  PAWN_SKINS, RETIRED_PAWN_SKIN_IDS, PERMANENT_ITEMS, LADDER, itemPrice, itemLevel, itemMaxLevel, mergeItemIds, defaultProfile, profileBuyItem, profileAfterRun, createRunFromProfile, matchResult, saveFromRun, encodeSave, decodeSave,
 } from '../scripts/core/runData.ts';
 
 const read = (rel) => fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8').split('\r\n').join('\n');
@@ -67,7 +67,7 @@ test('store (source): opening needs no match; a stray open with a match just sho
 
 test('store (data): the store lists the eight permanent upgrades on page 1 and one Coming soon entry on page 2 (miniatures off), and no minotaur anywhere', () => {
   assert.equal(PERMANENT_ITEMS.length, 8);
-  assert.equal(PAWN_SKINS.length, 5);
+  assert.equal(PAWN_SKINS.length, 1, 'wyrm, goblin, ogre and tower were retired; only the basic pawn is left');
   assert.equal(PAWN_SKINS[0].id, 'basic');
   assert.ok(!PAWN_SKINS.some((s) => /minotaur/i.test(s.id + s.name + s.description + s.model)));
   assert.ok(/const STORE_ROWS = 10;/.test(HUD));
@@ -86,7 +86,7 @@ test('store (data): the store lists the eight permanent upgrades on page 1 and o
 // ---- Gem Store: miniatures off (real evaluation of the sliced DcHud functions) ----
 
 /** Evaluates the real storePages / storeRow / tapStoreBuy source from DcHud.ts with the switch set to `forSale`. */
-function hudStore(forSale) {
+function hudStore(forSale, skins = PAWN_SKINS) {
   const fn = (sig, header) => {
     const src = body(HUD, sig) + '\n}';
     return stripTypeScriptTypes(src.replace(header[0], header[1]));
@@ -99,7 +99,7 @@ function hudStore(forSale) {
   ].join('\n');
   const names = ['PERMANENT_ITEMS', 'PAWN_SKINS', 'itemPrice', 'itemLevel', 'itemMaxLevel', 'profileBuyItem', 'mergeItemIds', 'STORE_ROWS', 'MINIATURES_FOR_SALE',
     'STOP_CARD_BORDER', 'STOP_CARD_BORDER_PICKED', 'STOP_DIM_ON', 'STOP_DIM_OFF', 'STORE_BORDER_OWNED'];
-  const vals = [PERMANENT_ITEMS, PAWN_SKINS, itemPrice, itemLevel, itemMaxLevel, profileBuyItem, mergeItemIds, 10, forSale, 'B', 'BP', 'DON', 'DOFF', 'BO'];
+  const vals = [PERMANENT_ITEMS, skins, itemPrice, itemLevel, itemMaxLevel, profileBuyItem, mergeItemIds, 10, forSale, 'B', 'BP', 'DON', 'DOFF', 'BO'];
   return new Function(...names, `${code}\nreturn {storePages, storeRow, tapStoreBuy};`)(...vals);
 }
 const fakeHud = (profile, page, funcs) => {
@@ -128,7 +128,8 @@ test('store (miniatures off): no pawn miniature name or id appears on any page',
     assert.ok(!all.some((e) => e.id === sk.id || e.name === sk.name || e.desc.includes(sk.name)), sk.name);
   }
   assert.ok(!all.some((e) => e.skin), 'no skin entry on any page');
-  assert.ok(PAWN_SKINS.some((s) => s.name === 'Wyrm Miniature') && PAWN_SKINS.some((s) => s.name === 'Goblin Miniature'), 'the named examples exist, so the absence check means something');
+  // the four old miniatures are retired: they are gone from the data, so no page can list them, with the switch off or on
+  for (const id of RETIRED_PAWN_SKIN_IDS) assert.ok(!PAWN_SKINS.some((s) => s.id === id) && !all.some((e) => e.id === id), `${id} is retired`);
 });
 
 test('store (miniatures off): the Coming soon row has no price, gem, button label, buy or owned state', () => {
@@ -217,11 +218,18 @@ test('store (miniatures off): the More button still cycles between exactly two p
 test('store (miniatures on): forcing the switch true brings the figurines back and they can be bought and equipped', () => {
   const f = hudStore(true);
   const pages = f.storePages();
-  assert.equal(pages.length, 2);
-  assert.equal(pages[0].length, 10);
+  assert.equal(pages.length, 1, 'eight upgrades plus the basic pawn fit one page');
+  assert.equal(pages[0].length, 9);
   assert.ok(!pages.flat().some((e) => e.soon));
   assert.deepEqual(pages.flat().filter((e) => e.skin).map((e) => e.id), PAWN_SKINS.map((s) => s.id));
-  const sk = PAWN_SKINS.find((s) => s.id !== 'basic');
+  // no purchasable skin ships any more, so a stand-in skin drives the buy and equip path
+  const sk = { id: 'hero-test', name: 'Test Hero', description: 'A stand-in.', price: 30, model: 'pawn_hero_test' };
+  const f2 = hudStore(true, [...PAWN_SKINS, sk]);
+  return buyStandIn(f2, sk);
+});
+
+function buyStandIn(f, sk) {
+  const pages = f.storePages();
   const pi = pages.findIndex((pg) => pg.some((e) => e.id === sk.id)); // eight upgrades plus the first figurines fill page 1; this one may sit on either page
   assert.ok(pi >= 0);
   const h = fakeHud({ ...defaultProfile(), gems: sk.price + 5 }, pi, f);
@@ -230,16 +238,16 @@ test('store (miniatures on): forcing the switch true brings the figurines back a
   assert.equal(h.profile.gems, 5);
   assert.deepEqual(h.profile.ownedPawnSkinIds, [sk.id]);
   assert.equal(h.profile.pawnSkinId, sk.id);
-});
+}
 
-test('store (miniatures off): a profile that owns and has equipped a skin loads and saves unchanged', () => {
-  const sk = PAWN_SKINS.find((s) => s.id !== 'basic');
+test('store (miniatures off): a profile that owns and has equipped a retired skin loads with basic and the same gems; taps leave it alone', () => {
+  const sk = { id: RETIRED_PAWN_SKIN_IDS[0] };
   const profile = { ...defaultProfile(), gems: 12, ownedPawnSkinIds: [sk.id], pawnSkinId: sk.id, lessonDone: true };
   const d = decodeSave(encodeSave(saveFromRun(profile, null, null)));
   assert.equal(d.ok, true);
-  assert.deepEqual(d.data.profile.ownedPawnSkinIds, [sk.id]);
-  assert.equal(d.data.profile.pawnSkinId, sk.id);
-  assert.equal(d.data.profile.gems, 12);
+  assert.deepEqual(d.data.profile.ownedPawnSkinIds, [], 'the retired skin is dropped');
+  assert.equal(d.data.profile.pawnSkinId, 'basic');
+  assert.equal(d.data.profile.gems, 12, 'no refund and no loss');
   // tapping around the store with that profile leaves it alone
   const f = hudStore(false);
   const h = fakeHud(profile, 1, f);

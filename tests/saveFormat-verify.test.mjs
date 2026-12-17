@@ -481,7 +481,8 @@ test('6. profileAfterRun and createRunFromProfile', () => {
   const dec = decodeSave(encodeSave(saveFromRun(prof, run, null)));
   assert.equal(dec.data.run.gems, 33);
   // skin
-  const withSkin = { ...p0, ownedPawnSkinIds: PAWN_SKINS.filter((x) => x.id !== 'basic').slice(0, 1).map((x) => x.id) };
+  // (no purchasable skin ships any more: a stand-in id proves the pure carry through createRunFromProfile and profileAfterRun)
+  const withSkin = { ...p0, ownedPawnSkinIds: ['hero-test'] };
   withSkin.pawnSkinId = withSkin.ownedPawnSkinIds[0];
   const rs = createRunFromProfile(8, { ...withSkin, runsStarted: 1 });
   assert.equal(rs.pawnSkinId, withSkin.pawnSkinId);

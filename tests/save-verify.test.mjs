@@ -200,7 +200,7 @@ test('size of late-game saves: 120 states incl. 4 seats with castles and many og
       drainEvents(m);
       k++;
       if (k < 30 || k % 3 !== 0) continue;
-      const profile = { ...defaultProfile(), gems: 99, ownedItemIds: PERMANENT_ITEMS.map((x) => x.id), ownedPawnSkinIds: PAWN_SKINS.slice(1).map((x) => x.id), pawnSkinId: PAWN_SKINS[1].id, lessonDone: true, runsStarted: 30, runsWon: 9, settledRun: '9999:99' };
+      const profile = { ...defaultProfile(), gems: 99, ownedItemIds: PERMANENT_ITEMS.map((x) => x.id), ownedPawnSkinIds: PAWN_SKINS.slice(1).map((x) => x.id), pawnSkinId: 'basic', lessonDone: true, runsStarted: 30, runsWon: 9, settledRun: '9999:99' };
       const full = { ...run, history: run.history, ownedPowerUpIds: POWER_UPS.map((x) => x.id), ownedItemIds: PERMANENT_ITEMS.map((x) => x.id) };
       const snap = snapshotMatch(m);
       let text;

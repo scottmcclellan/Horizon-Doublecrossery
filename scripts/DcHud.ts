@@ -33,14 +33,14 @@ import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionE
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {carryWorth, netWorth, seatMod, unitBonus} from './core/rules';
-import {RUN_ECONOMY, BOSS_PACK, bossArtKeyFor, bossNameFor, bossPowerText, LESSON_DONE_LINE, LESSON_SEED,LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeItemIds, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
+import {RUN_ECONOMY, BOSS_PACK, bossArtKeyFor, bossNameFor, bossPowerText, LESSON_DONE_LINE, LESSON_SEED,LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeAchievements, mergeItemIds, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
 import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
 import type {Match, MatchEvent} from './core/matchController';
 import {BOSS_CARD_FALLBACK_KEY, buildMatchView, cardSpriteKeyIn, chamberNameAt} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, bossTileKeyForName, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leanPursesCut, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
+import {BOSS_RESTRICTIONS, COIN_PURSE, addRunPlaySecs, bossTileKeyForName, buildsFromEvents, foldMatchIntoRun, goldGainFromEvents, profileAddMatchStats, profileAddPlaySecs, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leanPursesCut, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
 import type {BranchNode, LessonCard, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {GameState, Intent, LegalIntent, Seat} from './core/types';
@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-17-art-41';
+const BUILD_STAMP = '2026-12-17-art-42';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -4490,6 +4490,12 @@ export class DcHud extends Component {
   private runCanAdvance: boolean = false;
   /** Siege wins by the person on the run board being played; reset at each board start and paid out by runOnEnd. */
   private boardSiegeWins: number = 0;
+  /** Gold the person gained from rules events on the board being played (goldGainFromEvents), castles and ogres placed; reset at each board start, folded in by runOnEnd. */
+  private boardGold: number = 0;
+  private boardCastles: number = 0;
+  private boardOgres: number = 0;
+  /** Seconds of active play not yet added to the run and profile (whole seconds move over). */
+  private playFrac: number = 0;
   /** Index of the last siege victory painting shown, so the same one never appears twice in a row (display only; not the game RNG). */
   private lastHeroIdx: number = -1;
   private lastBribeHeroIdx: number = -1;
@@ -4775,6 +4781,9 @@ export class DcHud extends Component {
     this.variant = variant;
     this.runCanAdvance = false;
     this.boardSiegeWins = 0;
+    this.boardGold = 0;
+    this.boardCastles = 0;
+    this.boardOgres = 0;
     this.liveSnap = null;
     this.stopOn = false;
     this.stopPicked = null;
@@ -5798,6 +5807,7 @@ export class DcHud extends Component {
       const e = this.stopPickedEntry(offer);
       if (e === null || !stopEntrySelectable(e)) return;
       const next = e.kind === 'purse' ? buyCoinPurse(run) : buyPowerUp(run, e.id);
+      if (e.kind === 'purse') this.profile = profileAddMatchStats(this.profile, {goldEarned: COIN_PURSE.gold});
       this.run = next;
       this.sessionEconomy = true;
       this.saveRun();
@@ -6480,6 +6490,12 @@ export class DcHud extends Component {
         if (m.event.dice.length > 1) this.tickerSub = `${m.event.dice.join(' + ')} = ${m.event.total}`;
       }
       if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) this.boardSiegeWins += 1;
+      if (this.tut === null) {
+        this.boardGold += goldGainFromEvents([m.event], match.humanSeat);
+        const built = buildsFromEvents([m.event], match.humanSeat);
+        this.boardCastles += built.castles;
+        this.boardOgres += built.ogres;
+      }
       if (!humanOut && (p === null || p.battle === null)) {
         // siege won/lost, bribes, tolls, castles, thief...; events after the move wait for the pawn to arrive
         if (i > lastMoved && lastMoved >= 0) this.heldSounds.push({e: step[i]!, step});
@@ -6569,6 +6585,17 @@ export class DcHud extends Component {
     if (Math.abs(v - vm.rollPulseOpacity) >= ROLL_PULSE_EPS) vm.rollPulseOpacity = v;
   }
 
+  /** Active play time: counts while a board is on screen and not over; whole seconds go to the profile and, on a run in play, to the run. */
+  private tickPlaySecs(dt: number): void {
+    if (this.match === null || this.ended || this.stopOn || this.mapOn || !(dt > 0)) return;
+    this.playFrac += Math.min(dt, 1);
+    if (this.playFrac < 1) return;
+    const whole = Math.floor(this.playFrac);
+    this.playFrac -= whole;
+    this.profile = profileAddPlaySecs(this.profile, whole);
+    if (this.run !== null && this.run.status === 'playing') this.run = addRunPlaySecs(this.run, whole);
+  }
+
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
     this.tapClock += ev.deltaTime;
@@ -6598,6 +6625,7 @@ export class DcHud extends Component {
       }
       return;
     }
+    this.tickPlaySecs(ev.deltaTime);
     if (this.payoutDelay >= 0) {
       this.payoutDelay -= ev.deltaTime;
       if (this.payoutDelay < 0 && this.match !== null && this.ended && !this.stopOn && !this.mapOn && (this.viewModel.showEnd || this.viewModel.runEndShow)) dcFeedback('payout');
@@ -6963,7 +6991,10 @@ export class DcHud extends Component {
       const goldAfter = goldAfterWin(run, match !== null ? carryWorth(match.game, match.humanSeat) : humanCoins, humanWon);
       const ownKos = match !== null ? ownKnockouts(match.game, match.humanSeat) : 0;
       const bailoutUsed = match !== null && (match.game.bailouts ?? []).includes(match.humanSeat);
-      this.run = runMatchResult(run, {won: humanWon, siegeWins: this.boardSiegeWins, goldAfter, ownKnockouts: ownKos, bailoutUsed});
+      let next = runMatchResult(run, {won: humanWon, siegeWins: this.boardSiegeWins, goldAfter, ownKnockouts: ownKos, bailoutUsed});
+      if (match !== null) next = foldMatchIntoRun(next, match.game, match.humanSeat, humanWon, {castles: this.boardCastles, ogres: this.boardOgres}, this.lesson !== null || this.variant?.lessonBoard === true);
+      this.run = next;
+      this.profile = profileAddMatchStats(this.profile, {goldEarned: this.boardGold, knockouts: ownKos});
       // goldAfter replaces the purse; the payout sound plays when the person came out ahead (a smaller purse is not shown as a gain)
       this.payoutDue = (humanWon && goldAfter > run.gold) || (this.run.status !== 'playing' && this.run.gemsEarned > 0);
       console.log(`[DcRun] result board=${board} won=${humanWon} gems=${this.run.gems} status=${this.run.status}`);
@@ -7185,7 +7216,7 @@ export class DcHud extends Component {
 
   // ---- Run save (the string is built by core/runData encodeSave; DcGameComponent stores it) ----
 
-  /** Sends the save: the profile plus the run in play (and its board snapshot). A snapshot that would not fit the storage limit is left out. */
+  /** Sends the save: the profile plus the run in play (and its board snapshot). A snapshot that would not fit the storage limit is left out; its board accumulators (snap.a) go with it, so that board's gold/castle/ogre counts restart at 0 on resume. */
   private writeSave(run: RunState | null, snap: MatchSnapshot | null): void {
     try {
       let text = encodeSave(saveFromRun(this.profile, run, snap));
@@ -7211,6 +7242,7 @@ export class DcHud extends Component {
     if (SAVE_SNAPSHOT_ENABLED) {
       try {
         snap = snapshotMatch(match);
+        snap.a = [this.boardGold, this.boardCastles, this.boardOgres];
       } catch (e) {
         console.log(`[DcSave] hud snapshot failed ${e instanceof Error ? e.message : String(e)}`);
       }
@@ -7279,7 +7311,12 @@ export class DcHud extends Component {
     const items = mergeItemIds(this.profile.ownedItemIds, loaded.ownedItemIds);
     const skins = [...this.profile.ownedPawnSkinIds];
     for (const id of loaded.ownedPawnSkinIds) if (!skins.includes(id)) skins.push(id);
-    this.profile = {...this.profile, gems: this.profile.gems + loaded.gems, ownedItemIds: items, ownedPawnSkinIds: skins, lessonDone: this.profile.lessonDone || loaded.lessonDone};
+    const cur = this.profile;
+    this.profile = {
+      ...cur, gems: cur.gems + loaded.gems, ownedItemIds: items, ownedPawnSkinIds: skins, lessonDone: cur.lessonDone || loaded.lessonDone,
+      goldEarned: Math.max(cur.goldEarned, loaded.goldEarned), playSecs: Math.max(cur.playSecs, loaded.playSecs), knockouts: Math.max(cur.knockouts, loaded.knockouts),
+      winStreak: Math.max(cur.winStreak, loaded.winStreak), bossesBeaten: cur.bossesBeaten | loaded.bossesBeaten, earnedAchievements: mergeAchievements(cur.earnedAchievements, loaded.earnedAchievements),
+    };
     setLessonDone(this.profile.lessonDone);
     const live = this.run;
     if (live !== null) {
@@ -7311,8 +7348,13 @@ export class DcHud extends Component {
         const variant: MatchVariant = {label: 'dungeon run', players: setup.players, config: setup.config, personas: setup.personas, skills: setup.skills ?? [], lessonBoard: restored === null && run.boardIndex === 1 && !isLessonDone()};
         this.logRunNode(run);
         console.log(`[DcSave] hud resume board=${run.boardIndex} snapshot=${restored !== null ? 'yes' : 'no'}`);
-        this.startMatch(setup.players, variant, restored);
+        this.startMatch(setup.players, variant, restored); // startMatch zeroes the board accumulators; a snapshot carries them back
         this.liveSnap = restored !== null ? snap : null;
+        if (restored !== null && snap !== null && snap.a !== undefined) {
+          this.boardGold = snap.a[0];
+          this.boardCastles = snap.a[1];
+          this.boardOgres = snap.a[2];
+        }
         const game = this.match !== null ? this.match.game : null;
         const human = this.match !== null ? this.match.humanSeat : 0;
         if (restored !== null && game !== null) this.boardSiegeWins = game.stats.siegeLog.filter((e) => e.att === human && e.win).length;

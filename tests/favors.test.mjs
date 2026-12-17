@@ -359,13 +359,13 @@ test('end of run: leftover Favors convert to gems at 2 per gem (floor), once, fo
   assert.equal(favorGems(l.favors), Math.floor(l.favors / 2));
 });
 
-test('save: version stays 2, the run array has 19 elements (favors at 17, favorsEarned at 18), full round trip', () => {
+test('save: version stays 2, the run array has 20 elements (favors at 17, favorsEarned at 18, counters at 19), full round trip', () => {
   assert.equal(SAVE_VERSION, 2);
   let s = toStop(3, 1);
   s = { ...s, favors: 9 };
   const text = encodeSave(saveFromRun(defaultProfile(), s, null));
   const arr = findRunArray(unpack(text));
-  assert.equal(arr.length, 19);
+  assert.equal(arr.length, 20);
   assert.equal(arr[17], 9);
   assert.equal(arr[18], s.favorsEarned);
   const back = roundTrip(s);
@@ -377,12 +377,12 @@ test('save: version stays 2, the run array has 19 elements (favors at 17, favors
   assert.deepEqual(roundTrip(spent), spent);
 });
 
-test('save compatibility: 16, 17 and 18 element runs load padded with zeros; 19 is current; bad or longer arrays are refused', () => {
+test('save compatibility: 16, 17, 18 and 19 element runs load padded with zeros; 20 is current; bad or longer arrays are refused', () => {
   const s = { ...toStop(5, 1), favors: 6, gemsEarned: 5 };
   const parsed = unpack(encodeSave(saveFromRun(defaultProfile(), s, null)));
   const arr = findRunArray(parsed);
   const full = [...arr];
-  for (const len of [16, 17, 18]) {
+  for (const len of [16, 17, 18, 19]) {
     arr.length = 0;
     arr.push(...full.slice(0, len));
     const d = decodeSave(repack(parsed));
@@ -390,10 +390,10 @@ test('save compatibility: 16, 17 and 18 element runs load padded with zeros; 19 
     const r = d.data.run;
     assert.ok(r !== null, `length ${len} keeps the run`);
     assert.equal(r.favors, len >= 18 ? s.favors : 0);
-    assert.equal(r.favorsEarned, 0, 'index 18 is always padded here');
+    assert.equal(r.favorsEarned, len >= 19 ? s.favorsEarned : 0, 'index 18 is padded below 19 elements');
     assert.equal(r.gemsEarned, len >= 17 ? s.gemsEarned : 0);
     assert.equal(r.gold, s.gold);
-    assert.equal(findRunArray(unpack(encodeSave(d.data))).length, 19, 're-encodes as 19');
+    assert.equal(findRunArray(unpack(encodeSave(d.data))).length, 20, 're-encodes as 20');
   }
   // too short, too long, and garbage Favor values do not yield a run
   for (const mutate of [(a) => { a.length = 15; }, (a) => { a.push(0); }, (a) => { a[17] = -1; }, (a) => { a[18] = 'x'; }, (a) => { a[17] = 1.5; }]) {
