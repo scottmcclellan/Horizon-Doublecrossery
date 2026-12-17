@@ -452,6 +452,8 @@
         </Grid>
         <Button Style="{StaticResource DcPlateBtn}" Margin="90,1210,0,0" Width="900" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showToggles, Converter={StaticResource BoolToVis}}"
                 Command="{Binding events.onToggleHaptics}">
+          <TextBlock Margin="4,0,0,0" FontSize="60" Text="{Binding hapticsLabel}" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Margin="0,2,0,0" FontSize="60" Text="{Binding hapticsLabel}" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
           <TextBlock Text="{Binding hapticsLabel}" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
         <Grid Margin="90,820,0,0" Width="900" Height="705" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
@@ -491,14 +493,20 @@
         <TextBlock Margin="0,1960,0,0" HorizontalAlignment="Center" VerticalAlignment="Top" Text="{Binding bestiaryCount}" FontSize="54" Foreground="#FFF3E6C8" IsHitTestVisible="False"/>
         <Button Style="{StaticResource DcPlateBtn}" Margin="70,2060,0,0" Width="280" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onBestiaryPrev}">
+          <TextBlock Margin="4,0,0,0" FontSize="56" Text="&#x25C0; Prev" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Margin="0,2,0,0" FontSize="56" Text="&#x25C0; Prev" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
           <TextBlock Text="&#x25C0; Prev" FontSize="56" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
         <Button Style="{StaticResource DcPlateBtn}" Margin="400,2060,0,0" Width="280" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onBestiaryBack}">
+          <TextBlock Margin="4,0,0,0" FontSize="56" Text="Back" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Margin="0,2,0,0" FontSize="56" Text="Back" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
           <TextBlock Text="Back" FontSize="56" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
         <Button Style="{StaticResource DcPlateBtn}" Margin="730,2060,0,0" Width="280" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onBestiaryNext}">
+          <TextBlock Margin="4,0,0,0" FontSize="56" Text="Next &#x25B6;" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Margin="0,2,0,0" FontSize="56" Text="Next &#x25B6;" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
           <TextBlock Text="Next &#x25B6;" FontSize="56" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
         </Button>
       </Grid>
