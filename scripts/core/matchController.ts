@@ -16,6 +16,7 @@
 import { chooseIntent, createBotRng } from './ai';
 import { aiNameFor } from './ai-seats';
 import { createRng } from './rng';
+import type { Rng } from './rng';
 import { applyIntent, createGame, legalIntents, restore, snapshot } from './rules';
 import type { CreateGameOptions } from './rules';
 import type { EndReason, EventType, GameEvent, GameState, Intent, LegalIntent, Seat, Snapshot } from './types';
@@ -293,25 +294,18 @@ export type WinChanceHistory = WinChanceSample[];
 /** Intents one rollout may play per allowed turn, a backstop so a turn that never ends cannot hang an estimate. */
 export const ROLLOUT_INTENTS_PER_TURN: number = 60;
 
-/** A uint32 from the position: same state gives the same seed (rng word, round, turn, and each seat's cash and place). */
-export function winChanceSeed(state: GameState): number {
-  let h = 0x6f64d5 ^ (state.rng >>> 0);
-  const mix = (v: number): void => {
-    h = Math.imul(h ^ (v | 0) ^ (h >>> 15), 0x2c1b3c6d);
-    h = (h ^ (h >>> 13)) >>> 0;
-  };
-  mix(state.round);
-  mix(state.turn);
-  for (const p of state.players) {
-    mix(p.seat);
-    mix(p.coins ?? 0);
-    mix(p.pos ?? 0);
-  }
+/** A uint32 from (match seed, round, rollout index): the web version's rolloutSeed, bit for bit. */
+export function rolloutSeed(matchSeed: number, round: number, index: number): number {
+  let h = (matchSeed >>> 0) ^ 0x6f64d5;
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (round + 1) * 0x9e3779b1, 0x297a2d39);
+  h = Math.imul(h ^ (h >>> 13) ^ (index + 1) * 0x85ebca6b, 0xc2b2ae35);
   return (h ^ (h >>> 16)) >>> 0;
 }
 
 /** Winner of one bot rollout from `state` (never mutated; null = knocked out of the picture, capped or rejected). */
-function playRollout(state: GameState, seed: number, maxTurns: number): Seat | null {
+function playRollout(state: GameState, rolloutRng: Rng, maxTurns: number): Seat | null {
+  const seed = Math.floor(rolloutRng.next() * 4294967296) >>> 0; // the web Rollout's one seed draw
   let s = cloneDeep(state);
   s.rng = seed;
   const bots = s.players.map((p) => createBotRng(seed, p.seat));
@@ -341,22 +335,19 @@ export interface WinChanceJob {
   readonly completed: number;
   readonly done: boolean;
   step(n: number): void;
-  /** Win share per seat so far (sums to 1 once any rollout produced a winner; otherwise an even split of live seats). */
+  /** Win share per seat so far (sums to 1 once any rollout produced a winner; all zeros if none did, as the web does). */
   result(): number[];
 }
 
-/** Start an estimate of `state` (copied now, so later play cannot change it). Default 60 rollouts, 3000-turn cap. */
-export function startWinChance(state: GameState, rollouts: number = GAME_DATA.odds.rollouts): WinChanceJob {
+/** Start an estimate of `state` (copied now, so later play cannot change it). Default 60 rollouts, 3000-turn cap. `matchSeed` is the web's match seed (the bot seed). */
+export function startWinChance(state: GameState, matchSeed: number, rollouts: number = GAME_DATA.odds.rollouts): WinChanceJob {
   const snap = cloneDeep(state);
-  const seed = winChanceSeed(snap);
   const wins = snap.players.map(() => 0);
   const maxTurns = GAME_DATA.odds.maxTurnsPerRollout;
   let completed = 0;
   const result = (): number[] => {
-    const total = wins.reduce((a, b) => a + b, 0);
-    if (total > 0) return snap.players.map((p, i) => (p.out ? 0 : wins[i] / total));
-    const live = snap.players.filter((p) => !p.out).length;
-    return snap.players.map((p) => (p.out || live === 0 ? 0 : 1 / live));
+    const total = wins.reduce((x, y) => x + y, 0) || 1; // the web's `sum || 1`: no winners gives all zeros
+    return snap.players.map((p, i) => (p.out ? 0 : wins[i] / total));
   };
   return {
     total: rollouts,
@@ -365,7 +356,7 @@ export function startWinChance(state: GameState, rollouts: number = GAME_DATA.od
     step(n: number): void {
       const end = Math.min(rollouts, completed + Math.max(0, Math.floor(n)));
       while (completed < end) {
-        const w = playRollout(snap, rolloutSeedOf(seed, completed), maxTurns);
+        const w = playRollout(snap, createRng(rolloutSeed(matchSeed, snap.round, completed)), maxTurns);
         if (w !== null) wins[w] += 1;
         completed += 1;
       }
@@ -374,21 +365,14 @@ export function startWinChance(state: GameState, rollouts: number = GAME_DATA.od
   };
 }
 
-function rolloutSeedOf(seed: number, index: number): number {
-  let h = (seed >>> 0) ^ (index + 1) * 0x9e3779b1;
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
-  h = Math.imul(h ^ (h >>> 13), 0x297a2d39);
-  return (h ^ (h >>> 16)) >>> 0;
-}
-
 /** The whole estimate at once: win chance per seat (sums to 1, knocked-out seats 0). Deterministic in the state. */
-export function estimateWinChance(state: GameState, rollouts: number = GAME_DATA.odds.rollouts): number[] {
-  const job = startWinChance(state, rollouts);
+export function estimateWinChance(state: GameState, matchSeed: number, rollouts: number = GAME_DATA.odds.rollouts): number[] {
+  const job = startWinChance(state, matchSeed, rollouts);
   job.step(rollouts);
   return job.result();
 }
 
-/** Same, taking a Match. */
-export function estimateMatchWinChance(match: Match, rollouts: number = GAME_DATA.odds.rollouts): number[] {
-  return estimateWinChance(match.game, rollouts);
+/** Same, taking a Match (which does not store its seed, so the caller passes it). */
+export function estimateMatchWinChance(match: Match, matchSeed: number, rollouts: number = GAME_DATA.odds.rollouts): number[] {
+  return estimateWinChance(match.game, matchSeed, rollouts);
 }
