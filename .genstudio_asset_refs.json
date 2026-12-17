@@ -9953,6 +9953,34 @@
       "republishFrom": "",
       "stage": "",
       "version": "0.0.1"
+    },
+    {
+      "assetType": "texture",
+      "author": "trashbyrdsteam",
+      "displayName": "castle_basecolor.png",
+      "fileName": "",
+      "folderPath": "Tiles/Castle",
+      "packageName": "castle_basecolor_png_924614fd",
+      "packagedFileName": "castle_basecolor.png",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
+    },
+    {
+      "assetType": "mesh",
+      "author": "trashbyrdsteam",
+      "displayName": "castle.fbx",
+      "fileName": "",
+      "folderPath": "Tiles/Castle",
+      "packageName": "castle_fbx_78421bab",
+      "packagedFileName": "castle.fbx",
+      "pending": false,
+      "provisional": false,
+      "republishFrom": "",
+      "stage": "",
+      "version": "0.0.1"
     }
   ],
   "version": 1
