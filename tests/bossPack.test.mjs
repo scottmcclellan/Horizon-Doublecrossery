@@ -298,13 +298,16 @@ test('non-boss boards: the AI event streams are identical to the last commit bef
   try { RUN_ECONOMY.treasureTable.length = 0; off = nonBossStreamHash(seeds); } finally { RUN_ECONOMY.treasureTable.push(...saved); }
   assert.deepEqual([...RUN_ECONOMY.treasureTable], [1, 1, 1, 2, 2, 3]);
   assert.equal(off.matches, 560);
-  assert.equal(off.steps, 21783);
-  assert.equal(off.hash, '4b863a6df391553347f5a7151238dca894c408311e81fa71f2b9841cf6ef6ad4');
+  // Re-pinned for the owner decision of 2026-12-17 (forced second Chain Swing; the web/e687fdc engine ends the step instead): off steps 21783 -> 21790,
+  // off hash 4b863a6d... -> bad8ff5a...; shipped steps 22089 -> 22124, hash 41305859... -> 2154ea03.... Verified sound: with landChained's chained-swing
+  // branch disabled in a scratch copy of scripts/core, the OLD pins (21783/4b863a6d..., 22089/41305859...) pass exactly, so chained swings are the only change.
+  assert.equal(off.steps, 21790);
+  assert.equal(off.hash, 'bad8ff5a3f3e96ec5b173e258d3f1dc468d9b32d637f2b6c283182f36960fd53');
   // as shipped (treasure roll on): re-pinned when the treasure roll landed
   const r = nonBossStreamHash(seeds);
   assert.equal(r.matches, 560);
-  assert.equal(r.steps, 22089);
-  assert.equal(r.hash, '413058593432523ef0e24121df1f76893d633475f82a71bd63c90bdf6a2f3fbc');
+  assert.equal(r.steps, 22124);
+  assert.equal(r.hash, '2154ea0340c0fe77540924c506591b925a8d775c2afe906a80d94e6e39194e2e');
 });
 
 test('no board carries the pack flag as shipped; a constructed pack config flags exactly the non-human seats', () => {

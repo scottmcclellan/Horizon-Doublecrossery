@@ -53,10 +53,14 @@ test('1 isolation: in 4-player games rivals and a bystander pay/collect base amo
 
 test('2 parity vs HEAD: createGame + 80-step walk identical, seeds 1-6, 2/3/4 players, live config, with/without sideCards none/bailout', async () => {
   const H = await import(HEAD);
-  const walk = (m, seed, n, cfg) => {
+  // Deliberate, owner-approved difference (decision of 2026-12-17): a `swing` intent that lands on another swing space now forces a second
+  // swing (a swing prompt with `barred`); the old HEAD engine ends the step there. The current-engine walk stops at that step; the HEAD walk
+  // runs the same number of steps, everything before is compared exactly, and the cut step is compared on its events (HEAD's trailing 'turn_ended' dropped).
+  const walk = (m, seed, n, cfg, maxSteps = 80) => {
     let st = m.createGame({ seed, players: mk(n), config: cfg });
     const out = [JSON.stringify(st)];
-    for (let i = 0; i < 80 && st.step !== 'over'; i++) {
+    let cut = false;
+    for (let i = 0; i < maxSteps && st.step !== 'over'; i++) {
       const li = m.legalIntents(st, st.turn);
       let it = li[i % 3 === 0 ? li.length - 1 : i % 3 === 1 ? 0 : Math.min(1, li.length - 1)];
       if (it.type === 'bribe') it = { type: 'bribe', amount: it.min };
@@ -66,15 +70,24 @@ test('2 parity vs HEAD: createGame + 80-step walk identical, seeds 1-6, 2/3/4 pl
       if (m.createGame === createGame && r.ok && it.type === 'pass' && r.events.at(-1)?.type === 'grace') r = { ...r, events: r.events.slice(0, -1) };
       out.push(JSON.stringify(r));
       if (!r.ok) break;
+      if (m.createGame === createGame && it.type === 'swing' && r.state.step === 'prompt' && r.state.prompt?.kind === 'swing' && Array.isArray(r.state.prompt.barred)) { cut = true; break; }
       st = r.state;
     }
-    return out;
+    return { out, cut };
   };
+  let cutShort = 0, full = 0;
   for (const cfg of [LIVE, { ...LIVE, siege: true }, { ...LIVE, sideCards: 'none', bailout: true }]) for (const n of [2, 3, 4]) for (let seed = 1; seed <= 6; seed++) {
-    const a = walk(H, seed, n, cfg), b = walk({ createGame, legalIntents, applyIntent }, seed, n, cfg);
-    assert.ok(a.length > 15, `walk too short ${a.length} n=${n} seed=${seed} ${JSON.stringify(cfg)}`);
-    assert.deepEqual(b, a, `n=${n} seed=${seed}`);
+    const b = walk({ createGame, legalIntents, applyIntent }, seed, n, cfg);
+    const a = walk(H, seed, n, cfg, b.cut ? b.out.length - 1 : 80);
+    if (!b.cut) { full++; assert.ok(a.out.length > 15, `walk too short ${a.out.length} n=${n} seed=${seed} ${JSON.stringify(cfg)}`); assert.deepEqual(b.out, a.out, `n=${n} seed=${seed}`); continue; }
+    cutShort++;
+    assert.equal(a.out.length, b.out.length, `n=${n} seed=${seed}`);
+    assert.deepEqual(b.out.slice(0, -1), a.out.slice(0, -1), `n=${n} seed=${seed} (before the chained swing)`);
+    const ea = JSON.parse(a.out.at(-1)).events, eb = JSON.parse(b.out.at(-1)).events;
+    assert.deepEqual(ea.at(-1)?.type === 'turn_ended' ? ea.slice(0, -1) : ea, eb, `n=${n} seed=${seed} (chained swing step events)`);
   }
+  console.log(`# seatMods parity vs HEAD: ${cutShort} walks cut short at a chained swing, ${full} compared in full`);
+  assert.ok(full > 0, 'some walks are compared in full');
 });
 
 test('3 bounds: negative deltas floor at 0, free counts down, unknown seat harmless, stacking sums', () => {

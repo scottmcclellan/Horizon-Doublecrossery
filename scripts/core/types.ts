@@ -112,6 +112,8 @@ export type Prompt =
       back: number;
       /** Swing across on only: the opposite space (L-1-tile), present when it differs from `ahead` and `back`. */
       across?: number;
+      /** Chained swing only: Chain Swing spaces already swung from in this chain; ahead / back / across targets in this list are not offered. */
+      barred?: number[];
     }
   | {
       kind: 'thief';

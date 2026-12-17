@@ -327,9 +327,9 @@ export function legalIntents(state: GameState, seat: Seat): LegalIntent[] {
       ];
     case 'swing':
       return [
-        { type: 'swing', dir: 1 },
-        { type: 'swing', dir: -1 },
-        ...(pr.across !== undefined ? [{ type: 'swing', dir: 0 } as const] : []),
+        ...(swingTargetOf(pr, 1) !== null ? [{ type: 'swing', dir: 1 } as const] : []),
+        ...(swingTargetOf(pr, -1) !== null ? [{ type: 'swing', dir: -1 } as const] : []),
+        ...(swingTargetOf(pr, 0) !== null ? [{ type: 'swing', dir: 0 } as const] : []),
       ];
     case 'thief':
       return pr.targets.map((t) => ({ type: 'thief', target: t.seat, preferred: t.seat === pr.preferred }));
@@ -689,6 +689,7 @@ function land(ctx: Ctx, seat: Seat, dice: readonly number[] | null): Prompt | nu
     const across = swingAcrossTarget(s, tile);
     return { kind: 'swing', seat, tile, ahead, back, ...(across !== null ? { across } : {}) };
   }
+  // (a chained swing prompt, with `barred`, comes from landChained)
   if (sp.t === 'thief') {
     const targets = thiefTargets(s, seat);
     if (!targets.length) {
@@ -837,10 +838,30 @@ function hopAcross(ctx: Ctx, seat: Seat, to: number): void {
   if (income) ev.push({ type: 'castle_income', seat, space: income.tile, amount: income.amount });
 }
 
-/** Landing after a swing / move_choice step: move and swing spaces do nothing further. */
-function landChained(ctx: Ctx, seat: Seat): Prompt | null {
-  const t = ctx.s.spaces[ctx.s.players[seat].pos].t;
-  return t === 'move' || t === 'swing' ? null : land(ctx, seat, null);
+/** Whether a swing prompt offers `dir` (1 ahead, -1 back, 0 across): the target must exist and not be a barred space. */
+export function swingTargetOf(pr: Extract<Prompt, { kind: 'swing' }>, dir: 1 | -1 | 0): number | null {
+  const to = dir === 1 ? pr.ahead : dir === -1 ? pr.back : pr.across;
+  return to === undefined || (pr.barred !== undefined && pr.barred.includes(to)) ? null : to;
+}
+
+/**
+ * Landing after a swing / move_choice step: move spaces do nothing further. Landing on a swing space after a swing
+ * forces another swing that may not go back to any space already swung from in this chain (`barred`, so the chain
+ * is finite on any board); if no target is left the pawn stays. A move_choice step onto a swing space does nothing.
+ */
+function landChained(ctx: Ctx, seat: Seat, swungFrom?: number[]): Prompt | null {
+  const { s } = ctx;
+  const pos = s.players[seat].pos;
+  const t = s.spaces[pos].t;
+  if (t === 'move') return null;
+  if (t === 'swing') {
+    if (swungFrom === undefined) return null;
+    const L = s.spaces.length;
+    const across = swingAcrossTarget(s, pos);
+    const pr: Extract<Prompt, { kind: 'swing' }> = { kind: 'swing', seat, tile: pos, ahead: (pos + 1) % L, back: (pos - 1 + L) % L, ...(across !== null ? { across } : {}), barred: swungFrom };
+    return ([1, -1, 0] as const).some((d) => swingTargetOf(pr, d) !== null) ? pr : null;
+  }
+  return land(ctx, seat, null);
 }
 
 /* ---------- attacks ---------- */
@@ -1072,6 +1093,7 @@ export function applyIntent(state: GameState, seat: Seat, intent: Intent): Apply
       if (intent.dir === 0) {
         if (pr.across === undefined) return reject('swinging across is not available');
       } else if (intent.dir !== 1 && intent.dir !== -1) return reject('dir must be 1, -1 or 0 (across)');
+      if (swingTargetOf(pr, intent.dir) === null) return reject('cannot swing back to the chain swing you came from');
       break;
     case 'thief':
       if (state.step !== 'prompt' || !pr || pr.kind !== 'thief') return reject('no thief prompt');
@@ -1171,9 +1193,10 @@ export function applyIntent(state: GameState, seat: Seat, intent: Intent): Apply
     }
     case 'swing': {
       s.prompt = null;
+      const swungFrom = [...((pr as Extract<Prompt, { kind: 'swing' }>).barred ?? []), p.pos];
       if (intent.dir === 0) hopAcross(ctx, seat, (pr as Extract<Prompt, { kind: 'swing' }>).across as number);
       else stepOnce(ctx, seat, intent.dir, 'swing');
-      conclude(ctx, seat, landChained(ctx, seat));
+      conclude(ctx, seat, landChained(ctx, seat, swungFrom));
       break;
     }
     case 'thief': {
