@@ -334,19 +334,20 @@ const GOBLIN_SCALE: number = 1.4; // the goblin model is 0.32 m high, tuned on s
 const WYRM_SCALE: number = 1.5; // the curled wyrm model is 0.345 m high and 0.72 x 0.60 m on the floor, owner asked for 50% larger
 const SLIME_SCALE: number = 1.3; // the slime model is 0.379 m high and 0.51 x 0.47 m on the floor
 const LICH_SCALE: number = 1; // the seated lich model is 0.494 m high and 0.387 x 0.307 m on the floor
-const LICH_SEAT_LOCAL_X: number = -1.08; // Bone Throne seat centre in the tile model frame, the same frame as the pad at -1.3 beside the vat
-const LICH_SEAT_LOCAL_Z: number = -0.19;
+const LICH_SEAT_LOCAL_X: number = 1.08; // Bone Throne seat centre: the tile model's (-1.08, -0.19) turned 180 degrees by Studio's import, so it is at the vat end
+const LICH_SEAT_LOCAL_Z: number = 0.19;
 const LICH_SEAT_HEIGHT_M: number = 0.16; // seat slab top above the tile floor; the lich pose assumes it 0.16 m above his origin
 // The spider is built with its head toward -Z, where the bipeds face -X (live board check: at MENU_CREATURE_YAW_DEG it stood
 // side-on to the room, head at a side wall), so it turns a further 90 degrees to face the open room like the others.
 const SPIDER_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 90;
 const KOBOLD_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 90; // built facing the same way as the spider
 const WYRM_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 90; // the wyrm snout points to model +Z, like the kobold
-const LICH_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 90; // the lich faces model +Z, like the kobold
+const LICH_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 270; // the lich faces model +Z like the kobold, and sits at the vat end facing back down the room
 const MENU_FLOOR_Y: number = 0.0502;
 const BOSS_SCALE: number = 0.7; // the boss models are about 1.0 m tall, tuned on screen
-const BOSS_STAND_LOCAL_X: number = -1.25; // Gorehorn and Ssarak: centre of the raised standing area of their throne-room tiles
-const FROSTBIGHT_STAND_LOCAL_X: number = -1.22; // Frostbight's citadel stands a little nearer the middle
+const BOSS_STAND_LOCAL_X: number = 1.25; // Gorehorn and Ssarak: centre of the raised standing area of their throne-room tiles, at the vat end
+const FROSTBIGHT_STAND_LOCAL_X: number = 1.22; // Frostbight's citadel stands a little nearer the middle, also at the vat end
+const BOSS_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 180; // the bosses stand at the vat end and face back down the room
 const BOSS_STAND_Y: number = MENU_FLOOR_Y + 0.30; // standing area top above the tile floor
 const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurShapes.hstf');
 // Match creatures, in home-assignment order (an earlier row wins a contested chamber). Adding a creature is one new row.
@@ -364,9 +365,9 @@ const CREATURES: CreatureDef[] = [
   {id: 'wyrm', template: new TemplateAsset('@Templates/Creatures/WyrmShapes.hstf'), homeKeys: ['scorchedhall', 'hoardchamber'], localX: MENU_CREATURE_LOCAL_X, yawDeg: WYRM_YAW_DEG, scale: WYRM_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'slime', template: new TemplateAsset('@Templates/Creatures/SlimeShapes.hstf'), homeKeys: ['oozepit', 'greengrotto', 'dripcave'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: SLIME_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'lich', template: new TemplateAsset('@Templates/Creatures/LichShapes.hstf'), homeKeys: ['bonethrone'], localX: LICH_SEAT_LOCAL_X, localZ: LICH_SEAT_LOCAL_Z, yawDeg: LICH_YAW_DEG, scale: LICH_SCALE, floorY: MENU_FLOOR_Y + LICH_SEAT_HEIGHT_M},
-  {id: 'gorehorn', template: new TemplateAsset('@Templates/Creatures/GorehornShapes.hstf'), homeKeys: ['gorehornthrone'], localX: BOSS_STAND_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
-  {id: 'ssarak', template: new TemplateAsset('@Templates/Creatures/SsarakShapes.hstf'), homeKeys: ['ssaraktomb'], localX: BOSS_STAND_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
-  {id: 'frostbight', template: new TemplateAsset('@Templates/Creatures/FrostbightShapes.hstf'), homeKeys: ['frostbightcitadel'], localX: FROSTBIGHT_STAND_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
+  {id: 'gorehorn', template: new TemplateAsset('@Templates/Creatures/GorehornShapes.hstf'), homeKeys: ['gorehornthrone'], localX: BOSS_STAND_LOCAL_X, yawDeg: BOSS_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
+  {id: 'ssarak', template: new TemplateAsset('@Templates/Creatures/SsarakShapes.hstf'), homeKeys: ['ssaraktomb'], localX: BOSS_STAND_LOCAL_X, yawDeg: BOSS_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
+  {id: 'frostbight', template: new TemplateAsset('@Templates/Creatures/FrostbightShapes.hstf'), homeKeys: ['frostbightcitadel'], localX: FROSTBIGHT_STAND_LOCAL_X, yawDeg: BOSS_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
 ];
 // Debug bestiary (five title taps on the menu): each creature stands on the middle of its three home chambers, laid out in rows
 // like the board (row pitch as on the board), on a private stage far from the table; the camera swings slowly in front of it.

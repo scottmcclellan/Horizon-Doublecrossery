@@ -187,6 +187,44 @@
             </Setter.Value>
           </Setter>
         </Style>
+        <Style x:Key="DcPaintGemStore" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000">
+                  <Image x:Name="Down" Source="{Binding gemStoreBtnPressedImg}" Stretch="Uniform" Opacity="0" IsHitTestVisible="False"/>
+                  <Image x:Name="Up" Source="{Binding gemStoreBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Up" Property="Opacity" Value="0"/>
+                    <Setter TargetName="Down" Property="Opacity" Value="1"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+        <Style x:Key="DcPaintTutorial" TargetType="Button">
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="Button">
+                <Grid x:Name="Root" Background="#01000000">
+                  <Image x:Name="Down" Source="{Binding tutorialBtnPressedImg}" Stretch="Uniform" Opacity="0" IsHitTestVisible="False"/>
+                  <Image x:Name="Up" Source="{Binding tutorialBtnImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+                  <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="Up" Property="Opacity" Value="0"/>
+                    <Setter TargetName="Down" Property="Opacity" Value="1"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
         <Style x:Key="DcPaintStart" TargetType="Button">
           <Setter Property="Template">
             <Setter.Value>
@@ -329,14 +367,10 @@
                 Command="{Binding events.onScrimmage}"/>
         <Button Style="{StaticResource DcPaintOptions}" Margin="270,1920,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onOptions}"/>
-        <Button Style="{StaticResource DcPlateBtn}" Margin="270,2066,0,0" Width="540" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
-                Command="{Binding events.onGemStore}">
-          <TextBlock Text="Gem Store" FontSize="60" FontWeight="Bold" Foreground="#FFE8A33A" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
-        </Button>
-        <Button Style="{StaticResource DcPlateBtn}" Margin="270,2198,0,0" Width="540" Height="120" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showTutorial, Converter={StaticResource BoolToVis}}"
-                Command="{Binding events.onTutorial}">
-          <TextBlock Text="Tutorial" FontSize="60" Foreground="#FFF3E6C8" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
-        </Button>
+        <Button Style="{StaticResource DcPaintGemStore}" Margin="270,2062,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onGemStore}"/>
+        <Button Style="{StaticResource DcPaintTutorial}" Margin="270,2204,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showTutorial, Converter={StaticResource BoolToVis}}"
+                Command="{Binding events.onTutorial}"/>
         <Button Style="{StaticResource DcPaintAch}" Margin="300,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showAchievements, Converter={StaticResource BoolToVis}}"/>
         <Button Style="{StaticResource DcPaintLb}" Margin="560,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showLeaderboard, Converter={StaticResource BoolToVis}}"/>
       </Grid>

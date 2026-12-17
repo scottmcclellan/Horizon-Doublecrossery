@@ -38,7 +38,10 @@ test('store (source): tapStoreOpen / onStoreOpen / handleStoreOpen and the run-e
 });
 
 test('store (source): DcMenu.xaml has a Gem Store button bound to onGemStore, DcMenu.ts raises DcOpenStoreEvent from it and nowhere else', () => {
-  assert.ok(/Command="\{Binding events\.onGemStore\}">\s*<TextBlock Text="Gem Store"/.test(MENU_XAML));
+  assert.ok(/<Button Style="\{StaticResource DcPaintGemStore\}"[^>]*Command="\{Binding events\.onGemStore\}"\/>/.test(MENU_XAML));
+  assert.ok(/<Style x:Key="DcPaintGemStore"[\s\S]*?Source="\{Binding gemStoreBtnPressedImg\}"[\s\S]*?Source="\{Binding gemStoreBtnImg\}"/.test(MENU_XAML));
+  assert.ok(!/Text="Gem Store"/.test(MENU_XAML), 'the menu button is image-based, no text label');
+  assert.ok(MENU.includes("dcTexture('uia_btn_gemstore')") && MENU.includes("dcTexture('uia_btn_gemstore_pressed')"));
   assert.ok(MENU.includes("const onGemStore = new UiEvent('DcMenu-onGemStore');"));
   assert.ok(/^\s+onGemStore,$/m.test(MENU));
   assert.ok(/@subscribe\(onGemStore, \{execution: ExecuteOn\.Everywhere\}\)\s+handleGemStore\(\): void/.test(MENU));

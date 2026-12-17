@@ -376,9 +376,13 @@ export class DcMenuViewModel extends UiViewModel {
   public playBtnImg: Maybe<TextureAsset> = null;
   public scrimmageBtnImg: Maybe<TextureAsset> = null;
   public optionsBtnImg: Maybe<TextureAsset> = null;
+  public gemStoreBtnImg: Maybe<TextureAsset> = null;
+  public tutorialBtnImg: Maybe<TextureAsset> = null;
   public playBtnPressedImg: Maybe<TextureAsset> = null;
   public scrimmageBtnPressedImg: Maybe<TextureAsset> = null;
   public optionsBtnPressedImg: Maybe<TextureAsset> = null;
+  public gemStoreBtnPressedImg: Maybe<TextureAsset> = null;
+  public tutorialBtnPressedImg: Maybe<TextureAsset> = null;
   public startBtnImg: Maybe<TextureAsset> = null;
   public startBtnPressedImg: Maybe<TextureAsset> = null;
   public backBtnImg: Maybe<TextureAsset> = null;
@@ -469,9 +473,13 @@ export class DcMenu extends Component {
       this.viewModel.playBtnImg = dcTexture('uia_btn_play_b');
       this.viewModel.scrimmageBtnImg = dcTexture('uia_btn_scrimmage');
       this.viewModel.optionsBtnImg = dcTexture('uia_btn_options');
+      this.viewModel.gemStoreBtnImg = dcTexture('uia_btn_gemstore');
+      this.viewModel.tutorialBtnImg = dcTexture('uia_btn_tutorial');
       this.viewModel.playBtnPressedImg = dcTexture('uia_btn_play_pressed_b');
       this.viewModel.scrimmageBtnPressedImg = dcTexture('uia_btn_scrimmage_pressed');
       this.viewModel.optionsBtnPressedImg = dcTexture('uia_btn_options_pressed');
+      this.viewModel.gemStoreBtnPressedImg = dcTexture('uia_btn_gemstore_pressed');
+      this.viewModel.tutorialBtnPressedImg = dcTexture('uia_btn_tutorial_pressed');
       this.viewModel.startBtnImg = dcTexture('uia_btn_start');
       this.viewModel.startBtnPressedImg = dcTexture('uia_btn_start_pressed');
       this.viewModel.backBtnImg = dcTexture('uia_btn_back');

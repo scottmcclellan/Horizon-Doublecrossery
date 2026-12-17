@@ -252,7 +252,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(lich.template.path, '@Templates/Creatures/LichShapes.hstf');
   assert.deepEqual(lich.homeKeys, ['bonethrone']);
   assert.equal(lich.scale, 1);
-  assert.equal(lich.yawDeg, C.MENU_CREATURE_YAW_DEG + 90, 'the lich faces model +Z like the kobold');
+  assert.equal(lich.yawDeg, C.MENU_CREATURE_YAW_DEG + 270, 'the lich faces model +Z like the kobold, turned to face back down the room from the vat end');
   assert.equal(lich.spreadM, undefined);
   const sets = [row.homeKeys, ogre.homeKeys, skel.homeKeys, spider.homeKeys, darkelf.homeKeys, basilisk.homeKeys, kobold.homeKeys, goblin.homeKeys, wyrm.homeKeys, slime.homeKeys, lich.homeKeys];
   for (let a = 0; a < 11; a++) for (let b = a + 1; b < 11; b++) assert.ok(sets[a].every((k) => !sets[b].includes(k)), `home sets ${a} and ${b} are disjoint`);
@@ -269,7 +269,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(C.CREATURE_BOUNCE_S, BOUNCE);
   assert.ok(!GC.includes('BULLS_HALL_KEY'));
   assert.match(ONUPDATE_HEAD, /else if \(!this\.menuShowing && !NetworkingService\.get\(\)\.isServerContext\(\)\) \{\s+this\.ensureMenuCreature\(\)\.catch\(\(\) => undefined\);\s+this\.matchCreature\(Math\.min\(ev\.deltaTime, 0\.1\)\);/);
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-16-art-27';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-16-art-28';"));
   // the lifted helper agrees with the real slot mapping of the 20-chamber board (slot == space)
   const { c } = make();
   c.menuShowing = false;
@@ -1808,13 +1808,13 @@ test('(aa) lich seat: localZ rotates with the tile yaw on a left-column (flipped
   const { c, C } = make({ shipped: true });
   const lich = C.CREATURES[10], gob = C.CREATURES[7];
   assert.equal(lich.id, 'lich');
-  assert.equal(lich.localX, -1.08); assert.equal(lich.localZ, -0.19);
+  assert.equal(lich.localX, 1.08); assert.equal(lich.localZ, 0.19);
   near(lich.floorY, C.MENU_FLOOR_Y + 0.16);
   const norm = slotXform(0.46, 12), flip = slotXform(0.46, 4);
   let m = c.creaturePad(12, 10);
-  near(m.x, norm.x - 1.08); near(m.z, norm.z - 0.19); near(m.yaw, 0);
+  near(m.x, norm.x + 1.08); near(m.z, norm.z + 0.19); near(m.yaw, 0);
   m = c.creaturePad(4, 10);
-  near(m.x, flip.x + 1.08); near(m.z, flip.z + 0.19); near(m.yaw, Math.PI);
+  near(m.x, flip.x - 1.08); near(m.z, flip.z - 0.19); near(m.yaw, Math.PI);
   m = c.creaturePad(12, 7);
   near(m.x, norm.x + gob.localX); near(m.z, norm.z);
   m = c.creaturePad(4, 7);
@@ -1877,9 +1877,9 @@ test('(bb) shipped rows: the three bosses follow the lich, each homed on its own
   assert.deepEqual(rows.map((r) => r.id), ['gorehorn', 'ssarak', 'frostbight']);
   assert.deepEqual(rows.map((r) => r.homeKeys), [['gorehornthrone'], ['ssaraktomb'], ['frostbightcitadel']]);
   assert.deepEqual(rows.map((r) => r.template.path), ['@Templates/Creatures/GorehornShapes.hstf', '@Templates/Creatures/SsarakShapes.hstf', '@Templates/Creatures/FrostbightShapes.hstf']);
-  assert.deepEqual(rows.map((r) => r.localX), [-1.25, -1.25, -1.22]);
+  assert.deepEqual(rows.map((r) => r.localX), [1.25, 1.25, 1.22]);
   for (const r of rows) {
-    assert.equal(r.yawDeg, C.MENU_CREATURE_YAW_DEG);
+    assert.equal(r.yawDeg, C.MENU_CREATURE_YAW_DEG + 180, 'bosses stand at the vat end and face back down the room');
     assert.equal(r.scale, 0.7);
     near(r.floorY, C.MENU_FLOOR_Y + 0.3);
     assert.equal(r.localZ, undefined);
@@ -1931,4 +1931,24 @@ test('(bb) outside a run (no run, or the lesson) the keys are exactly the chambe
   assert.deepEqual(USE_TILE_KEYS(boss, view, lesson).length, plain.length);
   assert.deepEqual(USE_TILE_KEYS(boss, view, lesson), plain, 'a lesson never swaps a tile');
   assert.equal(bossNameFor('forest'), 'Gorehorn');
+});
+
+// ---------------------------------------------------------------- (cc) vat-end standers: on the vat side of the tile centre, facing the centre
+test('(cc) bosses and the lich stand on the vat side of their tile (left-column flipped slot 4 and right-column slot 12) and face the tile centre', () => {
+  const { c, C } = make({ shipped: true });
+  for (const slot of [4, 12]) {
+    const p = slotXform(0.46, slot);
+    const vatDx = p.flipped ? -1.955 : 1.955; // slabs of a flipped slot sit at -VAT_OFFSET_X
+    for (const i of [10, 11, 12, 13]) {
+      const row = C.CREATURES[i];
+      const m = c.creaturePad(slot, i);
+      const dx = m.x - p.x;
+      assert.ok(Math.sign(dx) === Math.sign(vatDx) && Math.abs(dx) > 1, `${row.id} slot ${slot}: on the vat side`);
+      const a = m.yaw + (row.yawDeg * Math.PI) / 180;
+      // bosses are built like the minotaur (facing -X: (-cos a, sin a)); the lich faces model +Z like the kobold ((-sin a, cos a)), as Horizon turns them
+      const f = i === 10 ? { x: -Math.sin(a), z: Math.cos(a) } : { x: -Math.cos(a), z: Math.sin(a) };
+      const toCentre = { x: p.x - m.x, z: p.z - m.z };
+      assert.ok(f.x * toCentre.x + f.z * toCentre.z > 1, `${row.id} slot ${slot}: faces the tile centre`);
+    }
+  }
 });
