@@ -442,7 +442,7 @@ export const LESSON_CARDS: Readonly<Record<LessonTeachId, LessonCard>> = {
   swing2: { title: 'Castle shortcut', body: 'Swing across to land on your castle and collect its gold. A quick way to get paid.', art: 'lesson_castle_swing' },
   thief: { title: 'Use the thief', body: 'A thief chamber lets you steal up to 2 gold from a rival. You landed on it, so take their gold.', art: 'lesson_thief' },
   crossed: { title: 'Doublecrossery!', body: 'Doubles on your own set is a Doublecrossery: you lose one ogre or castle there, or the whole set if it has neither.', art: 'lesson_crossed2' },
-  broke: { title: 'Bram is broke', body: 'He cannot pay your toll, so he is out. Last one standing wins the board.', art: 'lesson_broke' },
+  broke: { title: 'Bram is broke', body: 'He cannot pay your toll, so the monsters eat him. Last one standing wins the board.', art: 'lesson_broke' },
 };
 
 /** The very first card of the guided lesson board, shown before the roll card (the HUD owns it, the scripted beats do not). */

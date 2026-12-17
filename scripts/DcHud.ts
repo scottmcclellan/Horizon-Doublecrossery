@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-17-art-37';
+const BUILD_STAMP = '2026-12-17-art-38';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -2387,6 +2387,15 @@ function cardTexture(key: string): Maybe<TextureAsset> {
   return dcTexture(key) ?? (key.startsWith('cards_boss_') ? dcTexture(BOSS_CARD_FALLBACK_KEY) : null);
 }
 
+/** The cause sentence of a knockout without its final period (the dungeon edition, which is the only one this HUD runs: EDITION above), or null for a cause with no special wording (the caller keeps the plain "knocked out" text). The cause comes from the knocked_out event, never from the position. */
+function knockoutCauseText(match: Match, seat: number, cause: string): string | null {
+  const who = seat === match.humanSeat ? 'You' : (match.game.players[seat]?.name ?? '?');
+  const human = seat === match.humanSeat;
+  if (cause === 'toll') return `${who} couldn't pay the toll and ${human ? 'were' : 'was'} eaten`;
+  if (cause === 'tough') return `${who} never escaped the dungeon`;
+  return null;
+}
+
 /** One event in words, or '' when it is not worth a ticker line. */
 function describeEvent(match: Match, m: MatchEvent): string {
   const n = (seat: number | null): string => (seat === null ? 'nobody' : (match.game.players[seat]?.name ?? '?'));
@@ -2439,7 +2448,7 @@ function describeEvent(match: Match, m: MatchEvent): string {
     case 'phase_ended':
       return e.settled.length === 0 ? '' : `Bribes settled: ${e.settled.map((s) => `${n(s.who)} won ${setName(s.set)} for ${s.amount}`).join(', ')}`;
     case 'knocked_out':
-      return `${n(e.seat)} ${you(e.seat) ? 'are' : 'is'} knocked out`;
+      return knockoutCauseText(match, e.seat, e.cause) ?? `${n(e.seat)} ${you(e.seat) ? 'are' : 'is'} knocked out`;
     case 'timed_out':
       return `${n(e.seat)} ran out of time`;
     case 'game_over':
@@ -3567,6 +3576,9 @@ function popupFor(match: Match, m: MatchEvent, text: string, step: readonly Matc
       const own = e.owner === match.humanSeat ? 'your' : 'the';
       body = `${payer} paid ${owner} ${e.paid} gold. That includes ${castle} gold for ${own} castle.`;
     }
+  } else if (m.event.type === 'knocked_out') {
+    const cause = knockoutCauseText(match, m.event.seat, m.event.cause);
+    if (cause !== null) body = `${cause}.`;
   } else if (m.event.type === 'bailout' && m.event.seat !== match.humanSeat) {
     body = `${match.game.players[m.event.seat]?.name ?? '?'} was down to nothing and was bailed out with ${m.event.coins} gold.`;
   } else if (m.event.type === 'grace') {

@@ -361,14 +361,14 @@ const FROSTBIGHT_STAND_LOCAL_X: number = 1.22; // Frostbight's citadel stands a 
 const BOSS_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 180; // the bosses stand at the vat end and face back down the room
 const BOSS_STAND_Y: number = MENU_FLOOR_Y + 0.30; // standing area top above the tile floor
 // Tile pieces: a 3D ogre or castle stands on a tile whose owner bought one (DcTilePiecesEvent); the HUD hides that slot's 2D sprite while the piece stands (DcPiecesStandingEvent).
-// Position and scale to confirm on screen. Scale 1.10 and the camera offset start from design-docs/tiles/models/castle/placement.txt; the piece stands on the side of the tile opposite the resident creature (the tile is 4.4 m long, so +1.3 is on the floor).
+// Position to confirm on screen (ogre scale 2.0 per the owner, size still to confirm). Castle scale 1.10 and the camera offset start from design-docs/tiles/models/castle/placement.txt; the piece stands on the side of the tile opposite the resident creature (the tile is 4.4 m long, so +1.3 is on the floor).
 // That file also pitches the piece 54 degrees back; the SDK stub has no quaternion multiply, so pieces stand upright for now.
 const PIECE_LOCAL_X: number = -MENU_CREATURE_LOCAL_X; // tile-local, rotated with the tile like a creature pad; mirrored so the piece never overlaps the resident creature
 const PIECE_LOCAL_Z: number = 0;
 const PIECE_TOWARD_CAMERA_M: number = 0.25; // tunable: world +Z (the camera side), not rotated with the tile; placement.txt gives 0.65 for the pitched piece, less here as it stands upright inside the tile
 const PIECE_YAW_DEG: number = 0; // castle: door faces the camera after Studio's 180 degree import turn (world yaw, not added to the tile yaw so both columns face the camera)
 const PIECE_YAW_DEG_OGRE: number = 90; // the ogre is built facing -X (the creature rows), so a quarter turn faces the camera
-const PIECE_SCALE_OGRE: number = 1.1;
+const PIECE_SCALE_OGRE: number = 2.0; // owner: about twice the size it was seen at (scale 1); the castle stays 1.1
 const PIECE_SCALE_CASTLE: number = 1.1;
 const PIECE_OGRE_POOL_MAX = 8; // ogre pieces ever spawned; a bought ogre beyond this keeps its 2D sprite
 const PIECE_CASTLE_POOL_MAX = 8; // castle pieces ever spawned (one template shared by every owner); a bought castle beyond this keeps its 2D sprite
