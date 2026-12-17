@@ -178,8 +178,8 @@ const fixedDts = (n, dt) => Array.from({ length: n }, () => dt);
 
 test('constants and wiring: CREATURE_* values; onUpdate match branch passes the clamped dt to matchCreature; BULLS_HALL_KEY is gone', () => {
   const { C } = make({ shipped: true });
-  assert.equal(C.CREATURES.length, 8, 'the shipped table has exactly eight rows');
-  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'skeleton', 'spider', 'darkelf', 'basilisk', 'kobold', 'goblin']);
+  assert.equal(C.CREATURES.length, 11, 'the shipped table has exactly eleven rows');
+  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'skeleton', 'spider', 'darkelf', 'basilisk', 'kobold', 'goblin', 'wyrm', 'slime', 'lich']);
   const row = C.CREATURES[0];
   assert.deepEqual(row.homeKeys, ['bullshall', 'hornedthrone', 'mazegate']);
   assert.equal(row.template, C.MENU_CREATURE_TEMPLATE);
@@ -234,10 +234,28 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(goblin.scale, 1.4);
   assert.equal(goblin.yawDeg, C.MENU_CREATURE_YAW_DEG);
   assert.equal(goblin.spreadM, undefined);
-  const sets = [row.homeKeys, ogre.homeKeys, skel.homeKeys, spider.homeKeys, darkelf.homeKeys, basilisk.homeKeys, kobold.homeKeys, goblin.homeKeys];
-  for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) assert.ok(sets[a].every((k) => !sets[b].includes(k)), `home sets ${a} and ${b} are disjoint`);
+  const wyrm = C.CREATURES[8];
+  assert.equal(wyrm.template.path, '@Templates/Creatures/WyrmShapes.hstf');
+  assert.deepEqual(wyrm.homeKeys, ['scorchedhall', 'hoardchamber']);
+  assert.equal(wyrm.scale, 1);
+  assert.equal(wyrm.yawDeg, C.MENU_CREATURE_YAW_DEG + 90, 'the wyrm snout points to model +Z like the kobold');
+  assert.equal(wyrm.spreadM, undefined);
+  const slime = C.CREATURES[9];
+  assert.equal(slime.template.path, '@Templates/Creatures/SlimeShapes.hstf');
+  assert.deepEqual(slime.homeKeys, ['oozepit', 'greengrotto', 'dripcave']);
+  assert.equal(slime.scale, 1.3);
+  assert.equal(slime.yawDeg, C.MENU_CREATURE_YAW_DEG);
+  assert.equal(slime.spreadM, undefined);
+  const lich = C.CREATURES[10];
+  assert.equal(lich.template.path, '@Templates/Creatures/LichShapes.hstf');
+  assert.deepEqual(lich.homeKeys, ['bonethrone']);
+  assert.equal(lich.scale, 1);
+  assert.equal(lich.yawDeg, C.MENU_CREATURE_YAW_DEG + 90, 'the lich faces model +Z like the kobold');
+  assert.equal(lich.spreadM, undefined);
+  const sets = [row.homeKeys, ogre.homeKeys, skel.homeKeys, spider.homeKeys, darkelf.homeKeys, basilisk.homeKeys, kobold.homeKeys, goblin.homeKeys, wyrm.homeKeys, slime.homeKeys, lich.homeKeys];
+  for (let a = 0; a < 11; a++) for (let b = a + 1; b < 11; b++) assert.ok(sets[a].every((k) => !sets[b].includes(k)), `home sets ${a} and ${b} are disjoint`);
   const all = sets.flat();
-  assert.equal(new Set(all).size, 23, 'twenty-three distinct home keys');
+  assert.equal(new Set(all).size, 29, 'twenty-nine distinct home keys');
   assert.equal(row.localX, C.MENU_CREATURE_LOCAL_X);
   assert.equal(row.yawDeg, C.MENU_CREATURE_YAW_DEG);
   assert.equal(row.scale, C.MENU_CREATURE_SCALE);
@@ -249,7 +267,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(C.CREATURE_BOUNCE_S, BOUNCE);
   assert.ok(!GC.includes('BULLS_HALL_KEY'));
   assert.match(ONUPDATE_HEAD, /else if \(!this\.menuShowing && !NetworkingService\.get\(\)\.isServerContext\(\)\) \{\s+this\.ensureMenuCreature\(\)\.catch\(\(\) => undefined\);\s+this\.matchCreature\(Math\.min\(ev\.deltaTime, 0\.1\)\);/);
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-16-art-24';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-16-art-25';"));
   // the lifted helper agrees with the real slot mapping of the 20-chamber board (slot == space)
   const { c } = make();
   c.menuShowing = false;
@@ -586,7 +604,7 @@ test('(i) the guided lesson board (LESSON_BOARD from real data, shipped three-ro
   assert.deepEqual(creatureLogs(logs).slice().sort(), ['[DcCreature] ogre slot=18 key=fightingpit', '[DcCreature] skeleton slot=3 key=ossuary'], 'no parked verdict while the intro runs');
   c.intro = null; // intro over: the minotaur's parked verdict is now logged once
   for (let i = 0; i < 3; i++) frame(c);
-  assert.deepEqual(creatureLogs(logs).slice().sort(), ['[DcCreature] basilisk slot=10 key=stonegarden', '[DcCreature] darkelf slot=7 key=poisongarden', '[DcCreature] goblin parked', '[DcCreature] kobold parked', '[DcCreature] minotaur parked', '[DcCreature] ogre slot=18 key=fightingpit', '[DcCreature] skeleton slot=3 key=ossuary', '[DcCreature] spider slot=0 key=webbedhall']);
+  assert.deepEqual(creatureLogs(logs).slice().sort(), ['[DcCreature] basilisk slot=10 key=stonegarden', '[DcCreature] darkelf slot=7 key=poisongarden', '[DcCreature] goblin parked', '[DcCreature] kobold parked', '[DcCreature] lich parked', '[DcCreature] minotaur parked', '[DcCreature] ogre slot=18 key=fightingpit', '[DcCreature] skeleton slot=3 key=ossuary', '[DcCreature] slime parked', '[DcCreature] spider slot=0 key=webbedhall', '[DcCreature] wyrm parked']);
   assert.ok(parked(c, 0));
   assert.equal(feedback.filter((f) => f.name === 'introTileLanded').length, 2);
 });
@@ -1682,8 +1700,8 @@ test('(aa) spawn count: one entity per creature plus (spread length - 1) extra c
   await settle(c);
   const expected = C.CREATURES.reduce((n, d) => n + 1 + ((d.spreadM ?? [[0, 0]]).length - 1), 0);
   assert.equal(creatureSpawns.length, expected);
-  assert.equal(expected, 9, 'minotaur 1 + ogre 1 + skeleton 2 + spider 1 + darkelf 1 + basilisk 1 + kobold 1 + goblin 1');
-  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 1, 0, 0, 0, 0, 0]);
+  assert.equal(expected, 12, 'minotaur 1 + ogre 1 + skeleton 2 + spider 1 + darkelf 1 + basilisk 1 + kobold 1 + goblin 1 + wyrm 1 + slime 1 + lich 1');
+  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
   assert.deepEqual(c.creatures[SKEL].entity.phases, []);
   assert.deepEqual(c.creatures[SKEL].extras[0].phases, [2.37]);
   for (const cs of c.creatures) for (const e of [cs.entity, ...cs.extras]) assert.equal(e.tf.worldPosition.x, PARK, 'every copy spawns parked');
@@ -1782,6 +1800,24 @@ test('(aa) creaturePad maths: offsetX adds to localX along the tile long axis, o
   near(m.x, norm.x + lx); near(m.z, norm.z);
   m = c.creaturePad(12, 0, 0, 0.5);
   near(m.x, norm.x + lx); near(m.z, norm.z + 0.5);
+});
+
+test('(aa) lich seat: localZ rotates with the tile yaw on a left-column (flipped) and a right-column slot; rows without localZ are unchanged', () => {
+  const { c, C } = make({ shipped: true });
+  const lich = C.CREATURES[10], gob = C.CREATURES[7];
+  assert.equal(lich.id, 'lich');
+  assert.equal(lich.localX, -1.08); assert.equal(lich.localZ, -0.19);
+  near(lich.floorY, C.MENU_FLOOR_Y + 0.16);
+  const norm = slotXform(0.46, 12), flip = slotXform(0.46, 4);
+  let m = c.creaturePad(12, 10);
+  near(m.x, norm.x - 1.08); near(m.z, norm.z - 0.19); near(m.yaw, 0);
+  m = c.creaturePad(4, 10);
+  near(m.x, flip.x + 1.08); near(m.z, flip.z + 0.19); near(m.yaw, Math.PI);
+  m = c.creaturePad(12, 7);
+  near(m.x, norm.x + gob.localX); near(m.z, norm.z);
+  m = c.creaturePad(4, 7);
+  near(m.x, flip.x - gob.localX); near(m.z, flip.z);
+  assert.equal(gob.localZ, undefined);
 });
 
 test('(aa) a failed extra copy leaves the creature with its main body only: placed, spawn not retried per frame', async () => {

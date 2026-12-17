@@ -282,6 +282,7 @@ type CreatureDef = {
   template: TemplateAsset;
   homeKeys: string[]; // exact TEMPLATES keys in priority order; the first one on the dealt board and not taken by an earlier row is its home
   localX: number; // tile-local pad offset (m)
+  localZ?: number; // tile-local depth offset (m), default 0
   yawDeg: number; // turn added to the tile yaw
   scale: number;
   floorY: number; // pad floor height above the table (m)
@@ -327,10 +328,18 @@ const DARKELF_SCALE: number = 1.2; // the seated dark elf model is 0.566 m high,
 const BASILISK_SCALE: number = 1.2; // the basilisk model is 0.69 m long and 0.28 m high, tuned on screen
 const KOBOLD_SCALE: number = 1.15; // the kobold model is about 0.45 m high, tuned on screen
 const GOBLIN_SCALE: number = 1.4; // the goblin model is 0.32 m high, tuned on screen
+const WYRM_SCALE: number = 1; // the curled wyrm model is 0.345 m high and 0.72 x 0.60 m on the floor, so it stays at 1
+const SLIME_SCALE: number = 1.3; // the slime model is 0.379 m high and 0.51 x 0.47 m on the floor
+const LICH_SCALE: number = 1; // the seated lich model is 0.494 m high and 0.387 x 0.307 m on the floor
+const LICH_SEAT_LOCAL_X: number = -1.08; // Bone Throne seat centre in the tile model frame, the same frame as the pad at -1.3 beside the vat
+const LICH_SEAT_LOCAL_Z: number = -0.19;
+const LICH_SEAT_HEIGHT_M: number = 0.16; // seat slab top above the tile floor; the lich pose assumes it 0.16 m above his origin
 // The spider is built with its head toward -Z, where the bipeds face -X (live board check: at MENU_CREATURE_YAW_DEG it stood
 // side-on to the room, head at a side wall), so it turns a further 90 degrees to face the open room like the others.
 const SPIDER_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 90;
 const KOBOLD_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 90; // built facing the same way as the spider
+const WYRM_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 90; // the wyrm snout points to model +Z, like the kobold
+const LICH_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 90; // the lich faces model +Z, like the kobold
 const MENU_FLOOR_Y: number = 0.0502;
 const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurShapes.hstf');
 // Match creatures, in home-assignment order (an earlier row wins a contested chamber). Adding a creature is one new row.
@@ -345,6 +354,9 @@ const CREATURES: CreatureDef[] = [
   {id: 'basilisk', template: new TemplateAsset('@Templates/Creatures/BasiliskShapes.hstf'), homeKeys: ['stonegarden', 'serpentpit'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: BASILISK_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'kobold', template: new TemplateAsset('@Templates/Creatures/KoboldShapes.hstf'), homeKeys: ['oreshaft', 'minecart', 'lamproom'], localX: MENU_CREATURE_LOCAL_X, yawDeg: KOBOLD_YAW_DEG, scale: KOBOLD_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'goblin', template: new TemplateAsset('@Templates/Creatures/GoblinShapes.hstf'), homeKeys: ['mudtunnels', 'goblinpit', 'junkheap'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: GOBLIN_SCALE, floorY: MENU_FLOOR_Y},
+  {id: 'wyrm', template: new TemplateAsset('@Templates/Creatures/WyrmShapes.hstf'), homeKeys: ['scorchedhall', 'hoardchamber'], localX: MENU_CREATURE_LOCAL_X, yawDeg: WYRM_YAW_DEG, scale: WYRM_SCALE, floorY: MENU_FLOOR_Y},
+  {id: 'slime', template: new TemplateAsset('@Templates/Creatures/SlimeShapes.hstf'), homeKeys: ['oozepit', 'greengrotto', 'dripcave'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: SLIME_SCALE, floorY: MENU_FLOOR_Y},
+  {id: 'lich', template: new TemplateAsset('@Templates/Creatures/LichShapes.hstf'), homeKeys: ['bonethrone'], localX: LICH_SEAT_LOCAL_X, localZ: LICH_SEAT_LOCAL_Z, yawDeg: LICH_YAW_DEG, scale: LICH_SCALE, floorY: MENU_FLOOR_Y + LICH_SEAT_HEIGHT_M},
 ];
 // Debug bestiary (five title taps on the menu): each creature stands on the middle of its three home chambers, laid out in rows
 // like the board (row pitch as on the board), on a private stage far from the table; the camera swings slowly in front of it.
@@ -606,7 +618,8 @@ export class DcGameComponent extends Component {
     const p = tileSlotTransform(aspect, slot);
     const yaw = p.flipped ? Math.PI : 0;
     const localX = CREATURES[i]!.localX + offsetX;
-    return {x: p.x + localX * Math.cos(yaw) + offsetZ * Math.sin(yaw), z: p.z - localX * Math.sin(yaw) + offsetZ * Math.cos(yaw), yaw};
+    const localZ = (CREATURES[i]!.localZ ?? 0) + offsetZ;
+    return {x: p.x + localX * Math.cos(yaw) + localZ * Math.sin(yaw), z: p.z - localX * Math.sin(yaw) + localZ * Math.cos(yaw), yaw};
   }
 
   /** Stands creature `i` on its pad in the tile in `slot` (no-op until it has spawned). */
@@ -889,7 +902,7 @@ export class DcGameComponent extends Component {
     const cs = this.creatures[i]!;
     this.bestiaryT += dt;
     const px = BESTIARY_STAGE_X - i * BESTIARY_STAGE_GAP + def.localX;
-    const pz = 0;
+    const pz = def.localZ ?? 0;
     const tf = cs.entity?.getComponent(TransformComponent);
     if (tf) {
       cs.placed = true;
