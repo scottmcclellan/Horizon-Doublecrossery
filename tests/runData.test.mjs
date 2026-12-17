@@ -36,7 +36,7 @@ test('each ladder board builds a game with the declared shape and flags', () => 
   assert.equal(build(1).state.spaces.length, 20);
   assert.equal(build(1).players, 2);
   assert.equal(build(1).state.config.castles, true);
-  assert.equal(build(1).state.config.swingAcross, false);
+  assert.equal(build(1).state.config.swingAcross, true);
   assert.equal(build(1).state.config.maxRounds, 8);
   assert.deepEqual(build(1).personas.slice(1), ['cautious']);
   assert.equal(build(1).state.config.bailout, true);

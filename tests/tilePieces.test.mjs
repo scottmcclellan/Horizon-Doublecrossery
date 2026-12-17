@@ -75,7 +75,7 @@ function make3d({ spawn, noCastleTemplate = false } = {}) {
     ${unclass(stripDecorators(TILEKEYS_SRC))}
   }
   return H;`;
-  const PIECE_NAMES = ['PIECE_LOCAL_X', 'PIECE_LOCAL_Z', 'PIECE_TOWARD_CAMERA_M', 'PIECE_YAW_DEG', 'PIECE_YAW_DEG_OGRE', 'PIECE_SCALE_OGRE', 'PIECE_SCALE_CASTLE', 'PIECE_OGRE_POOL_MAX', 'PIECE_CASTLE_POOL_MAX', 'PIECE_OGRE_TEMPLATE', 'CASTLE_TEMPLATE', 'MENU_CREATURE_LOCAL_X', 'MENU_FLOOR_Y'];
+  const PIECE_NAMES = ['PIECE_LOCAL_X', 'PIECE_LOCAL_X_OGRE', 'PIECE_LOCAL_X_CASTLE', 'PIECE_LOCAL_Z', 'PIECE_TOWARD_CAMERA_M', 'PIECE_YAW_DEG', 'PIECE_YAW_DEG_OGRE', 'PIECE_SCALE_OGRE', 'PIECE_SCALE_CASTLE', 'PIECE_OGRE_POOL_MAX', 'PIECE_CASTLE_POOL_MAX', 'PIECE_OGRE_TEMPLATE', 'CASTLE_TEMPLATE', 'MENU_CREATURE_LOCAL_X', 'MENU_FLOOR_Y'];
   const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'TransformComponent', 'NetworkMode', 'PARK_X', 'TILE_Y', 'SLOT_COUNT', 'CameraService',
     'tileSlotTransform', 'TILE_BOARD_MOCK', 'REAL_TILES_ENABLED', 'TEMPLATES', 'MENU_TILE_KEYS_UNUSED', 'console', 'EventService', 'DcPiecesStandingEvent', 'DcIntroDoneEvent', 'MinotaurShapeAnimator', 'resetMenuZoom', 'stepMenuZoom', 'MENU_ZOOM_MIN', 'SLOT_ROWS'];
   const factoryFn = new Function(...names, 'creatureHomeKeys', `${consts}\n${stripTypeScriptTypes(SLOT_TO_SPACE_SRC)}\n${src.replace('return H;', '')}\nreturn {H, C: {${PIECE_NAMES.join(',')}}};`);
@@ -292,7 +292,7 @@ test('3. an o token on a slot whose tile is up: one ogre spawned, placed at the 
   assert.equal(t2.spawns[0].templateAsset, t2.C.PIECE_OGRE_TEMPLATE);
   assert.equal(t2.spawns[0].templateAsset.path, '@Templates/Creatures/OgreShapes.hstf');
   assert.equal(t2.spawns[0].scale.x, t2.C.PIECE_SCALE_OGRE);
-  assert.equal(t2.C.PIECE_SCALE_OGRE, 2.0);
+  assert.equal(t2.C.PIECE_SCALE_OGRE, 1.6);
   const e = t2.c.pieceSlots[3].entity;
   const a = t2.camera.aspectRatio;
   const p = slotXform(a, 3);
@@ -300,9 +300,9 @@ test('3. an o token on a slot whose tile is up: one ogre spawned, placed at the 
   // resident creature pad (independent maths, the formula matchCreature.test.mjs pins): flipped tile, yaw PI
   const creatureDx = t2.C.MENU_CREATURE_LOCAL_X * Math.cos(Math.PI);
   const pieceDx = e.tf.worldPosition.x - p.x;
-  near(pieceDx, -creatureDx, 1e-9);
+  near(pieceDx, t2.C.PIECE_LOCAL_X_OGRE * Math.cos(Math.PI), 1e-9);
   assert.ok(Math.sign(pieceDx) === -Math.sign(creatureDx) && pieceDx !== 0, 'x offset sign is opposite to the resident creature pad');
-  near(e.tf.worldPosition.x, p.x + t2.C.PIECE_LOCAL_X * Math.cos(Math.PI), 1e-9);
+  near(e.tf.worldPosition.x, p.x + t2.C.PIECE_LOCAL_X_OGRE * Math.cos(Math.PI), 1e-9);
   near(e.tf.worldPosition.z, p.z + t2.C.PIECE_TOWARD_CAMERA_M, 1e-9);
   near(e.tf.worldPosition.y, 0 + t2.C.MENU_FLOOR_Y, 1e-9);
   assert.equal(t2.C.PIECE_TOWARD_CAMERA_M, 0.25);
@@ -317,13 +317,13 @@ test('3. an o token on a slot whose tile is up: one ogre spawned, placed at the 
   const e3 = t3.c.pieceSlots[14].entity;
   const p3 = slotXform(t3.camera.aspectRatio, 14);
   assert.equal(p3.flipped, false);
-  near(e3.tf.worldPosition.x - p3.x, -t3.C.MENU_CREATURE_LOCAL_X, 1e-9);
+  near(e3.tf.worldPosition.x - p3.x, t3.C.PIECE_LOCAL_X_OGRE, 1e-9);
   assert.ok(Math.sign(e3.tf.worldPosition.x - p3.x) === -Math.sign(t3.C.MENU_CREATURE_LOCAL_X * 1), 'unflipped: still opposite to the creature pad');
   near(e3.tf.worldPosition.z, p3.z + t3.C.PIECE_TOWARD_CAMERA_M, 1e-9);
   // the aspect changes: the piece is placed again for the new aspect, not respawned
   t3.camera.aspectRatio = 0.6;
   frame(t3.c);
-  near(e3.tf.worldPosition.x, slotXform(0.6, 14).x + t3.C.PIECE_LOCAL_X, 1e-9);
+  near(e3.tf.worldPosition.x, slotXform(0.6, 14).x + t3.C.PIECE_LOCAL_X_OGRE, 1e-9);
   assert.equal(t3.spawns.length, 1);
   // token removed: parked, report cleared
   pieces(t2.c, board(20));
@@ -378,10 +378,10 @@ test('4. castle token with the shipped CASTLE_TEMPLATE (Castle.hstf): one castle
   assert.equal(p2.flipped, true);
   assert.equal(p12.flipped, false);
   const e2 = t.c.pieceSlots[2].entity, e12 = t.c.pieceSlots[12].entity;
-  near(e2.tf.worldPosition.x, p2.x + t.C.PIECE_LOCAL_X * Math.cos(Math.PI), 1e-9);
+  near(e2.tf.worldPosition.x, p2.x + t.C.PIECE_LOCAL_X_CASTLE * Math.cos(Math.PI), 1e-9);
   near(e2.tf.worldPosition.z, p2.z + t.C.PIECE_TOWARD_CAMERA_M, 1e-9);
   near(e2.tf.worldPosition.y, 0 + t.C.MENU_FLOOR_Y, 1e-9);
-  near(e12.tf.worldPosition.x, p12.x + t.C.PIECE_LOCAL_X, 1e-9);
+  near(e12.tf.worldPosition.x, p12.x + t.C.PIECE_LOCAL_X_CASTLE, 1e-9);
   near(e12.tf.worldPosition.z, p12.z + t.C.PIECE_TOWARD_CAMERA_M, 1e-9);
 });
 
@@ -561,12 +561,14 @@ test('9. reportPieces sends only when the standing set changes', async () => {
   assert.equal(t.c.pieceKind, kinds, 'unchanged payload is not re-parsed');
 });
 
-test('constants: the piece constants match the brief (pool caps 8, ogre scale 2.0 and castle scale 1.1, mirrored pad)', () => {
+test('constants: the piece constants match the brief (pool caps 8, ogre scale 1.6 and castle scale 1.1, ogre and castle pad offsets)', () => {
   const { C } = make3d();
   assert.equal(C.PIECE_LOCAL_X, -C.MENU_CREATURE_LOCAL_X);
   assert.equal(C.PIECE_LOCAL_Z, 0);
   assert.equal(C.PIECE_OGRE_POOL_MAX, 8);
   assert.equal(C.PIECE_CASTLE_POOL_MAX, 8);
-  assert.equal(C.PIECE_SCALE_OGRE, 2.0);
+  assert.equal(C.PIECE_SCALE_OGRE, 1.6);
+  assert.equal(C.PIECE_LOCAL_X_OGRE, 0.7);
+  assert.equal(C.PIECE_LOCAL_X_CASTLE, 1.1);
   assert.equal(C.PIECE_SCALE_CASTLE, 1.1);
 });

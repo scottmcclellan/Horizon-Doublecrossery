@@ -237,8 +237,11 @@ test('table rules over the real CREATURE_PROFILES', () => {
   const gc = fs.readFileSync(new URL('scripts/DcGameComponent.ts', root), 'utf8');
   const rows = gc.slice(gc.indexOf('const CREATURES:'));
   const ids = [...rows.slice(0, rows.indexOf('\n];')).matchAll(/^\s+\{id: '([a-z]+)'/gm)].map((m) => m[1]);
-  assert.equal(ids.length, 21);
-  assert.deepEqual([...ids].sort(), CREATURE_PROFILES.map((p) => p.id).sort(), 'every CREATURES id has a profile and vice versa');
+  assert.equal(ids.length, 22);
+  // the castle row is a bestiary-only piece (homeKeys [], no toll, never eats): the one CREATURES id without a profile
+  const profileIds = CREATURE_PROFILES.map((p) => p.id);
+  for (const id of profileIds) assert.ok(ids.includes(id), id + ' (profile) is a CREATURES id');
+  assert.deepEqual(ids.filter((id) => !profileIds.includes(id)), ['castle'], 'castle is the only CREATURES id without a profile');
   assert.equal(new Set(CREATURE_PROFILES.map((p) => p.id)).size, CREATURE_PROFILES.length, 'ids unique');
   for (const p of CREATURE_PROFILES) { assert.equal(typeof p.name, 'string'); assert.ok(p.name.trim().length > 0, p.id + ' has a name'); assert.equal(typeof p.eats, 'boolean'); }
   // a home key belongs to one creature only (otherwise creatureHomingOn would name the wrong one) and is a real tile key

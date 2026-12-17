@@ -46,6 +46,7 @@ Vec3.up = new Vec3(0, 1, 0);
 const Quaternion = { fromAxisAngle: (axis, angle) => ({ axis, angle }) };
 class TemplateAsset { constructor(path) { this.path = path; } }
 class AnimatorStub {}
+class LoopStub {} // stands for CreatureLoopAnimator
 const PARK = 5000;
 const SLOTS = 20;
 // Stub layout depends on aspect so an aspect change is observable. Left column (slots 0..9) is flipped.
@@ -84,7 +85,7 @@ function make({ spawn, extra = [], shipped = false } = {}) {
   return H;`;
   const consts = stripTypeScriptTypes(CONST_SRC);
   const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'TransformComponent', 'NetworkMode', 'PARK_X', 'TILE_Y', 'SLOT_COUNT',
-    'CameraService', 'tileSlotTransform', 'TILE_BOARD_MOCK', 'REAL_TILES_ENABLED', 'TEMPLATES', 'MENU_TILE_KEYS_UNUSED', 'console', 'dcFeedback', 'EventService', 'DcIntroDoneEvent', 'MinotaurShapeAnimator', 'resetMenuZoom', 'stepMenuZoom', 'MENU_ZOOM_MIN'];
+    'CameraService', 'tileSlotTransform', 'TILE_BOARD_MOCK', 'REAL_TILES_ENABLED', 'TEMPLATES', 'MENU_TILE_KEYS_UNUSED', 'console', 'dcFeedback', 'EventService', 'DcIntroDoneEvent', 'MinotaurShapeAnimator', 'CreatureLoopAnimator', 'resetMenuZoom', 'stepMenuZoom', 'MENU_ZOOM_MIN'];
   const helpers = `const SLOT_ROWS = 10;\n${stripTypeScriptTypes(SLOT_TO_SPACE_SRC)}\n${stripTypeScriptTypes(MOCK_SRC)}`;
   const factoryFn = new Function(...names, 'creatureHomeKeys', `${consts}\n${helpers}\n${src.replace('return H;', '')}\nreturn {H, C: {${NAMES.join(',')}}};`);
   const factory = (...a) => factoryFn(...a, creatureHomeKeys); // the REAL creatureHomeKeys of DcMenu.ts
@@ -93,14 +94,14 @@ function make({ spawn, extra = [], shipped = false } = {}) {
       creatureSpawns.push(opts);
       if (spawn) return spawn(opts);
       const tf = { worldPosition: opts.position, worldRotation: opts.rotation };
-      const e = { valid: true, tf, phases: [], getComponent: (k) => (k === AnimatorStub ? { setPhase: (v) => e.phases.push(v) } : tf) };
+      const e = { valid: true, tf, phases: [], loopPhases: [], getComponent: (k) => (k === AnimatorStub ? { setPhase: (v) => e.phases.push(v) } : k === LoopStub ? { setPhase: (v) => e.loopPhases.push(v) } : tf) };
       return e;
     },
   };
   const templates = Object.fromEntries(TEMPLATE_KEYS.map((k) => [k, {}]));
   const { H, C } = factory(Vec3, Quaternion, TemplateAsset, { get: () => ({ isServerContext: () => false }) }, { get: () => world }, class TransformComponent {},
     { LocalOnly: 'LocalOnly' }, PARK, 0, SLOTS, { get: () => camera }, slotXform, true, true, templates, null, { log: (m) => logs.push(m) },
-    (name, opts) => feedback.push({ name, opts }), { sendLocally: (e, p) => events.push({ e, p }) }, 'DcIntroDoneEvent', AnimatorStub, () => {}, () => 1, 0.5);
+    (name, opts) => feedback.push({ name, opts }), { sendLocally: (e, p) => events.push({ e, p }) }, 'DcIntroDoneEvent', AnimatorStub, LoopStub, () => {}, () => 1, 0.5);
   if (!shipped) {
     C.CREATURES.length = 1;
     C.CREATURES[0] = { ...C.CREATURES[0], homeKeys: LEGACY_HOME_KEYS };
@@ -182,8 +183,8 @@ const fixedDts = (n, dt) => Array.from({ length: n }, () => dt);
 
 test('constants and wiring: CREATURE_* values; onUpdate match branch passes the clamped dt to matchCreature; BULLS_HALL_KEY is gone', () => {
   const { C } = make({ shipped: true });
-  assert.equal(C.CREATURES.length, 21, 'the shipped table has exactly twenty-one rows');
-  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'orc', 'skeleton', 'spider', 'darkelf', 'basilisk', 'kobold', 'goblin', 'wyrm', 'slime', 'thief', 'vampire', 'wizard', 'cultist', 'shrineguardians', 'toad', 'lich', 'gorehorn', 'ssarak', 'frostbight']);
+  assert.equal(C.CREATURES.length, 22, 'the shipped table has exactly twenty-two rows (the castle piece row sits among the bosses)');
+  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'orc', 'skeleton', 'spider', 'darkelf', 'basilisk', 'kobold', 'goblin', 'wyrm', 'slime', 'thief', 'vampire', 'wizard', 'cultist', 'shrineguardians', 'toad', 'lich', 'gorehorn', 'ssarak', 'castle', 'frostbight']);
   const byId = (id) => C.CREATURES.find((r) => r.id === id);
   const row = C.CREATURES[0];
   assert.deepEqual(row.homeKeys, ['bullshall', 'hornedthrone', 'mazegate']);
@@ -193,10 +194,17 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(ogre.template.path, '@Templates/Creatures/OgreShapes.hstf');
   assert.deepEqual(ogre.homeKeys, [], 'the ogre has no home chamber; a 3D ogre stands only on a tile a player bought one for');
   assert.deepEqual(byId('toad').homeKeys, ['sporefield', 'fungalarch', 'glowcapden'], 'the Poison Toad alone homes in the fungal tile set');
-  assert.equal(ogre.localX, C.MENU_CREATURE_LOCAL_X);
+  assert.equal(ogre.localX, 0.7, 'the ogre stands nearer the middle than the creature default (PIECE_LOCAL_X_OGRE), clear of the vat liquid');
   assert.equal(ogre.yawDeg, C.MENU_CREATURE_YAW_DEG);
   assert.equal(C.MENU_CREATURE_YAW_DEG, 180);
-  assert.equal(ogre.scale, 1);
+  assert.equal(ogre.scale, 1.6, 'PIECE_SCALE_OGRE: 20% under the earlier 2.0');
+  assert.equal(byId('castle').scale, 1.1);
+  assert.equal(byId('castle').localX, 1.1);
+  assert.deepEqual(byId('castle').homeKeys, [], 'the castle row has no home chamber: bestiary only');
+  assert.deepEqual(byId('castle').bestiaryKeys, ['tollgate', 'hoardchamber', 'treasuretrove']);
+  assert.deepEqual(ogre.bestiaryKeys, ['sporefield', 'fungalarch', 'glowcapden']);
+  for (const [id, s] of [['orc', 1.5], ['thief', 1.5], ['vampire', 1.25], ['wizard', 2.0], ['toad', 2.0], ['shrineguardians', 1.5], ['lich', 1.5], ['cultist', 1]]) assert.equal(byId(id).scale, s, id + ' scale');
+  assert.deepEqual(byId('cultist').spreadM, [[0.1, -0.2], [-0.1, 0.2]], 'two cultists, spread like the skeletons');
   assert.equal(ogre.floorY, C.MENU_FLOOR_Y);
   const skel = byId('skeleton');
   assert.equal(skel.template.path, '@Templates/Creatures/SkeletonShapes.hstf');
@@ -255,7 +263,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   const lich = byId('lich');
   assert.equal(lich.template.path, '@Templates/Creatures/LichShapes.hstf');
   assert.deepEqual(lich.homeKeys, ['bonethrone']);
-  assert.equal(lich.scale, 1);
+  assert.equal(lich.scale, 1.5);
   assert.equal(lich.yawDeg, C.MENU_CREATURE_YAW_DEG + 180, 'the lich is turned half a turn from the default to put his back to the backrest (LICH_YAW_DEG)');
   assert.equal(lich.spreadM, undefined);
   const sets = [row.homeKeys, byId('toad').homeKeys, skel.homeKeys, spider.homeKeys, darkelf.homeKeys, basilisk.homeKeys, kobold.homeKeys, goblin.homeKeys, wyrm.homeKeys, slime.homeKeys, lich.homeKeys];
@@ -273,7 +281,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(C.CREATURE_BOUNCE_S, BOUNCE);
   assert.ok(!GC.includes('BULLS_HALL_KEY'));
   assert.match(ONUPDATE_HEAD, /else if \(!this\.menuShowing && !NetworkingService\.get\(\)\.isServerContext\(\)\) \{\s+this\.ensureMenuCreature\(\)\.catch\(\(\) => undefined\);\s+this\.matchCreature\(Math\.min\(ev\.deltaTime, 0\.1\)\);/);
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-39';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-40';"));
   // the lifted helper agrees with the real slot mapping of the 20-chamber board (slot == space)
   const { c } = make();
   c.menuShowing = false;
@@ -612,7 +620,7 @@ test('(i) the guided lesson board (LESSON_BOARD from real data, shipped three-ro
   assert.deepEqual(creatureLogs(logs).slice().sort(), ['[DcCreature] orc slot=18 key=fightingpit', '[DcCreature] skeleton slot=3 key=ossuary'], 'no parked verdict while the intro runs');
   c.intro = null; // intro over: the minotaur's parked verdict is now logged once
   for (let i = 0; i < 3; i++) frame(c);
-  assert.deepEqual(creatureLogs(logs).slice().sort(), ['[DcCreature] basilisk slot=10 key=stonegarden', '[DcCreature] cultist slot=12 key=candlenave', '[DcCreature] darkelf slot=7 key=poisongarden', '[DcCreature] frostbight parked', '[DcCreature] goblin parked', '[DcCreature] gorehorn parked', '[DcCreature] kobold parked', '[DcCreature] lich parked', '[DcCreature] minotaur parked', '[DcCreature] ogre parked', '[DcCreature] orc slot=18 key=fightingpit', '[DcCreature] shrineguardians parked', '[DcCreature] skeleton slot=3 key=ossuary', '[DcCreature] slime parked', '[DcCreature] spider slot=0 key=webbedhall', '[DcCreature] ssarak parked', '[DcCreature] thief slot=19 key=thief', '[DcCreature] toad parked', '[DcCreature] vampire parked', '[DcCreature] wizard parked', '[DcCreature] wyrm parked']);
+  assert.deepEqual(creatureLogs(logs).slice().sort(), ['[DcCreature] basilisk slot=10 key=stonegarden', '[DcCreature] castle parked', '[DcCreature] cultist slot=12 key=candlenave', '[DcCreature] darkelf slot=7 key=poisongarden', '[DcCreature] frostbight parked', '[DcCreature] goblin parked', '[DcCreature] gorehorn parked', '[DcCreature] kobold parked', '[DcCreature] lich parked', '[DcCreature] minotaur parked', '[DcCreature] ogre parked', '[DcCreature] orc slot=18 key=fightingpit', '[DcCreature] shrineguardians parked', '[DcCreature] skeleton slot=3 key=ossuary', '[DcCreature] slime parked', '[DcCreature] spider slot=0 key=webbedhall', '[DcCreature] ssarak parked', '[DcCreature] thief slot=19 key=thief', '[DcCreature] toad parked', '[DcCreature] vampire parked', '[DcCreature] wizard parked', '[DcCreature] wyrm parked']);
   assert.ok(parked(c, 0));
   assert.equal(feedback.filter((f) => f.name === 'introTileLanded').length, 2);
 });
@@ -1066,7 +1074,7 @@ test('(o) the home tile entity vanishing mid-fall parks the creature (position P
 });
 
 // ================================================================ multi-creature cases (rows 1 and 2 injected into the lifted CREATURES table)
-const okEntity = (opts) => { const tf = { worldPosition: opts.position, worldRotation: opts.rotation }; const e = { valid: true, tf, phases: [], getComponent: (k) => (k === AnimatorStub ? { setPhase: (v) => e.phases.push(v) } : tf) };
+const okEntity = (opts) => { const tf = { worldPosition: opts.position, worldRotation: opts.rotation }; const e = { valid: true, tf, phases: [], loopPhases: [], getComponent: (k) => (k === AnimatorStub ? { setPhase: (v) => e.phases.push(v) } : k === LoopStub ? { setPhase: (v) => e.loopPhases.push(v) } : tf) };
       return e; };
 const matchSetupX = async (extra, full = true) => {
   const t = make({ extra });
@@ -1714,8 +1722,11 @@ test('(aa) spawn count: one entity per creature plus (spread length - 1) extra c
   const expected = C.CREATURES.reduce((n, d) => n + 1 + ((d.spreadM ?? [[0, 0]]).length - 1), 0);
   assert.equal(creatureSpawns.length, expected);
   assert.equal(C.CREATURES[SKEL].id, 'skeleton');
-  assert.equal(expected, 22, 'minotaur 1 + ogre 1 + orc 1 + skeleton 2 + spider 1 + darkelf 1 + basilisk 1 + kobold 1 + goblin 1 + wyrm 1 + slime 1 + thief 1 + vampire 1 + wizard 1 + cultist 1 + shrineguardians 1 + toad 1 + lich 1 + three bosses 3');
-  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  assert.equal(expected, 24, 'minotaur 1 + ogre 1 + orc 1 + skeleton 2 + spider 1 + darkelf 1 + basilisk 1 + kobold 1 + goblin 1 + wyrm 1 + slime 1 + thief 1 + vampire 1 + wizard 1 + cultist 2 + shrineguardians 1 + toad 1 + lich 1 + three bosses 3 + castle 1');
+  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(c.creatures[14].extras[0].phases, [2.37], 'the second cultist idles out of step');
+  assert.deepEqual(c.creatures[SKEL].extras[0].loopPhases, [2.37], 'the loop animator is phased the same way');
+  assert.deepEqual(c.creatures[SKEL].entity.loopPhases, []);
   assert.deepEqual(c.creatures[SKEL].entity.phases, []);
   assert.deepEqual(c.creatures[SKEL].extras[0].phases, [2.37]);
   for (const cs of c.creatures) for (const e of [cs.entity, ...cs.extras]) assert.equal(e.tf.worldPosition.x, PARK, 'every copy spawns parked');
@@ -1822,7 +1833,7 @@ test('(aa) lich seat: localZ rotates with the tile yaw on a left-column (flipped
   const lich = C.CREATURES[li], gob = C.CREATURES[gi];
   assert.equal(lich.id, 'lich');
   assert.equal(lich.localX, 1.08); assert.equal(lich.localZ, 0.19);
-  near(lich.floorY, C.MENU_FLOOR_Y + 0.16);
+  near(lich.floorY, C.MENU_FLOOR_Y + 0.16 * (1 - 1.5)); // the seat contact grows with his scale, so his origin drops
   const norm = slotXform(0.46, 12), flip = slotXform(0.46, 4);
   let m = c.creaturePad(12, li);
   near(m.x, norm.x + 1.08); near(m.z, norm.z + 0.19); near(m.yaw, 0);
@@ -1887,8 +1898,10 @@ test('(bb) helper: bossTileKey names a TEMPLATES key per territory and bossTileK
 
 test('(bb) shipped rows: the three bosses follow the lich, each homed on its own tile, scale BOSS_SCALE, floor above the tile floor', () => {
   const { C } = make({ shipped: true });
-  const rows = C.CREATURES.slice(-3);
-  assert.equal(C.CREATURES[C.CREATURES.length - 4].id, 'lich', 'the bosses follow the lich');
+  const rows = C.CREATURES.filter((r) => ['gorehorn', 'ssarak', 'frostbight'].includes(r.id));
+  const li = C.CREATURES.findIndex((r) => r.id === 'lich');
+  assert.equal(C.CREATURES[li + 1].id, 'gorehorn', 'the bosses follow the lich');
+  assert.deepEqual(C.CREATURES.slice(li + 1).map((r) => r.id), ['gorehorn', 'ssarak', 'castle', 'frostbight'], 'the castle row sits between Ssarak and Frostbight');
   assert.deepEqual(rows.map((r) => r.id), ['gorehorn', 'ssarak', 'frostbight']);
   assert.deepEqual(rows.map((r) => r.homeKeys), [['gorehornthrone'], ['ssaraktomb'], ['frostbightcitadel']]);
   assert.deepEqual(rows.map((r) => r.template.path), ['@Templates/Creatures/GorehornShapes.hstf', '@Templates/Creatures/SsarakShapes.hstf', '@Templates/Creatures/FrostbightShapes.hstf']);

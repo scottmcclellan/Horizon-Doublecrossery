@@ -132,7 +132,7 @@ test('1. config: 2 players, 20 spaces, siege, castles and swing across on; start
   assert.equal(LADDER[0].config.boardLen, 20);
   assert.equal(LADDER[0].config.siege, true);
   assert.equal(LADDER[0].config.castles, true);
-  assert.equal(LADDER[0].config.swingAcross, false, 'the ladder board one has no swing hop; createLessonMatch turns it on');
+  assert.equal(LADDER[0].config.swingAcross, true, 'the ladder board one offers the swing hop, like every board');
   assert.equal(LADDER[0].config.maxRounds, 8);
   assert.deepEqual(BRANCH_START_PROFILE, { skills: ['weak'], boardSize: 'full' });
   for (const id of BRANCH_MAP_IDS) {
@@ -152,11 +152,11 @@ test('1. config: 2 players, 20 spaces, siege, castles and swing across on; start
       assert.equal(set.config.boardLen, 20);
       assert.equal(set.config.siege, true);
       assert.equal(set.config.maxRounds, 8, 'the normal start node plays to round 8');
-      assert.equal(set.config.swingAcross, false);
-      // same config as the ladder board one; the lesson match differs only in the swing hop and the round cap
+      assert.equal(set.config.swingAcross, true);
+      // same config as the ladder board one; the lesson match differs only in the round cap
       const lessonCfg = runConfig(1, [], [], m.humanSeat).config;
       assert.deepEqual(noBase(set.config), lessonCfg, `${id}/${seed}: matchSetup config === ladder board one config`);
-      assert.equal(m.game.config.swingAcross, true, 'the lesson match turns the swing hop on');
+      assert.equal(m.game.config.swingAcross, true, 'the lesson match has the swing hop on');
       assert.equal(m.game.config.maxRounds, LESSON_MAX_ROUNDS);
       for (const k of ['boardLen', 'siege', 'bailout', 'layaway', 'castles', 'suddenDeath']) {
         assert.equal(m.game.config[k], set.config[k], `${id}/${seed}: ${k} agrees`);

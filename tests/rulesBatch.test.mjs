@@ -35,11 +35,11 @@ test('ladder: sudden death is off on every board; castle income is 1 exactly on 
   }
 });
 
-test('items: nine permanent items, none called sudden-victory, none turns sudden death on; the retired id is priced for a refund', () => {
-  assert.equal(PERMANENT_ITEMS.length, 9);
+test('items: eight permanent items, none called sudden-victory, none turns sudden death on; the retired id is priced for a refund', () => {
+  assert.equal(PERMANENT_ITEMS.length, 8);
   assert.ok(!PERMANENT_ITEMS.some((i) => i.id === 'sudden-victory'));
   for (const i of [...PERMANENT_ITEMS, ...POWER_UPS]) assert.ok(!i.changes.some((c) => c.field === 'suddenDeath'), i.id);
-  assert.deepEqual({ ...RETIRED_ITEM_PRICES }, { 'sudden-victory': 14 });
+  assert.deepEqual({ ...RETIRED_ITEM_PRICES }, { 'sudden-victory': 14, 'wide-roads': 80 });
   assert.throws(() => runConfig(1, [], ['sudden-victory']), /unknown run item/);
   assert.equal(profileBuyItem({ ...defaultProfile(), gems: 99 }, 'sudden-victory'), null, 'the store does not sell it');
 });

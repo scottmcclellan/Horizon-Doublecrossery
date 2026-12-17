@@ -46,10 +46,10 @@ test('profile.lessonDone: false by default, survives encodeSave / decodeSave bot
   assert.match(refused.reason, /profile/);
 });
 
-test('the normal board one (ladder board one config): 20 chambers, two seats, round cap 8, no swing hop, differs between seeds', () => {
+test('the normal board one (ladder board one config): 20 chambers, two seats, round cap 8, swing across on, differs between seeds', () => {
   assert.equal(BOARD_ONE_MAX_ROUNDS, 8);
   assert.equal(LADDER[0].config.maxRounds, 8);
-  assert.equal(LADDER[0].config.swingAcross, false);
+  assert.equal(LADDER[0].config.swingAcross, true);
   const seen = new Set();
   for (let seed = 1; seed <= 12; seed++) {
     const run = createRun(seed);
@@ -58,7 +58,7 @@ test('the normal board one (ladder board one config): 20 chambers, two seats, ro
     assert.equal(m.game.spaces.length, 20);
     assert.equal(m.game.players.length, 2);
     assert.equal(m.game.config.maxRounds, 8);
-    assert.equal(m.game.config.swingAcross, false);
+    assert.equal(m.game.config.swingAcross, true);
     assert.equal(m.game.config.castles, true);
     assert.equal(m.game.config.siege, true);
     assert.equal(m.game.config.bailout, true);
@@ -131,7 +131,7 @@ test('HUD source: the lesson is served only until it was played; the Tutorial pa
   assert.equal((HUD.match(/this\.noteLessonPlayed\(\)/g) ?? []).length, 3, 'release, script end, board end');
   assert.match(HUD, /setLessonDone\(profile\.lessonDone\)/);
   assert.match(HUD, /setLessonDone\(this\.profile\.lessonDone\)/);
-  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-17-art-39';"));
+  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-17-art-40';"));
 });
 
 test('menu source: onTutorial sends the run event with tutorial true, Play with tutorial false; the button follows the flag', () => {

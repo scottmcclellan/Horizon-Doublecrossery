@@ -29,7 +29,7 @@ const VAMP_URL = new URL('../design-docs/tiles/models/vampire-parts/vampire_keyf
 const haveVamp = fs.existsSync(VAMP_URL);
 const WIZ_URL = new URL('../design-docs/tiles/models/wizard-parts/wizard_keyframes.json', import.meta.url);
 const haveWiz = fs.existsSync(WIZ_URL);
-const src = fs.readFileSync(new URL('../scripts/Creatures/CreatureLoopAnimator.ts', import.meta.url), 'utf8');
+const src = fs.readFileSync(new URL('../scripts/Creatures/CreatureLoopAnimator.ts', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 const finite = (a) => a.every((n) => typeof n === 'number' && Number.isFinite(n));
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, msg + ': ' + a + ' vs ' + b);

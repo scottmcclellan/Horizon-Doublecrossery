@@ -219,12 +219,12 @@ test('thiefCards: seat 0 gets a thief prompt on its first rival-owned landing on
 });
 
 test('runConfig: stacks effects, keeps table switches in config, mods go to the person only', () => {
-  const setup = runConfig(6, ['cheap-ogres', 'cheap-ogres', 'free-ogre', 'toll-collector'], ['ogre-discount', 'wide-roads', 'deep-pockets', 'deep-pockets', 'thief-bounty'], 0);
+  const setup = runConfig(6, ['cheap-ogres', 'cheap-ogres', 'free-ogre', 'toll-collector'], ['ogre-discount', 'deep-pockets', 'deep-pockets', 'thief-bounty'], 0);
   const base = ladderConfig(6);
   assert.equal(setup.players, base.players);
   assert.deepEqual(setup.personas, base.personas);
   assert.deepEqual(setup.config.seatMods, { 0: { housePriceDelta: -3, freeOgres: 1, tollBonus: 1, startCoins: 2, thiefStealBonus: 1 } });
-  assert.equal(setup.config.swingAcross, true);
+  assert.equal(setup.config.swingAcross, true, 'a table switch stays in config (swing across is on from the base rules since Wide Roads was retired)');
   assert.equal(setup.config.housePrice, undefined, 'ogre prices are no longer table-wide');
   assert.equal(setup.config.start, undefined);
   // Through createGame: the person (input index 0) and only the person feels it, after the shuffle.
@@ -238,7 +238,7 @@ test('runConfig: stacks effects, keeps table switches in config, mods go to the 
   }
   // Nothing owned: identical to the plain ladder board, no seatMods key.
   assert.deepEqual(runConfig(6, [], []), base);
-  assert.equal('seatMods' in runConfig(3, [], ['wide-roads']).config, false);
+  assert.equal('seatMods' in runConfig(3, [], ['lasting-bailout']).config, false);
   assert.throws(() => runConfig(1, ['nope'], []));
   // Config-only items still stack through applyChanges.
   assert.equal(runConfig(1, ['second-wind'], ['lasting-bailout']).config.bailoutCoins, 3);

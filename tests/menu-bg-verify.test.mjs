@@ -34,6 +34,7 @@ const TEMPLATE_KEYS = (() => {
 })();
 
 class AnimatorStub {}
+class LoopStub {} // stands for CreatureLoopAnimator
 class Vec3 { constructor(x, y, z) { this.x = x; this.y = y; this.z = z; } }
 Vec3.up = new Vec3(0, 1, 0);
 const Quaternion = { fromAxisAngle: (axis, angle) => ({ axis, angle }) };
@@ -64,14 +65,14 @@ function make({ server = false, spawn, gate, mockKey = 'goblinpit' } = {}) {
   return H;`;
   const consts = stripTypeScriptTypes(CONST_SRC);
   const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'EventService', 'TransformComponent', 'NetworkMode', 'DcBoardCamPoseEvent', 'TEMPLATES', 'LIQUID_TEMPLATES',
-    'PARK_X', 'TILE_Y', 'VAT_OFFSET_X', 'VAT_OFFSET_Y', 'SLOT_COUNT', 'CameraService', 'tileSlotTransform', 'slotToSpace', 'mockTileFor', 'REAL_TILES_ENABLED', 'console', 'MinotaurShapeAnimator', 'resetMenuZoom', 'stepMenuZoom', 'MENU_ZOOM_MIN'];
+    'PARK_X', 'TILE_Y', 'VAT_OFFSET_X', 'VAT_OFFSET_Y', 'SLOT_COUNT', 'CameraService', 'tileSlotTransform', 'slotToSpace', 'mockTileFor', 'REAL_TILES_ENABLED', 'console', 'MinotaurShapeAnimator', 'CreatureLoopAnimator', 'resetMenuZoom', 'stepMenuZoom', 'MENU_ZOOM_MIN'];
   const factoryFn = new Function(...names, 'creatureHomeKeys', `${consts}\n${src.replace('return H;', '')}\nreturn {H, C: {${NAMES.join(',')}}};`);
   const factory = (...a) => factoryFn(...a, creatureHomeKeys); // the REAL creatureHomeKeys of DcMenu.ts
   const templates = {};
   for (const k of TEMPLATE_KEYS) templates[k] = { key: k };
   const mk = (opts) => {
     const tf = { worldPosition: opts.position, worldRotation: opts.rotation };
-    const e = { valid: true, tf, template: opts.templateAsset, getComponent: (k) => (k === AnimatorStub ? { setPhase() {} } : tf) };
+    const e = { valid: true, tf, template: opts.templateAsset, getComponent: (k) => (k === AnimatorStub || k === LoopStub ? { setPhase() {} } : tf) };
     spawned.push(e);
     return e;
   };
@@ -100,7 +101,7 @@ function make({ server = false, spawn, gate, mockKey = 'goblinpit' } = {}) {
     (slot) => mockKey,
     true,
     { log: (m) => logs.push(m) },
-    AnimatorStub, () => {}, () => 1, 0.5,
+    AnimatorStub, LoopStub, () => {}, () => 1, 0.5,
   );
   return { c: new H(), C, sent, logs, spawned, calls, liquids };
 }
@@ -479,10 +480,10 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   const { c, C, spawned, logs } = make();
   await c.ensureMenuCreature();
   await c.ensureMenuCreature();
-  assert.equal(C.CREATURES.length, 21, 'shipped table: minotaur + ogre + orc + skeleton + spider + darkelf + basilisk + kobold + goblin + wyrm + slime + thief + vampire + wizard + cultist + shrineguardians + toad + lich + three bosses');
-  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'orc', 'skeleton', 'spider', 'darkelf', 'basilisk', 'kobold', 'goblin', 'wyrm', 'slime', 'thief', 'vampire', 'wizard', 'cultist', 'shrineguardians', 'toad', 'lich', 'gorehorn', 'ssarak', 'frostbight']);
+  assert.equal(C.CREATURES.length, 22, 'shipped table: castle + minotaur + ogre + orc + skeleton + spider + darkelf + basilisk + kobold + goblin + wyrm + slime + thief + vampire + wizard + cultist + shrineguardians + toad + lich + three bosses');
+  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'orc', 'skeleton', 'spider', 'darkelf', 'basilisk', 'kobold', 'goblin', 'wyrm', 'slime', 'thief', 'vampire', 'wizard', 'cultist', 'shrineguardians', 'toad', 'lich', 'gorehorn', 'ssarak', 'castle', 'frostbight']);
   assert.equal(spawned.length, C.CREATURES.reduce((n, d) => n + (d.spreadM ?? [[0, 0]]).length, 0), 'one spawn per table row plus one per extra copy (spreadM), each once');
-  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'two skeletons');
+  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], 'two skeletons, two cultists');
   assert.equal(c.creatures[0].entity.template, C.MENU_CREATURE_TEMPLATE);
   assert.equal(c.creatures[1].entity.template, C.CREATURES[1].template);
   assert.equal(c.creatures[1].entity.template.path, '@Templates/Creatures/OgreShapes.hstf');
@@ -524,7 +525,7 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   assert.ok(!parked(c.creatures[0].entity), 'placed again when the tile returns');
   assert.ok(parked(c.creatures[1].entity), 'the menu backdrop uses row 0 only: the ogre stays parked throughout');
   assert.ok(parked(c.creatures[3].entity), 'the menu backdrop uses row 0 only: the skeleton stays parked throughout');
-  assert.deepEqual(c.creatures.map((cs) => cs.placed), [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false], 'only row 0 is placed');
+  assert.deepEqual(c.creatures.map((cs) => cs.placed), [true, ...Array(21).fill(false)], 'only row 0 is placed');
   // no creature spawned yet: no throw
   const t = make();
   assert.doesNotThrow(() => { t.c.menuCamera(0.016); });

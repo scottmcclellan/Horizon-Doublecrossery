@@ -27,14 +27,14 @@ test('profileBuyItem: null for unknown, owned, too expensive', () => {
   assert.equal(profileBuyItem(n, 'ogre-discount'), null, 'a one-level item cannot be bought twice');
 });
 
-test('profileBuyItem: all nine at every level, round trip, effects reach the run', () => {
+test('profileBuyItem: all eight at every level, round trip, effects reach the run', () => {
   const total = PERMANENT_ITEMS.reduce((a, i) => a + i.prices.reduce((x, y) => x + y, 0), 0);
-  assert.equal(total, 1935, 'gems to buy the whole store');
+  assert.equal(total, 1855, 'gems to buy the whole store');
   let p = rich(total + 3);
   for (const it of PERMANENT_ITEMS) for (let lv = 1; lv <= it.prices.length; lv++) { p = profileBuyItem(p, it.id); assert.ok(p, `${it.id} level ${lv}`); }
   assert.equal(p.gems, 3);
-  assert.equal(PERMANENT_ITEMS.length, 9);
-  assert.equal(p.ownedItemIds.length, 4 + 5 + 7, 'Deep Pockets 4 + Lasting Bailout 5 + seven one-level items');
+  assert.equal(PERMANENT_ITEMS.length, 8);
+  assert.equal(p.ownedItemIds.length, 4 + 5 + 6, 'Deep Pockets 4 + Lasting Bailout 5 + six one-level items');
   const back = decodeSave(encodeSave(saveFromRun(p, null, null)));
   assert.ok(back.ok);
   assert.deepEqual(back.data.profile.ownedItemIds, p.ownedItemIds);
@@ -47,13 +47,14 @@ test('profileBuyItem: all nine at every level, round trip, effects reach the run
   assert.equal(full.config.seatMods[0].startCoins, 4, 'Deep Pockets at level 4');
   assert.equal(full.config.seatMods[0].housePriceDelta, -1);
   assert.equal(full.config.seatMods[0].siegeFeeDelta, -1);
-  assert.equal(full.config.swingAcross, true);
+  assert.equal(full.config.swingAcross, true, 'swing across is on with or without items');
+  assert.equal(plain.config.swingAcross, true);
   assert.ok(!full.config.suddenDeath, 'no item turns sudden death on any more');
   assert.ok(!plain.config.suddenDeath);
 });
 
 test('each single item changes the config versus none', () => {
-  // board 2: board one already has swingAcross on (the lesson teaches it), so Wide Roads only changes a later board
+  // board 2: swing across is on for every board (Wide Roads is retired), so no remaining item is expected to change it
   for (const it of PERMANENT_ITEMS) {
     const a = JSON.stringify(runConfig(2, [], []).config), b = JSON.stringify(runConfig(2, [], [it.id]).config);
     assert.notEqual(a, b, it.id);

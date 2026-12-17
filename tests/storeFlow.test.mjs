@@ -65,8 +65,8 @@ test('store (source): opening needs no match; a stray open with a match just sho
   assert.ok(!/applyStore\(\)/.test(body(HUD, 'private render(): void')), 'a match render never shows the store');
 });
 
-test('store (data): the store lists the nine permanent upgrades on page 1 and one Coming soon entry on page 2 (miniatures off), and no minotaur anywhere', () => {
-  assert.equal(PERMANENT_ITEMS.length, 9);
+test('store (data): the store lists the eight permanent upgrades on page 1 and one Coming soon entry on page 2 (miniatures off), and no minotaur anywhere', () => {
+  assert.equal(PERMANENT_ITEMS.length, 8);
   assert.equal(PAWN_SKINS.length, 5);
   assert.equal(PAWN_SKINS[0].id, 'basic');
   assert.ok(!PAWN_SKINS.some((s) => /minotaur/i.test(s.id + s.name + s.description + s.model)));
@@ -169,11 +169,11 @@ test('store (miniatures off): tapping the Coming soon row or a skin id never spe
   assert.ok(buy.includes('e.soon === true || (e.skin && !MINIATURES_FOR_SALE)'));
 });
 
-test('store (miniatures off): page 1 is the nine upgrades in the old order with unchanged prices and level text', () => {
+test('store (miniatures off): page 1 is the eight upgrades in the old order with unchanged prices and level text', () => {
   const f = hudStore(false);
   const page = f.storePages()[0];
   assert.deepEqual(page.map((e) => e.id), PERMANENT_ITEMS.map((i) => i.id));
-  assert.equal(page.length, 9);
+  assert.equal(page.length, 8);
   const h = fakeHud({ ...defaultProfile(), gems: 999 }, 0, f);
   PERMANENT_ITEMS.forEach((it, i) => {
     assert.equal(page[i].price, itemPrice(it.id, 1));
@@ -191,6 +191,16 @@ test('store (miniatures off): page 1 is the nine upgrades in the old order with 
   f.tapStoreBuy.call(g, 0);
   assert.equal(g.profile.gems, 999 - itemPrice(PERMANENT_ITEMS[0].id, 1));
   assert.equal(g.saves, 1);
+});
+
+test('store (miniatures off): the store shows 8 upgrades, and Wide Roads is not one of them', () => {
+  const f = hudStore(false);
+  const page = f.storePages()[0];
+  assert.equal(page.length, 8);
+  assert.equal(page.filter((e) => !e.skin && !e.soon).length, 8);
+  assert.ok(!page.some((e) => e.id === 'wide-roads' || /wide roads/i.test(e.name)));
+  const h = fakeHud({ ...defaultProfile(), gems: 999 }, 0, f);
+  assert.equal(page.map((e) => f.storeRow.call(h, e)).filter((r) => r.buy).length, 8, 'all eight can be bought with enough gems');
 });
 
 test('store (miniatures off): the More button still cycles between exactly two pages', () => {
@@ -212,8 +222,10 @@ test('store (miniatures on): forcing the switch true brings the figurines back a
   assert.ok(!pages.flat().some((e) => e.soon));
   assert.deepEqual(pages.flat().filter((e) => e.skin).map((e) => e.id), PAWN_SKINS.map((s) => s.id));
   const sk = PAWN_SKINS.find((s) => s.id !== 'basic');
-  const h = fakeHud({ ...defaultProfile(), gems: sk.price + 5 }, 1, f);
-  const idx = pages[1].findIndex((e) => e.id === sk.id);
+  const pi = pages.findIndex((pg) => pg.some((e) => e.id === sk.id)); // eight upgrades plus the first figurines fill page 1; this one may sit on either page
+  assert.ok(pi >= 0);
+  const h = fakeHud({ ...defaultProfile(), gems: sk.price + 5 }, pi, f);
+  const idx = pages[pi].findIndex((e) => e.id === sk.id);
   f.tapStoreBuy.call(h, idx);
   assert.equal(h.profile.gems, 5);
   assert.deepEqual(h.profile.ownedPawnSkinIds, [sk.id]);

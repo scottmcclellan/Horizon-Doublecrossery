@@ -191,7 +191,7 @@ test('board one lesson config: 20 chambers, two seats (the person and one cautio
   assert.equal(m.game.config.maxRounds, LESSON_MAX_ROUNDS);
   assert.equal(m.game.config.maxRounds, 12);
   assert.equal(LADDER[0].config.maxRounds, 8, 'the ladder board one (the normal board) caps at 8; the lesson match overrides it');
-  assert.equal(LADDER[0].config.swingAcross, false);
+  assert.equal(LADDER[0].config.swingAcross, true, 'swing across is on for every ladder board, board one included');
   assert.equal(LESSON_BUFFER_COINS, 5);
   assert.equal(m.game.config.layaway, true);
   assert.equal(m.game.phase, 'bribe');

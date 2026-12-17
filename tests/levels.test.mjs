@@ -129,7 +129,7 @@ test('purchase ladder: exact gem charge at each level, refusal past max, refusal
 });
 
 test('one-level items keep their prices', () => {
-  const want = { 'ogre-discount': 80, 'cheaper-sieges': 60, 'sure-footing': 60, 'wide-roads': 80, 'sharper-revenge': 80, 'castle-deal': 100, 'thief-bounty': 100 };
+  const want = { 'ogre-discount': 80, 'cheaper-sieges': 60, 'sure-footing': 60, 'sharper-revenge': 80, 'castle-deal': 100, 'thief-bounty': 100 };
   for (const [id, price] of Object.entries(want)) {
     assert.equal(itemMaxLevel(id), 1, id);
     assert.equal(itemPrice(id, 1), price, id);
@@ -157,7 +157,7 @@ test('decode: over-max duplicates clamp, an old single id is level 1, unknown id
 });
 
 test('encode/decode round trip keeps levels, in the profile and in a saved run', () => {
-  const items = [...rep('deep-pockets', 3), ...rep('lasting-bailout', 2), 'wide-roads'];
+  const items = [...rep('deep-pockets', 3), ...rep('lasting-bailout', 2), 'sharper-revenge'];
   const run = createRunFromProfile(5, rich(10, items));
   const back = decodeSave(encodeSave(saveFromRun(rich(10, items), run, null)));
   assert.equal(back.ok, true);
@@ -173,8 +173,8 @@ test('merge keeps the higher level, never the sum (both directions, and through 
   assert.equal(lv(mergeItemIds(rep('deep-pockets', 2), rep('deep-pockets', 3)), 'deep-pockets'), 3);
   assert.equal(lv(mergeItemIds(rep('deep-pockets', 3), rep('deep-pockets', 2)), 'deep-pockets'), 3);
   assert.equal(lv(mergeItemIds(rep('deep-pockets', 4), rep('deep-pockets', 4)), 'deep-pockets'), 4);
-  const mixed = mergeItemIds(['ogre-discount', ...rep('lasting-bailout', 2)], ['wide-roads', ...rep('lasting-bailout', 1)]);
-  assert.deepEqual([...mixed].sort(), ['lasting-bailout', 'lasting-bailout', 'ogre-discount', 'wide-roads']);
+  const mixed = mergeItemIds(['ogre-discount', ...rep('lasting-bailout', 2)], ['sharper-revenge', ...rep('lasting-bailout', 1)]);
+  assert.deepEqual([...mixed].sort(), ['lasting-bailout', 'lasting-bailout', 'ogre-discount', 'sharper-revenge']);
   assert.deepEqual(mergeItemIds([], ['ghost', 'deep-pockets']), ['deep-pockets'], 'unknown ids drop');
   // profile level 2, saved-run copy level 3 and the reverse
   for (const [pl, rl] of [[2, 3], [3, 2]]) {
@@ -207,10 +207,10 @@ test('Deep Pockets copies past level 4 add nothing', () => {
   assert.equal(runConfig(2, [], rep('deep-pockets', 7)).config.seatMods[0].startCoins, 4);
 });
 
-test('full store: every level of every item costs 1935 gems in total', () => {
+test('full store: every level of every item costs 1855 gems in total (Wide Roads, 80, is retired)', () => {
   const total = PERMANENT_ITEMS.reduce((a, i) => a + i.prices.reduce((x, y) => x + y, 0), 0);
-  assert.equal(total, 1935);
-  assert.equal(PERMANENT_ITEMS.reduce((a, i) => a + i.prices.length, 0), 16);
+  assert.equal(total, 1855);
+  assert.equal(PERMANENT_ITEMS.reduce((a, i) => a + i.prices.length, 0), 15);
   let p = rich(total);
   for (const it of PERMANENT_ITEMS) for (let lv = 0; lv < it.prices.length; lv++) { p = profileBuyItem(p, it.id); assert.ok(p, `${it.id} level ${lv + 1}`); }
   assert.equal(p.gems, 0);
@@ -222,9 +222,9 @@ test('full store: every level of every item costs 1935 gems in total', () => {
   assert.equal(last, PERMANENT_ITEMS[PERMANENT_ITEMS.length - 1].id);
 });
 
-test('store text: multi-level rows show the next price and Level N of M; Maxed at the top; the stamp is art-39', () => {
+test('store text: multi-level rows show the next price and Level N of M; Maxed at the top; the stamp is art-40', () => {
   const hud = fs.readFileSync(new URL('../scripts/DcHud.ts', import.meta.url), 'utf8');
-  assert.ok(hud.includes("const BUILD_STAMP = '2026-12-17-art-39';"));
+  assert.ok(hud.includes("const BUILD_STAMP = '2026-12-17-art-40';"));
   assert.ok(hud.includes("owned ? (maxLevel > 1 ? 'Maxed' : 'Owned') : 'Buy'"));
   assert.ok(!/ownedItemIds\.includes\(/.test(hud), 'no plain includes check on permanent items remains');
   const power = fs.readFileSync(new URL('../scripts/core/runData.ts', import.meta.url), 'utf8');
