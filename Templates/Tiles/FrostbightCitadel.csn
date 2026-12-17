@@ -1,0 +1,7 @@
+CSN2
+V6
+E 3b8e5f17-2c4a-4d9e-8f61-7a0d2c9e4b58|FrostbightCitadel
+C Tx|3|{}
+E 5f1c7a93-8d2e-4b6f-a3c4-9e0b7d1f2a65|frostbight-citadel|3b8e5f17-2c4a-4d9e-8f61-7a0d2c9e4b58
+ET "@s1332278156694632408/s6280966283189204979/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s4568267149515262779/s16915718763308572383"]}}}],"attributes":[]}]

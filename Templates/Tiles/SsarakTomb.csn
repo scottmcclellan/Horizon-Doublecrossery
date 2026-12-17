@@ -1,0 +1,7 @@
+CSN2
+V6
+E 3e8b5c27-9a41-4d6f-8c2e-71f0a4b9d563|SsarakTomb
+C Tx|3|{}
+E a6c1e9f3-2b7d-4e85-9f04-5d3b8e2c1a76|ssarak-tomb|3e8b5c27-9a41-4d6f-8c2e-71f0a4b9d563
+ET "@s12073696866347224420/s17252569634667137061/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s9633933849838741434/s16915718763308572383"]}}}],"attributes":[]}]
