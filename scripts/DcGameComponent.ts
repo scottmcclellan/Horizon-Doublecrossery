@@ -325,7 +325,8 @@ const MENU_CREATURE_SCALE: number = 1.5; // creator asked for 1.5x the original 
 const SPIDER_SCALE: number = 1.5; // the spider model is small, tuned on screen
 const DARKELF_SCALE: number = 1.2; // the seated dark elf model is 0.566 m high, tuned on screen
 const BASILISK_SCALE: number = 1.2; // the basilisk model is 0.69 m long and 0.28 m high, tuned on screen
-const KOBOLD_SCALE: number = 1.3; // the kobold model is about 0.45 m high, tuned on screen
+const KOBOLD_SCALE: number = 1.15; // the kobold model is about 0.45 m high, tuned on screen
+const GOBLIN_SCALE: number = 1.4; // the goblin model is 0.32 m high, tuned on screen
 // The spider is built with its head toward -Z, where the bipeds face -X (live board check: at MENU_CREATURE_YAW_DEG it stood
 // side-on to the room, head at a side wall), so it turns a further 90 degrees to face the open room like the others.
 const SPIDER_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 90;
@@ -343,6 +344,7 @@ const CREATURES: CreatureDef[] = [
   {id: 'darkelf', template: new TemplateAsset('@Templates/Creatures/DarkElfShapes.hstf'), homeKeys: ['poisongarden', 'shadowcourt', 'assassinsgate'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: DARKELF_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'basilisk', template: new TemplateAsset('@Templates/Creatures/BasiliskShapes.hstf'), homeKeys: ['stonegarden', 'serpentpit'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: BASILISK_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'kobold', template: new TemplateAsset('@Templates/Creatures/KoboldShapes.hstf'), homeKeys: ['oreshaft', 'minecart', 'lamproom'], localX: MENU_CREATURE_LOCAL_X, yawDeg: KOBOLD_YAW_DEG, scale: KOBOLD_SCALE, floorY: MENU_FLOOR_Y},
+  {id: 'goblin', template: new TemplateAsset('@Templates/Creatures/GoblinShapes.hstf'), homeKeys: ['mudtunnels', 'goblinpit', 'junkheap'], localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: GOBLIN_SCALE, floorY: MENU_FLOOR_Y},
 ];
 // Debug bestiary (five title taps on the menu): each creature stands on the middle of its three home chambers, laid out in rows
 // like the board (row pitch as on the board), on a private stage far from the table; the camera swings slowly in front of it.
