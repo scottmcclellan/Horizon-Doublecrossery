@@ -371,10 +371,12 @@ const PIECE_YAW_DEG_OGRE: number = 90; // the ogre is built facing -X (the creat
 const PIECE_SCALE_OGRE: number = 1.1;
 const PIECE_SCALE_CASTLE: number = 1.1;
 const PIECE_OGRE_POOL_MAX = 8; // ogre pieces ever spawned; a bought ogre beyond this keeps its 2D sprite
-const PIECE_CASTLE_POOL_MAX = 8; // per owner color
+const PIECE_CASTLE_POOL_MAX = 8; // castle pieces ever spawned (one template shared by every owner); a bought castle beyond this keeps its 2D sprite
 const PIECE_OGRE_TEMPLATE = new TemplateAsset('@Templates/Creatures/OgreShapes.hstf');
-// Castle piece per owner seat color index 0..5. EMPTY until the six templates (@Templates/Pieces/Castle0.hstf .. Castle5.hstf) exist in Studio: a TemplateAsset pointing at a missing file breaks the Studio build, so add the entries then. With no entry for a color no 3D castle is placed and the 2D sprite shows.
-const CASTLE_TEMPLATES: TemplateAsset[] = [];
+// One castle template for every owner (neutral flag; the tile color already shows the owner). NULL until @Templates/Pieces/Castle.hstf is on main: a TemplateAsset pointing at a missing file breaks the Studio build.
+// Once the template exists, replace null with: new TemplateAsset('@Templates/Pieces/Castle.hstf')
+// While null no 3D castle is wanted or spawned and the 2D sprite shows.
+const CASTLE_TEMPLATE: TemplateAsset | null = null;
 const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurShapes.hstf');
 // Match creatures, in home-assignment order (an earlier row wins a contested chamber). Adding a creature is one new row.
 // A row may only be enabled after its template exists in Studio, because a TemplateAsset pointing at a missing template breaks the Studio build.
@@ -493,7 +495,7 @@ interface CreatureState {
   homeKey: string;
 }
 
-/** A pooled piece standing on a slot: key 0 = ogre, 1 + c = castle of color c; aspect = the camera aspect it was placed for (-1 = not placed yet). */
+/** A pooled piece standing on a slot: key 0 = ogre, 1 = castle; aspect = the camera aspect it was placed for (-1 = not placed yet). */
 interface PieceSlot {
   key: number;
   entity: SpawnedTile;
@@ -538,15 +540,15 @@ export class DcGameComponent extends Component {
   private slabFailures = 0;
   private slabError = '';
   private ownersSig = '';
-  // Tile pieces: wanted kind (0 none, 1 ogre, 2 castle) and owner color per space from DcHud, the piece standing per HUD slot, parked pieces and spawn bookkeeping per piece key (0 ogre, 1 + color castle).
+  // Tile pieces: wanted kind (0 none, 1 ogre, 2 castle) and owner color per space from DcHud, the piece standing per HUD slot, parked pieces and spawn bookkeeping per piece key (0 ogre, 1 castle). The owner color is parsed but unused by the 3D side (one castle template).
   private pieceKind: number[] = [];
   private pieceColor: number[] = [];
   private piecesSig = '';
   private readonly pieceSlots: Array<PieceSlot | undefined> = [];
-  private readonly pieceFree: SpawnedTile[][] = [[], [], [], [], [], [], []];
-  private readonly pieceCount: number[] = [0, 0, 0, 0, 0, 0, 0];
-  private readonly pieceSpawning: boolean[] = [false, false, false, false, false, false, false];
-  private readonly pieceFailed: boolean[] = [false, false, false, false, false, false, false];
+  private readonly pieceFree: SpawnedTile[][] = [[], []];
+  private readonly pieceCount: number[] = [0, 0];
+  private readonly pieceSpawning: boolean[] = [false, false];
+  private readonly pieceFailed: boolean[] = [false, false];
   private readonly pieceStand: number[] = [];
   private pieceStandSent = '';
   private piecesOut = false; // some piece is placed on a tile (so the menu must park it)
@@ -1627,10 +1629,10 @@ export class DcGameComponent extends Component {
     this.piecesSig = payload.pieces;
     const tokens = payload.pieces === '' ? [] : payload.pieces.split(',');
     this.pieceKind = tokens.map((t) => (t.charAt(0) === 'o' ? 1 : t.charAt(0) === 'c' ? 2 : 0));
-    this.pieceColor = tokens.map((t) => (t.length > 1 ? Number(t.slice(1)) : -1));
+    this.pieceColor = tokens.map((t) => (t.length > 1 ? Number(t.slice(1)) : -1)); // the 'c<c>' owner color is not used by the 3D side: one castle template serves every owner
   }
 
-  /** Piece key wanted on `slot` right now (-1 = none): the space's piece when its 3D tile is standing there, no intro runs and, for a castle, a template exists for the owner's color. No allocation. */
+  /** Piece key wanted on `slot` right now (-1 = none): the space's piece when its 3D tile is standing there, no intro runs and, for a castle, the castle template exists. No allocation. */
   private wantedPieceKey(slot: number): number {
     if (this.menuShowing || this.intro !== null) return -1;
     const space = slotToSpace(this.boardLen, slot);
@@ -1638,16 +1640,15 @@ export class DcGameComponent extends Component {
     if (space < 0 || tile === undefined || tile.key === '' || tile.key !== this.spaceKeys[space]) return -1;
     const kind = this.pieceKind[space] ?? 0;
     if (kind === 1) return 0;
-    const color = this.pieceColor[space] ?? -1;
-    return kind === 2 && CASTLE_TEMPLATES[color] !== undefined ? 1 + color : -1;
+    return kind === 2 && CASTLE_TEMPLATE !== null ? 1 : -1;
   }
 
   /** Spawns one more pooled piece of `key`, parked; one spawn at a time per key, never past the cap, and one failure ends spawning for that key (no retry loop). */
   private async spawnPiece(key: number): Promise<void> {
-    const template = key === 0 ? PIECE_OGRE_TEMPLATE : CASTLE_TEMPLATES[key - 1];
+    const template = key === 0 ? PIECE_OGRE_TEMPLATE : CASTLE_TEMPLATE;
     const max = key === 0 ? PIECE_OGRE_POOL_MAX : PIECE_CASTLE_POOL_MAX;
     const scale = key === 0 ? PIECE_SCALE_OGRE : PIECE_SCALE_CASTLE;
-    if (template === undefined || this.pieceSpawning[key] || this.pieceFailed[key] || this.pieceCount[key]! >= max) return;
+    if (template === null || this.pieceSpawning[key] || this.pieceFailed[key] || this.pieceCount[key]! >= max) return;
     this.pieceSpawning[key] = true;
     this.pieceCount[key] = this.pieceCount[key]! + 1;
     try {
