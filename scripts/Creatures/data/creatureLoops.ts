@@ -14,6 +14,7 @@ import {SHRINEGUARDIANS_IDLE} from './shrineGuardiansIdle';
 import {THIEF_IDLE} from './thiefIdle';
 import {VAMPIRE_IDLE} from './vampireIdle';
 import {WIZARD_IDLE} from './wizardIdle';
+import {SSARAK_IDLE} from './ssarakIdle';
 import type {CreatureLoop} from './creatureLoopTypes';
 
 export const CREATURE_LOOPS: Record<string, CreatureLoop> = {
@@ -28,4 +29,5 @@ export const CREATURE_LOOPS: Record<string, CreatureLoop> = {
   thief: THIEF_IDLE,
   vampire: VAMPIRE_IDLE,
   wizard: WIZARD_IDLE,
+  ssarak: SSARAK_IDLE,
 };

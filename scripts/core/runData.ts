@@ -1171,6 +1171,12 @@ export const BOSS_ART_KEYS: Readonly<Record<BranchMapId, string>> = { forest: 'b
 export function bossArtKeyFor(mapId: BranchMapId): string {
   return BOSS_ART_KEYS[mapId];
 }
+/** Boss board only: the XAML slot (10 = top of the right column) whose 3D tile is replaced by the boss's throne-room tile. */
+export const BOSS_TILE_SLOT: number = 10;
+/** The 3D tile key (a TEMPLATES key in DcGameComponent) of the boss's throne room on the boss board of a map. */
+export function bossTileKey(mapId: BranchMapId): string {
+  return mapId === 'forest' ? 'gorehornthrone' : mapId === 'desert' ? 'ssaraktomb' : 'frostbightcitadel';
+}
 /** Pack rule switch: when true every non-human seat of the boss board plays as one pack against the person (SeatMods.pack); off by owner decision. */
 export const BOSS_PACK: boolean = false;
 /** Player-facing line for the pack rule: on the boss board every rival seat plays as one pack against the person (SeatMods.pack). */
