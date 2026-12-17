@@ -1,0 +1,9 @@
+CSN2
+V6
+E ee2ddc42-58dd-44e7-b173-9d55f99913a5|Deathtrap
+C Tx|3|{}
+E 24991d33-2aac-4466-9dc3-4e47d3371684|Deathtrap_Floor|ee2ddc42-58dd-44e7-b173-9d55f99913a5
+C Tx|3|P(0,0.050200000405311587,0)
+E 32d871cc-62b8-409a-8b4d-69d9a103d5c1|deathtrap|24991d33-2aac-4466-9dc3-4e47d3371684
+ET "@s7048586416373932157/s15203372347491251754/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s17699245636281416244/s16915718763308572383"]}}}],"attributes":[]}]

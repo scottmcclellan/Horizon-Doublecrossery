@@ -1,0 +1,9 @@
+CSN2
+V6
+E 01cfe569-726f-47c4-8172-196bf25ed15a|ThiefDen
+C Tx|3|{}
+E 301795a4-e527-4565-a346-9eeeff40a53a|ThiefDen_Floor|01cfe569-726f-47c4-8172-196bf25ed15a
+C Tx|3|P(0,0.050200000405311587,0)
+E 5041a19a-843f-446b-8f15-1222c2d9a4f1|thief-den|301795a4-e527-4565-a346-9eeeff40a53a
+ET "@s7883717628868896989/s15160368595925066994/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s2082026350505789674/s16915718763308572383"]}}}],"attributes":[]}]

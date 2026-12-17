@@ -1,0 +1,9 @@
+CSN2
+V6
+E 5dc80aaf-f73d-4a0d-bd10-69f00d04e0b6|Treasure
+C Tx|3|{}
+E 4f99ca64-7369-4083-8ad4-06647cfd3a97|Treasure_Floor|5dc80aaf-f73d-4a0d-bd10-69f00d04e0b6
+C Tx|3|P(0,0.050200000405311587,0)
+E 26c4462c-13dc-4944-a066-551549af3e04|treasure|4f99ca64-7369-4083-8ad4-06647cfd3a97
+ET "@s192927502541250684/s13521513165643573246/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s9374757037550088398/s16915718763308572383"]}}}],"attributes":[]}]
