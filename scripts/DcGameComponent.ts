@@ -361,11 +361,11 @@ const FROSTBIGHT_STAND_LOCAL_X: number = 1.22; // Frostbight's citadel stands a 
 const BOSS_YAW_DEG: number = MENU_CREATURE_YAW_DEG + 180; // the bosses stand at the vat end and face back down the room
 const BOSS_STAND_Y: number = MENU_FLOOR_Y + 0.30; // standing area top above the tile floor
 // Tile pieces: a 3D ogre or castle stands on a tile whose owner bought one (DcTilePiecesEvent); the HUD hides that slot's 2D sprite while the piece stands (DcPiecesStandingEvent).
-// Position and scale to confirm on screen. Starting values from design-docs/tiles/models/castle/placement.txt: pad centre (the code's local -1.30 is the model's +1.30, Studio turns tiles 180 degrees), scale 1.10, offset toward the camera.
+// Position and scale to confirm on screen. Scale 1.10 and the camera offset start from design-docs/tiles/models/castle/placement.txt; the piece stands on the side of the tile opposite the resident creature (the tile is 4.4 m long, so +1.3 is on the floor).
 // That file also pitches the piece 54 degrees back; the SDK stub has no quaternion multiply, so pieces stand upright for now.
-const PIECE_LOCAL_X: number = MENU_CREATURE_LOCAL_X; // tile-local, rotated with the tile like a creature pad; pieces stand where the resident creature does, so TOWARD_CAMERA keeps them apart
+const PIECE_LOCAL_X: number = -MENU_CREATURE_LOCAL_X; // tile-local, rotated with the tile like a creature pad; mirrored so the piece never overlaps the resident creature
 const PIECE_LOCAL_Z: number = 0;
-const PIECE_TOWARD_CAMERA_M: number = 0.25; // world +Z (the camera side), not rotated with the tile; placement.txt gives 0.65 for the pitched piece, less here as it stands upright inside the tile
+const PIECE_TOWARD_CAMERA_M: number = 0.25; // tunable: world +Z (the camera side), not rotated with the tile; placement.txt gives 0.65 for the pitched piece, less here as it stands upright inside the tile
 const PIECE_YAW_DEG: number = 0; // castle: door faces the camera after Studio's 180 degree import turn (world yaw, not added to the tile yaw so both columns face the camera)
 const PIECE_YAW_DEG_OGRE: number = 90; // the ogre is built facing -X (the creature rows), so a quarter turn faces the camera
 const PIECE_SCALE_OGRE: number = 1.1;
@@ -1603,6 +1603,10 @@ export class DcGameComponent extends Component {
     if (NetworkingService.get().isServerContext()) return;
     if (!TILE_BOARD_MOCK || !REAL_TILES_ENABLED || payload.keys === this.keysSig) return;
     this.keysSig = payload.keys;
+    this.piecesSig = ''; // a new board: DcHud resends the pieces and the standing report starts over
+    this.pieceKind = [];
+    this.pieceColor = [];
+    this.pieceStandSent = '';
     if (this.intro !== null) this.intro.keysIn = true;
     this.spaceKeys = payload.keys.split(',');
     this.requestTileSync();
@@ -1717,6 +1721,7 @@ export class DcGameComponent extends Component {
       if (cur.aspect !== aspect && !this.placePiece(slot, cur, aspect)) continue;
       this.pieceStand[slotToSpace(this.boardLen, slot)] = 1; // want >= 0 means the slot has a space
     }
+    this.piecesOut = anyOut;
     this.reportPieces();
   }
 
@@ -1744,11 +1749,12 @@ export class DcGameComponent extends Component {
     let any = false;
     for (let i = 0; i < SLOT_COUNT; i++) if (this.pieceStand[i] === 1) any = true;
     if (!any && this.pieceStandSent === '') return;
+    const len = any ? Math.min(this.boardLen, SLOT_COUNT) : 0; // slotToSpace never returns a space >= SLOT_COUNT
+    let same = this.pieceStandSent.length === len;
+    for (let i = 0; same && i < len; i++) if ((this.pieceStandSent.charAt(i) === '1') !== (this.pieceStand[i] === 1)) same = false;
+    if (same) return; // no allocation while nothing changed
     let standing = '';
-    if (any) {
-      for (let i = 0; i < this.boardLen && i < SLOT_COUNT; i++) standing += this.pieceStand[i] === 1 ? '1' : '0';
-    }
-    if (standing === this.pieceStandSent) return;
+    for (let i = 0; i < len; i++) standing += this.pieceStand[i] === 1 ? '1' : '0';
     this.pieceStandSent = standing;
     EventService.sendLocally(DcPiecesStandingEvent, {standing});
   }
