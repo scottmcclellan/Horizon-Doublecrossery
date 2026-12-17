@@ -164,3 +164,24 @@ test('a move_choice step onto a swing space does nothing', () => {
 test('the classic (dungeon) edition lucky bigName is "Treasure Trove"', () => {
   assert.equal(GAME_DATA.editions.dungeon.lucky.bigName, 'Treasure Trove');
 });
+
+test('player text says "doublecrossery" (one word), never "double cross", "double-cross" or "doublecross"', async () => {
+  const { COACH_TEMPLATES, HINT_TEMPLATES } = await import('../scripts/core/tutorial/coach-text.ts');
+  const RD = await import('../scripts/core/runData.ts');
+  // Coverage limit: deep string scan of GAME_DATA, the coach and hint templates, and these runData string tables (not LADDER, whose
+  // unused `reasoning` field is skipped, and not code comments or identifiers/event kinds such as 'doublecross').
+  const tables = {
+    GAME_DATA, COACH_TEMPLATES, HINT_TEMPLATES,
+    DOUBLE_CROSS_LINE: RD.DOUBLE_CROSS_LINE, LESSON_DONE_LINE: RD.LESSON_DONE_LINE, LESSON_TOLL_PAID_TEXT: RD.LESSON_TOLL_PAID_TEXT,
+    LESSON_TEXT: RD.LESSON_TEXT, LESSON_CARDS: RD.LESSON_CARDS, LESSON_WELCOME_CARD: RD.LESSON_WELCOME_CARD, BOSS_PACK_TEXT: RD.BOSS_PACK_TEXT,
+    POWER_UPS: RD.POWER_UPS, COIN_PURSE: RD.COIN_PURSE, PERMANENT_ITEMS: RD.PERMANENT_ITEMS, PAWN_SKINS: RD.PAWN_SKINS, BOSS_RESTRICTIONS: RD.BOSS_RESTRICTIONS,
+  };
+  const bad = [];
+  let scanned = 0;
+  (function walk(v, path) {
+    if (typeof v === 'string') { scanned++; if (/double[ -]?cross(?!ery)/i.test(v)) bad.push(`${path}: ${v}`); }
+    else if (v && typeof v === 'object') for (const k of Object.keys(v)) walk(v[k], path + '/' + k);
+  })(tables, '');
+  assert.ok(scanned > 500, `scan reached the tables (${scanned} strings)`);
+  assert.deepEqual(bad, []);
+});

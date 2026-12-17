@@ -104,6 +104,8 @@ const ALLOWED_REWORDINGS = {
   'tut.c4.1': 'owner decision 2026-12-07: sudden death is removed; the old "own N sets" line becomes the knockout setup line',
   'tut.c4.2': 'owner decision 2026-12-07: "Buy the last set now" (a sudden-death win) becomes a plain buy line',
   'tut.c3.2': 'web adds "or wait" to the pop-up line; the port has no timers, so a pop-up is dismissed by tap only',
+  'tut.c3.9a': 'owner decision 2026-12-17: player text says "doublecrossery" (one word), the web says "double cross"',
+  'tut.c3.9': 'owner decision 2026-12-17: player text says "doublecrossery" (one word), the web says "double cross"',
   'hint.next': 'web hint is worded for the web UI; the port says it for the Horizon HUD',
 };
 
@@ -163,8 +165,8 @@ test('web parity: same beats, identical GameState at every step, only allow-list
   for (const k of new Set([...Object.keys(wt.COACH_TEMPLATES), ...Object.keys(COACH_TEMPLATES)])) if (wt.COACH_TEMPLATES[k] !== COACH_TEMPLATES[k]) diffKeys.push(k);
   for (const k of new Set([...Object.keys(wt.HINT_TEMPLATES), ...Object.keys(HINT_TEMPLATES)])) if (wt.HINT_TEMPLATES[k] !== HINT_TEMPLATES[k]) diffKeys.push(k);
   assert.deepEqual(diffKeys.sort(), [...Object.keys(ALLOWED_REWORDINGS), 'tut.c4.5'].sort(), 'text templates differing from web must be exactly the allow-list');
-  // Rendered coach text may differ only on the beats that use an allow-listed coach template (tut.c3.2, tut.c4.1, tut.c4.2).
-  for (const id of textDiffs) assert.ok(['c3.2', 'c4.1', 'c4.2'].includes(id), `rendered coach text differs on non-allow-listed beat ${id}`);
+  // Rendered coach text may differ only on the beats that use an allow-listed coach template (tut.c3.2, tut.c3.9a, tut.c3.9, tut.c4.1, tut.c4.2).
+  for (const id of textDiffs) assert.ok(['c3.2', 'c3.9a', 'c3.9', 'c4.1', 'c4.2'].includes(id), `rendered coach text differs on non-allow-listed beat ${id}`);
 });
 
 test('gating: wrong actions are rejected with a hint and leave the game unchanged', () => {

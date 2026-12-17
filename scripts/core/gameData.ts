@@ -49,7 +49,7 @@ export const RAW_GAME_DATA = {
       "title": "{who} added {a} {piece}",
       "landedTitle": "{who} landed on {space} and added {a} {piece}",
       "castleDoes": "Adds {bonus} to the {toll} on {space} and +{def} to the set’s defense rolls (once per set). It can’t attack.",
-      "unitDoes": "Adds +{bonus} to attack and defense rolls for the {set}. Extra {pieces} add no more, but each is a spare life: a double cross or a lost fight takes one {piece} instead of the whole set.",
+      "unitDoes": "Adds +{bonus} to attack and defense rolls for the {set}. Extra {pieces} add no more, but each is a spare life: a doublecrossery or a lost fight takes one {piece} instead of the whole set.",
       "hint": "Tap to continue"
     }
   },
@@ -1038,7 +1038,7 @@ export const RAW_GAME_DATA = {
       "id": "saved",
       "icon": "🍀",
       "name": "Saved by the Guard",
-      "description": "Have a reinforcement absorb a double cross."
+      "description": "Have a reinforcement absorb a doublecrossery."
     },
     {
       "id": "tugofwar",
@@ -1182,7 +1182,7 @@ export const RAW_GAME_DATA = {
       "id": "cursed",
       "icon": "💀",
       "name": "Twice Cursed",
-      "description": "Get double-crossed twice in one game."
+      "description": "Suffer doublecrossery twice in one game."
     },
     {
       "id": "jinxed",

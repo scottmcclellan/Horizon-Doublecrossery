@@ -97,11 +97,31 @@ test('GAME_DATA constant deep-equals the web game-data.json', { skip }, () => {
     if (w && h && typeof w === 'object' && typeof h === 'object') { for (const k of new Set([...Object.keys(w), ...Object.keys(h)])) walk(w[k], h[k], path + '/' + k); }
     else if (!Object.is(w, h)) diffs.push(path);
   })(webData, PD.GAME_DATA, '');
-  assert.equal(diffs.length, 1, `exactly one field may differ: ${diffs}`);
-  assert.ok(diffs[0].endsWith('/bigName'), diffs[0]);
-  const w = diffs[0].split('/').slice(1).reduce((o, k) => o[k], webData);
-  assert.ok(w === 'Gem Cache' && diffs[0].split('/').slice(1).reduce((o, k) => o[k], PD.GAME_DATA) === 'Treasure Trove');
-  diffs[0].split('/').slice(1, -1).reduce((o, k) => o[k], webData).bigName = 'Treasure Trove';
+  // Owner decision 2026-12-17: player text says "doublecrossery" where the web says "double cross"; exactly these three strings differ.
+  const DOUBLECROSSERY = [
+    ['/unitDoes', 'Adds +{bonus} to attack and defense rolls for the {set}. Extra {pieces} add no more, but each is a spare life: a doublecrossery or a lost fight takes one {piece} instead of the whole set.'],
+    ['/description', 'Have a reinforcement absorb a doublecrossery.'],
+    ['/description', 'Suffer doublecrossery twice in one game.'],
+  ];
+  const at = (root, path) => path.split('/').slice(1).reduce((o, k) => o[k], root);
+  const bigDiffs = diffs.filter((d) => d.endsWith('/bigName'));
+  const textDiffs = diffs.filter((d) => !d.endsWith('/bigName'));
+  assert.equal(bigDiffs.length, 1, `exactly one bigName may differ: ${diffs}`);
+  assert.equal(textDiffs.length, DOUBLECROSSERY.length, `exactly three text fields may differ: ${diffs}`);
+  const w = at(webData, bigDiffs[0]);
+  assert.ok(w === 'Gem Cache' && at(PD.GAME_DATA, bigDiffs[0]) === 'Treasure Trove');
+  bigDiffs[0].split('/').slice(1, -1).reduce((o, k) => o[k], webData).bigName = 'Treasure Trove';
+  const used = new Set();
+  for (const d of textDiffs) {
+    const mine = at(PD.GAME_DATA, d), theirs = at(webData, d);
+    const i = DOUBLECROSSERY.findIndex(([suffix, text], n) => !used.has(n) && d.endsWith(suffix) && mine === text);
+    assert.ok(i >= 0, `unexpected text difference at ${d}: ${mine}`);
+    used.add(i);
+    assert.ok(/double[ -]?cross(?!ery)/i.test(theirs) && !/doublecrossery/i.test(theirs), `web text at ${d} should still say double cross: ${theirs}`);
+    assert.equal(theirs.replace(/a double cross\b/, 'a doublecrossery').replace(/Get double-crossed twice/, 'Suffer doublecrossery twice').replace(/absorb a double cross\b/, 'absorb a doublecrossery'), mine, `only the wording differs at ${d}`);
+    const parent = d.split('/').slice(1, -1).reduce((o, k) => o[k], webData);
+    parent[d.split('/').pop()] = mine;
+  }
   assert.deepStrictEqual(PD.GAME_DATA, webData);
 });
 
