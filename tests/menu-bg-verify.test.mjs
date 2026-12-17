@@ -449,7 +449,7 @@ test('menuShowing transitions: starts true; leave events and intro start clear i
   }
 });
 
-test('minotaur: stands on slot 5 creature pad (tile-local -X end, away from the vat), inside the tile footprint, facing the vat; left-column yaw PI', () => {
+test('minotaur: stands on slot 5 creature pad (tile-local -X end, away from the vat), inside the tile footprint, facing the open room (tile +X); left-column yaw PI', () => {
   const { c, C } = make();
   const m = c.menuMinotaur();
   const slot = slotXform(C.MENU_MINOTAUR_SLOT);
@@ -462,11 +462,15 @@ test('minotaur: stands on slot 5 creature pad (tile-local -X end, away from the 
   assert.ok(Math.abs(m.x - slot.x) < 2.2 && Math.abs(m.z - slot.z) < 0.5, 'inside the 4.4 m x 1.0 m footprint');
   const angle = m.yaw + (C.MENU_CREATURE_YAW_DEG * Math.PI) / 180;
   // built facing -X; rotated by `angle` about +Y the facing is (-cos(angle), sin(angle)) in (x, z).
-  // 2026-12-16 (Studio): MENU_CREATURE_YAW_DEG is 90, so creatures face across the chamber (world -Z on a left-column slot), no longer along it toward the vat.
+  // 2026-12-16 (Studio): MENU_CREATURE_YAW_DEG is 180: each creature faces from its pad (tile -X) toward the open room (tile +X).
+  // The left-column tile is flipped (yaw PI), so tile +X is world -X there: angle = 2 PI, facing (-1, 0).
   const facingX = -Math.cos(angle), facingZ = Math.sin(angle);
-  near(C.MENU_CREATURE_YAW_DEG, 90);
-  near(facingX, 0, 1e-9);
-  near(facingZ, -1, 1e-9);
+  near(C.MENU_CREATURE_YAW_DEG, 180);
+  near(facingX, -1, 1e-9);
+  near(facingZ, 0, 1e-9);
+  // tile-local facing: undo the tile yaw (rotation by -m.yaw about +Y); must be +X, away from the pad.
+  const localX = facingX * Math.cos(m.yaw) - facingZ * Math.sin(m.yaw);
+  near(localX, 1, 1e-9);
 });
 
 test('minotaur: spawned parked; menuCamera places it every frame while slot 5 has a tile, parks it once when the tile goes away, no write when no tile', async () => {

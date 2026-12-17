@@ -189,7 +189,7 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.deepEqual(ogre.homeKeys, ['fightingpit', 'warroom', 'messhall']);
   assert.equal(ogre.localX, C.MENU_CREATURE_LOCAL_X);
   assert.equal(ogre.yawDeg, C.MENU_CREATURE_YAW_DEG);
-  assert.equal(C.MENU_CREATURE_YAW_DEG, 90);
+  assert.equal(C.MENU_CREATURE_YAW_DEG, 180);
   assert.equal(ogre.scale, 1);
   assert.equal(ogre.floorY, C.MENU_FLOOR_Y);
   const skel = C.CREATURES[2];
@@ -206,6 +206,8 @@ test('constants and wiring: CREATURE_* values; onUpdate match branch passes the 
   assert.equal(spider.template.path, '@Templates/Creatures/SpiderShapes.hstf');
   assert.deepEqual(spider.homeKeys, ['webbedhall', 'eggchamber', 'silkshaft']);
   assert.equal(spider.scale, 1.5);
+  assert.equal(spider.yawDeg, 270, 'spider turns a further 90 degrees: MENU_CREATURE_YAW_DEG + 90');
+  assert.equal(spider.yawDeg, C.MENU_CREATURE_YAW_DEG + 90);
   assert.equal(spider.spreadM, undefined);
   const sets = [row.homeKeys, ogre.homeKeys, skel.homeKeys, spider.homeKeys];
   for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) assert.ok(sets[a].every((k) => !sets[b].includes(k)), `home sets ${a} and ${b} are disjoint`);
