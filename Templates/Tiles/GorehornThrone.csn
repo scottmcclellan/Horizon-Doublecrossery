@@ -1,0 +1,7 @@
+CSN2
+V6
+E 7c2e9a41-5b3d-4f8e-9a17-3d6c0b2e8f51|GorehornThrone
+C Tx|3|{}
+E 9d4f1b62-7e8a-4c3d-b5f2-6a1e0c9d7b34|gorehorn-throne|7c2e9a41-5b3d-4f8e-9a17-3d6c0b2e8f51
+ET "@s12090745526122486239/s12054321045635173519/s14796058508928441108"
+EDS [{"sourceId":"6e11fcce-485e-fc06-2a88-925cd3061efc","components":[{"dataType":"DA","data":{"class":"horizon::platform_api::PhysicsBodyPlatformComponent","version":12,"data":{"collisionEnabled":false}}},{"dataType":"DA","data":{"class":"horizon::platform_api::MaterialPlatformComponent","version":2,"data":{"materials":["@s16212686674365818645/s9717522764122115861/s16915718763308572383"]}}}],"attributes":[]}]
