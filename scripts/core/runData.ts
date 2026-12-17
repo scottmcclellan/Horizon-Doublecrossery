@@ -26,7 +26,7 @@ export interface LadderBoard {
   reasoning: string;
 }
 
-const BASE_RULES = { castles: true, siege: true, suddenDeath: false, swingAcross: false } as const;
+const BASE_RULES = { castles: true, siege: true, suddenDeath: false, swingAcross: true } as const;
 /** Round cap of board one (the scripted lesson match: it ends in round 11 when the rival goes bankrupt, so the cap never ends it). */
 export const LESSON_MAX_ROUNDS = 12;
 /** Round cap of the normal (randomized) board one, played once the lesson has been seen. */
@@ -72,13 +72,13 @@ export const LADDER: readonly LadderBoard[] = [
   {
     board: 7, players: 4, rivals: ['bold', 'careful', 'warlord'], lesson: false,
     newIdea: 'Swing Across: hop straight over the board',
-    config: { ...BASE_RULES, boardLen: 20, sideCards: 'all', swingAcross: true, maxRounds: 24, bailout: false },
+    config: { ...BASE_RULES, boardLen: 20, sideCards: 'all', maxRounds: 24, bailout: false },
     reasoning: 'Tougher personas: bold, careful, and a warlord (leaderBias 1, sieges at 30 percent odds) as a preview of the boss. Swing chambers may hop straight across the board; cap 24.',
   },
   {
     board: 8, players: 3, rivals: ['warlord', 'bold'], lesson: false,
     newIdea: 'The boss and a restriction',
-    config: { ...BASE_RULES, boardLen: 20, sideCards: 'all', swingAcross: true, maxRounds: 30, bailout: false },
+    config: { ...BASE_RULES, boardLen: 20, sideCards: 'all', maxRounds: 30, bailout: false },
     reasoning: 'Boss: a warlord plus bold backing. Three seats rather than four keeps it a duel plus a wild card; full 30-round default cap. Boss restrictions are applied on top (see BOSS_RESTRICTIONS).',
   },
 ];
@@ -192,7 +192,6 @@ export const PERMANENT_ITEMS: readonly PermanentItem[] = [
   { id: 'lasting-bailout', name: 'Lasting Bailout', effect: 'Your bailout restores 1 more gold.', changes: [{ field: 'bailoutCoins', op: 'add', value: 1 }], prices: [25, 50, 100, 200, 400], scope: 'person' },
   { id: 'cheaper-sieges', name: 'Cheaper Sieges', effect: 'Your siege fee drops by 1.', changes: [], seat: { siegeFeeDelta: -1 }, prices: [60], scope: 'person' },
   { id: 'sure-footing', name: 'Sure Footing', effect: 'Staying put on a Cave-in costs 1 gold, not 2.', changes: [], seat: { moveCostDelta: -1 }, prices: [60], scope: 'person' },
-  { id: 'wide-roads', name: 'Wide Roads', effect: 'Swing chambers can hop straight across the board.', changes: [{ field: 'swingAcross', op: 'set', value: true }], prices: [80], scope: 'table' },
   { id: 'sharper-revenge', name: 'Sharper Revenge', effect: 'Taking back a captured set pays 1 more.', changes: [], seat: { revengeBonus: 1 }, prices: [80], scope: 'person' },
   { id: 'castle-deal', name: 'Castle Deal', effect: 'Your castles cost 1 less.', changes: [], seat: { castlePriceDelta: -1 }, prices: [100], scope: 'person' },
   { id: 'thief-bounty', name: 'Thief Bounty', effect: 'Your thief steals 1 more coin.', changes: [], seat: { thiefStealBonus: 1 }, prices: [100], scope: 'person' },
@@ -240,7 +239,7 @@ export function mergeItemIds(a: readonly string[], b: readonly string[]): string
 }
 
 /** Permanent items that no longer exist, with the gems they cost; a save that owns one drops it and is refunded once on load. */
-export const RETIRED_ITEM_PRICES: Readonly<Record<string, number>> = { 'sudden-victory': 14 };
+export const RETIRED_ITEM_PRICES: Readonly<Record<string, number>> = { 'sudden-victory': 14, 'wide-roads': 80 };
 
 /** Adds up per-seat bonuses of several items (stacked copies add). */
 export function sumSeatMods(items: readonly Pick<RunItem, 'seat'>[]): SeatMods {
@@ -725,7 +724,7 @@ export const LESSON_BOARD: readonly Space[] = [
  */
 export function createLessonMatch(seed: number = LESSON_SEED, dice: readonly number[] = LESSON_DICE): Match {
   const setup = runConfig(1, [], []);
-  const config = { ...setup.config, swingAcross: true, maxRounds: LESSON_MAX_ROUNDS };
+  const config = { ...setup.config, maxRounds: LESSON_MAX_ROUNDS };
   const match = createMatch({ seed, players: setup.players, personas: setup.personas, config, diceQueue: dice });
   match.game.spaces = LESSON_BOARD.map((c) => ({ ...c }));
   return match;

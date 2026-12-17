@@ -102,7 +102,7 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-17-art-39';
+const BUILD_STAMP = '2026-12-17-art-40';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -5537,7 +5537,7 @@ export class DcHud extends Component {
     });
   }
 
-  /** Fills the Gem Store from the profile: STORE_ROWS rows per page (store0..store9), the nine permanent upgrades first, then the pawn figurines. Shows only while storeOn. */
+  /** Fills the Gem Store from the profile: STORE_ROWS rows per page (store0..store9), the eight permanent upgrades first, then the pawn figurines. Shows only while storeOn. */
   private applyStore(): void {
     const vm = this.viewModel;
     if (!this.storeOn) {
