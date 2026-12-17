@@ -290,7 +290,7 @@ test('3. an o token on a slot whose tile is up: one ogre spawned, placed at the 
   assert.equal(t2.spawns[0].templateAsset, t2.C.PIECE_OGRE_TEMPLATE);
   assert.equal(t2.spawns[0].templateAsset.path, '@Templates/Creatures/OgreShapes.hstf');
   assert.equal(t2.spawns[0].scale.x, t2.C.PIECE_SCALE_OGRE);
-  assert.equal(t2.C.PIECE_SCALE_OGRE, 1.1);
+  assert.equal(t2.C.PIECE_SCALE_OGRE, 2.0);
   const e = t2.c.pieceSlots[3].entity;
   const a = t2.camera.aspectRatio;
   const p = slotXform(a, 3);
@@ -547,12 +547,12 @@ test('9. reportPieces sends only when the standing set changes', async () => {
   assert.equal(t.c.pieceKind, kinds, 'unchanged payload is not re-parsed');
 });
 
-test('constants: the piece constants match the brief (pool caps 8, scales 1.1, mirrored pad)', () => {
+test('constants: the piece constants match the brief (pool caps 8, ogre scale 2.0 and castle scale 1.1, mirrored pad)', () => {
   const { C } = make3d();
   assert.equal(C.PIECE_LOCAL_X, -C.MENU_CREATURE_LOCAL_X);
   assert.equal(C.PIECE_LOCAL_Z, 0);
   assert.equal(C.PIECE_OGRE_POOL_MAX, 8);
   assert.equal(C.PIECE_CASTLE_POOL_MAX, 8);
-  assert.equal(C.PIECE_SCALE_OGRE, 1.1);
+  assert.equal(C.PIECE_SCALE_OGRE, 2.0);
   assert.equal(C.PIECE_SCALE_CASTLE, 1.1);
 });

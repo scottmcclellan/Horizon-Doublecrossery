@@ -620,7 +620,7 @@ test('the match ends by the rival\'s bankruptcy in round 11: the rival\'s first 
 });
 
 test('the broke card says what happened: Bram owes the person a toll he cannot pay', () => {
-  assert.deepEqual(LESSON_CARDS.broke, { title: 'Bram is broke', body: 'He cannot pay your toll, so he is out. Last one standing wins the board.', art: 'lesson_broke' });
+  assert.deepEqual(LESSON_CARDS.broke, { title: 'Bram is broke', body: 'He cannot pay your toll, so the monsters eat him. Last one standing wins the board.', art: 'lesson_broke' });
   assert.equal(LESSON_TEXT.broke, 'Bram is broke: the last one standing wins the board');
   const { match, log } = playthrough();
   const rival = match.game.players[1 - match.humanSeat];
