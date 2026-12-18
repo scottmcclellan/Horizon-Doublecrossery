@@ -490,7 +490,7 @@ test('chart wiring (source pins): applyWinChart is called from the HUD refresh w
   assert.ok(/chShow = false;\s*\n\s*this\.chartKey = '';/.test(start), 'startMatch clears the chart');
   const menu = HUD.slice(HUD.indexOf('  private goToMenu(): void {'), HUD.indexOf('  private goToMenu(): void {') + 5000);
   assert.ok(/chShow = false;\s*\n\s*this\.chartKey = '';/.test(menu), 'goToMenu clears the chart');
-  assert.ok(/const BUILD_STAMP = '2026-12-18-art-59';/.test(HUD));
+  assert.ok(/const BUILD_STAMP = '2026-12-18-art-60';/.test(HUD));
 });
 
 test('chart: endReason and runEndLine never contain the calculating text; the chart frame (chCalc) is the only panel text for it, plus the knockout popup suffix (source pin)', () => {

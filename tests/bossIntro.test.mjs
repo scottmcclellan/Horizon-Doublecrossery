@@ -158,8 +158,8 @@ test('hero art: every boss art key is registered, so the boss intro uses the her
   }
 });
 
-// Studio's record lost these 13 after a partial delete and revert on 2026-12-18; they still render; empty the list when the icons are re-uploaded.
-const REFS_RECORD_GAPS = ['ach_army_png_65b50f94','ach_back10_png_641cae90','ach_back5_png_9002c71c','ach_barehands_png_159c62be','ach_baron_png_18f023e0','ach_bidwar_png_c72dc69a','ach_blitz_png_6014759e','ach_block_png_e1d7f52e','ach_bossslayer_png_bbd941ff','ach_bribed_png_c1bbb2ac','ach_bridesmaid_png_dd5c2616','ach_castlebuilder_png_264c4156','ach_cleanhands_png_9c3d6e19'];
+// Icons were re-uploaded on 2026-12-18 and the list is empty; add a package name here only if Studio's record loses it again.
+const REFS_RECORD_GAPS = [];
 
 test('DcAssets: every trashbyrdsteam/<package>@ reference has a packageName in .genstudio_asset_refs.json', () => {
   const names = new Set();

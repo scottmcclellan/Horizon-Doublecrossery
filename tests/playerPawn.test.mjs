@@ -45,6 +45,8 @@ class TransformComponent {}
 const TILE_Y = 0;
 // Left column (slots 0..9) is flipped, like the real tileSlotTransform; x/z depend on the aspect.
 const slotXform = (aspect, slot) => ({ x: (slot < 10 ? -2.5 : 2.5) * aspect, z: (slot % 10) * 1.1 + aspect, flipped: slot < 10 });
+// The entrance: one row beyond the tile of space 0, left column (flipped), like the real gateSlotTransform.
+const gateXform = (aspect, slot0) => ({ x: slotXform(aspect, slot0).x, z: slotXform(aspect, slot0).z - 1.1, flipped: true });
 const STANDING = 'DcPawnsStandingEvent';
 const COL = GAME_DATA.playerColors;
 
@@ -62,8 +64,8 @@ function make3d({ spawn } = {}) {
     ${unclass(stripDecorators(METHODS_SRC))}
     ${unclass(stripDecorators(TILEKEYS_SRC))}
   }
-  return {H, pawnTemplate, PAWN_COLORS, PAWN_LIFT_M, PAWN_LOCAL_X0, PAWN_LOCAL_X1, PAWN_LOCAL_CX, pawnSpot, PAWN_LOCAL_DX, PAWN_GLIDE_S, PAWN_TOWARD_CAMERA_M, PAWN_ROW_DZ, PAWN_SCALE, PAWN_COIN_SCALE, PAWN_YAW_TOWARD_DEG, PAWN_YAW_AWAY_DEG};`;
-  const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'TransformComponent', 'NetworkMode', 'PARK_X', 'TILE_Y', 'CameraService', 'tileSlotTransform',
+  return {H, pawnTemplate, PAWN_COLORS, PAWN_LIFT_M, PAWN_LOCAL_X0, PAWN_LOCAL_X0_OPEN, PAWN_LOCAL_X1, PAWN_LOCAL_CX, pawnSpot, PAWN_LOCAL_DX, PAWN_GLIDE_S, PAWN_TOWARD_CAMERA_M, PAWN_ROW_DZ, PAWN_SCALE, PAWN_COIN_SCALE, PAWN_YAW_TOWARD_DEG, PAWN_YAW_AWAY_DEG};`;
+  const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'TransformComponent', 'NetworkMode', 'PARK_X', 'TILE_Y', 'CameraService', 'tileSlotTransform', 'gateSlotTransform',
     'console', 'EventService', 'DcPawnsStandingEvent', 'DcPawnsEvent', 'SLOT_ROWS', 'MENU_FLOOR_Y', 'TILE_BOARD_MOCK', 'REAL_TILES_ENABLED', 'DcIntroDoneEvent'];
   const body = `${stripTypeScriptTypes(SLOTS_SRC)}\n${stripTypeScriptTypes(CONST_SRC)}\n${src}`;
   const world = {
@@ -76,7 +78,7 @@ function make3d({ spawn } = {}) {
   };
   const fn = new Function(...names, body);
   const { H, ...C } = fn(Vec3, Quaternion, TemplateAsset, { get: () => ({ isServerContext: () => false }) }, { get: () => world }, TransformComponent, { LocalOnly: 'LocalOnly' },
-    PARK, TILE_Y, { get: () => camera }, slotXform, { log: (m) => logs.push(m) }, { sendLocally: (e, p) => events.push({ e, p }) }, STANDING, 'DcPawnsEvent', 10, FLOOR_Y, true, true, 'DcIntroDoneEvent');
+    PARK, TILE_Y, { get: () => camera }, slotXform, gateXform, { log: (m) => logs.push(m) }, { sendLocally: (e, p) => events.push({ e, p }) }, STANDING, 'DcPawnsEvent', 10, FLOOR_Y, true, true, 'DcIntroDoneEvent');
   return { c: new H(), C, events, spawns, logs, camera };
 }
 const tileAt = (c, slot, key) => { c.spaceKeys[slot] = key; c.tiles[slot] = { key, entity: { valid: true } }; };
@@ -96,8 +98,8 @@ function makeHud({ registered = [] } = {}) {
   const dcTexture = (k) => (k === 'pawn' || registered.includes(k) ? 'tex:' + k : null);
   const src = `${stripTypeScriptTypes(HUD_FUNCS_SRC)}
   class HudStub {
-    pawnBribe = [false, false, false, false]; pawn3d = [false, false, false, false]; sentPawns = '';
-    viewModel = {pieceOpacity: 1, pawnOp0: 1, pawnOp1: 1, pawnOp2: 1, pawnOp3: 1, pawnTex0: null, pawnTex1: null, pawnTex2: null, pawnTex3: null};
+    pawnBribe = [false, false, false, false]; pawn3d = [false, false, false, false]; gateWait = [false, false, false, false]; sentPawns = '';
+    viewModel = {pieceOpacity: 1, pawnOp0: 1, pawnOp1: 1, pawnOp2: 1, pawnOp3: 1, pawnTex0: null, pawnTex1: null, pawnTex2: null, pawnTex3: null, wt0: true, wt1: true, wt2: true, wt3: true};
     ${unclass(stripDecorators(HUD_METHODS_SRC))}
   }
   return {HudStub, pawnSpriteKey, pawnTexture};`;
@@ -173,8 +175,8 @@ test('2. every seat on one tile stands apart: distinct spots on that tile, camer
     const dz = p.z - base.z;
     assert.ok(Math.abs(dz) + 0.22 < 0.5, 'two rows about the middle of the 1 m tile, coin edge at most a hair into the tile gap');
     assert.ok(Math.abs(dx) < 2.2, 'on the tile');
-    // right column: tile-local x equals world dx; creature -1.7, castle -1.7, ogre -0.95 (about -1.65..-0.25), vat from 1.79
-    assert.ok(dx > 0 && dx < 1.6, `dx ${dx} clear of the pads and the vat`);
+    // right column: tile-local x equals world dx; creature -1.7, castle -1.7, ogre -0.95 (to about -0.246), vat from 1.79
+    assert.ok(dx > -0.6 && dx < 1.6, `dx ${dx} clear of the pads and the vat`);
   }
   assert.equal(pos(t.c.pawns[0]).y, FLOOR_Y, 'not bribing: stands at the floor');
   assert.equal(standing(t).at(-1), '111111');
@@ -197,9 +199,13 @@ test('2. left (flipped) column mirrors the spot with the tile, the camera-side o
 });
 
 test('2. layout: one pawn at the tile centre line, two or more staggered, six all inside the x extent with no shared spot', () => {
-  const { pawnSpot, PAWN_LOCAL_X0: x0, PAWN_LOCAL_X1: x1, PAWN_LOCAL_CX: cx, PAWN_ROW_DZ: dz, PAWN_LOCAL_DX: dx } = make3d().C;
+  const { pawnSpot, PAWN_LOCAL_X0: x0ogre, PAWN_LOCAL_X0_OPEN: x0, PAWN_LOCAL_X1: x1, PAWN_LOCAL_CX: cx, PAWN_ROW_DZ: dz, PAWN_LOCAL_DX: dx } = make3d().C;
   assert.deepEqual(pawnSpot(1, 0), { x: cx, z: 0 }, 'count 1: centre');
-  assert.ok(cx >= x0 && cx <= x1 && cx - 0.236 >= -0.07 - 1e-9 && cx - 0.236 < -0.06, 'centre clear of the ogre (to -0.07 at worst)');
+  assert.equal(cx, 0, 'a lone pawn stands at the exact tile centre');
+  assert.ok(cx >= x0 && cx <= x1 && cx - 0.236 >= -0.246 && cx - 0.236 > -0.25, 'centre clear of the ogre (scale 1.6: pad -0.95 + 0.88 x 1.6 / 2 = reaches -0.246)');
+  assert.ok(x0ogre - 0.236 >= -0.246 - 1e-9 && x0ogre - 0.236 < -0.24, 'X0 is the lowest centre clear of the ogre');
+  for (let n = 2; n <= 6; n++) for (let r = 0; r < n; r++) assert.ok(pawnSpot(n, r, true).x - 0.236 >= -0.246 - 1e-9, `count ${n} on an ogre tile stays clear of the ogre`);
+  for (let n = 2; n <= 6; n++) assert.ok(Math.abs((pawnSpot(n, 0).x + pawnSpot(n, n - 1).x) / 2) < 1e-12, `count ${n} on a plain tile is centred on 0`);
   const two = [pawnSpot(2, 0), pawnSpot(2, 1)];
   assert.ok(Math.abs((two[0].x + two[1].x) / 2 - cx) < 1e-12, 'count 2: symmetric about the centre');
   assert.equal(two[0].z, dz);
@@ -420,7 +426,7 @@ test('5. source pins: every pawn image binds the per-color texture, the map pawn
     assert.equal((XAML.match(new RegExp(`Binding pawnTex${c}\\}`, 'g')) ?? []).length, 21, `color ${c}: 20 board slots and the waiting strip`);
     assert.equal((XAML.match(new RegExp(`Opacity="\\{Binding pawnOp${c}\\}"`, 'g')) ?? []).length, 20, `color ${c}: one fade per board slot`);
   }
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-18-art-59';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-18-art-60';"));
   assert.ok(!/^(const|let|var)[^\n]*PlayerPawn/m.test(GC), 'pawn templates are created inside the guarded spawn, never at module load');
 });
 
@@ -453,7 +459,7 @@ test('6. leaving the match (menu) parks every pawn and coin once and reports not
 });
 
 // ================================================================ 7. added by the independent check
-test('7. four seats on one tile, both columns: tile-local spots are exact, on the tile, clear of the creature (-1.7), ogre (to -0.25) and castle (-1.7) pads and short of the vat (1.79)', async () => {
+test('7. four seats on one tile, both columns: tile-local spots are exact, on the tile, clear of the creature (-1.7), ogre (to -0.246) and castle (-1.7) pads and short of the vat (1.79)', async () => {
   for (const slot of [13, 4]) {
     const t = make3d();
     matchWith(t);
@@ -466,9 +472,9 @@ test('7. four seats on one tile, both columns: tile-local spots are exact, on th
       return { x: (flipped ? -1 : 1) * (p.x - base.x), z: p.z - base.z };
     });
     local.forEach((l, c) => {
-      assert.ok(Math.abs(l.x - (0.01 + 0.232 * c)) < 1e-9, `slot ${slot} color ${c}: tile-local x ${l.x}`);
+      assert.ok(Math.abs(l.x - (-0.348 + 0.232 * c)) < 1e-9, `slot ${slot} color ${c}: tile-local x ${l.x}`);
       assert.ok(Math.abs(l.z - (c % 2 === 0 ? 0.208 : -0.208)) < 1e-9, 'even colors front row (+0.208), odd colors rear row (-0.208)');
-      assert.ok(l.x - 0.236 >= -0.25 - 1e-9, 'right of the ogre (spans to about -0.25), body half-width 0.236');
+      assert.ok(l.x - 0.236 > -1.2, 'clear of the creature pad');
       assert.ok(l.x + 0.236 < 1.79, 'short of the vat');
       assert.ok(l.x - 0.236 > -1.7 + 0.5, 'clear of the creature and castle pads');
       assert.ok(Math.abs(l.z) + 0.22 < 0.5, 'coin (half 0.22) at most a hair past the 1 m deep tile');
@@ -624,4 +630,209 @@ test('2. facing: seats sharing one left tile all face away; the coin gets no rot
   await settle(t, 8);
   for (const c of [0, 1, 4]) assert.ok(Math.abs((t.c.pawns[c].pawn.tf.worldRotation.angle * 180) / Math.PI - away) < 1e-9, `color ${c} away`);
   assert.ok(t.c.pawns[0].coin.tf.worldRotation == null, 'coin keeps the spawn rotation');
+});
+
+// ================================================================ 9. exact centre and the entrance (start gate)
+const gateLocal = (t, c) => {
+  const g = gateXform(t.camera.aspectRatio, 0);
+  const p = t.c.pawns[c];
+  return { x: -(p.goalX - g.x), z: p.goalZ - g.z };
+};
+
+test('9. a solo pawn stands at the exact tile centre (tile-local 0, 0) in both columns, and the ogre/castle pads stay clear', async () => {
+  assert.equal(make3d().C.PAWN_LOCAL_CX, 0);
+  for (const slot of [13, 4]) {
+    const t = make3d();
+    matchWith(t);
+    want(t.c, [`2.${slot}.0`]);
+    await settle(t);
+    const b = slotXform(t.camera.aspectRatio, slot);
+    assert.equal(pos(t.c.pawns[2]).x, b.x, `slot ${slot}: x on the tile centre`);
+    assert.equal(pos(t.c.pawns[2]).z, b.z, `slot ${slot}: z on the tile centre`);
+  }
+  // ogre: pad -0.95, scale 1.6, 0.88 m reach at scale 2 -> -0.95 + 0.88 x 0.8 = -0.246; the body (0.236) at 0 reaches -0.236
+  assert.ok(-0.95 + 0.88 * (1.6 / 2) < -0.236, 'ogre reach is short of the pawn body at the centre');
+});
+
+test('9. match start: every unmoved seat has a 3D pawn at its own gate spot, facing away, and is reported standing', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['0.-2.0', '1.-2.0', '3.-2.0', '4.-2.0']);
+  await settle(t, 14);
+  assert.equal(standing(t).at(-1), '110110');
+  const g = gateXform(t.camera.aspectRatio, 0);
+  const spots = [0, 1, 3, 4].map((c) => pos(t.c.pawns[c]));
+  assert.equal(new Set(spots.map((p) => `${p.x.toFixed(4)},${p.z.toFixed(4)}`)).size, 4, 'distinct gate spots');
+  [0, 1, 3, 4].forEach((c, rank) => {
+    const e = t.C.pawnSpot(4, rank);
+    const l = gateLocal(t, c);
+    assert.ok(Math.abs(l.x - e.x) < 1e-9 && Math.abs(l.z - e.z) < 1e-9, `color ${c}: rank ${rank} of 4 at the entrance`);
+    assert.ok(Math.abs(pos(t.c.pawns[c]).z - g.z) <= 0.208 + 1e-9, 'around the entrance row');
+    assert.ok(Math.abs((t.c.pawns[c].pawn.tf.worldRotation.angle * 180) / Math.PI - t.C.PAWN_YAW_AWAY_DEG) < 1e-9, 'facing away, up the left column');
+  });
+  // a lone unmoved seat stands exactly at the gate
+  const u = make3d();
+  matchWith(u);
+  want(u.c, ['2.-2.0']);
+  await settle(u, 6);
+  assert.equal(pos(u.c.pawns[2]).x, gateXform(u.camera.aspectRatio, 0).x);
+  assert.equal(pos(u.c.pawns[2]).z, gateXform(u.camera.aspectRatio, 0).z);
+  // not before the board is shown: intro and menu park them, and so does a missing tile of space 0
+  u.c.intro = {};
+  frame(u.c);
+  assert.equal(pos(u.c.pawns[2]).x, PARK);
+  u.c.intro = null;
+  frame(u.c);
+  assert.notEqual(pos(u.c.pawns[2]).x, PARK, 'board shown: back at the gate');
+  u.c.tiles[0] = undefined;
+  frame(u.c);
+  assert.equal(pos(u.c.pawns[2]).x, PARK, 'tile of space 0 not up: parked');
+  assert.equal(standing(u).at(-1), '');
+});
+
+test('9. the first move glides from the gate to the tile (no snap), the others at the gate re-center', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['0.-2.0', '1.-2.0', '3.-2.0']);
+  await settle(t, 14);
+  const before = { ...pos(t.c.pawns[0]) };
+  want(t.c, ['0.0.0', '1.-2.0', '3.-2.0']);
+  frame(t.c, 0.05);
+  const mid = pos(t.c.pawns[0]);
+  const tile = slotXform(t.camera.aspectRatio, 0);
+  const goalZ = tile.z + t.C.pawnSpot(1, 0).z;
+  assert.ok(mid.z !== before.z && Math.abs(mid.z - before.z) < Math.abs(goalZ - before.z), 'partway, not teleported');
+  assert.equal(t.c.pawns[0].glideT < 1, true);
+  for (let i = 0; i < 10; i++) frame(t.c, 0.05);
+  assert.ok(Math.abs(pos(t.c.pawns[0]).x - (tile.x - t.C.pawnSpot(1, 0).x)) < 1e-9 && Math.abs(pos(t.c.pawns[0]).z - goalZ) < 1e-9, 'arrives on its tile spot (left column: x mirrored)');
+  for (const [c, rank] of [[1, 0], [3, 1]]) {
+    const e = t.C.pawnSpot(2, rank);
+    const l = gateLocal(t, c);
+    assert.ok(Math.abs(l.x - e.x) < 1e-9 && Math.abs(l.z - e.z) < 1e-9, `color ${c} re-centred as rank ${rank} of 2`);
+  }
+  assert.equal(standing(t).at(-1), '110100', 'still all standing, no flicker');
+  assert.equal(standing(t).filter((x) => x !== '').length, 1, 'reported once');
+});
+
+test('9. a knocked-out or absent seat has no gate pawn; the gate pawn of a seat that is knocked out before moving is parked', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['0.-2.0', '1.-1.0']); // seat colors 2..5 are not in the match
+  await settle(t, 6);
+  assert.equal(standing(t).at(-1), '100000');
+  assert.equal(t.c.pawns[1]?.pawn ?? null, null, 'knocked-out seat: nothing spawned');
+  assert.equal(t.c.pawns[2]?.pawn ?? null, null, 'absent seat: nothing spawned');
+  assert.ok(Math.abs(gateLocal(t, 0).x) < 1e-9 && Math.abs(gateLocal(t, 0).z) < 1e-9, 'the one gate pawn is alone: exactly centred');
+  want(t.c, ['0.-1.0']);
+  frame(t.c);
+  assert.equal(pos(t.c.pawns[0]).x, PARK);
+  assert.equal(standing(t).at(-1), '');
+  t.c.menuShowing = true;
+  want(t.c, ['0.-2.0']);
+  frame(t.c);
+  assert.equal(pos(t.c.pawns[0]).x, PARK, 'menu: parked');
+});
+
+test('9. HUD: an unmoved seat sends space -2 (a knocked-out one -1); its 2D start-gate sprite hides only while its 3D pawn stands and the crossfade is nearly done', () => {
+  const { h, events } = makeHud();
+  const seats = [seat(0, 0), seat(1, 1), seat(2, 2, true)];
+  h.usePawns({ game: game('main', [0, 0, 0]) }, viewWith(seats, { 0: 3 }));
+  assert.equal(events[0].p.pawns, '0.3.0,1.-2.0,2.-1.0');
+  assert.deepEqual(h.gateWait, [false, true, false, false]);
+  const vm = h.viewModel;
+  vm.pieceOpacity = 0;
+  h.applyPawnOpacity();
+  assert.equal(vm.wt1, true, 'no 3D pawn reported: the 2D sprite stays');
+  h.onPawnsStanding({ standing: '110000' });
+  assert.equal(vm.wt1, false, 'zoomed in with its 3D pawn standing: 2D sprite hidden');
+  vm.pieceOpacity = 1;
+  h.applyPawnOpacity();
+  assert.equal(vm.wt1, true, 'overview: the sprite shows again');
+  vm.pieceOpacity = 0;
+  h.applyPawnOpacity();
+  h.usePawns({ game: game('main', [0, 0, 0]) }, viewWith(seats, { 0: 3, 1: 0 }));
+  assert.deepEqual(h.gateWait, [false, false, false, false]);
+  assert.equal(vm.wt0, true, 'a seat that is not waiting is untouched here (pushView owns it)');
+});
+
+test('9. source pins: the gate sits one row below the tile of space 0, wired through the existing standing event', () => {
+  assert.ok(/function gateSlotTransform\(aspect: number, slot0: number\)/.test(GC) && /ROW0_Y \+ \(cell\.row \+ 1\) \* ROW_PITCH/.test(GC));
+  assert.ok(GC.includes('const PAWN_GATE_SPACE: number = -2;'));
+  assert.equal((XAML.match(/Opacity=/g) ?? []).length, 182, 'no Opacity attribute added to the XAML');
+});
+
+test('9. on a tile with an ogre a group stays clear of it (centres from -0.005), on a plain tile it is centred on 0', async () => {
+  const t = make3d();
+  matchWith(t);
+  t.c.pieceKind = []; t.c.pieceKind[13] = 1; // space 13 (slot 13 on the 20 board) holds an ogre
+  want(t.c, ['0.13.0', '1.13.0', '0.-1.0'].slice(0, 2).concat(['2.14.0', '3.14.0']));
+  await settle(t, 14);
+  const base13 = slotXform(t.camera.aspectRatio, 13);
+  const base14 = slotXform(t.camera.aspectRatio, 14);
+  const a = pos(t.c.pawns[0]).x - base13.x;
+  const b = pos(t.c.pawns[1]).x - base13.x;
+  assert.ok(Math.abs(a - -0.005) < 1e-9 && Math.abs(b - 0.227) < 1e-9, 'ogre tile: pair pushed right of the ogre');
+  const c2 = pos(t.c.pawns[2]).x - base14.x;
+  const c3 = pos(t.c.pawns[3]).x - base14.x;
+  assert.ok(Math.abs(c2 + c3) < 1e-9 && Math.abs(c3 - c2 - 0.232) < 1e-9, 'plain tile: pair centred on 0');
+});
+
+// ================================================================ 10. verifier additions: real geometry sign, group clearances, ogre arriving
+test('10. REAL geometry: the gate is one row on the camera side (+Z, down the screen) of slot 0, and slot 1 is on the far side', () => {
+  const CAM = read('scripts/Board/BoardCamera.ts');
+  const layout = between(CAM, 'function hudLayout', '/** Screen fractions');
+  const ray = between(CAM, 'function rayToTable', '/**\n * Camera for (aspect, s, tx, ty)');
+  const num = (n) => Number(new RegExp(`const ${n}\\s*=\\s*([0-9.]+)`).exec(GC)[1]);
+  const consts = ['BOARD_X', 'BOARD_Y', 'CARD_X_LEFT', 'CARD_W', 'CARD_H', 'ROW0_Y', 'ROW_PITCH'].map(num);
+  const slotCellSrc = between(HUD, 'export function slotCell', '/** Overview pose').replace(/^export /, '');
+  const src = `const REF_W = 1080, REF_H = 2340, SLOT_ROWS = 10;
+    const [BOARD_X, BOARD_Y, CARD_X_LEFT, CARD_W, CARD_H, ROW0_Y, ROW_PITCH] = K;
+    ${stripTypeScriptTypes(layout)}
+    ${stripTypeScriptTypes(ray)}
+    ${stripTypeScriptTypes(slotCellSrc)}
+    // a camera on the +Z side looking toward -Z, as cameraFor builds it (cam = [0, d sin p, tz + d cos p])
+    const hudPxToTable = (a, x, y) => rayToTable([0, 12 * Math.sin(1.2), 3 + 12 * Math.cos(1.2)], 1.2, Math.tan(0.4), a, x, y);
+    ${stripTypeScriptTypes(between(GC, 'function tileSlotTransform', 'interface SlotSlab').replace(/^\/\*\*[^]*?\*\/\n(?=function gate)/m, ''))}
+    return {tileSlotTransform, gateSlotTransform};`;
+  const f = new Function('K', src)(consts);
+  for (const aspect of [0.46, 0.56]) {
+    const s0 = f.tileSlotTransform(aspect, 0);
+    const s1 = f.tileSlotTransform(aspect, 1);
+    const g = f.gateSlotTransform(aspect, 0);
+    assert.ok(s1.z < s0.z, 'slot 1 is further from the camera (smaller z) than slot 0: the left column runs up/away');
+    assert.ok(g.z > s0.z, 'the gate is nearer the camera (larger z) than slot 0');
+    assert.ok(Math.abs((g.z - s0.z) / (s0.z - s1.z) - 1) < 0.25, 'about one row away (perspective makes nearer rows a little deeper)');
+    assert.ok(g.x < 0 && s0.x < 0 && g.flipped === true, 'same (left) column, flipped');
+  }
+});
+
+test('10. pawnSpot groups of 2..6 are distinct and clear of the ogre (-0.246), castle edge (-1.295) and vat (1.79) on ogre and plain tiles', () => {
+  const C = make3d().C;
+  for (const ogre of [true, false]) {
+    for (let n = 2; n <= 6; n++) {
+      const spots = Array.from({ length: n }, (_, r) => C.pawnSpot(n, r, ogre));
+      assert.equal(new Set(spots.map((p) => `${p.x.toFixed(4)},${p.z}`)).size, n, `n=${n} ogre=${ogre}: distinct`);
+      const lo = Math.min(...spots.map((p) => p.x)) - 0.236;
+      const hi = Math.max(...spots.map((p) => p.x)) + 0.236;
+      assert.ok(lo >= (ogre ? -0.246 : -1.295) - 1e-9, `n=${n} ogre=${ogre}: low body edge ${lo}`);
+      assert.ok(hi < 1.79, `n=${n} ogre=${ogre}: high body edge ${hi}`);
+    }
+  }
+});
+
+test('10. a tile that gains an ogre while a pair stands on it re-targets them with a glide (no snap)', async () => {
+  const t = make3d();
+  matchWith(t);
+  t.c.pieceKind = [];
+  want(t.c, ['0.13.0', '1.13.0']);
+  await settle(t, 14);
+  const base = slotXform(t.camera.aspectRatio, 13);
+  assert.ok(Math.abs(pos(t.c.pawns[0]).x - base.x + 0.116) < 1e-9, 'plain tile: pair centred on 0');
+  t.c.pieceKind[13] = 1;
+  frame(t.c, 0.05);
+  assert.ok(t.c.pawns[0].glideT < 1, 'glide started');
+  const mid = pos(t.c.pawns[0]).x - base.x;
+  assert.ok(mid > -0.116 && mid < -0.005, 'partway between the two spots');
+  for (let i = 0; i < 10; i++) frame(t.c, 0.05);
+  assert.ok(Math.abs(pos(t.c.pawns[0]).x - base.x - -0.005) < 1e-9 && Math.abs(pos(t.c.pawns[1]).x - base.x - 0.227) < 1e-9, 'settled clear of the ogre');
 });

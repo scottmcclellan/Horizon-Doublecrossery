@@ -527,19 +527,22 @@ const PAWN_COIN_SCALE: number = 1.76; // the coin is a base slightly wider than 
 const PAWN_YAW_TOWARD_DEG: number = 90; // Studio's 180 degree import turn leaves the pawn facing -X (as the ogre); +90 degrees about Y turns -X to +Z, toward the camera (the board camera looks from +Z toward -Z). Right-column tiles: players walk down, toward the viewer
 const PAWN_YAW_AWAY_DEG: number = -90; // -90 degrees about Y turns -X to -Z, away from the camera, looking up the board. Left-column tiles: players walk up. If these come out reversed on screen, swap the two constants
 const PAWN_LIFT_M: number = 0.02 * PAWN_COIN_SCALE; // a bribing pawn stands on its coin (0.02 m thick at scale 1)
-const PAWN_LOCAL_X0: number = 0.01; // lowest tile-local x (m) a pawn centre may take. Body half-width 0.236 (0.295 at the old scale 3): clear of the creature pad (-1.7), the castle (-1.7) and the ogre (-0.95, about -1.65..-0.25 at scale 1.6)
+const PAWN_LOCAL_X0_OPEN: number = -0.6; // lowest centre on a tile without an ogre: six pawns centred on 0 span -0.58..0.58 (bodies to -0.82), well short of the creature pad (-1.7) and the castle edge (-1.295)
+const PAWN_LOCAL_X0: number = -0.005; // lowest tile-local x (m) a pawn centre may take on a tile WITH an ogre. Body half-width 0.236: the ogre (pad -0.95, scale 1.6, quarter turn) reaches 0.88 x 1.6 / 2 = 0.704 m toward the middle, to -0.246, so a centre at -0.005 leaves a 0.005 m margin; the creature pad (-1.7) and castle (-1.7, edge -1.295) are far clear
 const PAWN_LOCAL_X1: number = 1.55; // highest tile-local x of a pawn centre: the body edge (+0.236) just touches the vat liquid (1.79); six pawns at PAWN_LOCAL_DX span 1.16 m, inside X0..X1
-const PAWN_LOCAL_CX: number = 0.17; // x of a lone pawn (and the middle of a small group): the tile middle is 0, but the ogre (scale 2, quarter turn) reaches to -0.07, so 0.17 is the nearest the 0.236 m body stays clear of it (same 0.005 m margin as 0.23 had with the 0.295 m body)
+const PAWN_LOCAL_CX: number = 0; // x of a lone pawn (and the middle of a small group): the exact tile middle. The ogre (scale 1.6, was 2) reaches only to -0.246, and the 0.236 m body at 0 reaches -0.236, 0.010 m clear
+const PAWN_GATE_SPACE: number = -2; // DcPawnsEvent space of a seat that has not moved yet: its pawn stands at the entrance (the row below the tile of space 0)
+const PAWN_GATE_SLOT: number = -2; // internal "slot" of those pawns in matchPawns (-1 = parked)
 const PAWN_LOCAL_DX: number = 0.232; // zigzag (0.8 x the old 0.29): neighbours are 0.232 along x and 2 x PAWN_ROW_DZ across, 0.476 m apart (coin 0.44 m), same-row seats 0.464 m apart
 const PAWN_TOWARD_CAMERA_M: number = 0; // world +Z centre of the two rows; the tile is 1 m deep, so the rows sit at +-PAWN_ROW_DZ about its middle
 const PAWN_ROW_DZ: number = 0.208; // 0.8 x the old 0.26. Even colors stand in the front row (+Z, toward the camera), odd colors in the rear row (-Z); not mirrored with the tile. Edges reach 0.444 (body) and 0.428 (coin), inside the 1 m deep tile
 const PAWN_GLIDE_S: number = 0.3; // seconds to glide when the seat's tile or spot changed (a hop of the 2D move retargets from where the pawn is)
 
-/** Tile-local spot of the pawn with `rank` (0-based, by seat color) among `count` pawns on one tile: a lone pawn stands at (PAWN_LOCAL_CX, 0); a group zigzags (even ranks front row, odd rear) with x spaced PAWN_LOCAL_DX about PAWN_LOCAL_CX, shifted so it stays inside PAWN_LOCAL_X0..PAWN_LOCAL_X1. */
-function pawnSpot(count: number, rank: number): {x: number; z: number} {
+/** Tile-local spot of the pawn with `rank` (0-based, by seat color) among `count` pawns on one tile: a lone pawn stands at (PAWN_LOCAL_CX, 0); a group zigzags (even ranks front row, odd rear) with x spaced PAWN_LOCAL_DX about PAWN_LOCAL_CX (0), shifted so it stays inside PAWN_LOCAL_X0_OPEN..PAWN_LOCAL_X1, or PAWN_LOCAL_X0..PAWN_LOCAL_X1 on a tile with an ogre (`ogre`). */
+function pawnSpot(count: number, rank: number, ogre: boolean = false): {x: number; z: number} {
   if (count <= 1) return {x: PAWN_LOCAL_CX, z: 0};
   const half = ((count - 1) / 2) * PAWN_LOCAL_DX;
-  const mid = Math.max(PAWN_LOCAL_X0 + half, Math.min(PAWN_LOCAL_X1 - half, PAWN_LOCAL_CX));
+  const mid = Math.max((ogre ? PAWN_LOCAL_X0 : PAWN_LOCAL_X0_OPEN) + half, Math.min(PAWN_LOCAL_X1 - half, PAWN_LOCAL_CX));
   return {x: mid + (rank - (count - 1) / 2) * PAWN_LOCAL_DX, z: rank % 2 === 0 ? PAWN_ROW_DZ : -PAWN_ROW_DZ};
 }
 
@@ -647,6 +650,15 @@ function tileSlotTransform(aspect: number, slot: number): {x: number; z: number;
   const cy = BOARD_Y + ROW0_Y + cell.row * ROW_PITCH + CARD_H / 2;
   const p = hudPxToTable(aspect, cx, cy);
   return {x: p.x, z: p.z, flipped: cell.left};
+}
+
+/** Entrance (start gate) for the seats that have not moved: one tile row below the left-column tile `slot0` of space 0 (the tray's entrance door sits below slot 0), flipped like every left-column tile so its pawns face up the board. */
+function gateSlotTransform(aspect: number, slot0: number): {x: number; z: number; flipped: boolean} {
+  const cell = slotCell(slot0);
+  const cx = BOARD_X + CARD_X_LEFT + CARD_W / 2;
+  const cy = BOARD_Y + ROW0_Y + (cell.row + 1) * ROW_PITCH + CARD_H / 2;
+  const p = hudPxToTable(aspect, cx, cy);
+  return {x: p.x, z: p.z, flipped: true};
 }
 
 interface SlotSlab {
@@ -1875,7 +1887,7 @@ export class DcGameComponent extends Component {
       const f = token.split('.');
       const c = Number(f[0]);
       const space = Number(f[1]);
-      if (!Number.isInteger(c) || c < 0 || c >= PAWN_COLORS || !Number.isInteger(space) || space < 0) continue; // a knocked-out seat (space -1) has no pawn
+      if (!Number.isInteger(c) || c < 0 || c >= PAWN_COLORS || !Number.isInteger(space) || (space < 0 && space !== PAWN_GATE_SPACE)) continue; // a knocked-out seat (space -1) has no pawn; space -2 = not moved yet, at the entrance
       want[c] = {space, bribe: f[2] === '1'};
     }
     this.pawnWant = want;
@@ -1887,6 +1899,16 @@ export class DcGameComponent extends Component {
     const space = slotToSpace(this.boardLen, slot);
     const tile = this.tiles[slot];
     return space >= 0 && tile !== undefined && tile.key !== '' && tile.key === this.spaceKeys[space];
+  }
+
+  /** Tile slot of seat color `c`'s pawn: PAWN_GATE_SLOT at the entrance while the seat has not moved (once the tile of space 0 stands), -1 when it has no pawn to show. */
+  private pawnSlot(c: number): number {
+    const w = this.pawnWant[c];
+    if (w === undefined) return -1;
+    if (w.space === PAWN_GATE_SPACE) return this.slotTileUp(spaceToSlot(this.boardLen, 0)) ? PAWN_GATE_SLOT : -1;
+    if (w.space >= this.boardLen) return -1;
+    const s = spaceToSlot(this.boardLen, w.space);
+    return this.slotTileUp(s) ? s : -1;
   }
 
   private pawnPiece(c: number): PawnPiece {
@@ -1989,15 +2011,13 @@ export class DcGameComponent extends Component {
     // Occupancy: the tile slot each placeable pawn stands on (-1 = parked); a pawn's spot depends on how many share its tile and its rank among them.
     const slotOf: number[] = [];
     for (let c = 0; c < PAWN_COLORS; c++) {
-      const w = this.pawnWant[c];
-      const s = w === undefined || w.space >= this.boardLen ? -1 : spaceToSlot(this.boardLen, w.space);
-      slotOf.push(w === undefined || s < 0 || !this.slotTileUp(s) || this.pawnPiece(c).pawn === null ? -1 : s);
+      slotOf.push(this.pawnPiece(c).pawn === null ? -1 : this.pawnSlot(c));
     }
     for (let c = 0; c < PAWN_COLORS; c++) {
       const pc = this.pawnPiece(c);
       const want = this.pawnWant[c];
-      const slot = want === undefined || want.space >= this.boardLen ? -1 : spaceToSlot(this.boardLen, want.space);
-      if (want === undefined || slot < 0 || !this.slotTileUp(slot)) {
+      const slot = this.pawnSlot(c);
+      if (want === undefined || slot === -1) {
         this.parkPawn(pc);
         continue;
       }
@@ -2012,7 +2032,7 @@ export class DcGameComponent extends Component {
         continue;
       }
       if (want.bribe && pc.coin === null) this.spawnCoin(c).catch(() => undefined);
-      const t = tileSlotTransform(aspect, slot);
+      const t = slot === PAWN_GATE_SLOT ? gateSlotTransform(aspect, spaceToSlot(this.boardLen, 0)) : tileSlotTransform(aspect, slot);
       const yaw = t.flipped ? Math.PI : 0;
       let count = 0;
       let rank = 0;
@@ -2021,7 +2041,7 @@ export class DcGameComponent extends Component {
         count++;
         if (k < c) rank++;
       }
-      const spot = pawnSpot(count, rank);
+      const spot = pawnSpot(count, rank, slot !== PAWN_GATE_SLOT && this.pieceKind[slotToSpace(this.boardLen, slot)] === 1);
       const lx = spot.x;
       const goalX = t.x + lx * Math.cos(yaw);
       const goalZ = t.z - lx * Math.sin(yaw) + PAWN_TOWARD_CAMERA_M + spot.z;

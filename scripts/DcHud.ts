@@ -103,7 +103,7 @@ const WIN_CHANCE_DRAIN_PER_FRAME = 6;
 const WIN_CHANCE_DRAIN_MAX_FRAMES = 300;
 /** Older queued estimates finished at once when a mid-board save is written (more would stall the frame); anything left shows as a gap on resume and skips the trackers. */
 const WIN_CHANCE_SAVE_FLUSH_MAX = 2;
-const BUILD_STAMP = '2026-12-18-art-59';
+const BUILD_STAMP = '2026-12-18-art-60';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -4997,6 +4997,8 @@ export class DcHud extends Component {
   private sentPawns: string = '';
   private pawnBribe: boolean[] = [false, false, false, false];
   private pawn3d: boolean[] = [false, false, false, false];
+  /** Seat colors that have not moved yet (their 2D start-gate sprite shows unless the 3D pawn at the entrance stands). */
+  private gateWait: boolean[] = [false, false, false, false];
   /** Per space: a 3D ogre or castle is standing there (DcGameComponent report); that space's 2D sprite is hidden. */
   private piecesStanding: boolean[] = [];
   /** Board intro (DcGameComponent): while true the HUD is hidden and match progress is held (onTick returns before any AI step, timer or popup). */
@@ -8020,6 +8022,7 @@ export class DcHud extends Component {
   private usePawns(match: Match, view: MatchView): void {
     const bribePhase = match.game.phase === 'bribe';
     const bribing = [false, false, false, false];
+    const gate = [false, false, false, false];
     let tokens = '';
     for (const seat of view.seats) {
       const c = colorIndex(seat.color);
@@ -8029,7 +8032,9 @@ export class DcHud extends Component {
         for (let i = 0; i < view.spaces.length && space < 0; i++) {
           if (view.spaces[i]!.pawns.some((p) => p.seat === seat.seat)) space = i;
         }
+        if (space < 0) space = -2; // not moved yet: the 3D pawn stands at the entrance (DcGameComponent PAWN_GATE_SPACE)
       }
+      if (c < 4) gate[c] = space === -2;
       const pl = match.game.players.find((q) => q.seat === seat.seat);
       const brib = bribePhase && pl !== undefined && !pl.out && pl.laps <= 0;
       if (c < 4) bribing[c] = brib;
@@ -8040,6 +8045,8 @@ export class DcHud extends Component {
       EventService.sendLocally(DcPawnsEvent, {pawns: tokens});
     }
     const vm = this.viewModel;
+    this.gateWait = gate;
+    this.applyPawnOpacity(); // pushView just wrote the start-gate sprites; hide those whose 3D pawn stands at the entrance
     for (let c = 0; c < 4; c++) {
       if (bribing[c] === this.pawnBribe[c]) continue;
       this.pawnBribe[c] = bribing[c] === true;
@@ -8075,6 +8082,12 @@ export class DcHud extends Component {
     if (o1 !== vm.pawnOp1) vm.pawnOp1 = o1;
     if (o2 !== vm.pawnOp2) vm.pawnOp2 = o2;
     if (o3 !== vm.pawnOp3) vm.pawnOp3 = o3;
+    // Start-gate sprites (no Opacity binding of their own): hidden once the crossfade is nearly over while that seat's 3D pawn stands at the entrance; back as soon as it is not (overview, no 3D pawn).
+    const g = this.gateWait;
+    if (g[0] === true) vm.wt0 = !(this.pawn3d[0] === true && op < 0.1);
+    if (g[1] === true) vm.wt1 = !(this.pawn3d[1] === true && op < 0.1);
+    if (g[2] === true) vm.wt2 = !(this.pawn3d[2] === true && op < 0.1);
+    if (g[3] === true) vm.wt3 = !(this.pawn3d[3] === true && op < 0.1);
   }
 
   /** Tells the 3D tiles which space wants an ogre or castle piece and in whose color ('-' none, 'o<c>' ogre, 'c<c>' castle), only when the list changed. A tile never holds both. */
