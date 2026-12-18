@@ -522,16 +522,17 @@ function smoothstep01(u: number): number {
 
 // Player pawns: one pooled pawn and one pooled bribe coin per seat color index (PlayerPawn<i>.hstf and PawnCoin.hstf, see design-docs/PAWN-HANDOFF.md). Pawn 0.175 x 0.35 x 0.197 m, coin 0.25 m across and 0.02 thick, both with the origin on the floor.
 const PAWN_COLORS = 6; // orange, blue, purple, green, red, pink (GAME_DATA.playerColors order)
-const PAWN_SCALE: number = 3; // owner: the pawns read about 3 times too small at 1; pawn 0.53 x 1.05 m, pedestal 0.45 m at this scale
-const PAWN_COIN_SCALE: number = 2.2; // the coin is a base slightly wider than the pedestal: 0.55 m across, 0.044 m thick
-const PAWN_YAW_DEG: number = 90; // Studio's 180 degree import turn leaves the pawn facing -X, as the ogre; a quarter turn faces the camera
+const PAWN_SCALE: number = 2.4; // owner: the pawns read too small at 1, then 20% smaller than the earlier 3; pawn 0.47 x 0.84 m (half-width 0.236), pedestal 0.36 m at this scale
+const PAWN_COIN_SCALE: number = 1.76; // the coin is a base slightly wider than the pedestal: 0.44 m across, 0.035 m thick
+const PAWN_YAW_TOWARD_DEG: number = 90; // Studio's 180 degree import turn leaves the pawn facing -X (as the ogre); +90 degrees about Y turns -X to +Z, toward the camera (the board camera looks from +Z toward -Z). Right-column tiles: players walk down, toward the viewer
+const PAWN_YAW_AWAY_DEG: number = -90; // -90 degrees about Y turns -X to -Z, away from the camera, looking up the board. Left-column tiles: players walk up. If these come out reversed on screen, swap the two constants
 const PAWN_LIFT_M: number = 0.02 * PAWN_COIN_SCALE; // a bribing pawn stands on its coin (0.02 m thick at scale 1)
-const PAWN_LOCAL_X0: number = 0.07; // lowest tile-local x (m) a pawn centre may take. Body half-width 0.295: clear of the creature pad (-1.7), the castle (-1.7) and the ogre (-0.95, about -1.65..-0.25 at scale 1.6)
-const PAWN_LOCAL_X1: number = 1.52; // highest tile-local x of a pawn centre: six pawns at PAWN_LOCAL_DX span exactly X0..X1, just touching the vat liquid (1.79)
-const PAWN_LOCAL_CX: number = 0.23; // x of a lone pawn (and the middle of a small group): the tile middle is 0, but the ogre (scale 2, quarter turn) reaches to -0.07, so 0.23 is the nearest the 0.295 m body stays clear of it
-const PAWN_LOCAL_DX: number = 0.29; // zigzag: neighbours are 0.29 along x and 2 x PAWN_ROW_DZ across, 0.595 m apart (coin 0.55 m), same-row seats 0.58 m apart
+const PAWN_LOCAL_X0: number = 0.01; // lowest tile-local x (m) a pawn centre may take. Body half-width 0.236 (0.295 at the old scale 3): clear of the creature pad (-1.7), the castle (-1.7) and the ogre (-0.95, about -1.65..-0.25 at scale 1.6)
+const PAWN_LOCAL_X1: number = 1.55; // highest tile-local x of a pawn centre: the body edge (+0.236) just touches the vat liquid (1.79); six pawns at PAWN_LOCAL_DX span 1.16 m, inside X0..X1
+const PAWN_LOCAL_CX: number = 0.17; // x of a lone pawn (and the middle of a small group): the tile middle is 0, but the ogre (scale 2, quarter turn) reaches to -0.07, so 0.17 is the nearest the 0.236 m body stays clear of it (same 0.005 m margin as 0.23 had with the 0.295 m body)
+const PAWN_LOCAL_DX: number = 0.232; // zigzag (0.8 x the old 0.29): neighbours are 0.232 along x and 2 x PAWN_ROW_DZ across, 0.476 m apart (coin 0.44 m), same-row seats 0.464 m apart
 const PAWN_TOWARD_CAMERA_M: number = 0; // world +Z centre of the two rows; the tile is 1 m deep, so the rows sit at +-PAWN_ROW_DZ about its middle
-const PAWN_ROW_DZ: number = 0.26; // even colors stand in the front row (+Z, toward the camera), odd colors in the rear row (-Z); not mirrored with the tile. Edges reach 0.52 (body) and 0.535 (coin), a hair into the 0.1 m gap between tiles
+const PAWN_ROW_DZ: number = 0.208; // 0.8 x the old 0.26. Even colors stand in the front row (+Z, toward the camera), odd colors in the rear row (-Z); not mirrored with the tile. Edges reach 0.444 (body) and 0.428 (coin), inside the 1 m deep tile
 const PAWN_GLIDE_S: number = 0.3; // seconds to glide when the seat's tile or spot changed (a hop of the 2D move retargets from where the pawn is)
 
 /** Tile-local spot of the pawn with `rank` (0-based, by seat color) among `count` pawns on one tile: a lone pawn stands at (PAWN_LOCAL_CX, 0); a group zigzags (even ranks front row, odd rear) with x spaced PAWN_LOCAL_DX about PAWN_LOCAL_CX, shifted so it stays inside PAWN_LOCAL_X0..PAWN_LOCAL_X1. */
@@ -624,6 +625,7 @@ interface PawnPiece {
   glideT: number;
   wroteY: number; // pawn height last written
   coinOn: boolean; // coin lying on its tile
+  yawDeg: number; // yaw last written to the pawn (NaN = none yet)
 }
 
 /** A pooled piece standing on a slot: key 0 = ogre, 1 = castle; aspect = the camera aspect it was placed for (-1 = not placed yet). */
@@ -1890,7 +1892,7 @@ export class DcGameComponent extends Component {
   private pawnPiece(c: number): PawnPiece {
     let pc = this.pawns[c];
     if (pc === undefined) {
-      pc = {pawn: null, coin: null, pawnSpawning: false, coinSpawning: false, parked: true, placed: false, stand: false, curX: 0, curZ: 0, fromX: 0, fromZ: 0, goalX: 0, goalZ: 0, glideT: 1, wroteY: -1, coinOn: false};
+      pc = {pawn: null, coin: null, pawnSpawning: false, coinSpawning: false, parked: true, placed: false, stand: false, curX: 0, curZ: 0, fromX: 0, fromZ: 0, goalX: 0, goalZ: 0, glideT: 1, wroteY: -1, coinOn: false, yawDeg: NaN};
       this.pawns[c] = pc;
     }
     return pc;
@@ -2034,7 +2036,7 @@ export class DcGameComponent extends Component {
         pc.goalX = goalX;
         pc.goalZ = goalZ;
         pc.glideT = 1;
-        ptf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, (PAWN_YAW_DEG * Math.PI) / 180);
+        pc.yawDeg = NaN; // rewrite the facing on a fresh placement
         write = true;
       } else if (goalX !== pc.goalX || goalZ !== pc.goalZ) {
         pc.fromX = pc.curX;
@@ -2051,6 +2053,12 @@ export class DcGameComponent extends Component {
         write = true;
       }
       if (y !== pc.wroteY) write = true;
+      // Facing: left-column tiles (flipped) are walked up the board, away from the viewer; right-column tiles down, toward the viewer. Snapped when the tile's column changes.
+      const faceDeg = t.flipped ? PAWN_YAW_AWAY_DEG : PAWN_YAW_TOWARD_DEG;
+      if (faceDeg !== pc.yawDeg) {
+        ptf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, (faceDeg * Math.PI) / 180);
+        pc.yawDeg = faceDeg;
+      }
       if (write || pc.parked) {
         ptf.worldPosition = new Vec3(pc.curX, y, pc.curZ);
         pc.wroteY = y;

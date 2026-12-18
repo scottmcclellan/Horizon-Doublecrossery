@@ -62,7 +62,7 @@ function make3d({ spawn } = {}) {
     ${unclass(stripDecorators(METHODS_SRC))}
     ${unclass(stripDecorators(TILEKEYS_SRC))}
   }
-  return {H, pawnTemplate, PAWN_COLORS, PAWN_LIFT_M, PAWN_LOCAL_X0, PAWN_LOCAL_X1, PAWN_LOCAL_CX, pawnSpot, PAWN_LOCAL_DX, PAWN_GLIDE_S, PAWN_TOWARD_CAMERA_M, PAWN_ROW_DZ, PAWN_SCALE, PAWN_COIN_SCALE};`;
+  return {H, pawnTemplate, PAWN_COLORS, PAWN_LIFT_M, PAWN_LOCAL_X0, PAWN_LOCAL_X1, PAWN_LOCAL_CX, pawnSpot, PAWN_LOCAL_DX, PAWN_GLIDE_S, PAWN_TOWARD_CAMERA_M, PAWN_ROW_DZ, PAWN_SCALE, PAWN_COIN_SCALE, PAWN_YAW_TOWARD_DEG, PAWN_YAW_AWAY_DEG};`;
   const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'TransformComponent', 'NetworkMode', 'PARK_X', 'TILE_Y', 'CameraService', 'tileSlotTransform',
     'console', 'EventService', 'DcPawnsStandingEvent', 'DcPawnsEvent', 'SLOT_ROWS', 'MENU_FLOOR_Y', 'TILE_BOARD_MOCK', 'REAL_TILES_ENABLED', 'DcIntroDoneEvent'];
   const body = `${stripTypeScriptTypes(SLOTS_SRC)}\n${stripTypeScriptTypes(CONST_SRC)}\n${src}`;
@@ -166,19 +166,19 @@ test('2. every seat on one tile stands apart: distinct spots on that tile, camer
   const keys = new Set(spots.map((p) => `${p.x.toFixed(4)},${p.z.toFixed(4)}`));
   assert.equal(keys.size, 6, 'six distinct spots');
   for (let i = 0; i < 6; i++) {
-    for (let j = i + 1; j < 6; j++) assert.ok(Math.hypot(spots[i].x - spots[j].x, spots[i].z - spots[j].z) >= 0.58 - 1e-9, `pawns ${i}/${j} do not overlap (coin is 0.55 m)`);
+    for (let j = i + 1; j < 6; j++) assert.ok(Math.hypot(spots[i].x - spots[j].x, spots[i].z - spots[j].z) >= 0.464 - 1e-9, `pawns ${i}/${j} do not overlap (coin is 0.44 m)`);
   }
   for (const p of spots) {
     const dx = p.x - base.x;
     const dz = p.z - base.z;
-    assert.ok(Math.abs(dz) + 0.275 < 0.55, 'two rows about the middle of the 1 m tile, coin edge at most a hair into the tile gap');
+    assert.ok(Math.abs(dz) + 0.22 < 0.5, 'two rows about the middle of the 1 m tile, coin edge at most a hair into the tile gap');
     assert.ok(Math.abs(dx) < 2.2, 'on the tile');
     // right column: tile-local x equals world dx; creature -1.7, castle -1.7, ogre -0.95 (about -1.65..-0.25), vat from 1.79
     assert.ok(dx > 0 && dx < 1.6, `dx ${dx} clear of the pads and the vat`);
   }
   assert.equal(pos(t.c.pawns[0]).y, FLOOR_Y, 'not bribing: stands at the floor');
   assert.equal(standing(t).at(-1), '111111');
-  assert.equal(t.spawns[0].scale.x, 3, 'pawn spawned at PAWN_SCALE 3');
+  assert.equal(t.spawns[0].scale.x, 2.4, 'pawn spawned at PAWN_SCALE 2.4');
 });
 
 test('2. left (flipped) column mirrors the spot with the tile, the camera-side offset is not mirrored', async () => {
@@ -199,12 +199,12 @@ test('2. left (flipped) column mirrors the spot with the tile, the camera-side o
 test('2. layout: one pawn at the tile centre line, two or more staggered, six all inside the x extent with no shared spot', () => {
   const { pawnSpot, PAWN_LOCAL_X0: x0, PAWN_LOCAL_X1: x1, PAWN_LOCAL_CX: cx, PAWN_ROW_DZ: dz, PAWN_LOCAL_DX: dx } = make3d().C;
   assert.deepEqual(pawnSpot(1, 0), { x: cx, z: 0 }, 'count 1: centre');
-  assert.ok(cx >= x0 && cx <= x1 && cx - 0.295 >= -0.07, 'centre clear of the ogre (to -0.07 at worst)');
+  assert.ok(cx >= x0 && cx <= x1 && cx - 0.236 >= -0.07 - 1e-9 && cx - 0.236 < -0.06, 'centre clear of the ogre (to -0.07 at worst)');
   const two = [pawnSpot(2, 0), pawnSpot(2, 1)];
   assert.ok(Math.abs((two[0].x + two[1].x) / 2 - cx) < 1e-12, 'count 2: symmetric about the centre');
   assert.equal(two[0].z, dz);
   assert.equal(two[1].z, -dz);
-  assert.ok(Math.hypot(two[0].x - two[1].x, two[0].z - two[1].z) >= 0.58, 'coins do not overlap');
+  assert.ok(Math.hypot(two[0].x - two[1].x, two[0].z - two[1].z) >= 0.464, 'coins do not overlap');
   for (let n = 2; n <= 6; n++) {
     const spots = Array.from({ length: n }, (_, r) => pawnSpot(n, r));
     for (const s of spots) assert.ok(s.x >= x0 - 1e-12 && s.x <= x1 + 1e-12, `count ${n}: x ${s.x} inside ${x0}..${x1}`);
@@ -281,8 +281,25 @@ test('2. a changed space glides (not a teleport) and lands exactly on the new sp
   assert.equal(standing(t).filter((s) => s !== '').length, 1, 'standing was reported once, no flicker during the glide');
 });
 
+test('2. facing: a pawn on a left-column tile faces away from the viewer, on a right-column tile toward it, and changes when it crosses columns', async () => {
+  const { PAWN_YAW_TOWARD_DEG: toward, PAWN_YAW_AWAY_DEG: away } = make3d().C;
+  assert.equal(toward, 90, 'toward the camera (+Z)');
+  assert.equal(away, -90, 'away from the camera (-Z)');
+  const yawDeg = (pc) => (pc.pawn.tf.worldRotation.angle * 180) / Math.PI;
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['0.4.0', '1.14.0']);
+  await settle(t);
+  assert.ok(Math.abs(yawDeg(t.c.pawns[0]) - away) < 1e-9, 'left column (slot 4, walked up): away');
+  assert.ok(Math.abs(yawDeg(t.c.pawns[1]) - toward) < 1e-9, 'right column (slot 14, walked down): toward');
+  want(t.c, ['0.14.0', '1.4.0']);
+  await settle(t, 12);
+  assert.ok(Math.abs(yawDeg(t.c.pawns[0]) - toward) < 1e-9, 'moved left to right: now toward');
+  assert.ok(Math.abs(yawDeg(t.c.pawns[1]) - away) < 1e-9, 'moved right to left: now away');
+});
+
 // ================================================================ 3. bribing coin
-test('3. coin lies under the pawn and the pawn is lifted 0.044 m (0.02 x coin scale 2.2) only while bribing', async () => {
+test('3. coin lies under the pawn and the pawn is lifted 0.0352 m (0.02 x coin scale 1.76) only while bribing', async () => {
   const t = make3d();
   matchWith(t);
   want(t.c, ['3.9.1']);
@@ -291,9 +308,9 @@ test('3. coin lies under the pawn and the pawn is lifted 0.044 m (0.02 x coin sc
   assert.ok(t.spawns.some((s) => s.templateAsset.path === '@Templates/Pieces/PawnCoin.hstf'), 'the coin template is spawned');
   const coin = pc.coin.tf.worldPosition;
   assert.ok(Math.abs(coin.y - FLOOR_Y) < 1e-12, 'coin on the floor');
-  assert.ok(Math.abs(pos(pc).y - (FLOOR_Y + 0.044)) < 1e-12, 'pawn lifted 0.02 x coin scale 2.2 = 0.044');
-  assert.ok(Math.abs(t.C.PAWN_LIFT_M - 0.044) < 1e-12);
-  assert.equal(t.spawns.find((s) => s.templateAsset.path.endsWith('PawnCoin.hstf')).scale.x, 2.2, 'coin spawned at PAWN_COIN_SCALE');
+  assert.ok(Math.abs(pos(pc).y - (FLOOR_Y + 0.0352)) < 1e-12, 'pawn lifted 0.02 x coin scale 1.76 = 0.0352');
+  assert.ok(Math.abs(t.C.PAWN_LIFT_M - 0.0352) < 1e-12);
+  assert.equal(t.spawns.find((s) => s.templateAsset.path.endsWith('PawnCoin.hstf')).scale.x, 1.76, 'coin spawned at PAWN_COIN_SCALE');
   assert.ok(Math.abs(coin.x - pos(pc).x) < 1e-12 && Math.abs(coin.z - pos(pc).z) < 1e-12, 'coin under the pawn');
   want(t.c, ['3.9.0']);
   frame(t.c);
@@ -403,7 +420,7 @@ test('5. source pins: every pawn image binds the per-color texture, the map pawn
     assert.equal((XAML.match(new RegExp(`Binding pawnTex${c}\\}`, 'g')) ?? []).length, 21, `color ${c}: 20 board slots and the waiting strip`);
     assert.equal((XAML.match(new RegExp(`Opacity="\\{Binding pawnOp${c}\\}"`, 'g')) ?? []).length, 20, `color ${c}: one fade per board slot`);
   }
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-18-art-58';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-18-art-59';"));
   assert.ok(!/^(const|let|var)[^\n]*PlayerPawn/m.test(GC), 'pawn templates are created inside the guarded spawn, never at module load');
 });
 
@@ -449,17 +466,17 @@ test('7. four seats on one tile, both columns: tile-local spots are exact, on th
       return { x: (flipped ? -1 : 1) * (p.x - base.x), z: p.z - base.z };
     });
     local.forEach((l, c) => {
-      assert.ok(Math.abs(l.x - (0.07 + 0.29 * c)) < 1e-9, `slot ${slot} color ${c}: tile-local x ${l.x}`);
-      assert.ok(Math.abs(l.z - (c % 2 === 0 ? 0.26 : -0.26)) < 1e-9, 'even colors front row (+0.26), odd colors rear row (-0.26)');
-      assert.ok(l.x - 0.295 >= -0.25 - 1e-9, 'right of the ogre (spans to about -0.25), body half-width 0.295');
-      assert.ok(l.x + 0.295 < 1.79, 'short of the vat');
-      assert.ok(l.x - 0.295 > -1.7 + 0.5, 'clear of the creature and castle pads');
-      assert.ok(Math.abs(l.z) + 0.275 < 0.55, 'coin (half 0.275) at most a hair past the 1 m deep tile');
+      assert.ok(Math.abs(l.x - (0.01 + 0.232 * c)) < 1e-9, `slot ${slot} color ${c}: tile-local x ${l.x}`);
+      assert.ok(Math.abs(l.z - (c % 2 === 0 ? 0.208 : -0.208)) < 1e-9, 'even colors front row (+0.208), odd colors rear row (-0.208)');
+      assert.ok(l.x - 0.236 >= -0.25 - 1e-9, 'right of the ogre (spans to about -0.25), body half-width 0.236');
+      assert.ok(l.x + 0.236 < 1.79, 'short of the vat');
+      assert.ok(l.x - 0.236 > -1.7 + 0.5, 'clear of the creature and castle pads');
+      assert.ok(Math.abs(l.z) + 0.22 < 0.5, 'coin (half 0.22) at most a hair past the 1 m deep tile');
     });
     for (let c = 1; c < 4; c++) {
-      assert.ok(Math.hypot(local[c].x - local[c - 1].x, local[c].z - local[c - 1].z) >= 0.58 - 1e-9, 'neighbouring coins (0.55 m) do not overlap');
+      assert.ok(Math.hypot(local[c].x - local[c - 1].x, local[c].z - local[c - 1].z) >= 0.464 - 1e-9, 'neighbouring coins (0.44 m) do not overlap');
     }
-    assert.ok(local[2].x - local[0].x >= 0.55 && local[3].x - local[1].x >= 0.55, 'same-row coins do not overlap');
+    assert.ok(local[2].x - local[0].x >= 0.44 && local[3].x - local[1].x >= 0.44, 'same-row coins do not overlap');
   }
 });
 
@@ -562,5 +579,49 @@ test('8. two pawns arriving on one tile in the same frame take ranks 0 and 1 at 
   const b = localOf(t, 3, 13);
   assert.ok(Math.abs(a.x - s[0].x) < 1e-9 && Math.abs(a.z - s[0].z) < 1e-9, 'lower color rank 0');
   assert.ok(Math.abs(b.x - s[1].x) < 1e-9 && Math.abs(b.z - s[1].z) < 1e-9, 'higher color rank 1');
-  assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 0.58, 'distinct spots');
+  assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 0.464, 'distinct spots');
+});
+
+test('2. facing: yaw maths turns the model forward (-X) to +Z for toward and -Z for away, and is set in world space (not tile-relative)', () => {
+  // Rotation of (-1,0,0) about +Y by theta (right-handed): x' = x cos + z sin, z' = -x sin + z cos.
+  const turn = (deg) => { const r = (deg * Math.PI) / 180; return { x: -Math.cos(r), z: Math.sin(r) }; };
+  const { PAWN_YAW_TOWARD_DEG: toward, PAWN_YAW_AWAY_DEG: away } = make3d().C;
+  assert.ok(turn(toward).z > 0.999 && Math.abs(turn(toward).x) < 1e-9, 'toward: +Z, the camera side');
+  assert.ok(turn(away).z < -0.999 && Math.abs(turn(away).x) < 1e-9, 'away: -Z');
+  const m = GC.slice(GC.indexOf('private matchPawns'));
+  const body = m.slice(0, m.indexOf('private parkAllPawns'));
+  assert.ok(/ptf\.worldRotation\s*=/.test(body) && !/localRotation/.test(body), 'pawn yaw is written as a world rotation, so the flipped tile 180 degree turn cannot add to it');
+});
+
+test('2. facing: a pawn parked (menu) and placed again, and a pooled pawn reused on the other column, gets its facing rewritten', async () => {
+  const { PAWN_YAW_TOWARD_DEG: toward, PAWN_YAW_AWAY_DEG: away } = make3d().C;
+  const yawDeg = (pc) => (pc.pawn.tf.worldRotation.angle * 180) / Math.PI;
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['0.4.0']);
+  await settle(t);
+  assert.ok(Math.abs(yawDeg(t.c.pawns[0]) - away) < 1e-9, 'first placement on a left tile: away');
+  t.c.menuShowing = true;
+  frame(t.c);
+  t.c.pawns[0].pawn.tf.worldRotation = null; // whatever the pool left on it
+  t.c.menuShowing = false;
+  want(t.c, ['0.14.0']);
+  await settle(t, 4);
+  assert.ok(Math.abs(yawDeg(t.c.pawns[0]) - toward) < 1e-9, 'reused after parking on a right tile: toward');
+  t.c.menuShowing = true;
+  frame(t.c);
+  t.c.menuShowing = false;
+  want(t.c, ['0.4.0']);
+  await settle(t, 4);
+  assert.ok(Math.abs(yawDeg(t.c.pawns[0]) - away) < 1e-9, 'reused after parking on a left tile: away');
+});
+
+test('2. facing: seats sharing one left tile all face away; the coin gets no rotation write', async () => {
+  const { PAWN_YAW_AWAY_DEG: away } = make3d().C;
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['0.2.1', '1.2.0', '4.2.0']);
+  await settle(t, 8);
+  for (const c of [0, 1, 4]) assert.ok(Math.abs((t.c.pawns[c].pawn.tf.worldRotation.angle * 180) / Math.PI - away) < 1e-9, `color ${c} away`);
+  assert.ok(t.c.pawns[0].coin.tf.worldRotation == null, 'coin keeps the spawn rotation');
 });
