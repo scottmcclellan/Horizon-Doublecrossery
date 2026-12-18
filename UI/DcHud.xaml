@@ -2615,20 +2615,20 @@
       <Grid Visibility="{Binding showEnd, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#D0000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
         <Grid Visibility="{Binding endPlainShow, Converter={StaticResource BoolToVis}}">
-          <Border Margin="114,664,0,0" Width="852" Height="932" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
-          <Image Margin="90,640,0,0" Width="900" Height="980" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="114,664,0,0" Width="852" Height="1152" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+          <Image Margin="90,640,0,0" Width="900" Height="1200" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
           <TextBlock Margin="130,676,0,0" Width="820" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endTitle}" FontSize="72" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="130,790,0,0" Width="820" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endReason}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="130,930,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL0}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="130,990,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL1}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="130,1050,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL2}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="130,1110,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL3}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-          <Button Style="{StaticResource DcPlateGold}" Margin="114,1400,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+          <Button Style="{StaticResource DcPlateGold}" Margin="114,1620,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                   Command="{Binding events.onPlayAgain}">
             <TextBlock Margin="4,0,0,0" FontSize="48" Text="{Binding playAgainText}" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             <TextBlock Text="{Binding playAgainText}" FontSize="48" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
           </Button>
-          <Button Style="{StaticResource DcPlateMid}" Margin="546,1400,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+          <Button Style="{StaticResource DcPlateMid}" Margin="546,1620,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                   Command="{Binding events.onEndMenu}">
             <TextBlock Margin="4,0,0,0" FontSize="56" Text="Menu" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             <TextBlock Margin="0,2,0,0" FontSize="56" Text="Menu" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
@@ -2636,8 +2636,8 @@
           </Button>
         </Grid>
         <Grid Visibility="{Binding endArtShow, Converter={StaticResource BoolToVis}}">
-          <Border Margin="114,514,0,0" Width="852" Height="1252" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
-          <Image Margin="90,490,0,0" Width="900" Height="1300" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="114,514,0,0" Width="852" Height="1472" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+          <Image Margin="90,490,0,0" Width="900" Height="1520" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
           <Image Margin="150,526,0,0" Width="780" Height="300" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding endBanner}" Stretch="Uniform" IsHitTestVisible="False"/>
           <TextBlock Margin="130,846,0,0" Width="820" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endTitle}" FontSize="72" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="130,960,0,0" Width="820" Height="110" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endReason}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -2645,12 +2645,12 @@
           <TextBlock Margin="130,1160,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL1}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="130,1220,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL2}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="130,1280,0,0" Width="820" Height="52" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding endL3}" FontSize="36" Foreground="#E0E0E0" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-          <Button Style="{StaticResource DcPlateGold}" Margin="114,1570,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+          <Button Style="{StaticResource DcPlateGold}" Margin="114,1790,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                   Command="{Binding events.onPlayAgain}">
             <TextBlock Margin="4,0,0,0" FontSize="48" Text="{Binding playAgainText}" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             <TextBlock Text="{Binding playAgainText}" FontSize="48" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
           </Button>
-          <Button Style="{StaticResource DcPlateMid}" Margin="546,1570,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+          <Button Style="{StaticResource DcPlateMid}" Margin="546,1790,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                   Command="{Binding events.onEndMenu}">
             <TextBlock Margin="4,0,0,0" FontSize="56" Text="Menu" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             <TextBlock Margin="0,2,0,0" FontSize="56" Text="Menu" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
@@ -2663,20 +2663,20 @@
       <Grid Visibility="{Binding runEndShow, Converter={StaticResource BoolToVis}}">
         <Rectangle Fill="#FF0A0A10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
         <Grid Visibility="{Binding runEndPlainShow, Converter={StaticResource BoolToVis}}">
-          <Border Margin="64,444,0,0" Width="952" Height="1132" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
-          <Image Margin="40,420,0,0" Width="1000" Height="1180" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="64,444,0,0" Width="952" Height="1432" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+          <Image Margin="40,420,0,0" Width="1000" Height="1480" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
           <TextBlock Margin="80,500,0,0" Width="920" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndTitle}" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="80,640,0,0" Width="920" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndLine}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="80,840,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndBoards}" FontSize="48" Foreground="#E0E0E0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="80,950,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndGems}" FontSize="44" Foreground="#5FE3F0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="80,1030,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndFavorGems}" FontSize="40" Foreground="#5FE3F0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-          <Button Style="{StaticResource DcPlateGold}" Margin="90,1260,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+          <Button Style="{StaticResource DcPlateGold}" Margin="90,1560,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                   Command="{Binding events.onPlayAgain}">
             <TextBlock Margin="4,0,0,0" FontSize="56" Text="New run" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             <TextBlock Margin="0,2,0,0" FontSize="56" Text="New run" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             <TextBlock Text="New run" FontSize="56" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
           </Button>
-          <Button Style="{StaticResource DcPlateMid}" Margin="570,1260,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+          <Button Style="{StaticResource DcPlateMid}" Margin="570,1560,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                   Command="{Binding events.onEndMenu}">
             <TextBlock Margin="4,0,0,0" FontSize="56" Text="Menu" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             <TextBlock Margin="0,2,0,0" FontSize="56" Text="Menu" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
@@ -2684,27 +2684,346 @@
           </Button>
         </Grid>
         <Grid Visibility="{Binding runEndArtShow, Converter={StaticResource BoolToVis}}">
-          <Border Margin="64,284,0,0" Width="952" Height="1452" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
-          <Image Margin="40,260,0,0" Width="1000" Height="1500" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="64,284,0,0" Width="952" Height="1747" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+          <Image Margin="40,260,0,0" Width="1000" Height="1795" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
           <Image Margin="150,300,0,0" Width="780" Height="300" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding runEndBanner}" Stretch="Uniform" IsHitTestVisible="False"/>
           <TextBlock Margin="80,660,0,0" Width="920" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndTitle}" FontSize="64" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="80,800,0,0" Width="920" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndLine}" FontSize="44" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="80,1000,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndBoards}" FontSize="48" Foreground="#E0E0E0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="80,1110,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndGems}" FontSize="44" Foreground="#5FE3F0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           <TextBlock Margin="80,1190,0,0" Width="920" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding runEndFavorGems}" FontSize="40" Foreground="#5FE3F0" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-          <Button Style="{StaticResource DcPlateGold}" Margin="90,1420,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+          <Button Style="{StaticResource DcPlateGold}" Margin="90,1715,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                   Command="{Binding events.onPlayAgain}">
             <TextBlock Margin="4,0,0,0" FontSize="56" Text="New run" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             <TextBlock Margin="0,2,0,0" FontSize="56" Text="New run" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             <TextBlock Text="New run" FontSize="56" Foreground="#FF101018" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
           </Button>
-          <Button Style="{StaticResource DcPlateMid}" Margin="570,1420,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+          <Button Style="{StaticResource DcPlateMid}" Margin="570,1715,0,0" Width="420" Height="150" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                   Command="{Binding events.onEndMenu}">
             <TextBlock Margin="4,0,0,0" FontSize="56" Text="Menu" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             <TextBlock Margin="0,2,0,0" FontSize="56" Text="Menu" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             <TextBlock Text="Menu" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
           </Button>
         </Grid>
+      </Grid>
+
+      <!-- "Who was favored" chart, drawn over the match-end and run-end panels while chShow. 820 x 424 at x=130; chTop (a spacer height) sets its y: 1345 / 1175 on the match-end art / plain layouts, 1275 / 1115 on the run-end ones. A 100% stacked bar per sampled round (12 columns at most, 4 bound-height bars each, drawn tallest first so each bar is the cumulative top of that seat), bound Background seat colors, light gridlines at 0/50/100%, first / middle / last round numbers under the columns, a 2x2 legend with each seat's last chance. Only bound Width / Height / Background / Text / Visibility, no Margin bindings. -->
+      <Grid Visibility="{Binding chShow, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+        <StackPanel Orientation="Vertical" Margin="130,0,0,0" Width="820" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <Grid Width="820" Height="{Binding chTop}"/>
+          <Grid Width="820" Height="424" HorizontalAlignment="Left">
+            <TextBlock Margin="0,0" Width="820" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Who was favored" FontSize="36" Foreground="#FFD23F" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Border Margin="112,50,0,0" Width="700" Height="200" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#40FFFFFF" IsHitTestVisible="False"/>
+            <Grid Margin="112,50,0,0" Width="700" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top" IsHitTestVisible="False">
+                <Grid Width="{Binding chColW}" Height="240" IsHitTestVisible="False">
+                  <Grid Height="200" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border Margin="3,0,3,0" Height="{Binding chC0T3}" VerticalAlignment="Bottom" Background="{Binding chClr3}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC0T2}" VerticalAlignment="Bottom" Background="{Binding chClr2}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC0T1}" VerticalAlignment="Bottom" Background="{Binding chClr1}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC0T0}" VerticalAlignment="Bottom" Background="{Binding chClr0}" IsHitTestVisible="False"/>
+                  </Grid>
+                  <TextBlock Margin="0,204,0,0" Height="34" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding chC0L}" FontSize="28" Foreground="#E0E0E0" TextAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid Width="{Binding chColW}" Height="240" IsHitTestVisible="False">
+                  <Grid Height="200" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border Margin="3,0,3,0" Height="{Binding chC1T3}" VerticalAlignment="Bottom" Background="{Binding chClr3}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC1T2}" VerticalAlignment="Bottom" Background="{Binding chClr2}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC1T1}" VerticalAlignment="Bottom" Background="{Binding chClr1}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC1T0}" VerticalAlignment="Bottom" Background="{Binding chClr0}" IsHitTestVisible="False"/>
+                  </Grid>
+                  <TextBlock Margin="0,204,0,0" Height="34" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding chC1L}" FontSize="28" Foreground="#E0E0E0" TextAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid Width="{Binding chColW}" Height="240" IsHitTestVisible="False">
+                  <Grid Height="200" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border Margin="3,0,3,0" Height="{Binding chC2T3}" VerticalAlignment="Bottom" Background="{Binding chClr3}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC2T2}" VerticalAlignment="Bottom" Background="{Binding chClr2}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC2T1}" VerticalAlignment="Bottom" Background="{Binding chClr1}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC2T0}" VerticalAlignment="Bottom" Background="{Binding chClr0}" IsHitTestVisible="False"/>
+                  </Grid>
+                  <TextBlock Margin="0,204,0,0" Height="34" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding chC2L}" FontSize="28" Foreground="#E0E0E0" TextAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid Width="{Binding chColW}" Height="240" IsHitTestVisible="False">
+                  <Grid Height="200" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border Margin="3,0,3,0" Height="{Binding chC3T3}" VerticalAlignment="Bottom" Background="{Binding chClr3}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC3T2}" VerticalAlignment="Bottom" Background="{Binding chClr2}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC3T1}" VerticalAlignment="Bottom" Background="{Binding chClr1}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC3T0}" VerticalAlignment="Bottom" Background="{Binding chClr0}" IsHitTestVisible="False"/>
+                  </Grid>
+                  <TextBlock Margin="0,204,0,0" Height="34" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding chC3L}" FontSize="28" Foreground="#E0E0E0" TextAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid Width="{Binding chColW}" Height="240" IsHitTestVisible="False">
+                  <Grid Height="200" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border Margin="3,0,3,0" Height="{Binding chC4T3}" VerticalAlignment="Bottom" Background="{Binding chClr3}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC4T2}" VerticalAlignment="Bottom" Background="{Binding chClr2}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC4T1}" VerticalAlignment="Bottom" Background="{Binding chClr1}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC4T0}" VerticalAlignment="Bottom" Background="{Binding chClr0}" IsHitTestVisible="False"/>
+                  </Grid>
+                  <TextBlock Margin="0,204,0,0" Height="34" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding chC4L}" FontSize="28" Foreground="#E0E0E0" TextAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid Width="{Binding chColW}" Height="240" IsHitTestVisible="False">
+                  <Grid Height="200" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border Margin="3,0,3,0" Height="{Binding chC5T3}" VerticalAlignment="Bottom" Background="{Binding chClr3}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC5T2}" VerticalAlignment="Bottom" Background="{Binding chClr2}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC5T1}" VerticalAlignment="Bottom" Background="{Binding chClr1}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC5T0}" VerticalAlignment="Bottom" Background="{Binding chClr0}" IsHitTestVisible="False"/>
+                  </Grid>
+                  <TextBlock Margin="0,204,0,0" Height="34" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding chC5L}" FontSize="28" Foreground="#E0E0E0" TextAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid Width="{Binding chColW}" Height="240" IsHitTestVisible="False">
+                  <Grid Height="200" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border Margin="3,0,3,0" Height="{Binding chC6T3}" VerticalAlignment="Bottom" Background="{Binding chClr3}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC6T2}" VerticalAlignment="Bottom" Background="{Binding chClr2}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC6T1}" VerticalAlignment="Bottom" Background="{Binding chClr1}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC6T0}" VerticalAlignment="Bottom" Background="{Binding chClr0}" IsHitTestVisible="False"/>
+                  </Grid>
+                  <TextBlock Margin="0,204,0,0" Height="34" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding chC6L}" FontSize="28" Foreground="#E0E0E0" TextAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid Width="{Binding chColW}" Height="240" IsHitTestVisible="False">
+                  <Grid Height="200" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border Margin="3,0,3,0" Height="{Binding chC7T3}" VerticalAlignment="Bottom" Background="{Binding chClr3}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC7T2}" VerticalAlignment="Bottom" Background="{Binding chClr2}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC7T1}" VerticalAlignment="Bottom" Background="{Binding chClr1}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC7T0}" VerticalAlignment="Bottom" Background="{Binding chClr0}" IsHitTestVisible="False"/>
+                  </Grid>
+                  <TextBlock Margin="0,204,0,0" Height="34" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding chC7L}" FontSize="28" Foreground="#E0E0E0" TextAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid Width="{Binding chColW}" Height="240" IsHitTestVisible="False">
+                  <Grid Height="200" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border Margin="3,0,3,0" Height="{Binding chC8T3}" VerticalAlignment="Bottom" Background="{Binding chClr3}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC8T2}" VerticalAlignment="Bottom" Background="{Binding chClr2}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC8T1}" VerticalAlignment="Bottom" Background="{Binding chClr1}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC8T0}" VerticalAlignment="Bottom" Background="{Binding chClr0}" IsHitTestVisible="False"/>
+                  </Grid>
+                  <TextBlock Margin="0,204,0,0" Height="34" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding chC8L}" FontSize="28" Foreground="#E0E0E0" TextAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid Width="{Binding chColW}" Height="240" IsHitTestVisible="False">
+                  <Grid Height="200" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border Margin="3,0,3,0" Height="{Binding chC9T3}" VerticalAlignment="Bottom" Background="{Binding chClr3}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC9T2}" VerticalAlignment="Bottom" Background="{Binding chClr2}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC9T1}" VerticalAlignment="Bottom" Background="{Binding chClr1}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC9T0}" VerticalAlignment="Bottom" Background="{Binding chClr0}" IsHitTestVisible="False"/>
+                  </Grid>
+                  <TextBlock Margin="0,204,0,0" Height="34" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding chC9L}" FontSize="28" Foreground="#E0E0E0" TextAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid Width="{Binding chColW}" Height="240" IsHitTestVisible="False">
+                  <Grid Height="200" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border Margin="3,0,3,0" Height="{Binding chC10T3}" VerticalAlignment="Bottom" Background="{Binding chClr3}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC10T2}" VerticalAlignment="Bottom" Background="{Binding chClr2}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC10T1}" VerticalAlignment="Bottom" Background="{Binding chClr1}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC10T0}" VerticalAlignment="Bottom" Background="{Binding chClr0}" IsHitTestVisible="False"/>
+                  </Grid>
+                  <TextBlock Margin="0,204,0,0" Height="34" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding chC10L}" FontSize="28" Foreground="#E0E0E0" TextAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+                <Grid Width="{Binding chColW}" Height="240" IsHitTestVisible="False">
+                  <Grid Height="200" VerticalAlignment="Top" IsHitTestVisible="False">
+                    <Border Margin="3,0,3,0" Height="{Binding chC11T3}" VerticalAlignment="Bottom" Background="{Binding chClr3}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC11T2}" VerticalAlignment="Bottom" Background="{Binding chClr2}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC11T1}" VerticalAlignment="Bottom" Background="{Binding chClr1}" IsHitTestVisible="False"/>
+                    <Border Margin="3,0,3,0" Height="{Binding chC11T0}" VerticalAlignment="Bottom" Background="{Binding chClr0}" IsHitTestVisible="False"/>
+                  </Grid>
+                  <TextBlock Margin="0,204,0,0" Height="34" HorizontalAlignment="Stretch" VerticalAlignment="Top" Text="{Binding chC11L}" FontSize="28" Foreground="#E0E0E0" TextAlignment="Center" IsHitTestVisible="False"/>
+                </Grid>
+              </StackPanel>
+            </Grid>
+            <Rectangle Margin="112,49,0,0" Width="700" Height="2" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="#80FFFFFF" IsHitTestVisible="False"/>
+            <Rectangle Margin="112,149,0,0" Width="700" Height="2" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="#80FFFFFF" IsHitTestVisible="False"/>
+            <Rectangle Margin="112,249,0,0" Width="700" Height="2" HorizontalAlignment="Left" VerticalAlignment="Top" Fill="#80FFFFFF" IsHitTestVisible="False"/>
+            <TextBlock Margin="0,33" Width="104" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="100%" FontSize="28" Foreground="#E0E0E0" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="0,133" Width="104" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="50%" FontSize="28" Foreground="#E0E0E0" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="0,233" Width="104" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" Text="0%" FontSize="28" Foreground="#E0E0E0" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Visibility="{Binding chCalcShow, Converter={StaticResource BoolToVis}}" Margin="112,110" Width="700" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding chCalc}" FontSize="32" Foreground="#FFFFFF" TextAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" IsHitTestVisible="False"/>
+            <TextBlock Margin="0,292" Width="820" Height="36" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding chNote}" FontSize="28" Foreground="#B0B8C8" TextAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <Grid Visibility="{Binding chLegS0, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+              <Border Margin="0,338,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding chClr0}" CornerRadius="4" IsHitTestVisible="False"/>
+              <TextBlock Margin="38,332" Width="262" Height="40" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding chLegN0}" FontSize="32" Foreground="#FFFFFF" TextAlignment="Left" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+              <TextBlock Margin="300,332" Width="100" Height="40" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding chLegP0}" FontSize="32" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            </Grid>
+            <Grid Visibility="{Binding chLegS1, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+              <Border Margin="420,338,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding chClr1}" CornerRadius="4" IsHitTestVisible="False"/>
+              <TextBlock Margin="458,332" Width="262" Height="40" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding chLegN1}" FontSize="32" Foreground="#FFFFFF" TextAlignment="Left" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+              <TextBlock Margin="720,332" Width="100" Height="40" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding chLegP1}" FontSize="32" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            </Grid>
+            <Grid Visibility="{Binding chLegS2, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+              <Border Margin="0,382,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding chClr2}" CornerRadius="4" IsHitTestVisible="False"/>
+              <TextBlock Margin="38,376" Width="262" Height="40" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding chLegN2}" FontSize="32" Foreground="#FFFFFF" TextAlignment="Left" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+              <TextBlock Margin="300,376" Width="100" Height="40" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding chLegP2}" FontSize="32" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            </Grid>
+            <Grid Visibility="{Binding chLegS3, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+              <Border Margin="420,382,0,0" Width="28" Height="28" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding chClr3}" CornerRadius="4" IsHitTestVisible="False"/>
+              <TextBlock Margin="458,376" Width="262" Height="40" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding chLegN3}" FontSize="32" Foreground="#FFFFFF" TextAlignment="Left" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+              <TextBlock Margin="720,376" Width="100" Height="40" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding chLegP3}" FontSize="32" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            </Grid>
+          </Grid>
+        </StackPanel>
+      </Grid>
+
+      <!-- Achievements (opened from the title screen icon, no match running): one full-screen opaque panel shown while achShow. Twelve fixed rows (ach0..ach11), 128 high at a 138 pitch, name 36 px, description 28 px; the right text is +N gems (gold) or Earned (green). Earned rows get a green accent strip, the rest a light dim. More turns the page. -->
+      <Grid Visibility="{Binding achShow, Converter={StaticResource BoolToVis}}">
+        <Rectangle Fill="#FF0A0A10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <Border Margin="40,150,0,0" Width="1000" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,166,0,0" Width="400" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Achievements" FontSize="56" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="480,174,0,0" Width="250" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding achCount}" FontSize="40" Foreground="#FFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="740,174,0,0" Width="200" Height="60" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding achGems}" FontSize="44" Foreground="#5FE3F0" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Image Margin="950,172,0,0" Width="56" Height="56" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding gemIconImg}" Stretch="Uniform" IsHitTestVisible="False"/>
+        <Grid Margin="40,270,0,0" Width="1000" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ach0Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Image Width="1000" Height="128" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="16,22,0,0" Width="6" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding ach0Border}" CornerRadius="3" IsHitTestVisible="False"/>
+          <TextBlock Margin="36,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach0Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach0Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,52,0,0" Width="680" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach0Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach0Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Earned" FontSize="36" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding ach0Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Background="{Binding ach0Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Margin="40,408,0,0" Width="1000" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ach1Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Image Width="1000" Height="128" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="16,22,0,0" Width="6" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding ach1Border}" CornerRadius="3" IsHitTestVisible="False"/>
+          <TextBlock Margin="36,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach1Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach1Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,52,0,0" Width="680" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach1Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach1Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Earned" FontSize="36" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding ach1Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Background="{Binding ach1Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Margin="40,546,0,0" Width="1000" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ach2Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Image Width="1000" Height="128" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="16,22,0,0" Width="6" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding ach2Border}" CornerRadius="3" IsHitTestVisible="False"/>
+          <TextBlock Margin="36,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach2Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach2Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,52,0,0" Width="680" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach2Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach2Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Earned" FontSize="36" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding ach2Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Background="{Binding ach2Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Margin="40,684,0,0" Width="1000" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ach3Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Image Width="1000" Height="128" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="16,22,0,0" Width="6" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding ach3Border}" CornerRadius="3" IsHitTestVisible="False"/>
+          <TextBlock Margin="36,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach3Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach3Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,52,0,0" Width="680" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach3Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach3Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Earned" FontSize="36" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding ach3Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Background="{Binding ach3Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Margin="40,822,0,0" Width="1000" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ach4Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Image Width="1000" Height="128" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="16,22,0,0" Width="6" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding ach4Border}" CornerRadius="3" IsHitTestVisible="False"/>
+          <TextBlock Margin="36,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach4Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach4Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,52,0,0" Width="680" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach4Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach4Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Earned" FontSize="36" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding ach4Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Background="{Binding ach4Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Margin="40,960,0,0" Width="1000" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ach5Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Image Width="1000" Height="128" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="16,22,0,0" Width="6" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding ach5Border}" CornerRadius="3" IsHitTestVisible="False"/>
+          <TextBlock Margin="36,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach5Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach5Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,52,0,0" Width="680" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach5Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach5Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Earned" FontSize="36" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding ach5Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Background="{Binding ach5Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Margin="40,1098,0,0" Width="1000" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ach6Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Image Width="1000" Height="128" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="16,22,0,0" Width="6" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding ach6Border}" CornerRadius="3" IsHitTestVisible="False"/>
+          <TextBlock Margin="36,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach6Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach6Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,52,0,0" Width="680" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach6Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach6Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Earned" FontSize="36" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding ach6Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Background="{Binding ach6Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Margin="40,1236,0,0" Width="1000" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ach7Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Image Width="1000" Height="128" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="16,22,0,0" Width="6" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding ach7Border}" CornerRadius="3" IsHitTestVisible="False"/>
+          <TextBlock Margin="36,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach7Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach7Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,52,0,0" Width="680" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach7Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach7Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Earned" FontSize="36" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding ach7Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Background="{Binding ach7Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Margin="40,1374,0,0" Width="1000" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ach8Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Image Width="1000" Height="128" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="16,22,0,0" Width="6" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding ach8Border}" CornerRadius="3" IsHitTestVisible="False"/>
+          <TextBlock Margin="36,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach8Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach8Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,52,0,0" Width="680" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach8Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach8Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Earned" FontSize="36" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding ach8Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Background="{Binding ach8Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Margin="40,1512,0,0" Width="1000" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ach9Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Image Width="1000" Height="128" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="16,22,0,0" Width="6" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding ach9Border}" CornerRadius="3" IsHitTestVisible="False"/>
+          <TextBlock Margin="36,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach9Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach9Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,52,0,0" Width="680" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach9Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach9Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Earned" FontSize="36" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding ach9Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Background="{Binding ach9Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Margin="40,1650,0,0" Width="1000" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ach10Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Image Width="1000" Height="128" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="16,22,0,0" Width="6" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding ach10Border}" CornerRadius="3" IsHitTestVisible="False"/>
+          <TextBlock Margin="36,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach10Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach10Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,52,0,0" Width="680" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach10Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach10Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Earned" FontSize="36" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding ach10Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Background="{Binding ach10Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+        </Grid>
+        <Grid Margin="40,1788,0,0" Width="1000" Height="128" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="{Binding ach11Show, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
+          <Image Width="1000" Height="128" Source="{Binding storeRowImg}" Stretch="Fill" IsHitTestVisible="False"/>
+          <Border Margin="16,22,0,0" Width="6" Height="84" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{Binding ach11Border}" CornerRadius="3" IsHitTestVisible="False"/>
+          <TextBlock Margin="36,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach11Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,6,0,0" Width="680" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach11Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="34,52,0,0" Width="680" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach11Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach11Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+          <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Earned" FontSize="36" Foreground="#7FD18B" TextAlignment="Right" Visibility="{Binding ach11Done, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
+          <Border Background="{Binding ach11Dim}" CornerRadius="16" IsHitTestVisible="False"/>
+        </Grid>
+        <Button Style="{StaticResource DcPlateMid}" Margin="60,2096,0,0" Width="440" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onAchBack}">
+          <TextBlock Margin="4,0,0,0" FontSize="56" Text="Back" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Margin="0,2,0,0" FontSize="56" Text="Back" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Text="Back" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+        <Button Style="{StaticResource DcPlateMid}" Margin="580,2096,0,0" Width="440" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onAchMore}">
+          <TextBlock Margin="4,0,0,0" FontSize="56" Text="{Binding achMoreText}" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Margin="0,2,0,0" FontSize="56" Text="{Binding achMoreText}" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Text="{Binding achMoreText}" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
+      </Grid>
+
+      <!-- Records (opened from the title screen icon): the person's lifetime totals, one 170-high tile each at a 190 pitch from y 290, then the Leaderboards coming soon line; the space below (y 1250 to 2060) is left free for four leaderboard panels. -->
+      <Grid Visibility="{Binding recShow, Converter={StaticResource BoolToVis}}">
+        <Rectangle Fill="#FF0A0A10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+        <Border Margin="40,150,0,0" Width="1000" Height="100" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,166,0,0" Width="400" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Records" FontSize="56" Foreground="#FFD23F" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Border Margin="40,290,0,0" Width="1000" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,304,0,0" Width="936" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Gold earned" FontSize="36" Foreground="#FFD23F" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,354,0,0" Width="936" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding recGold}" FontSize="64" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Border Margin="40,480,0,0" Width="1000" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,494,0,0" Width="936" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Time played (h:mm)" FontSize="36" Foreground="#FFD23F" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,544,0,0" Width="936" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding recTime}" FontSize="64" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Border Margin="40,670,0,0" Width="1000" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,684,0,0" Width="936" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Victories" FontSize="36" Foreground="#FFD23F" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,734,0,0" Width="936" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding recWins}" FontSize="64" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <Border Margin="40,860,0,0" Width="1000" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#F0101018" BorderBrush="#FF6B5A2A" BorderThickness="4" CornerRadius="16" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,874,0,0" Width="936" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Knockouts" FontSize="36" Foreground="#FFD23F" IsHitTestVisible="False"/>
+        <TextBlock Margin="72,924,0,0" Width="936" Height="90" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding recKos}" FontSize="64" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+        <TextBlock Margin="40,1100,0,0" Width="1000" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="Leaderboards coming soon" FontSize="44" Foreground="#FFF3E6C8" TextAlignment="Center" IsHitTestVisible="False"/>
+        <Button Style="{StaticResource DcPlateMid}" Margin="60,2096,0,0" Width="440" Height="140" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+                Command="{Binding events.onRecBack}">
+          <TextBlock Margin="4,0,0,0" FontSize="56" Text="Back" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Margin="0,2,0,0" FontSize="56" Text="Back" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <TextBlock Text="Back" FontSize="56" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        </Button>
       </Grid>
 
       <!-- Gem Store (opened from the title screen only, no match running): one full-screen opaque panel shown while storeShow. Ten fixed rows (store0..store9), 140 high at a 154 pitch under the banner, name 40 px; page 1 holds the nine permanent upgrades then figurines, More turns the page. The row label (store0Label..) is Buy or Equip on the plate, Owned or Equipped as green text. Row state: owned (Owned text), affordable (Buy box), too expensive (price dimmed by the bound overlay, tap ignored). -->

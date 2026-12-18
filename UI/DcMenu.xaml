@@ -371,8 +371,10 @@
                 Command="{Binding events.onGemStore}"/>
         <Button Style="{StaticResource DcPaintTutorial}" Margin="270,2204,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showTutorial, Converter={StaticResource BoolToVis}}"
                 Command="{Binding events.onTutorial}"/>
-        <Button Style="{StaticResource DcPaintAch}" Margin="300,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showAchievements, Converter={StaticResource BoolToVis}}"/>
-        <Button Style="{StaticResource DcPaintLb}" Margin="560,2080,0,0" Width="220" Height="220" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showLeaderboard, Converter={StaticResource BoolToVis}}"/>
+        <Button Style="{StaticResource DcPaintAch}" Margin="50,1960,0,0" Width="180" Height="180" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showAchievements, Converter={StaticResource BoolToVis}}"
+                Command="{Binding events.onAchievements}"/>
+        <Button Style="{StaticResource DcPaintLb}" Margin="850,1960,0,0" Width="180" Height="180" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Visibility="{Binding showLeaderboard, Converter={StaticResource BoolToVis}}"
+                Command="{Binding events.onRecords}"/>
       </Grid>
 
       <!-- Scrimmage setup screen -->

@@ -29,7 +29,7 @@ import {dcFeedback, dcMatchEventFeedback, fxLabel, fxLevel, onFxChanged, setFxLe
 import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
 import {buildDice3D} from './DcDice3D';
-import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, DcTilePiecesEvent, DcPiecesStandingEvent, DcPiecesStandingPayload, tileTemplateKey, creatureHomingOn, DcOpenStoreEvent, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, setSavedRunPending, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
+import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionEvent, DcIntroDoneEvent, DcIntroFadeEvent, DcIntroStartEvent, INTRO_CAPTION_MIN_S, INTRO_HUD_FADE_S, INTRO_HUD_FADE_DELAY_S, introTotalS, DcTileKeysEvent, DcTileOwnersEvent, DcTilePiecesEvent, DcPiecesStandingEvent, DcPiecesStandingPayload, tileTemplateKey, creatureHomingOn, DcOpenStoreEvent, DcOpenAchievementsEvent, DcOpenRecordsEvent, DcSaveLoadedEvent, DcSaveRequestEvent, DcSaveWriteEvent, DcShowMenuEvent, DcStartDungeonRunEvent, DcStartDungeonRunPayload, DcStartScrimmageEvent, DcStartTutorialEvent, getPace, isLessonDone, markLessonDone, setLessonDone, setSavedRunPending, markTutorialHandled, onPaceChanged, paceLabel, setPace} from './DcMenu';
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {carryWorth, netWorth, seatMod, unitBonus} from './core/rules';
@@ -40,7 +40,7 @@ import {BOSS_CARD_FALLBACK_KEY, buildMatchView, cardSpriteKeyIn, chamberNameAt} 
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, COIN_PURSE, achievementDef, awardAchievements, evaluateMatchAchievements, evaluateRunAchievements, expandWinChance, addRunPlaySecs, bossTileKeyForName, buildsFromEvents, foldMatchIntoRun, goldGainFromEvents, profileAddMatchStats, profileAddPlaySecs, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leanPursesCut, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
+import {ACHIEVEMENT_GEMS, ACHIEVEMENT_ORDER, BOSS_RESTRICTIONS, COIN_PURSE, achievementDef, hasAchievement, awardAchievements, evaluateMatchAchievements, buildWinChart, evaluateRunAchievements, expandWinChance, addRunPlaySecs, bossTileKeyForName, buildsFromEvents, foldMatchIntoRun, goldGainFromEvents, profileAddMatchStats, profileAddPlaySecs, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leanPursesCut, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
 import type {BranchNode, LessonCard, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {GameState, Intent, LegalIntent, Seat} from './core/types';
@@ -113,7 +113,7 @@ const WIN_CHANCE_DRAIN_PER_FRAME = 6;
 const WIN_CHANCE_DRAIN_MAX_FRAMES = 300;
 /** Older queued estimates finished at once when a mid-board save is written (more would stall the frame); anything left shows as a gap on resume and skips the trackers. */
 const WIN_CHANCE_SAVE_FLUSH_MAX = 2;
-const BUILD_STAMP = '2026-12-17-art-46';
+const BUILD_STAMP = '2026-12-17-art-48';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -128,6 +128,10 @@ const STOP_PRIMARY_OFF = '#FF2A2A30';
 const STORE_BORDER_OWNED: string = '#FF3C7A4A';
 /** Gem Store rows per page: the ten fixed row slots of the panel. */
 const STORE_ROWS = 10;
+/** Achievements screen rows per page (the twelve fixed row slots of the panel; 70 achievements = 6 pages). */
+const ACH_ROWS = 12;
+/** Dim laid over a not yet earned achievement row (light: the text stays readable). */
+const ACH_DIM_ON = '#58101018';
 /** Off switch for selling pawn miniatures (PAWN_SKINS) in the Gem Store. false = the second page shows one non-interactive Coming soon entry and nothing can be bought or equipped; saved skins stay untouched. true = the old figurine rows return. */
 const MINIATURES_FOR_SALE: boolean = false;
 /** The last-rounds alert starts when this many rounds remain (the current round counts): red round text, a worth line on every seat plate, and one popup per match. */
@@ -365,6 +369,9 @@ const onPopupContinue = new UiEvent('DcHud-onPopupContinue');
 const onLessonCardOk = new UiEvent('DcHud-onLessonCardOk');
 const onPlayAgain = new UiEvent('DcHud-onPlayAgain');
 const onEndMenu = new UiEvent('DcHud-onEndMenu');
+const onAchMore = new UiEvent('DcHud-onAchMore');
+const onAchBack = new UiEvent('DcHud-onAchBack');
+const onRecBack = new UiEvent('DcHud-onRecBack');
 const onStoreMore = new UiEvent('DcHud-onStoreMore');
 const onStoreBack = new UiEvent('DcHud-onStoreBack');
 const onStoreBuy0 = new UiEvent('DcHud-onStoreBuy0');
@@ -1388,6 +1395,89 @@ export class DcHudViewModel extends UiViewModel {
   public endL1: string = '';
   public endL2: string = '';
   public endL3: string = '';
+  /** "Who was favored" chart on the end panels (XAML block after the run-end panel): shown flag, spacer height that sets its y, the calculating / empty text, the note line, the column width, four seat colors, four legend rows, and 12 columns of 4 cumulative bar heights plus a round label. Filled by applyWinChart only when its data changes. */
+  public chShow: boolean = false;
+  public chTop: number = 0;
+  public chCalc: string = '';
+  public chCalcShow: boolean = false;
+  public chNote: string = '';
+  public chColW: number = 58;
+  public chClr0: string = '#888888';
+  public chClr1: string = '#888888';
+  public chClr2: string = '#888888';
+  public chClr3: string = '#888888';
+  public chLegS0: boolean = false;
+  public chLegN0: string = '';
+  public chLegP0: string = '';
+  public chLegS1: boolean = false;
+  public chLegN1: string = '';
+  public chLegP1: string = '';
+  public chLegS2: boolean = false;
+  public chLegN2: string = '';
+  public chLegP2: string = '';
+  public chLegS3: boolean = false;
+  public chLegN3: string = '';
+  public chLegP3: string = '';
+  public chC0L: string = '';
+  public chC0T0: number = 0;
+  public chC0T1: number = 0;
+  public chC0T2: number = 0;
+  public chC0T3: number = 0;
+  public chC1L: string = '';
+  public chC1T0: number = 0;
+  public chC1T1: number = 0;
+  public chC1T2: number = 0;
+  public chC1T3: number = 0;
+  public chC2L: string = '';
+  public chC2T0: number = 0;
+  public chC2T1: number = 0;
+  public chC2T2: number = 0;
+  public chC2T3: number = 0;
+  public chC3L: string = '';
+  public chC3T0: number = 0;
+  public chC3T1: number = 0;
+  public chC3T2: number = 0;
+  public chC3T3: number = 0;
+  public chC4L: string = '';
+  public chC4T0: number = 0;
+  public chC4T1: number = 0;
+  public chC4T2: number = 0;
+  public chC4T3: number = 0;
+  public chC5L: string = '';
+  public chC5T0: number = 0;
+  public chC5T1: number = 0;
+  public chC5T2: number = 0;
+  public chC5T3: number = 0;
+  public chC6L: string = '';
+  public chC6T0: number = 0;
+  public chC6T1: number = 0;
+  public chC6T2: number = 0;
+  public chC6T3: number = 0;
+  public chC7L: string = '';
+  public chC7T0: number = 0;
+  public chC7T1: number = 0;
+  public chC7T2: number = 0;
+  public chC7T3: number = 0;
+  public chC8L: string = '';
+  public chC8T0: number = 0;
+  public chC8T1: number = 0;
+  public chC8T2: number = 0;
+  public chC8T3: number = 0;
+  public chC9L: string = '';
+  public chC9T0: number = 0;
+  public chC9T1: number = 0;
+  public chC9T2: number = 0;
+  public chC9T3: number = 0;
+  public chC10L: string = '';
+  public chC10T0: number = 0;
+  public chC10T1: number = 0;
+  public chC10T2: number = 0;
+  public chC10T3: number = 0;
+  public chC11L: string = '';
+  public chC11T0: number = 0;
+  public chC11T1: number = 0;
+  public chC11T2: number = 0;
+  public chC11T3: number = 0;
   public a0Show: boolean = false;
   public a0Text: string = '';
   public a0W: number = 510;
@@ -1515,6 +1605,99 @@ export class DcHudViewModel extends UiViewModel {
   public runEndBanner: Maybe<TextureAsset> = null;
   public runEndArtShow: boolean = false;
   public runEndPlainShow: boolean = false;
+  public achShow: boolean = false;
+  public achGems: string = '';
+  public achCount: string = '';
+  public achMoreText: string = '';
+  public recShow: boolean = false;
+  public recGold: string = '';
+  public recTime: string = '';
+  public recWins: string = '';
+  public recKos: string = '';
+  public ach0Show: boolean = false;
+  public ach0Name: string = '';
+  public ach0Desc: string = '';
+  public ach0Reward: string = '';
+  public ach0Done: boolean = false;
+  public ach0Border: string = STOP_CARD_BORDER;
+  public ach0Dim: string = STOP_DIM_OFF;
+  public ach1Show: boolean = false;
+  public ach1Name: string = '';
+  public ach1Desc: string = '';
+  public ach1Reward: string = '';
+  public ach1Done: boolean = false;
+  public ach1Border: string = STOP_CARD_BORDER;
+  public ach1Dim: string = STOP_DIM_OFF;
+  public ach2Show: boolean = false;
+  public ach2Name: string = '';
+  public ach2Desc: string = '';
+  public ach2Reward: string = '';
+  public ach2Done: boolean = false;
+  public ach2Border: string = STOP_CARD_BORDER;
+  public ach2Dim: string = STOP_DIM_OFF;
+  public ach3Show: boolean = false;
+  public ach3Name: string = '';
+  public ach3Desc: string = '';
+  public ach3Reward: string = '';
+  public ach3Done: boolean = false;
+  public ach3Border: string = STOP_CARD_BORDER;
+  public ach3Dim: string = STOP_DIM_OFF;
+  public ach4Show: boolean = false;
+  public ach4Name: string = '';
+  public ach4Desc: string = '';
+  public ach4Reward: string = '';
+  public ach4Done: boolean = false;
+  public ach4Border: string = STOP_CARD_BORDER;
+  public ach4Dim: string = STOP_DIM_OFF;
+  public ach5Show: boolean = false;
+  public ach5Name: string = '';
+  public ach5Desc: string = '';
+  public ach5Reward: string = '';
+  public ach5Done: boolean = false;
+  public ach5Border: string = STOP_CARD_BORDER;
+  public ach5Dim: string = STOP_DIM_OFF;
+  public ach6Show: boolean = false;
+  public ach6Name: string = '';
+  public ach6Desc: string = '';
+  public ach6Reward: string = '';
+  public ach6Done: boolean = false;
+  public ach6Border: string = STOP_CARD_BORDER;
+  public ach6Dim: string = STOP_DIM_OFF;
+  public ach7Show: boolean = false;
+  public ach7Name: string = '';
+  public ach7Desc: string = '';
+  public ach7Reward: string = '';
+  public ach7Done: boolean = false;
+  public ach7Border: string = STOP_CARD_BORDER;
+  public ach7Dim: string = STOP_DIM_OFF;
+  public ach8Show: boolean = false;
+  public ach8Name: string = '';
+  public ach8Desc: string = '';
+  public ach8Reward: string = '';
+  public ach8Done: boolean = false;
+  public ach8Border: string = STOP_CARD_BORDER;
+  public ach8Dim: string = STOP_DIM_OFF;
+  public ach9Show: boolean = false;
+  public ach9Name: string = '';
+  public ach9Desc: string = '';
+  public ach9Reward: string = '';
+  public ach9Done: boolean = false;
+  public ach9Border: string = STOP_CARD_BORDER;
+  public ach9Dim: string = STOP_DIM_OFF;
+  public ach10Show: boolean = false;
+  public ach10Name: string = '';
+  public ach10Desc: string = '';
+  public ach10Reward: string = '';
+  public ach10Done: boolean = false;
+  public ach10Border: string = STOP_CARD_BORDER;
+  public ach10Dim: string = STOP_DIM_OFF;
+  public ach11Show: boolean = false;
+  public ach11Name: string = '';
+  public ach11Desc: string = '';
+  public ach11Reward: string = '';
+  public ach11Done: boolean = false;
+  public ach11Border: string = STOP_CARD_BORDER;
+  public ach11Dim: string = STOP_DIM_OFF;
   public storeShow: boolean = false;
   public storeGems: string = '';
   public storeMoreText: string = '';
@@ -2163,6 +2346,9 @@ export class DcHudViewModel extends UiViewModel {
     onLessonCardOk,
     onPlayAgain,
     onEndMenu,
+    onAchMore,
+    onAchBack,
+    onRecBack,
     onStoreMore,
     onStoreBack,
     onStoreBuy0,
@@ -2216,6 +2402,11 @@ function colorIndex(hex: string): number {
 /** A market card can be picked: not owned and affordable. */
 function stopEntrySelectable(e: OfferEntry): boolean {
   return !e.owned && e.affordable;
+}
+
+/** Achievement text for the player: the web game's {lucky} / {tough} / {rent} placeholders filled as the dungeon edition words them (same words as the earned popup); nothing in braces is left. */
+function achText(s: string): string {
+  return plain(s).replace(/\{lucky\}/g, 'lucky').replace(/\{tough\}/g, 'tough').replace(/\{rent\}/g, 'toll').replace(/\{[^}]*\}/g, '');
 }
 
 function plain(s: string): string {
@@ -2496,6 +2687,41 @@ function describeEvent(match: Match, m: MatchEvent): string {
       return you(e.seat) ? `+${e.amount} gold from your castle` : `${n(e.seat)} collects ${e.amount} from a castle`;
     default:
       return '';
+  }
+}
+
+/** The chart's view-model values (everything the XAML chart block binds), built once per data change. */
+interface WinChartView {
+  show: boolean;
+  top: number;
+  calc: string;
+  note: string;
+  colW: number;
+  colors: string[];
+  legNames: string[];
+  legPcts: string[];
+  labels: string[];
+  tops: number[][];
+}
+
+/** Writes a built chart into the view model (12 columns x 4 bars, 4 colors, 4 legend rows); empty slots get zero height and no text. */
+function setWinChart(vm: DcHudViewModel, c: WinChartView): void {
+  const rec = vm as unknown as Record<string, string | number | boolean>;
+  vm.chShow = c.show;
+  vm.chTop = c.top;
+  vm.chCalc = c.calc;
+  vm.chCalcShow = c.calc !== '';
+  vm.chNote = c.note;
+  vm.chColW = c.colW;
+  for (let k = 0; k < 4; k++) {
+    rec['chClr' + k] = c.colors[k] ?? '#888888';
+    rec['chLegS' + k] = c.legNames[k] !== undefined;
+    rec['chLegN' + k] = c.legNames[k] ?? '';
+    rec['chLegP' + k] = c.legPcts[k] ?? '';
+  }
+  for (let col = 0; col < 12; col++) {
+    rec['chC' + col + 'L'] = c.labels[col] ?? '';
+    for (let k = 0; k < 4; k++) rec['chC' + col + 'T' + k] = c.tops[col]?.[k] ?? 0;
   }
 }
 
@@ -4520,6 +4746,8 @@ export class DcHud extends Component {
   private winIncomplete: boolean = false;
   /** The same history as samples (chances 0..1), kept after the match ends for the win-chance chart; null when not tracked. Read-only for others. */
   public winChanceHistory: WinChanceHistory | null = null;
+  /** What the end-panel chart was last built from (history length / last sample, pending, incomplete, layout, seats); the view model is rewritten only when it changes. */
+  private chartKey: string = '';
   /** Swings the person made in the current turn, and whether a second one ever happened this match (Double Swing). Not saved. */
   private swingsThisTurn: number = 0;
   private doubleSwing: boolean = false;
@@ -4533,6 +4761,10 @@ export class DcHud extends Component {
   private stopOn: boolean = false;
   /** The Gem Store is up over the title screen (no match running). */
   private storeOn: boolean = false;
+  /** The Achievements / Records screen is up over the title screen, and the achievements page shown (ACH_ROWS rows each). */
+  private achOn: boolean = false;
+  private recOn: boolean = false;
+  private achPage: number = 0;
   /** Gem Store page shown (STORE_ROWS rows each). */
   private storePage: number = 0;
   /** The last-rounds popup already queued this match. */
@@ -4815,10 +5047,16 @@ export class DcHud extends Component {
     this.stopOn = false;
     this.stopPicked = null;
     this.storeOn = false;
+    this.achOn = false;
+    this.recOn = false;
+    this.viewModel.achShow = false;
+    this.viewModel.recShow = false;
     this.roundWarned = false;
     this.viewModel.storeShow = false;
     this.viewModel.stopShow = false;
     this.viewModel.runEndShow = false;
+    this.viewModel.chShow = false;
+    this.chartKey = '';
     this.hideMap();
     this.tut = null;
     this.lesson = null;
@@ -5438,9 +5676,54 @@ export class DcHud extends Component {
       vm.endL2 = lines[2] ?? '';
       vm.endL3 = lines[3] ?? '';
     }
+    this.applyWinChart(vm, match, view, endShown && result !== null, runOver);
     vm.playAgainText = this.runCanAdvance && this.run !== null ? 'Next board' : 'Play again';
     this.applyStop();
     this.applyMap();
+  }
+
+  /** The "Who was favored" chart on the match-end panel (every board that leaves the run going, and scrimmages) and on the run-end panel (the last board of a run). Pending drain: frame plus "Calculating..." and no bars; done: bars and legend; winIncomplete: what exists plus "Chart incomplete". Rebuilt only when its key changes. */
+  private applyWinChart(vm: DcHudViewModel, match: Match, view: MatchView, shown: boolean, runOver: boolean): void {
+    const history = this.winChanceHistory;
+    if (!shown || history === null) {
+      if (this.chartKey !== '') {
+        this.chartKey = '';
+        vm.chShow = false;
+      }
+      return;
+    }
+    const art = runOver ? vm.runEndArtShow : vm.endArtShow;
+    const pending = this.endDrain !== null;
+    const lastS = history[history.length - 1];
+    const seats = view.seats.length;
+    const key = `${history.length}|${lastS === undefined ? 0 : lastS.round}|${lastS === undefined ? '' : lastS.chances.join(',')}|${pending ? 1 : 0}|${this.winIncomplete ? 1 : 0}|${runOver ? 1 : 0}${art ? 1 : 0}|${seats}|${match.humanSeat}|${view.seats.map((s) => s.color).join(',')}`;
+    if (key === this.chartKey) return;
+    this.chartKey = key;
+    const data = pending ? buildWinChart([], seats) : buildWinChart(history, seats);
+    const colors: string[] = [];
+    const legNames: string[] = [];
+    const legPcts: string[] = [];
+    for (let i = 0; i < Math.min(4, seats); i++) {
+      const s = view.seats[i]!;
+      colors.push(s.color.length === 7 && s.color.charAt(0) === '#' ? s.color : '#888888');
+      legNames.push(i === match.humanSeat ? 'You' : plain(s.name));
+      legPcts.push(!pending && history.length > 0 ? `${Math.round(data.last[i]! * 100)}%` : '');
+    }
+    const top = runOver ? (art ? 1275 : 1115) : (art ? 1345 : 1175);
+    const calc = pending ? 'Calculating who was favored...' : history.length === 0 ? 'Too short to chart' : '';
+    const note = pending ? '' : this.winIncomplete ? 'Chart incomplete' : history.length === 0 ? '' : `Chance to win by round (${history[0]!.round} to ${history[history.length - 1]!.round})`;
+    setWinChart(vm, {
+      show: true,
+      top,
+      calc,
+      note,
+      colW: data.colW,
+      colors,
+      legNames,
+      legPcts,
+      labels: data.columns.map((c) => c.label),
+      tops: data.columns.map((c) => c.tops),
+    });
   }
 
   /** Siege picker: fills the mini-map strips (every board slot), the target buttons and the title; hidden and cleared when it is not the open choice. */
@@ -5686,6 +5969,137 @@ export class DcHud extends Component {
     }
   }
 
+  /** Fills the Achievements screen from the profile: ACH_ROWS rows per page in ACHIEVEMENT_ORDER; earned rows show Earned in green, the rest +N gems under a light dim. Shows only while achOn. */
+  private applyAchievements(): void {
+    const vm = this.viewModel;
+    if (!this.achOn) {
+      vm.achShow = false;
+      return;
+    }
+    const p = this.profile;
+    const total = ACHIEVEMENT_ORDER.length;
+    const pages = Math.max(1, Math.ceil(total / ACH_ROWS));
+    if (this.achPage >= pages) this.achPage = 0;
+    let earned = 0;
+    for (const id of ACHIEVEMENT_ORDER) if (hasAchievement(p.earnedAchievements, id)) earned++;
+    vm.achGems = `${p.gems}`;
+    vm.achCount = `${earned} of ${total}`;
+    vm.achMoreText = `More (${this.achPage + 1}/${pages})`;
+    const rows: Array<{name: string; desc: string; reward: string; done: boolean; border: string; dim: string} | undefined> = [];
+    for (let i = 0; i < ACH_ROWS; i++) {
+      const id = ACHIEVEMENT_ORDER[this.achPage * ACH_ROWS + i];
+      const def = id === undefined ? null : achievementDef(id);
+      if (id === undefined || def === null) {
+        rows.push(undefined);
+        continue;
+      }
+      const done = hasAchievement(p.earnedAchievements, id);
+      rows.push({name: achText(def.name), desc: achText(def.text), reward: done ? '' : `+${ACHIEVEMENT_GEMS[id] ?? def.gems} gems`, done, border: done ? STORE_BORDER_OWNED : STOP_CARD_BORDER, dim: done ? STOP_DIM_OFF : ACH_DIM_ON});
+    }
+    vm.ach0Show = rows[0] !== undefined; vm.ach0Name = rows[0]?.name ?? ''; vm.ach0Desc = rows[0]?.desc ?? ''; vm.ach0Reward = rows[0]?.reward ?? '';
+    vm.ach0Done = rows[0]?.done ?? false; vm.ach0Border = rows[0]?.border ?? STOP_CARD_BORDER; vm.ach0Dim = rows[0]?.dim ?? STOP_DIM_OFF;
+    vm.ach1Show = rows[1] !== undefined; vm.ach1Name = rows[1]?.name ?? ''; vm.ach1Desc = rows[1]?.desc ?? ''; vm.ach1Reward = rows[1]?.reward ?? '';
+    vm.ach1Done = rows[1]?.done ?? false; vm.ach1Border = rows[1]?.border ?? STOP_CARD_BORDER; vm.ach1Dim = rows[1]?.dim ?? STOP_DIM_OFF;
+    vm.ach2Show = rows[2] !== undefined; vm.ach2Name = rows[2]?.name ?? ''; vm.ach2Desc = rows[2]?.desc ?? ''; vm.ach2Reward = rows[2]?.reward ?? '';
+    vm.ach2Done = rows[2]?.done ?? false; vm.ach2Border = rows[2]?.border ?? STOP_CARD_BORDER; vm.ach2Dim = rows[2]?.dim ?? STOP_DIM_OFF;
+    vm.ach3Show = rows[3] !== undefined; vm.ach3Name = rows[3]?.name ?? ''; vm.ach3Desc = rows[3]?.desc ?? ''; vm.ach3Reward = rows[3]?.reward ?? '';
+    vm.ach3Done = rows[3]?.done ?? false; vm.ach3Border = rows[3]?.border ?? STOP_CARD_BORDER; vm.ach3Dim = rows[3]?.dim ?? STOP_DIM_OFF;
+    vm.ach4Show = rows[4] !== undefined; vm.ach4Name = rows[4]?.name ?? ''; vm.ach4Desc = rows[4]?.desc ?? ''; vm.ach4Reward = rows[4]?.reward ?? '';
+    vm.ach4Done = rows[4]?.done ?? false; vm.ach4Border = rows[4]?.border ?? STOP_CARD_BORDER; vm.ach4Dim = rows[4]?.dim ?? STOP_DIM_OFF;
+    vm.ach5Show = rows[5] !== undefined; vm.ach5Name = rows[5]?.name ?? ''; vm.ach5Desc = rows[5]?.desc ?? ''; vm.ach5Reward = rows[5]?.reward ?? '';
+    vm.ach5Done = rows[5]?.done ?? false; vm.ach5Border = rows[5]?.border ?? STOP_CARD_BORDER; vm.ach5Dim = rows[5]?.dim ?? STOP_DIM_OFF;
+    vm.ach6Show = rows[6] !== undefined; vm.ach6Name = rows[6]?.name ?? ''; vm.ach6Desc = rows[6]?.desc ?? ''; vm.ach6Reward = rows[6]?.reward ?? '';
+    vm.ach6Done = rows[6]?.done ?? false; vm.ach6Border = rows[6]?.border ?? STOP_CARD_BORDER; vm.ach6Dim = rows[6]?.dim ?? STOP_DIM_OFF;
+    vm.ach7Show = rows[7] !== undefined; vm.ach7Name = rows[7]?.name ?? ''; vm.ach7Desc = rows[7]?.desc ?? ''; vm.ach7Reward = rows[7]?.reward ?? '';
+    vm.ach7Done = rows[7]?.done ?? false; vm.ach7Border = rows[7]?.border ?? STOP_CARD_BORDER; vm.ach7Dim = rows[7]?.dim ?? STOP_DIM_OFF;
+    vm.ach8Show = rows[8] !== undefined; vm.ach8Name = rows[8]?.name ?? ''; vm.ach8Desc = rows[8]?.desc ?? ''; vm.ach8Reward = rows[8]?.reward ?? '';
+    vm.ach8Done = rows[8]?.done ?? false; vm.ach8Border = rows[8]?.border ?? STOP_CARD_BORDER; vm.ach8Dim = rows[8]?.dim ?? STOP_DIM_OFF;
+    vm.ach9Show = rows[9] !== undefined; vm.ach9Name = rows[9]?.name ?? ''; vm.ach9Desc = rows[9]?.desc ?? ''; vm.ach9Reward = rows[9]?.reward ?? '';
+    vm.ach9Done = rows[9]?.done ?? false; vm.ach9Border = rows[9]?.border ?? STOP_CARD_BORDER; vm.ach9Dim = rows[9]?.dim ?? STOP_DIM_OFF;
+    vm.ach10Show = rows[10] !== undefined; vm.ach10Name = rows[10]?.name ?? ''; vm.ach10Desc = rows[10]?.desc ?? ''; vm.ach10Reward = rows[10]?.reward ?? '';
+    vm.ach10Done = rows[10]?.done ?? false; vm.ach10Border = rows[10]?.border ?? STOP_CARD_BORDER; vm.ach10Dim = rows[10]?.dim ?? STOP_DIM_OFF;
+    vm.ach11Show = rows[11] !== undefined; vm.ach11Name = rows[11]?.name ?? ''; vm.ach11Desc = rows[11]?.desc ?? ''; vm.ach11Reward = rows[11]?.reward ?? '';
+    vm.ach11Done = rows[11]?.done ?? false; vm.ach11Border = rows[11]?.border ?? STOP_CARD_BORDER; vm.ach11Dim = rows[11]?.dim ?? STOP_DIM_OFF;
+    vm.achShow = true;
+  }
+
+  /** Fills the Records screen with the person's lifetime totals from the profile. Shows only while recOn. */
+  private applyRecords(): void {
+    const vm = this.viewModel;
+    if (!this.recOn) {
+      vm.recShow = false;
+      return;
+    }
+    const p = this.profile;
+    const mins = Math.floor((Math.max(0, p.playSecs) % 3600) / 60);
+    vm.recGold = `${p.goldEarned}`;
+    vm.recTime = `${Math.floor(Math.max(0, p.playSecs) / 3600)}:${mins < 10 ? '0' : ''}${mins}`;
+    vm.recWins = `${p.runsWon}`;
+    vm.recKos = `${p.knockouts}`;
+    vm.recShow = true;
+  }
+
+  /** DcMenu -> here: the Achievements icon on the title screen (the profile in hand is the current one, as for the store). */
+  @subscribe(DcOpenAchievementsEvent, {execution: ExecuteOn.Everywhere})
+  onOpenAchievements(): void {
+    if (this.customUi === null) return;
+    try {
+      if (this.match !== null) {
+        EventService.sendLocally(DcShowMenuEvent, {});
+        return;
+      }
+      this.achOn = true;
+      this.achPage = 0;
+      this.viewModel.hudOpacity = 1;
+      this.applyAchievements();
+      this.customUi.isVisible = true;
+      console.log(`[DcAchievements] open earned=${this.viewModel.achCount}`);
+    } catch (e) {
+      console.log(`[DcAchievements] ERROR ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  /** DcMenu -> here: the Records icon on the title screen. */
+  @subscribe(DcOpenRecordsEvent, {execution: ExecuteOn.Everywhere})
+  onOpenRecords(): void {
+    if (this.customUi === null) return;
+    try {
+      if (this.match !== null) {
+        EventService.sendLocally(DcShowMenuEvent, {});
+        return;
+      }
+      this.recOn = true;
+      this.viewModel.hudOpacity = 1;
+      this.applyRecords();
+      this.customUi.isVisible = true;
+      console.log('[DcRecords] open');
+    } catch (e) {
+      console.log(`[DcRecords] ERROR ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  private tapAchBack(): void {
+    if (!this.achOn) return;
+    this.achOn = false;
+    this.viewModel.achShow = false;
+    if (this.customUi !== null) this.customUi.isVisible = false;
+    EventService.sendLocally(DcShowMenuEvent, {});
+  }
+
+  private tapAchMore(): void {
+    if (!this.achOn) return;
+    this.achPage = (this.achPage + 1) % Math.max(1, Math.ceil(ACHIEVEMENT_ORDER.length / ACH_ROWS));
+    this.applyAchievements();
+  }
+
+  private tapRecBack(): void {
+    if (!this.recOn) return;
+    this.recOn = false;
+    this.viewModel.recShow = false;
+    if (this.customUi !== null) this.customUi.isVisible = false;
+    EventService.sendLocally(DcShowMenuEvent, {});
+  }
+
   /** Back: closes the store and shows the title screen again. */
   private tapStoreBack(): void {
     if (!this.storeOn) return;
@@ -5793,6 +6207,8 @@ export class DcHud extends Component {
       vm.stopSecondaryText = 'Leave';
       vm.stopShow = true;
       vm.showEnd = false;
+      vm.chShow = false;
+      this.chartKey = '';
       vm.showPopup = false;
       vm.coachShow = false;
       vm.lessonShow = false;
@@ -6029,6 +6445,8 @@ export class DcHud extends Component {
       vm.mapShow = true;
       vm.stopShow = false;
       vm.showEnd = false;
+      vm.chShow = false;
+      this.chartKey = '';
       vm.showPopup = false;
       vm.coachShow = false;
       vm.lessonShow = false;
@@ -7386,10 +7804,16 @@ export class DcHud extends Component {
     this.chooserOpen = false;
     this.leaveOpen = false;
     this.storeOn = false;
+    this.achOn = false;
+    this.recOn = false;
+    this.viewModel.achShow = false;
+    this.viewModel.recShow = false;
     this.viewModel.storeShow = false;
     this.viewModel.showLeave = false;
     this.viewModel.showEnd = false;
     this.viewModel.runEndShow = false;
+    this.viewModel.chShow = false;
+    this.chartKey = '';
     this.introActive = false;
     this.abortIntro();
     this.introFade = -1;
@@ -7482,6 +7906,8 @@ export class DcHud extends Component {
   @subscribe(DcSaveLoadedEvent, {execution: ExecuteOn.Everywhere})
   onSaveLoaded(p: DcSaveLoadedPayload): void {
     this.applySaveLoaded(p);
+    if (this.achOn) this.applyAchievements();
+    if (this.recOn) this.applyRecords();
     if (this.storeOn) this.applyStore(); // the store opened before the save arrived: show the loaded profile
   }
 
@@ -8182,6 +8608,21 @@ export class DcHud extends Component {
   handleEndMenu(): void {
     dcFeedback('buttonTap');
     this.guardMenu(() => this.tapEndMenu());
+  }
+
+  @subscribe(onAchMore, {execution: ExecuteOn.Everywhere})
+  handleAchMore(): void {
+    this.guardMenu(() => this.tapAchMore());
+  }
+
+  @subscribe(onAchBack, {execution: ExecuteOn.Everywhere})
+  handleAchBack(): void {
+    this.guardMenu(() => this.tapAchBack());
+  }
+
+  @subscribe(onRecBack, {execution: ExecuteOn.Everywhere})
+  handleRecBack(): void {
+    this.guardMenu(() => this.tapRecBack());
   }
 
   @subscribe(onStoreMore, {execution: ExecuteOn.Everywhere})

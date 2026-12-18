@@ -1787,6 +1787,47 @@ export function expandWinChance(w: readonly (readonly number[])[]): WinChanceHis
   return w.map((r) => ({ round: r[0] as number, chances: r.slice(1).map((n) => n / 100) }));
 }
 
+/** One column of the end-panel "Who was favored" chart: the round it shows (label '' when the axis skips it) and the stacked bar heights. */
+export interface WinChartColumn {
+  round: number;
+  label: string;
+  /** Cumulative heights, 0..plotH, one per seat slot (4): seat k's value is the top of seat k's segment, so the last present seat reaches plotH. */
+  tops: number[];
+}
+
+export interface WinChartData {
+  columns: WinChartColumn[];
+  /** Pixel width of each column (the strip is centered). */
+  colW: number;
+  /** The last sample's chance per seat slot (4), 0..1. */
+  last: number[];
+}
+
+/** The chart data for a history: at most `maxCols` columns (an even resample that always keeps the first and last sample), a stacked 100% bar per column, first / middle / last round labels. Pure; an empty history gives no columns. */
+export function buildWinChart(history: readonly WinChanceSample[], seats: number, maxCols: number = 12, plotH: number = 200, plotW: number = 700, maxColW: number = 100): WinChartData {
+  const n = history.length;
+  const last = [0, 0, 0, 0];
+  if (n === 0) return { columns: [], colW: maxColW, last };
+  const m = Math.min(n, Math.max(1, maxCols));
+  const picked: WinChanceSample[] = [];
+  for (let k = 0; k < m; k++) picked.push(history[m === 1 ? n - 1 : Math.round((k * (n - 1)) / (m - 1))]!);
+  const labelAt = new Set<number>([0, Math.floor((m - 1) / 2), m - 1]);
+  const columns: WinChartColumn[] = picked.map((s, k) => {
+    const shares = [0, 1, 2, 3].map((i) => (i < seats ? Math.max(0, s.chances[i] ?? 0) : 0));
+    const total = shares[0]! + shares[1]! + shares[2]! + shares[3]!;
+    const tops: number[] = [];
+    let run = 0;
+    for (let i = 0; i < 4; i++) {
+      run += total > 0 ? shares[i]! / total : 0;
+      tops.push(i < seats && total > 0 ? Math.min(plotH, Math.round(run * plotH)) : 0);
+    }
+    return { round: s.round, label: labelAt.has(k) ? String(s.round) : '', tops };
+  });
+  const lastSample = history[n - 1]!;
+  for (let i = 0; i < 4; i++) last[i] = i < seats ? Math.max(0, Math.min(1, lastSample.chances[i] ?? 0)) : 0;
+  return { columns, colW: Math.min(maxColW, Math.floor(plotW / m)), last };
+}
+
 /** Facts about a match that the final state does not hold. */
 export interface MatchAchievementFacts {
   humanSeat: Seat;

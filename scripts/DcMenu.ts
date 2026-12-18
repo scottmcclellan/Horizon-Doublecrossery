@@ -42,6 +42,10 @@ export class DcMenuEmptyPayload {}
 export const DcStartScrimmageEvent = new LocalEvent('Dc-StartScrimmage', DcStartScrimmagePayload);
 /** DcMenu -> DcHud: open the Gem Store over the title screen (no match is running). DcHud answers Back with DcShowMenuEvent. */
 export const DcOpenStoreEvent = new LocalEvent('Dc-OpenStore', DcMenuEmptyPayload);
+/** DcMenu -> DcHud: open the Achievements screen over the title screen (no match is running). */
+export const DcOpenAchievementsEvent = new LocalEvent('Dc-OpenAchievements', DcMenuEmptyPayload);
+/** DcMenu -> DcHud: open the Records screen (lifetime totals; leaderboards later) over the title screen. */
+export const DcOpenRecordsEvent = new LocalEvent('Dc-OpenRecords', DcMenuEmptyPayload);
 /** DcMenu -> DcHud: start the guided tutorial. */
 export const DcStartTutorialEvent = new LocalEvent('Dc-StartTutorial', DcMenuEmptyPayload);
 /** DcMenu -> DcHud: start a Dungeon Run; tutorial = board one is forced to the scripted lesson. */
@@ -363,6 +367,8 @@ const onDungeonRun = new UiEvent('DcMenu-onDungeonRun');
 const onOptions = new UiEvent('DcMenu-onOptions');
 const onTutorial = new UiEvent('DcMenu-onTutorial');
 const onGemStore = new UiEvent('DcMenu-onGemStore');
+const onAchievements = new UiEvent('DcMenu-onAchievements');
+const onRecords = new UiEvent('DcMenu-onRecords');
 const onBack = new UiEvent('DcMenu-onBack');
 const onStart = new UiEvent('DcMenu-onStart');
 const onOptionsBack = new UiEvent('DcMenu-onOptionsBack');
@@ -461,9 +467,9 @@ export class DcMenuViewModel extends UiViewModel {
   public plateWidePressedImg: Maybe<TextureAsset> = null;
   /** The game's framed panel image (the lesson cards' frame), used by the intro caption. */
   public panelFrameImg: Maybe<TextureAsset> = null;
-  /** Achievements / leaderboard icons on the main screen: hidden until those features exist. */
-  public showAchievements: boolean = false;
-  public showLeaderboard: boolean = false;
+  /** Achievements / records icons on the main screen. */
+  public showAchievements: boolean = true;
+  public showLeaderboard: boolean = true;
   /** Tap commands: XAML Buttons bind Command="{Binding events.onX}" (same pattern as DcHud). */
   override readonly events = {
     onScrimmage,
@@ -471,6 +477,8 @@ export class DcMenuViewModel extends UiViewModel {
     onOptions,
     onTutorial,
     onGemStore,
+    onAchievements,
+    onRecords,
     onBack,
     onStart,
     onOptionsBack,
@@ -809,6 +817,30 @@ export class DcMenu extends Component {
       this.customUi.isVisible = false;
       this.viewModel.showHow = false;
       EventService.sendLocally(DcOpenStoreEvent, {});
+    });
+  }
+
+  /** Achievements icon (title screen only): the menu hides as for the store and DcHud shows the achievements screen. */
+  @subscribe(onAchievements, {execution: ExecuteOn.Everywhere})
+  handleAchievements(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => {
+      if (this.customUi === null) return;
+      this.customUi.isVisible = false;
+      this.viewModel.showHow = false;
+      EventService.sendLocally(DcOpenAchievementsEvent, {});
+    });
+  }
+
+  /** Records icon (title screen only): DcHud shows the lifetime totals screen. */
+  @subscribe(onRecords, {execution: ExecuteOn.Everywhere})
+  handleRecords(): void {
+    dcFeedback('buttonTap');
+    this.guard(() => {
+      if (this.customUi === null) return;
+      this.customUi.isVisible = false;
+      this.viewModel.showHow = false;
+      EventService.sendLocally(DcOpenRecordsEvent, {});
     });
   }
 
