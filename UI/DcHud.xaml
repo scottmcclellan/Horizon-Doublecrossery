@@ -319,7 +319,7 @@
           </Grid>
 
           <!-- Space 0 -->
-          <Grid Margin="46,1191,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s0Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="10" Margin="46,1191,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s0Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Right" Source="{Binding s0Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="44,3,3,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s0Here, Converter={StaticResource BoolToVis}}"/>
@@ -345,11 +345,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s0Tx}" ScaleY="{Binding s0Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="4,-3,0,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s0P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s0P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s0P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s0P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="4,-40,0,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s0P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s0P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s0P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s0P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -358,7 +358,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="34,1184,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s0Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="34,1184,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s0Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s0Wx}" ScaleY="{Binding s0Wy}"/>
@@ -374,19 +374,19 @@
               <TextBlock Text="{Binding s0Fl}" FontSize="32" Foreground="#FFFFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
             </Grid>
           </Grid>
-          <Grid Margin="172,1259,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+          <Grid Panel.ZIndex="30" Margin="172,1259,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
             <Grid.RenderTransform>
               <TranslateTransform Y="{Binding waitDy}"/>
             </Grid.RenderTransform>
           <StackPanel Orientation="Horizontal">
-            <Grid Margin="0,0,-40,0" Width="72" Height="108" Visibility="{Binding wt0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-            <Grid Margin="0,0,-40,0" Width="72" Height="108" Visibility="{Binding wt1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-            <Grid Margin="0,0,-40,0" Width="72" Height="108" Visibility="{Binding wt2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-            <Grid Margin="0,0,-40,0" Width="72" Height="108" Visibility="{Binding wt3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <Grid Margin="0,0,-50,0" Width="90" Height="135" Visibility="{Binding wt0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+            <Grid Margin="0,0,-50,0" Width="90" Height="135" Visibility="{Binding wt1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+            <Grid Margin="0,0,-50,0" Width="90" Height="135" Visibility="{Binding wt2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+            <Grid Margin="0,0,-50,0" Width="90" Height="135" Visibility="{Binding wt3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
           </StackPanel>
           </Grid>
           <!-- Space 1 -->
-          <Grid Margin="46,1082,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s1Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="9" Margin="46,1082,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s1Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Right" Source="{Binding s1Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="44,3,3,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s1Here, Converter={StaticResource BoolToVis}}"/>
@@ -412,11 +412,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s1Tx}" ScaleY="{Binding s1Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="4,-3,0,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s1P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s1P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s1P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s1P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="4,-40,0,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s1P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s1P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s1P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s1P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -425,7 +425,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="34,1075,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s1Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="34,1075,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s1Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s1Wx}" ScaleY="{Binding s1Wy}"/>
@@ -442,7 +442,7 @@
             </Grid>
           </Grid>
           <!-- Space 2 -->
-          <Grid Margin="46,973,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s2Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="8" Margin="46,973,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s2Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Right" Source="{Binding s2Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="44,3,3,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s2Here, Converter={StaticResource BoolToVis}}"/>
@@ -468,11 +468,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s2Tx}" ScaleY="{Binding s2Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="4,-3,0,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s2P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s2P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s2P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s2P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="4,-40,0,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s2P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s2P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s2P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s2P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -481,7 +481,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="34,966,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s2Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="34,966,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s2Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s2Wx}" ScaleY="{Binding s2Wy}"/>
@@ -498,7 +498,7 @@
             </Grid>
           </Grid>
           <!-- Space 3 -->
-          <Grid Margin="46,864,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s3Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="7" Margin="46,864,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s3Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Right" Source="{Binding s3Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="44,3,3,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s3Here, Converter={StaticResource BoolToVis}}"/>
@@ -524,11 +524,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s3Tx}" ScaleY="{Binding s3Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="4,-3,0,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s3P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s3P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s3P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s3P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="4,-40,0,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s3P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s3P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s3P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s3P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -537,7 +537,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="34,857,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s3Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="34,857,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s3Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s3Wx}" ScaleY="{Binding s3Wy}"/>
@@ -554,7 +554,7 @@
             </Grid>
           </Grid>
           <!-- Space 4 -->
-          <Grid Margin="46,755,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s4Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="6" Margin="46,755,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s4Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Right" Source="{Binding s4Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="44,3,3,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s4Here, Converter={StaticResource BoolToVis}}"/>
@@ -580,11 +580,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s4Tx}" ScaleY="{Binding s4Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="4,-3,0,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s4P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s4P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s4P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s4P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="4,-40,0,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s4P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s4P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s4P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s4P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -593,7 +593,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="34,748,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s4Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="34,748,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s4Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s4Wx}" ScaleY="{Binding s4Wy}"/>
@@ -610,7 +610,7 @@
             </Grid>
           </Grid>
           <!-- Space 5 -->
-          <Grid Margin="46,646,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s5Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="5" Margin="46,646,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s5Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Right" Source="{Binding s5Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="44,3,3,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s5Here, Converter={StaticResource BoolToVis}}"/>
@@ -636,11 +636,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s5Tx}" ScaleY="{Binding s5Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="4,-3,0,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s5P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s5P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s5P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s5P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="4,-40,0,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s5P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s5P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s5P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s5P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -649,7 +649,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="34,639,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s5Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="34,639,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s5Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s5Wx}" ScaleY="{Binding s5Wy}"/>
@@ -666,7 +666,7 @@
             </Grid>
           </Grid>
           <!-- Space 6 -->
-          <Grid Margin="46,537,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s6Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="4" Margin="46,537,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s6Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Right" Source="{Binding s6Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="44,3,3,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s6Here, Converter={StaticResource BoolToVis}}"/>
@@ -692,11 +692,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s6Tx}" ScaleY="{Binding s6Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="4,-3,0,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s6P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s6P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s6P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s6P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="4,-40,0,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s6P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s6P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s6P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s6P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -705,7 +705,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="34,530,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s6Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="34,530,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s6Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s6Wx}" ScaleY="{Binding s6Wy}"/>
@@ -722,7 +722,7 @@
             </Grid>
           </Grid>
           <!-- Space 7 -->
-          <Grid Margin="46,428,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s7Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="3" Margin="46,428,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s7Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Right" Source="{Binding s7Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="44,3,3,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s7Here, Converter={StaticResource BoolToVis}}"/>
@@ -748,11 +748,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s7Tx}" ScaleY="{Binding s7Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="4,-3,0,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s7P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s7P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s7P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s7P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="4,-40,0,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s7P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s7P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s7P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s7P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -761,7 +761,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="34,421,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s7Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="34,421,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s7Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s7Wx}" ScaleY="{Binding s7Wy}"/>
@@ -778,7 +778,7 @@
             </Grid>
           </Grid>
           <!-- Space 8 -->
-          <Grid Margin="46,319,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s8Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="2" Margin="46,319,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s8Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Right" Source="{Binding s8Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="44,3,3,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s8Here, Converter={StaticResource BoolToVis}}"/>
@@ -804,11 +804,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s8Tx}" ScaleY="{Binding s8Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="4,-3,0,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s8P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s8P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s8P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s8P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="4,-40,0,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s8P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s8P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s8P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s8P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -817,7 +817,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="34,312,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s8Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="34,312,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s8Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s8Wx}" ScaleY="{Binding s8Wy}"/>
@@ -834,7 +834,7 @@
             </Grid>
           </Grid>
           <!-- Space 9 -->
-          <Grid Margin="46,210,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s9Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="1" Margin="46,210,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s9Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Right" Source="{Binding s9Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="44,3,3,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s9Here, Converter={StaticResource BoolToVis}}"/>
@@ -860,11 +860,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s9Tx}" ScaleY="{Binding s9Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="4,-3,0,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s9P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s9P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s9P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s9P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="4,-40,0,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s9P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s9P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s9P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s9P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -873,7 +873,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="34,203,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s9Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="34,203,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s9Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s9Wx}" ScaleY="{Binding s9Wy}"/>
@@ -890,7 +890,7 @@
             </Grid>
           </Grid>
           <!-- Space 10 -->
-          <Grid Margin="540,210,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s10Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="1" Margin="540,210,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s10Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Left" Source="{Binding s10Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3,3,44,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s10Here, Converter={StaticResource BoolToVis}}"/>
@@ -916,11 +916,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s10Tx}" ScaleY="{Binding s10Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="0,-3,84,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s10P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s10P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s10P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s10P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,-40,84,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s10P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s10P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s10P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s10P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -929,7 +929,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="528,203,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s10Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="528,203,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s10Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s10Wx}" ScaleY="{Binding s10Wy}"/>
@@ -946,7 +946,7 @@
             </Grid>
           </Grid>
           <!-- Space 11 -->
-          <Grid Margin="540,319,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s11Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="2" Margin="540,319,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s11Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Left" Source="{Binding s11Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3,3,44,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s11Here, Converter={StaticResource BoolToVis}}"/>
@@ -972,11 +972,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s11Tx}" ScaleY="{Binding s11Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="0,-3,84,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s11P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s11P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s11P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s11P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,-40,84,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s11P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s11P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s11P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s11P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -985,7 +985,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="528,312,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s11Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="528,312,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s11Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s11Wx}" ScaleY="{Binding s11Wy}"/>
@@ -1002,7 +1002,7 @@
             </Grid>
           </Grid>
           <!-- Space 12 -->
-          <Grid Margin="540,428,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s12Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="3" Margin="540,428,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s12Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Left" Source="{Binding s12Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3,3,44,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s12Here, Converter={StaticResource BoolToVis}}"/>
@@ -1028,11 +1028,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s12Tx}" ScaleY="{Binding s12Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="0,-3,84,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s12P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s12P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s12P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s12P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,-40,84,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s12P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s12P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s12P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s12P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -1041,7 +1041,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="528,421,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s12Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="528,421,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s12Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s12Wx}" ScaleY="{Binding s12Wy}"/>
@@ -1058,7 +1058,7 @@
             </Grid>
           </Grid>
           <!-- Space 13 -->
-          <Grid Margin="540,537,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s13Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="4" Margin="540,537,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s13Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Left" Source="{Binding s13Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3,3,44,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s13Here, Converter={StaticResource BoolToVis}}"/>
@@ -1084,11 +1084,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s13Tx}" ScaleY="{Binding s13Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="0,-3,84,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s13P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s13P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s13P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s13P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,-40,84,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s13P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s13P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s13P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s13P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -1097,7 +1097,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="528,530,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s13Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="528,530,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s13Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s13Wx}" ScaleY="{Binding s13Wy}"/>
@@ -1114,7 +1114,7 @@
             </Grid>
           </Grid>
           <!-- Space 14 -->
-          <Grid Margin="540,646,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s14Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="5" Margin="540,646,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s14Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Left" Source="{Binding s14Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3,3,44,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s14Here, Converter={StaticResource BoolToVis}}"/>
@@ -1140,11 +1140,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s14Tx}" ScaleY="{Binding s14Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="0,-3,84,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s14P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s14P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s14P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s14P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,-40,84,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s14P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s14P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s14P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s14P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -1153,7 +1153,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="528,639,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s14Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="528,639,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s14Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s14Wx}" ScaleY="{Binding s14Wy}"/>
@@ -1170,7 +1170,7 @@
             </Grid>
           </Grid>
           <!-- Space 15 -->
-          <Grid Margin="540,755,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s15Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="6" Margin="540,755,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s15Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Left" Source="{Binding s15Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3,3,44,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s15Here, Converter={StaticResource BoolToVis}}"/>
@@ -1196,11 +1196,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s15Tx}" ScaleY="{Binding s15Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="0,-3,84,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s15P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s15P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s15P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s15P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,-40,84,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s15P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s15P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s15P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s15P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -1209,7 +1209,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="528,748,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s15Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="528,748,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s15Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s15Wx}" ScaleY="{Binding s15Wy}"/>
@@ -1226,7 +1226,7 @@
             </Grid>
           </Grid>
           <!-- Space 16 -->
-          <Grid Margin="540,864,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s16Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="7" Margin="540,864,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s16Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Left" Source="{Binding s16Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3,3,44,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s16Here, Converter={StaticResource BoolToVis}}"/>
@@ -1252,11 +1252,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s16Tx}" ScaleY="{Binding s16Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="0,-3,84,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s16P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s16P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s16P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s16P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,-40,84,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s16P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s16P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s16P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s16P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -1265,7 +1265,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="528,857,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s16Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="528,857,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s16Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s16Wx}" ScaleY="{Binding s16Wy}"/>
@@ -1282,7 +1282,7 @@
             </Grid>
           </Grid>
           <!-- Space 17 -->
-          <Grid Margin="540,973,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s17Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="8" Margin="540,973,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s17Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Left" Source="{Binding s17Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3,3,44,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s17Here, Converter={StaticResource BoolToVis}}"/>
@@ -1308,11 +1308,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s17Tx}" ScaleY="{Binding s17Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="0,-3,84,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s17P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s17P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s17P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s17P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,-40,84,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s17P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s17P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s17P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s17P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -1321,7 +1321,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="528,966,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s17Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="528,966,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s17Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s17Wx}" ScaleY="{Binding s17Wy}"/>
@@ -1338,7 +1338,7 @@
             </Grid>
           </Grid>
           <!-- Space 18 -->
-          <Grid Margin="540,1082,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s18Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="9" Margin="540,1082,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s18Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Left" Source="{Binding s18Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3,3,44,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s18Here, Converter={StaticResource BoolToVis}}"/>
@@ -1364,11 +1364,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s18Tx}" ScaleY="{Binding s18Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="0,-3,84,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s18P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s18P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s18P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s18P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,-40,84,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s18P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s18P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s18P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s18P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -1377,7 +1377,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="528,1075,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s18Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="528,1075,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s18Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s18Wx}" ScaleY="{Binding s18Wy}"/>
@@ -1394,7 +1394,7 @@
             </Grid>
           </Grid>
           <!-- Space 19 -->
-          <Grid Margin="540,1191,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s19Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
+          <Grid Panel.ZIndex="10" Margin="540,1191,0,0" Width="446" Height="102" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s19Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0">
             <Image Width="402" HorizontalAlignment="Left" Source="{Binding s19Card}" Opacity="{Binding cardOpacity}" Stretch="UniformToFill"/>
             <Border Width="380" HorizontalAlignment="Left" Background="#C0000000" Visibility="{Binding flatBoardShow, Converter={StaticResource BoolToVis}}"/>
             <Border Margin="3,3,44,3" BorderBrush="#FFFFF2B0" BorderThickness="5" Visibility="{Binding s19Here, Converter={StaticResource BoolToVis}}"/>
@@ -1420,11 +1420,11 @@
               <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s19Tx}" ScaleY="{Binding s19Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
-            <StackPanel Orientation="Horizontal" Margin="0,-3,84,0" HorizontalAlignment="Center" VerticalAlignment="Top">
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp0}" Visibility="{Binding s19P0, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp1}" Visibility="{Binding s19P1, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp2}" Visibility="{Binding s19P2, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
-              <Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="{Binding pawnOp3}" Visibility="{Binding s19P3, Converter={StaticResource BoolToVis}}"><Image Width="72" Height="108" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
+            <StackPanel Orientation="Horizontal" Margin="0,-40,84,-3" HorizontalAlignment="Center" VerticalAlignment="Bottom">
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp0}" Visibility="{Binding s19P0, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex0}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp1}" Visibility="{Binding s19P1, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex1}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp2}" Visibility="{Binding s19P2, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex2}" Stretch="Uniform"/></Grid>
+              <Grid Margin="0,0,-50,0" Width="90" Height="135" Opacity="{Binding pawnOp3}" Visibility="{Binding s19P3, Converter={StaticResource BoolToVis}}"><Image Width="90" Height="135" Source="{Binding pawnTex3}" Stretch="Uniform"/></Grid>
             </StackPanel>
             <Grid.RenderTransform>
             <TransformGroup>
@@ -1433,7 +1433,7 @@
             </TransformGroup>
             </Grid.RenderTransform>
           </Grid>
-          <Grid Margin="528,1184,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s19Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
+          <Grid Panel.ZIndex="30" Margin="528,1184,0,0" Width="470" Height="116" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s19Fr, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0.0255319,0.0603448">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s19Wx}" ScaleY="{Binding s19Wy}"/>
@@ -1450,7 +1450,7 @@
             </Grid>
           </Grid>
           <!-- Ogre and castle icons: above every card and frame so the overhang is never clipped or covered -->
-          <Grid Margin="46,1185,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s0Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="46,1185,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s0Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s0Wx}" ScaleY="{Binding s0Wy}"/>
@@ -1460,7 +1460,7 @@
             <Image Margin="0,0,18,0" Width="81" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s0Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="0,0,12,0" Width="92" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s0Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="46,1076,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s1Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="46,1076,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s1Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s1Wx}" ScaleY="{Binding s1Wy}"/>
@@ -1470,7 +1470,7 @@
             <Image Margin="0,0,18,0" Width="81" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s1Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="0,0,12,0" Width="92" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s1Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="46,967,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s2Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="46,967,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s2Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s2Wx}" ScaleY="{Binding s2Wy}"/>
@@ -1480,7 +1480,7 @@
             <Image Margin="0,0,18,0" Width="81" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s2Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="0,0,12,0" Width="92" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s2Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="46,858,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s3Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="46,858,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s3Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s3Wx}" ScaleY="{Binding s3Wy}"/>
@@ -1490,7 +1490,7 @@
             <Image Margin="0,0,18,0" Width="81" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s3Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="0,0,12,0" Width="92" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s3Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="46,749,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s4Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="46,749,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s4Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s4Wx}" ScaleY="{Binding s4Wy}"/>
@@ -1500,7 +1500,7 @@
             <Image Margin="0,0,18,0" Width="81" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s4Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="0,0,12,0" Width="92" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s4Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="46,640,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s5Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="46,640,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s5Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s5Wx}" ScaleY="{Binding s5Wy}"/>
@@ -1510,7 +1510,7 @@
             <Image Margin="0,0,18,0" Width="81" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s5Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="0,0,12,0" Width="92" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s5Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="46,531,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s6Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="46,531,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s6Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s6Wx}" ScaleY="{Binding s6Wy}"/>
@@ -1520,7 +1520,7 @@
             <Image Margin="0,0,18,0" Width="81" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s6Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="0,0,12,0" Width="92" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s6Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="46,422,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s7Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="46,422,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s7Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s7Wx}" ScaleY="{Binding s7Wy}"/>
@@ -1530,7 +1530,7 @@
             <Image Margin="0,0,18,0" Width="81" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s7Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="0,0,12,0" Width="92" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s7Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="46,313,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s8Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="46,313,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s8Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s8Wx}" ScaleY="{Binding s8Wy}"/>
@@ -1540,7 +1540,7 @@
             <Image Margin="0,0,18,0" Width="81" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s8Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="0,0,12,0" Width="92" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s8Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="46,204,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s9Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="46,204,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s9Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s9Wx}" ScaleY="{Binding s9Wy}"/>
@@ -1550,7 +1550,7 @@
             <Image Margin="0,0,18,0" Width="81" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s9Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="0,0,12,0" Width="92" Height="114" HorizontalAlignment="Right" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s9Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="540,204,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s10Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="540,204,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s10Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s10Wx}" ScaleY="{Binding s10Wy}"/>
@@ -1560,7 +1560,7 @@
             <Image Margin="18,0,0,0" Width="81" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s10Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="12,0,0,0" Width="92" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s10Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="540,313,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s11Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="540,313,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s11Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s11Wx}" ScaleY="{Binding s11Wy}"/>
@@ -1570,7 +1570,7 @@
             <Image Margin="18,0,0,0" Width="81" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s11Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="12,0,0,0" Width="92" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s11Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="540,422,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s12Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="540,422,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s12Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s12Wx}" ScaleY="{Binding s12Wy}"/>
@@ -1580,7 +1580,7 @@
             <Image Margin="18,0,0,0" Width="81" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s12Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="12,0,0,0" Width="92" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s12Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="540,531,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s13Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="540,531,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s13Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s13Wx}" ScaleY="{Binding s13Wy}"/>
@@ -1590,7 +1590,7 @@
             <Image Margin="18,0,0,0" Width="81" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s13Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="12,0,0,0" Width="92" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s13Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="540,640,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s14Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="540,640,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s14Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s14Wx}" ScaleY="{Binding s14Wy}"/>
@@ -1600,7 +1600,7 @@
             <Image Margin="18,0,0,0" Width="81" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s14Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="12,0,0,0" Width="92" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s14Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="540,749,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s15Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="540,749,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s15Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s15Wx}" ScaleY="{Binding s15Wy}"/>
@@ -1610,7 +1610,7 @@
             <Image Margin="18,0,0,0" Width="81" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s15Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="12,0,0,0" Width="92" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s15Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="540,858,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s16Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="540,858,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s16Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s16Wx}" ScaleY="{Binding s16Wy}"/>
@@ -1620,7 +1620,7 @@
             <Image Margin="18,0,0,0" Width="81" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s16Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="12,0,0,0" Width="92" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s16Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="540,967,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s17Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="540,967,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s17Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s17Wx}" ScaleY="{Binding s17Wy}"/>
@@ -1630,7 +1630,7 @@
             <Image Margin="18,0,0,0" Width="81" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s17Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="12,0,0,0" Width="92" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s17Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="540,1076,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s18Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="540,1076,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s18Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s18Wx}" ScaleY="{Binding s18Wy}"/>
@@ -1640,7 +1640,7 @@
             <Image Margin="18,0,0,0" Width="81" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding castleImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s18Castle, Converter={StaticResource BoolToVis}}"/>
             <Image Margin="12,0,0,0" Width="92" Height="114" HorizontalAlignment="Left" VerticalAlignment="Center" Source="{Binding ogreImage}" Stretch="Uniform" Opacity="{Binding pieceOpacity}" Visibility="{Binding s18Ogre, Converter={StaticResource BoolToVis}}"/>
           </Grid>
-          <Grid Margin="540,1185,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s19Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
+          <Grid Panel.ZIndex="30" Margin="540,1185,0,0" Width="446" Height="114" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Visibility="{Binding s19Show, Converter={StaticResource BoolToVis}}" RenderTransformOrigin="0,0.0526316">
             <Grid.RenderTransform>
             <TransformGroup>
             <ScaleTransform ScaleX="{Binding s19Wx}" ScaleY="{Binding s19Wy}"/>
