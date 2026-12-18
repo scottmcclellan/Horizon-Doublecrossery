@@ -151,14 +151,49 @@ test('a swing onto a move space still does nothing further', () => {
   assert.notEqual(r.state.step, 'prompt');
 });
 
-test('a move_choice step onto a swing space does nothing', () => {
+test('a move_choice (Cave-In) step onto a swing space forces the swing, like a dice arrival', () => {
   const s = build({ swings: [6], moves: { 5: 1 } });
   const landed = roll(s, 1, 1).state;
   assert.equal(landed.prompt.kind, 'move_choice');
   const r = applyIntent(landed, 0, { type: 'move_choice', move: true });
   assert.ok(r.ok, r.reason);
   assert.equal(r.state.players[0].pos, 6);
-  assert.equal(r.state.prompt, null);
+  assert.equal(r.state.step, 'prompt');
+  assert.equal(r.state.prompt.kind, 'swing');
+  assert.equal(r.state.prompt.tile, 6);
+  assert.deepEqual(dirs(r.state), [-1, 1]);
+  assert.equal(applyIntent(r.state, 0, { type: 'pass' }).ok, false, 'cannot skip the swing');
+  const after = swing(r.state, 1);
+  assert.ok(after.ok, after.reason);
+  assert.equal(after.state.players[0].pos, 7);
+});
+
+test('Cave-In backwards onto a swing forces it, and the swing chains onto a second swing', () => {
+  const s = build({ swings: [4, 3], moves: { 5: -1 } });
+  const landed = roll(s, 1, 1).state;
+  const r = applyIntent(landed, 0, { type: 'move_choice', move: true });
+  assert.ok(r.ok, r.reason);
+  assert.equal(r.state.prompt.kind, 'swing');
+  assert.equal(r.state.prompt.tile, 4);
+  const chained = swing(r.state, -1);
+  assert.ok(chained.ok, chained.reason);
+  assert.equal(chained.state.prompt.kind, 'swing');
+  assert.deepEqual(chained.state.prompt.barred, [4]);
+});
+
+test('declining the Cave-In (paying the fee) opens no swing; a bot on a Cave-In move onto a swing is prompted to swing', () => {
+  const s = build({ swings: [6], moves: { 5: 1 } });
+  const landed = roll(s, 1, 1).state;
+  const stay = applyIntent(landed, 0, { type: 'move_choice', move: false });
+  assert.ok(stay.ok, stay.reason);
+  assert.equal(stay.state.players[0].pos, 5);
+  assert.equal(stay.state.prompt, null);
+  const moved = applyIntent(landed, 0, { type: 'move_choice', move: true }).state;
+  for (const persona of Object.keys(GAME_DATA.personas)) {
+    const it = chooseIntent(moved, 0, persona, createBotRng(3, 0));
+    assert.equal(it.type, 'swing', persona);
+    assert.ok(swing(moved, it.dir).ok, persona);
+  }
 });
 
 test('the classic (dungeon) edition lucky bigName is "Treasure Trove"', () => {

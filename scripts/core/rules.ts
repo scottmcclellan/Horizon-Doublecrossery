@@ -847,7 +847,8 @@ export function swingTargetOf(pr: Extract<Prompt, { kind: 'swing' }>, dir: 1 | -
 /**
  * Landing after a swing / move_choice step: move spaces do nothing further. Landing on a swing space after a swing
  * forces another swing that may not go back to any space already swung from in this chain (`barred`, so the chain
- * is finite on any board); if no target is left the pawn stays. A move_choice step onto a swing space does nothing.
+ * is finite on any board); if no target is left the pawn stays. A move_choice (Cave-In) step onto a swing space forces
+ * the swing too (empty `barred`, like a dice arrival).
  */
 function landChained(ctx: Ctx, seat: Seat, swungFrom?: number[]): Prompt | null {
   const { s } = ctx;
@@ -1182,7 +1183,7 @@ export function applyIntent(state: GameState, seat: Seat, intent: Intent): Apply
       s.prompt = null;
       if (intent.move) {
         stepOnce(ctx, seat, prompt.dir, 'move_choice');
-        conclude(ctx, seat, landChained(ctx, seat));
+        conclude(ctx, seat, landChained(ctx, seat, []));
       } else {
         const r = charge(ctx, seat, prompt.cost, null);
         ctx.ev.push({ type: 'fee_paid', seat, tile: prompt.tile, amount: prompt.cost, paid: r.paid });

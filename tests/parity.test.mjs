@@ -57,7 +57,8 @@ const countStrings = (v, str) => (typeof v === 'string' ? (v === str ? 1 : 0)
 // match exactly up to that point (the events of the chained-swing step are also compared exactly), then stop that match and count it
 // as cut short. Only the Horizon result is inspected to detect it; the web side is never altered.
 function isChainedSwing(intent, res) {
-  return intent.type === 'swing' && res.ok && res.state.step === 'prompt' && !!res.state.prompt
+  // Extended (art-50): the same forced swing now also follows a Cave-In `move_choice` step onto a swing space (empty `barred`).
+  return (intent.type === 'swing' || intent.type === 'move_choice') && res.ok && res.state.step === 'prompt' && !!res.state.prompt
     && res.state.prompt.kind === 'swing' && Array.isArray(res.state.prompt.barred);
 }
 // The web engine ends the turn right after the swing move, so its events carry a trailing 'turn_ended'; Horizon's hold the pawn in a prompt instead.
