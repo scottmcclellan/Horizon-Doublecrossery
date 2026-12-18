@@ -36,12 +36,13 @@ const STORE_BORDER_OWNED = 'OWNED';
 const STOP_CARD_BORDER = '#FF6B5A2A';
 const STOP_DIM_OFF = '#00000000';
 const ACH_DIM_ON = '#58101018';
+const ACH_UNEARNED_FADE = Number(/const ACH_UNEARNED_FADE = ([\d.]+);/.exec(HUD)[1]);
 const ACH_ROWS = Number(/const ACH_ROWS = (\d+);/.exec(HUD)[1]);
 
 function makeHud(profile, extra = {}) {
   const sent = [];
   const env = {
-    dcTexture: (k) => (extra.textures ?? {})[k] ?? null, ACHIEVEMENT_ORDER, ACHIEVEMENT_GEMS, achievementDef, hasAchievement, achText, plain, ACH_ROWS, STORE_BORDER_OWNED, STOP_CARD_BORDER, STOP_DIM_OFF, ACH_DIM_ON,
+    dcTexture: (k) => (extra.textures ?? {})[k] ?? null, ACHIEVEMENT_ORDER, ACHIEVEMENT_GEMS, achievementDef, hasAchievement, achText, plain, ACH_ROWS, STORE_BORDER_OWNED, STOP_CARD_BORDER, STOP_DIM_OFF, ACH_DIM_ON, ACH_UNEARNED_FADE,
     EventService: { sendLocally: (e) => sent.push(e) }, DcShowMenuEvent: 'SHOWMENU', DcOpenAchievementsEvent: 'OPENACH', DcOpenRecordsEvent: 'OPENREC',
     console: { log() {} }, buildWinChart, setWinChart, plain_: plain,
   };
@@ -489,7 +490,7 @@ test('chart wiring (source pins): applyWinChart is called from the HUD refresh w
   assert.ok(/chShow = false;\s*\n\s*this\.chartKey = '';/.test(start), 'startMatch clears the chart');
   const menu = HUD.slice(HUD.indexOf('  private goToMenu(): void {'), HUD.indexOf('  private goToMenu(): void {') + 5000);
   assert.ok(/chShow = false;\s*\n\s*this\.chartKey = '';/.test(menu), 'goToMenu clears the chart');
-  assert.ok(/const BUILD_STAMP = '2026-12-17-art-56';/.test(HUD));
+  assert.ok(/const BUILD_STAMP = '2026-12-18-art-57';/.test(HUD));
 });
 
 test('chart: endReason and runEndLine never contain the calculating text; the chart frame (chCalc) is the only panel text for it, plus the knockout popup suffix (source pin)', () => {
@@ -601,4 +602,15 @@ test('Achievement icons: a registered stub texture sets the field, and paging up
 
 test('Achievement icons: the earned popup takes the icon through the existing hero art slot only when registered', () => {
   assert.ok(HUD.includes("heroKey: dcTexture(`ach_${a.id}`) !== null ? `ach_${a.id}` : null};"));
+});
+
+test('Achievements: unearned rows report the fade value (0.4), earned rows report 1, and the XAML rows bind it', () => {
+  const first = ACHIEVEMENT_ORDER[0];
+  const hud = makeHud({ ...defaultProfile(), earnedAchievements: earnedSet([first]) });
+  hud.achOn = true;
+  hud.applyAchievements();
+  assert.equal(ACH_UNEARNED_FADE, 0.4);
+  assert.equal(hud.viewModel.ach0Fade, 1, 'earned row');
+  for (let i = 1; i < ACH_ROWS; i++) assert.equal(hud.viewModel[`ach${i}Fade`], 0.4, `unearned row ${i}`);
+  for (let i = 0; i < 12; i++) assert.ok(HUD_XAML.includes(`Opacity="{Binding ach${i}Fade}"`), `row ${i} bound`);
 });

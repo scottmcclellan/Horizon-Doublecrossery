@@ -62,7 +62,7 @@ function make3d({ spawn } = {}) {
     ${unclass(stripDecorators(METHODS_SRC))}
     ${unclass(stripDecorators(TILEKEYS_SRC))}
   }
-  return {H, pawnTemplate, PAWN_COLORS, PAWN_LIFT_M, PAWN_LOCAL_X0, PAWN_LOCAL_DX, PAWN_GLIDE_S, PAWN_TOWARD_CAMERA_M, PAWN_ROW_DZ, PAWN_SCALE, PAWN_COIN_SCALE};`;
+  return {H, pawnTemplate, PAWN_COLORS, PAWN_LIFT_M, PAWN_LOCAL_X0, PAWN_LOCAL_X1, PAWN_LOCAL_CX, pawnSpot, PAWN_LOCAL_DX, PAWN_GLIDE_S, PAWN_TOWARD_CAMERA_M, PAWN_ROW_DZ, PAWN_SCALE, PAWN_COIN_SCALE};`;
   const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'TransformComponent', 'NetworkMode', 'PARK_X', 'TILE_Y', 'CameraService', 'tileSlotTransform',
     'console', 'EventService', 'DcPawnsStandingEvent', 'DcPawnsEvent', 'SLOT_ROWS', 'MENU_FLOOR_Y', 'TILE_BOARD_MOCK', 'REAL_TILES_ENABLED', 'DcIntroDoneEvent'];
   const body = `${stripTypeScriptTypes(SLOTS_SRC)}\n${stripTypeScriptTypes(CONST_SRC)}\n${src}`;
@@ -188,12 +188,49 @@ test('2. left (flipped) column mirrors the spot with the tile, the camera-side o
   await settle(t);
   const left = { ...pos(t.c.pawns[1]) };
   const lb = slotXform(t.camera.aspectRatio, 4);
-  assert.ok(Math.abs(left.x - lb.x + t.C.PAWN_LOCAL_X0 + t.C.PAWN_LOCAL_DX) < 1e-9, 'flipped tile: tile-local +x is world -x');
-  assert.ok(Math.abs(left.z - lb.z - t.C.PAWN_TOWARD_CAMERA_M + t.C.PAWN_ROW_DZ) < 1e-9, 'color 1 stands in the rear row; the row offset is not mirrored');
+  assert.ok(Math.abs(left.x - lb.x + t.C.PAWN_LOCAL_CX) < 1e-9, 'flipped tile: tile-local +x is world -x');
+  assert.ok(Math.abs(left.z - lb.z - t.C.PAWN_TOWARD_CAMERA_M) < 1e-9, 'a lone pawn stands on the middle row, whatever its color');
   want(t.c, ['1.14.0']);
   await settle(t, 12);
   const rb = slotXform(t.camera.aspectRatio, 14);
-  assert.ok(Math.abs(pos(t.c.pawns[1]).x - rb.x - t.C.PAWN_LOCAL_X0 - t.C.PAWN_LOCAL_DX) < 1e-9, 'unflipped tile: tile-local +x is world +x');
+  assert.ok(Math.abs(pos(t.c.pawns[1]).x - rb.x - t.C.PAWN_LOCAL_CX) < 1e-9, 'unflipped tile: tile-local +x is world +x');
+});
+
+test('2. layout: one pawn at the tile centre line, two or more staggered, six all inside the x extent with no shared spot', () => {
+  const { pawnSpot, PAWN_LOCAL_X0: x0, PAWN_LOCAL_X1: x1, PAWN_LOCAL_CX: cx, PAWN_ROW_DZ: dz, PAWN_LOCAL_DX: dx } = make3d().C;
+  assert.deepEqual(pawnSpot(1, 0), { x: cx, z: 0 }, 'count 1: centre');
+  assert.ok(cx >= x0 && cx <= x1 && cx - 0.295 >= -0.07, 'centre clear of the ogre (to -0.07 at worst)');
+  const two = [pawnSpot(2, 0), pawnSpot(2, 1)];
+  assert.ok(Math.abs((two[0].x + two[1].x) / 2 - cx) < 1e-12, 'count 2: symmetric about the centre');
+  assert.equal(two[0].z, dz);
+  assert.equal(two[1].z, -dz);
+  assert.ok(Math.hypot(two[0].x - two[1].x, two[0].z - two[1].z) >= 0.58, 'coins do not overlap');
+  for (let n = 2; n <= 6; n++) {
+    const spots = Array.from({ length: n }, (_, r) => pawnSpot(n, r));
+    for (const s of spots) assert.ok(s.x >= x0 - 1e-12 && s.x <= x1 + 1e-12, `count ${n}: x ${s.x} inside ${x0}..${x1}`);
+    assert.equal(new Set(spots.map((s) => `${s.x.toFixed(6)},${s.z.toFixed(6)}`)).size, n, `count ${n}: no shared spot`);
+    for (let i = 1; i < n; i++) assert.ok(Math.abs(spots[i].x - spots[i - 1].x - dx) < 1e-12, 'step is PAWN_LOCAL_DX');
+  }
+});
+
+test('2. a lone pawn is centred; a second pawn joining its tile glides both to staggered spots, leaving restores the centre; no snapping', async () => {
+  const t = make3d();
+  matchWith(t);
+  const base = slotXform(t.camera.aspectRatio, 13);
+  want(t.c, ['0.13.0']);
+  await settle(t, 14);
+  assert.ok(Math.abs(pos(t.c.pawns[0]).x - base.x - t.C.PAWN_LOCAL_CX) < 1e-9 && Math.abs(pos(t.c.pawns[0]).z - base.z) < 1e-9, 'alone: centred');
+  want(t.c, ['0.13.0', '3.13.0']);
+  await settle(t, 14);
+  const s = [t.C.pawnSpot(2, 0), t.C.pawnSpot(2, 1)];
+  assert.ok(Math.abs(pos(t.c.pawns[0]).x - base.x - s[0].x) < 1e-9 && Math.abs(pos(t.c.pawns[0]).z - base.z - s[0].z) < 1e-9, 'rank 0 moved to its two-pawn spot');
+  assert.ok(Math.abs(pos(t.c.pawns[3]).x - base.x - s[1].x) < 1e-9 && Math.abs(pos(t.c.pawns[3]).z - base.z - s[1].z) < 1e-9, 'rank 1');
+  want(t.c, ['0.13.0', '3.-1.0']);
+  frame(t.c, 0.05);
+  const mid = pos(t.c.pawns[0]);
+  assert.ok(mid.z < base.z + s[0].z - 1e-6 && mid.z > base.z, 'glides back toward the centre, not a snap');
+  await settle(t, 14);
+  assert.ok(Math.abs(pos(t.c.pawns[0]).x - base.x - t.C.PAWN_LOCAL_CX) < 1e-9 && Math.abs(pos(t.c.pawns[0]).z - base.z) < 1e-9, 'alone again: centred');
 });
 
 test('2. a pawn shows only while its tile stands for that space (no tile, intro or menu: parked and not reported)', async () => {
@@ -201,7 +238,7 @@ test('2. a pawn shows only while its tile stands for that space (no tile, intro 
   matchWith(t);
   t.c.tiles[6] = undefined;
   want(t.c, ['0.6.0', '1.7.0']);
-  await settle(t);
+  await settle(t, 14);
   assert.equal(standing(t).at(-1), '010000', 'color 1 stands, color 0 has no tile');
   assert.equal(t.c.pawns[0].pawn, null, 'no pawn is spawned for a seat without a tile');
   t.c.intro = {};
@@ -218,7 +255,7 @@ test('2. a knocked-out seat (space -1) is parked and not reported', async () => 
   const t = make3d();
   matchWith(t);
   want(t.c, ['0.3.0', '1.4.0']);
-  await settle(t);
+  await settle(t, 14);
   assert.equal(standing(t).at(-1), '110000');
   want(t.c, ['0.3.0', '1.-1.0']);
   frame(t.c);
@@ -230,13 +267,13 @@ test('2. a changed space glides (not a teleport) and lands exactly on the new sp
   const t = make3d();
   matchWith(t);
   want(t.c, ['2.3.0']);
-  await settle(t);
+  await settle(t, 14);
   const a = { ...pos(t.c.pawns[2]) };
   want(t.c, ['2.4.0']);
   frame(t.c, 0.05);
   const mid = { ...pos(t.c.pawns[2]) };
   const goal = slotXform(t.camera.aspectRatio, 4);
-  const goalZ = goal.z + t.C.PAWN_TOWARD_CAMERA_M + t.C.PAWN_ROW_DZ;
+  const goalZ = goal.z + t.C.PAWN_TOWARD_CAMERA_M;
   assert.ok(mid.z > a.z && mid.z < goalZ, 'partway between the two tiles');
   for (let i = 0; i < 10; i++) frame(t.c, 0.05);
   const end = pos(t.c.pawns[2]);
@@ -366,7 +403,7 @@ test('5. source pins: every pawn image binds the per-color texture, the map pawn
     assert.equal((XAML.match(new RegExp(`Binding pawnTex${c}\\}`, 'g')) ?? []).length, 21, `color ${c}: 20 board slots and the waiting strip`);
     assert.equal((XAML.match(new RegExp(`Opacity="\\{Binding pawnOp${c}\\}"`, 'g')) ?? []).length, 20, `color ${c}: one fade per board slot`);
   }
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-56';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-18-art-57';"));
   assert.ok(!/^(const|let|var)[^\n]*PlayerPawn/m.test(GC), 'pawn templates are created inside the guarded spawn, never at module load');
 });
 
@@ -435,8 +472,8 @@ test('7. a glide ends exactly on the goal in x and z, in the mirrored column too
   for (let i = 0; i < 12; i++) frame(t.c, 0.05);
   const g = slotXform(t.camera.aspectRatio, 15);
   const p = pos(t.c.pawns[3]);
-  assert.equal(p.x, g.x + (0.07 + 0.29 * 3));
-  assert.equal(p.z, g.z - 0.26, 'color 3: rear row');
+  assert.equal(p.x, g.x + t.C.PAWN_LOCAL_CX);
+  assert.equal(p.z, g.z, 'lone pawn: middle row');
 });
 
 test('7. stale standing report: a new board (tile keys change) or a knockout parks the pawn and the HUD gets all-clear, so the 2D pawn is visible again', async () => {
@@ -474,4 +511,56 @@ test('7. seat colors 4 and 5 (only reachable beyond four players): HUD never thr
   want(t.c, ['4.2.0']);
   await settle(t, 6);
   assert.deepEqual(standing(t), [], 'a failed 3D pawn for color 4 leaves that seat with no pawn at all (documented gap)');
+});
+
+// ================================================================ 8. occupancy ranking (pawnSpot / matchPawns pre-pass)
+const goalOf = (t, c) => ({ x: t.c.pawns[c].goalX, z: t.c.pawns[c].goalZ });
+const localOf = (t, c, slot) => {
+  const b = slotXform(t.camera.aspectRatio, slot);
+  const g = goalOf(t, c);
+  return { x: (b.flipped ? -1 : 1) * (g.x - b.x), z: g.z - b.z };
+};
+
+test('8. the lowest color leaving retargets the others exactly once, with no oscillation frame to frame', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['0.13.0', '2.13.0', '4.13.0']);
+  await settle(t, 14);
+  want(t.c, ['0.-1.0', '2.13.0', '4.13.0']);
+  const seen = [];
+  for (let i = 0; i < 12; i++) { frame(t.c, 0.05); await flush(); seen.push(`${localOf(t, 2, 13).x.toFixed(9)},${localOf(t, 4, 13).x.toFixed(9)}`); }
+  assert.equal(new Set(seen).size, 1, 'goals fixed from the first frame after the change');
+  const s = [t.C.pawnSpot(2, 0), t.C.pawnSpot(2, 1)];
+  assert.ok(Math.abs(localOf(t, 2, 13).x - s[0].x) < 1e-9 && Math.abs(localOf(t, 4, 13).x - s[1].x) < 1e-9, 'colors 2 and 4 are now ranks 0 and 1');
+  assert.ok(Math.abs(pos(t.c.pawns[2]).x - (slotXform(t.camera.aspectRatio, 13).x + s[0].x)) < 1e-9, 'glide finished on the new spot');
+});
+
+test('8. a pawn mid-glide between tiles counts on its destination tile only', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['0.4.0', '2.3.0']);
+  await settle(t, 14);
+  want(t.c, ['0.4.0', '2.4.0']); // color 2 starts moving 3 -> 4
+  frame(t.c, 0.05);
+  const s = [t.C.pawnSpot(2, 0), t.C.pawnSpot(2, 1)];
+  assert.ok(Math.abs(localOf(t, 0, 4).x - s[0].x) < 1e-9 && Math.abs(localOf(t, 0, 4).z - s[0].z) < 1e-9, 'color 0 already has its two-pawn spot at the first frame of the glide');
+  assert.ok(Math.abs(localOf(t, 2, 4).x - s[1].x) < 1e-9, 'color 2 heads for rank 1 of 2 on the destination');
+  want(t.c, ['0.4.0', '2.5.0']); // redirected mid-glide: tile 4 is alone again
+  frame(t.c, 0.05);
+  assert.ok(Math.abs(localOf(t, 0, 4).x - t.C.PAWN_LOCAL_CX) < 1e-9 && Math.abs(localOf(t, 0, 4).z) < 1e-9, 'a pawn that left mid-glide no longer counts on the old destination');
+});
+
+test('8. two pawns arriving on one tile in the same frame take ranks 0 and 1 at once; the third seat on that tile keeps rank by color', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['1.5.0', '3.6.0', '5.7.0']);
+  await settle(t, 14);
+  want(t.c, ['1.13.0', '3.13.0', '5.7.0']);
+  frame(t.c, 0.05);
+  const s = [t.C.pawnSpot(2, 0), t.C.pawnSpot(2, 1)];
+  const a = localOf(t, 1, 13);
+  const b = localOf(t, 3, 13);
+  assert.ok(Math.abs(a.x - s[0].x) < 1e-9 && Math.abs(a.z - s[0].z) < 1e-9, 'lower color rank 0');
+  assert.ok(Math.abs(b.x - s[1].x) < 1e-9 && Math.abs(b.z - s[1].z) < 1e-9, 'higher color rank 1');
+  assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 0.58, 'distinct spots');
 });

@@ -100,8 +100,8 @@ test('XAML: no Foreground or BorderBrush is bound to the view model (only Backgr
   assert.doesNotMatch(PICKER, /<Setter\b[^>]*Property="(?:Foreground|BorderBrush)"[^>]*\{Binding/);
 });
 
-test('XAML: still exactly 170 Opacity=, 7 <Trigger, 2 <b:EventTrigger (runtime-safe feature budget)', () => {
-  assert.equal([...XAML.matchAll(/Opacity=/g)].length, 170);
+test('XAML: still exactly 182 Opacity=, 7 <Trigger, 2 <b:EventTrigger (runtime-safe feature budget)', () => {
+  assert.equal([...XAML.matchAll(/Opacity=/g)].length, 182);
   assert.equal([...XAML.matchAll(/<Trigger/g)].length, 7);
   assert.equal([...XAML.matchAll(/<b:EventTrigger /g)].length, 2);
 });

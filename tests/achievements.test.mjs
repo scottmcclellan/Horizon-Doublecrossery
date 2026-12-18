@@ -747,7 +747,7 @@ function winningGame(n = 3) {
 const MATCH_IDS = (g, extra = {}) => evalM(g, 0, extra);
 
 test('HUD wiring: source facts (stamp art-49, ropes, double swing count, run feats after profileAfterRun, tickWinChance in onTick)', () => {
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-56';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-18-art-57';"));
   assert.match(HUD, /this\.profile = profileAfterRun\(this\.profile, this\.run\);\s+this\.writeSave\(null, null\);\s+try \{[^]*?evaluateRunAchievements\(this\.run, this\.profile\)/);
   assert.match(HUD, /if \(m\.event\.type === 'moved' && m\.event\.via === 'swing' && m\.event\.seat === match\.humanSeat\) \{\s+this\.swingsThisTurn \+= 1;\s+if \(this\.swingsThisTurn >= 2\) this\.doubleSwing = true;\s+\} else if \(m\.event\.type === 'turn_ended'\) \{\s+this\.swingsThisTurn = 0;/);
   assert.ok(HUD.includes("this.grantAchievements(['ropes'], false)"));
@@ -1016,4 +1016,16 @@ test('every achievement id has a registered ach_<id> texture in DcAssets.ts (ico
     assert.ok(m, `ach_${id} is not registered in DC_TEXTURES`);
   }
   assert.equal((assets.match(/^\s*ach_\w+: new TextureAsset/gm) ?? []).length, ACHIEVEMENT_ORDER.length, 'no stray ach_ keys');
+});
+
+test('unearned achievement rows fade: 0.4 unearned, 1 earned, bound once per row on the icon-and-text container', () => {
+  const hud = fs.readFileSync('scripts/DcHud.ts', 'utf8');
+  const xaml = fs.readFileSync('UI/DcHud.xaml', 'utf8');
+  assert.match(hud, /const ACH_UNEARNED_FADE = 0\.4;/);
+  assert.match(hud, /fade: done \? 1 : ACH_UNEARNED_FADE/);
+  for (let i = 0; i < 12; i++) {
+    assert.match(hud, new RegExp(`public ach${i}Fade: number = 1;`));
+    assert.ok(hud.includes(`vm.ach${i}Fade = rows[${i}]?.fade ?? 1;`), `row ${i} fills fade`);
+    assert.equal([...xaml.matchAll(new RegExp(`Opacity="\\{Binding ach${i}Fade\\}"`, 'g'))].length, 1, `row ${i} bound once`);
+  }
 });

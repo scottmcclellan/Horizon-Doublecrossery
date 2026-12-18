@@ -241,9 +241,9 @@ test('bindings: every battle* binding in the XAML is declared on the view model 
   for (const s of xs) assert.ok(!xaml.includes(`Text="${s}"`), `"${s}" is no longer static in the XAML`);
 });
 
-test('XAML: 170 Opacity=, 7 <Trigger, 2 <b:EventTrigger, well formed', () => {
+test('XAML: 182 Opacity=, 7 <Trigger, 2 <b:EventTrigger, well formed', () => {
   const xaml = fs.readFileSync(new URL('UI/DcHud.xaml', root), 'utf8');
-  assert.equal((xaml.match(/Opacity=/g) ?? []).length, 170);
+  assert.equal((xaml.match(/Opacity=/g) ?? []).length, 182);
   assert.equal((xaml.match(/<Trigger/g) ?? []).length, 7);
   assert.equal((xaml.match(/<b:EventTrigger /g) ?? []).length, 2);
   assert.ok(xaml.trimStart().startsWith('<'));

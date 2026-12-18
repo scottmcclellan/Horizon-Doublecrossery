@@ -103,7 +103,7 @@ const WIN_CHANCE_DRAIN_PER_FRAME = 6;
 const WIN_CHANCE_DRAIN_MAX_FRAMES = 300;
 /** Older queued estimates finished at once when a mid-board save is written (more would stall the frame); anything left shows as a gap on resume and skips the trackers. */
 const WIN_CHANCE_SAVE_FLUSH_MAX = 2;
-const BUILD_STAMP = '2026-12-17-art-56';
+const BUILD_STAMP = '2026-12-18-art-57';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -113,6 +113,8 @@ const STOP_CARD_BORDER = '#FF6B5A2A';
 const STOP_CARD_BORDER_PICKED = '#FFFFD23F';
 const STOP_DIM_ON = '#B0101018';
 const STOP_DIM_OFF = '#00000000';
+/** Opacity of an unearned achievement row's icon and texts (earned rows stay at 1). */
+const ACH_UNEARNED_FADE = 0.4;
 const STOP_PRIMARY_ON = '#FF8A6A12';
 const STOP_PRIMARY_OFF = '#FF2A2A30';
 const STORE_BORDER_OWNED: string = '#FF3C7A4A';
@@ -1728,6 +1730,7 @@ export class DcHudViewModel extends UiViewModel {
   public ach0Done: boolean = false;
   public ach0Border: string = STOP_CARD_BORDER;
   public ach0Dim: string = STOP_DIM_OFF;
+  public ach0Fade: number = 1;
   public ach0Icon: Maybe<TextureAsset> = null;
   public ach0HasIcon: boolean = false;
   public ach0NoIcon: boolean = true;
@@ -1738,6 +1741,7 @@ export class DcHudViewModel extends UiViewModel {
   public ach1Done: boolean = false;
   public ach1Border: string = STOP_CARD_BORDER;
   public ach1Dim: string = STOP_DIM_OFF;
+  public ach1Fade: number = 1;
   public ach1Icon: Maybe<TextureAsset> = null;
   public ach1HasIcon: boolean = false;
   public ach1NoIcon: boolean = true;
@@ -1748,6 +1752,7 @@ export class DcHudViewModel extends UiViewModel {
   public ach2Done: boolean = false;
   public ach2Border: string = STOP_CARD_BORDER;
   public ach2Dim: string = STOP_DIM_OFF;
+  public ach2Fade: number = 1;
   public ach2Icon: Maybe<TextureAsset> = null;
   public ach2HasIcon: boolean = false;
   public ach2NoIcon: boolean = true;
@@ -1758,6 +1763,7 @@ export class DcHudViewModel extends UiViewModel {
   public ach3Done: boolean = false;
   public ach3Border: string = STOP_CARD_BORDER;
   public ach3Dim: string = STOP_DIM_OFF;
+  public ach3Fade: number = 1;
   public ach3Icon: Maybe<TextureAsset> = null;
   public ach3HasIcon: boolean = false;
   public ach3NoIcon: boolean = true;
@@ -1768,6 +1774,7 @@ export class DcHudViewModel extends UiViewModel {
   public ach4Done: boolean = false;
   public ach4Border: string = STOP_CARD_BORDER;
   public ach4Dim: string = STOP_DIM_OFF;
+  public ach4Fade: number = 1;
   public ach4Icon: Maybe<TextureAsset> = null;
   public ach4HasIcon: boolean = false;
   public ach4NoIcon: boolean = true;
@@ -1778,6 +1785,7 @@ export class DcHudViewModel extends UiViewModel {
   public ach5Done: boolean = false;
   public ach5Border: string = STOP_CARD_BORDER;
   public ach5Dim: string = STOP_DIM_OFF;
+  public ach5Fade: number = 1;
   public ach5Icon: Maybe<TextureAsset> = null;
   public ach5HasIcon: boolean = false;
   public ach5NoIcon: boolean = true;
@@ -1788,6 +1796,7 @@ export class DcHudViewModel extends UiViewModel {
   public ach6Done: boolean = false;
   public ach6Border: string = STOP_CARD_BORDER;
   public ach6Dim: string = STOP_DIM_OFF;
+  public ach6Fade: number = 1;
   public ach6Icon: Maybe<TextureAsset> = null;
   public ach6HasIcon: boolean = false;
   public ach6NoIcon: boolean = true;
@@ -1798,6 +1807,7 @@ export class DcHudViewModel extends UiViewModel {
   public ach7Done: boolean = false;
   public ach7Border: string = STOP_CARD_BORDER;
   public ach7Dim: string = STOP_DIM_OFF;
+  public ach7Fade: number = 1;
   public ach7Icon: Maybe<TextureAsset> = null;
   public ach7HasIcon: boolean = false;
   public ach7NoIcon: boolean = true;
@@ -1808,6 +1818,7 @@ export class DcHudViewModel extends UiViewModel {
   public ach8Done: boolean = false;
   public ach8Border: string = STOP_CARD_BORDER;
   public ach8Dim: string = STOP_DIM_OFF;
+  public ach8Fade: number = 1;
   public ach8Icon: Maybe<TextureAsset> = null;
   public ach8HasIcon: boolean = false;
   public ach8NoIcon: boolean = true;
@@ -1818,6 +1829,7 @@ export class DcHudViewModel extends UiViewModel {
   public ach9Done: boolean = false;
   public ach9Border: string = STOP_CARD_BORDER;
   public ach9Dim: string = STOP_DIM_OFF;
+  public ach9Fade: number = 1;
   public ach9Icon: Maybe<TextureAsset> = null;
   public ach9HasIcon: boolean = false;
   public ach9NoIcon: boolean = true;
@@ -1828,6 +1840,7 @@ export class DcHudViewModel extends UiViewModel {
   public ach10Done: boolean = false;
   public ach10Border: string = STOP_CARD_BORDER;
   public ach10Dim: string = STOP_DIM_OFF;
+  public ach10Fade: number = 1;
   public ach10Icon: Maybe<TextureAsset> = null;
   public ach10HasIcon: boolean = false;
   public ach10NoIcon: boolean = true;
@@ -1838,6 +1851,7 @@ export class DcHudViewModel extends UiViewModel {
   public ach11Done: boolean = false;
   public ach11Border: string = STOP_CARD_BORDER;
   public ach11Dim: string = STOP_DIM_OFF;
+  public ach11Fade: number = 1;
   public ach11Icon: Maybe<TextureAsset> = null;
   public ach11HasIcon: boolean = false;
   public ach11NoIcon: boolean = true;
@@ -6164,7 +6178,7 @@ export class DcHud extends Component {
     vm.achGems = `${p.gems}`;
     vm.achCount = `${earned} of ${total}`;
     vm.achMoreText = `More (${this.achPage + 1}/${pages})`;
-    const rows: Array<{name: string; desc: string; reward: string; done: boolean; border: string; dim: string; icon: Maybe<TextureAsset>} | undefined> = [];
+    const rows: Array<{name: string; desc: string; reward: string; done: boolean; border: string; dim: string; fade: number; icon: Maybe<TextureAsset>} | undefined> = [];
     for (let i = 0; i < ACH_ROWS; i++) {
       const id = ACHIEVEMENT_ORDER[this.achPage * ACH_ROWS + i];
       const def = id === undefined ? null : achievementDef(id);
@@ -6173,43 +6187,43 @@ export class DcHud extends Component {
         continue;
       }
       const done = hasAchievement(p.earnedAchievements, id);
-      rows.push({name: achText(def.name), desc: achText(def.text), reward: done ? '' : `+${ACHIEVEMENT_GEMS[id] ?? def.gems} gems`, done, border: done ? STORE_BORDER_OWNED : STOP_CARD_BORDER, dim: done ? STOP_DIM_OFF : ACH_DIM_ON, icon: dcTexture(`ach_${id}`)});
+      rows.push({name: achText(def.name), desc: achText(def.text), reward: done ? '' : `+${ACHIEVEMENT_GEMS[id] ?? def.gems} gems`, done, border: done ? STORE_BORDER_OWNED : STOP_CARD_BORDER, dim: done ? STOP_DIM_OFF : ACH_DIM_ON, fade: done ? 1 : ACH_UNEARNED_FADE, icon: dcTexture(`ach_${id}`)});
     }
     vm.ach0Show = rows[0] !== undefined; vm.ach0Name = rows[0]?.name ?? ''; vm.ach0Desc = rows[0]?.desc ?? ''; vm.ach0Reward = rows[0]?.reward ?? '';
-    vm.ach0Done = rows[0]?.done ?? false; vm.ach0Border = rows[0]?.border ?? STOP_CARD_BORDER; vm.ach0Dim = rows[0]?.dim ?? STOP_DIM_OFF;
+    vm.ach0Done = rows[0]?.done ?? false; vm.ach0Border = rows[0]?.border ?? STOP_CARD_BORDER; vm.ach0Dim = rows[0]?.dim ?? STOP_DIM_OFF; vm.ach0Fade = rows[0]?.fade ?? 1;
     vm.ach0Icon = rows[0]?.icon ?? null; vm.ach0HasIcon = vm.ach0Icon !== null; vm.ach0NoIcon = vm.ach0Icon === null;
     vm.ach1Show = rows[1] !== undefined; vm.ach1Name = rows[1]?.name ?? ''; vm.ach1Desc = rows[1]?.desc ?? ''; vm.ach1Reward = rows[1]?.reward ?? '';
-    vm.ach1Done = rows[1]?.done ?? false; vm.ach1Border = rows[1]?.border ?? STOP_CARD_BORDER; vm.ach1Dim = rows[1]?.dim ?? STOP_DIM_OFF;
+    vm.ach1Done = rows[1]?.done ?? false; vm.ach1Border = rows[1]?.border ?? STOP_CARD_BORDER; vm.ach1Dim = rows[1]?.dim ?? STOP_DIM_OFF; vm.ach1Fade = rows[1]?.fade ?? 1;
     vm.ach1Icon = rows[1]?.icon ?? null; vm.ach1HasIcon = vm.ach1Icon !== null; vm.ach1NoIcon = vm.ach1Icon === null;
     vm.ach2Show = rows[2] !== undefined; vm.ach2Name = rows[2]?.name ?? ''; vm.ach2Desc = rows[2]?.desc ?? ''; vm.ach2Reward = rows[2]?.reward ?? '';
-    vm.ach2Done = rows[2]?.done ?? false; vm.ach2Border = rows[2]?.border ?? STOP_CARD_BORDER; vm.ach2Dim = rows[2]?.dim ?? STOP_DIM_OFF;
+    vm.ach2Done = rows[2]?.done ?? false; vm.ach2Border = rows[2]?.border ?? STOP_CARD_BORDER; vm.ach2Dim = rows[2]?.dim ?? STOP_DIM_OFF; vm.ach2Fade = rows[2]?.fade ?? 1;
     vm.ach2Icon = rows[2]?.icon ?? null; vm.ach2HasIcon = vm.ach2Icon !== null; vm.ach2NoIcon = vm.ach2Icon === null;
     vm.ach3Show = rows[3] !== undefined; vm.ach3Name = rows[3]?.name ?? ''; vm.ach3Desc = rows[3]?.desc ?? ''; vm.ach3Reward = rows[3]?.reward ?? '';
-    vm.ach3Done = rows[3]?.done ?? false; vm.ach3Border = rows[3]?.border ?? STOP_CARD_BORDER; vm.ach3Dim = rows[3]?.dim ?? STOP_DIM_OFF;
+    vm.ach3Done = rows[3]?.done ?? false; vm.ach3Border = rows[3]?.border ?? STOP_CARD_BORDER; vm.ach3Dim = rows[3]?.dim ?? STOP_DIM_OFF; vm.ach3Fade = rows[3]?.fade ?? 1;
     vm.ach3Icon = rows[3]?.icon ?? null; vm.ach3HasIcon = vm.ach3Icon !== null; vm.ach3NoIcon = vm.ach3Icon === null;
     vm.ach4Show = rows[4] !== undefined; vm.ach4Name = rows[4]?.name ?? ''; vm.ach4Desc = rows[4]?.desc ?? ''; vm.ach4Reward = rows[4]?.reward ?? '';
-    vm.ach4Done = rows[4]?.done ?? false; vm.ach4Border = rows[4]?.border ?? STOP_CARD_BORDER; vm.ach4Dim = rows[4]?.dim ?? STOP_DIM_OFF;
+    vm.ach4Done = rows[4]?.done ?? false; vm.ach4Border = rows[4]?.border ?? STOP_CARD_BORDER; vm.ach4Dim = rows[4]?.dim ?? STOP_DIM_OFF; vm.ach4Fade = rows[4]?.fade ?? 1;
     vm.ach4Icon = rows[4]?.icon ?? null; vm.ach4HasIcon = vm.ach4Icon !== null; vm.ach4NoIcon = vm.ach4Icon === null;
     vm.ach5Show = rows[5] !== undefined; vm.ach5Name = rows[5]?.name ?? ''; vm.ach5Desc = rows[5]?.desc ?? ''; vm.ach5Reward = rows[5]?.reward ?? '';
-    vm.ach5Done = rows[5]?.done ?? false; vm.ach5Border = rows[5]?.border ?? STOP_CARD_BORDER; vm.ach5Dim = rows[5]?.dim ?? STOP_DIM_OFF;
+    vm.ach5Done = rows[5]?.done ?? false; vm.ach5Border = rows[5]?.border ?? STOP_CARD_BORDER; vm.ach5Dim = rows[5]?.dim ?? STOP_DIM_OFF; vm.ach5Fade = rows[5]?.fade ?? 1;
     vm.ach5Icon = rows[5]?.icon ?? null; vm.ach5HasIcon = vm.ach5Icon !== null; vm.ach5NoIcon = vm.ach5Icon === null;
     vm.ach6Show = rows[6] !== undefined; vm.ach6Name = rows[6]?.name ?? ''; vm.ach6Desc = rows[6]?.desc ?? ''; vm.ach6Reward = rows[6]?.reward ?? '';
-    vm.ach6Done = rows[6]?.done ?? false; vm.ach6Border = rows[6]?.border ?? STOP_CARD_BORDER; vm.ach6Dim = rows[6]?.dim ?? STOP_DIM_OFF;
+    vm.ach6Done = rows[6]?.done ?? false; vm.ach6Border = rows[6]?.border ?? STOP_CARD_BORDER; vm.ach6Dim = rows[6]?.dim ?? STOP_DIM_OFF; vm.ach6Fade = rows[6]?.fade ?? 1;
     vm.ach6Icon = rows[6]?.icon ?? null; vm.ach6HasIcon = vm.ach6Icon !== null; vm.ach6NoIcon = vm.ach6Icon === null;
     vm.ach7Show = rows[7] !== undefined; vm.ach7Name = rows[7]?.name ?? ''; vm.ach7Desc = rows[7]?.desc ?? ''; vm.ach7Reward = rows[7]?.reward ?? '';
-    vm.ach7Done = rows[7]?.done ?? false; vm.ach7Border = rows[7]?.border ?? STOP_CARD_BORDER; vm.ach7Dim = rows[7]?.dim ?? STOP_DIM_OFF;
+    vm.ach7Done = rows[7]?.done ?? false; vm.ach7Border = rows[7]?.border ?? STOP_CARD_BORDER; vm.ach7Dim = rows[7]?.dim ?? STOP_DIM_OFF; vm.ach7Fade = rows[7]?.fade ?? 1;
     vm.ach7Icon = rows[7]?.icon ?? null; vm.ach7HasIcon = vm.ach7Icon !== null; vm.ach7NoIcon = vm.ach7Icon === null;
     vm.ach8Show = rows[8] !== undefined; vm.ach8Name = rows[8]?.name ?? ''; vm.ach8Desc = rows[8]?.desc ?? ''; vm.ach8Reward = rows[8]?.reward ?? '';
-    vm.ach8Done = rows[8]?.done ?? false; vm.ach8Border = rows[8]?.border ?? STOP_CARD_BORDER; vm.ach8Dim = rows[8]?.dim ?? STOP_DIM_OFF;
+    vm.ach8Done = rows[8]?.done ?? false; vm.ach8Border = rows[8]?.border ?? STOP_CARD_BORDER; vm.ach8Dim = rows[8]?.dim ?? STOP_DIM_OFF; vm.ach8Fade = rows[8]?.fade ?? 1;
     vm.ach8Icon = rows[8]?.icon ?? null; vm.ach8HasIcon = vm.ach8Icon !== null; vm.ach8NoIcon = vm.ach8Icon === null;
     vm.ach9Show = rows[9] !== undefined; vm.ach9Name = rows[9]?.name ?? ''; vm.ach9Desc = rows[9]?.desc ?? ''; vm.ach9Reward = rows[9]?.reward ?? '';
-    vm.ach9Done = rows[9]?.done ?? false; vm.ach9Border = rows[9]?.border ?? STOP_CARD_BORDER; vm.ach9Dim = rows[9]?.dim ?? STOP_DIM_OFF;
+    vm.ach9Done = rows[9]?.done ?? false; vm.ach9Border = rows[9]?.border ?? STOP_CARD_BORDER; vm.ach9Dim = rows[9]?.dim ?? STOP_DIM_OFF; vm.ach9Fade = rows[9]?.fade ?? 1;
     vm.ach9Icon = rows[9]?.icon ?? null; vm.ach9HasIcon = vm.ach9Icon !== null; vm.ach9NoIcon = vm.ach9Icon === null;
     vm.ach10Show = rows[10] !== undefined; vm.ach10Name = rows[10]?.name ?? ''; vm.ach10Desc = rows[10]?.desc ?? ''; vm.ach10Reward = rows[10]?.reward ?? '';
-    vm.ach10Done = rows[10]?.done ?? false; vm.ach10Border = rows[10]?.border ?? STOP_CARD_BORDER; vm.ach10Dim = rows[10]?.dim ?? STOP_DIM_OFF;
+    vm.ach10Done = rows[10]?.done ?? false; vm.ach10Border = rows[10]?.border ?? STOP_CARD_BORDER; vm.ach10Dim = rows[10]?.dim ?? STOP_DIM_OFF; vm.ach10Fade = rows[10]?.fade ?? 1;
     vm.ach10Icon = rows[10]?.icon ?? null; vm.ach10HasIcon = vm.ach10Icon !== null; vm.ach10NoIcon = vm.ach10Icon === null;
     vm.ach11Show = rows[11] !== undefined; vm.ach11Name = rows[11]?.name ?? ''; vm.ach11Desc = rows[11]?.desc ?? ''; vm.ach11Reward = rows[11]?.reward ?? '';
-    vm.ach11Done = rows[11]?.done ?? false; vm.ach11Border = rows[11]?.border ?? STOP_CARD_BORDER; vm.ach11Dim = rows[11]?.dim ?? STOP_DIM_OFF;
+    vm.ach11Done = rows[11]?.done ?? false; vm.ach11Border = rows[11]?.border ?? STOP_CARD_BORDER; vm.ach11Dim = rows[11]?.dim ?? STOP_DIM_OFF; vm.ach11Fade = rows[11]?.fade ?? 1;
     vm.ach11Icon = rows[11]?.icon ?? null; vm.ach11HasIcon = vm.ach11Icon !== null; vm.ach11NoIcon = vm.ach11Icon === null;
     vm.achShow = true;
   }

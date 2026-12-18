@@ -526,11 +526,21 @@ const PAWN_SCALE: number = 3; // owner: the pawns read about 3 times too small a
 const PAWN_COIN_SCALE: number = 2.2; // the coin is a base slightly wider than the pedestal: 0.55 m across, 0.044 m thick
 const PAWN_YAW_DEG: number = 90; // Studio's 180 degree import turn leaves the pawn facing -X, as the ogre; a quarter turn faces the camera
 const PAWN_LIFT_M: number = 0.02 * PAWN_COIN_SCALE; // a bribing pawn stands on its coin (0.02 m thick at scale 1)
-const PAWN_LOCAL_X0: number = 0.07; // tile-local x (m) of color 0's pawn, the others follow every PAWN_LOCAL_DX toward the vat end. Body half-width 0.295: clear of the creature pad (-1.7), the castle (-1.7) and the ogre (-0.95, about -1.65..-0.25 at scale 1.6), and four seats end at 1.37, well short of the vat liquid (1.79); color 5 only just touches it
+const PAWN_LOCAL_X0: number = 0.07; // lowest tile-local x (m) a pawn centre may take. Body half-width 0.295: clear of the creature pad (-1.7), the castle (-1.7) and the ogre (-0.95, about -1.65..-0.25 at scale 1.6)
+const PAWN_LOCAL_X1: number = 1.52; // highest tile-local x of a pawn centre: six pawns at PAWN_LOCAL_DX span exactly X0..X1, just touching the vat liquid (1.79)
+const PAWN_LOCAL_CX: number = 0.23; // x of a lone pawn (and the middle of a small group): the tile middle is 0, but the ogre (scale 2, quarter turn) reaches to -0.07, so 0.23 is the nearest the 0.295 m body stays clear of it
 const PAWN_LOCAL_DX: number = 0.29; // zigzag: neighbours are 0.29 along x and 2 x PAWN_ROW_DZ across, 0.595 m apart (coin 0.55 m), same-row seats 0.58 m apart
 const PAWN_TOWARD_CAMERA_M: number = 0; // world +Z centre of the two rows; the tile is 1 m deep, so the rows sit at +-PAWN_ROW_DZ about its middle
 const PAWN_ROW_DZ: number = 0.26; // even colors stand in the front row (+Z, toward the camera), odd colors in the rear row (-Z); not mirrored with the tile. Edges reach 0.52 (body) and 0.535 (coin), a hair into the 0.1 m gap between tiles
 const PAWN_GLIDE_S: number = 0.3; // seconds to glide when the seat's tile or spot changed (a hop of the 2D move retargets from where the pawn is)
+
+/** Tile-local spot of the pawn with `rank` (0-based, by seat color) among `count` pawns on one tile: a lone pawn stands at (PAWN_LOCAL_CX, 0); a group zigzags (even ranks front row, odd rear) with x spaced PAWN_LOCAL_DX about PAWN_LOCAL_CX, shifted so it stays inside PAWN_LOCAL_X0..PAWN_LOCAL_X1. */
+function pawnSpot(count: number, rank: number): {x: number; z: number} {
+  if (count <= 1) return {x: PAWN_LOCAL_CX, z: 0};
+  const half = ((count - 1) / 2) * PAWN_LOCAL_DX;
+  const mid = Math.max(PAWN_LOCAL_X0 + half, Math.min(PAWN_LOCAL_X1 - half, PAWN_LOCAL_CX));
+  return {x: mid + (rank - (count - 1) / 2) * PAWN_LOCAL_DX, z: rank % 2 === 0 ? PAWN_ROW_DZ : -PAWN_ROW_DZ};
+}
 
 /** Seat color `i`'s pawn template, created only when a spawn is attempted (never at module load, the asset may not exist yet). Studio needs a string literal in each TemplateAsset. */
 function pawnTemplate(i: number): TemplateAsset {
@@ -1974,6 +1984,13 @@ export class DcGameComponent extends Component {
   private matchPawns(dt: number): void {
     const aspect = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
     let anyOut = false;
+    // Occupancy: the tile slot each placeable pawn stands on (-1 = parked); a pawn's spot depends on how many share its tile and its rank among them.
+    const slotOf: number[] = [];
+    for (let c = 0; c < PAWN_COLORS; c++) {
+      const w = this.pawnWant[c];
+      const s = w === undefined || w.space >= this.boardLen ? -1 : spaceToSlot(this.boardLen, w.space);
+      slotOf.push(w === undefined || s < 0 || !this.slotTileUp(s) || this.pawnPiece(c).pawn === null ? -1 : s);
+    }
     for (let c = 0; c < PAWN_COLORS; c++) {
       const pc = this.pawnPiece(c);
       const want = this.pawnWant[c];
@@ -1995,9 +2012,17 @@ export class DcGameComponent extends Component {
       if (want.bribe && pc.coin === null) this.spawnCoin(c).catch(() => undefined);
       const t = tileSlotTransform(aspect, slot);
       const yaw = t.flipped ? Math.PI : 0;
-      const lx = PAWN_LOCAL_X0 + PAWN_LOCAL_DX * c;
+      let count = 0;
+      let rank = 0;
+      for (let k = 0; k < PAWN_COLORS; k++) {
+        if (slotOf[k] !== slot) continue;
+        count++;
+        if (k < c) rank++;
+      }
+      const spot = pawnSpot(count, rank);
+      const lx = spot.x;
       const goalX = t.x + lx * Math.cos(yaw);
-      const goalZ = t.z - lx * Math.sin(yaw) + PAWN_TOWARD_CAMERA_M + (c % 2 === 0 ? PAWN_ROW_DZ : -PAWN_ROW_DZ);
+      const goalZ = t.z - lx * Math.sin(yaw) + PAWN_TOWARD_CAMERA_M + spot.z;
       const floorY = TILE_Y + MENU_FLOOR_Y;
       const coinOn = want.bribe && pc.coin !== null;
       const y = floorY + (coinOn ? PAWN_LIFT_M : 0);
