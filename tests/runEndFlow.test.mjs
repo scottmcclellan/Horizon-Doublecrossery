@@ -209,7 +209,7 @@ test('the end-panel label logic: Next board needs runCanAdvance and a run; both 
   assert.equal(trues.length, 1, trues.join(' | '));
   assert.ok(src.indexOf('this.runCanAdvance = humanWon') > src.indexOf('this.run = runMatchResult('));
   // runOnEnd runs from afterStep before render() on the same call, so the label cannot be computed ahead of it
-  const i = src.indexOf('this.runOnEnd(result.humanWon)');
+  const i = src.indexOf('this.settleBoard(result.humanWon)');
   assert.ok(i > 0 && src.indexOf('this.render();', i) > i);
   // ... but the whole of runOnEnd's body is guarded by the noteLessonPlayed try/catch only when it is wrapped
   const body = src.slice(src.indexOf('private runOnEnd('), src.indexOf('private runAdvance('));

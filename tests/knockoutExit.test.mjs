@@ -59,14 +59,16 @@ test('source: exitOut conditions, settlement once, ended set', () => {
   assert.match(HUD, /const humanOut = exitOut && m\.event\.type === 'knocked_out' && m\.event\.seat === match\.humanSeat;/);
   assert.match(HUD, /if \(humanOut\) p\.exit = true;/);
   assert.match(HUD, /if \(!humanOut && \(p === null \|\| p\.battle === null\)\) \{/, 'no sound for the knockout event itself');
-  assert.match(HUD, /if \(exitOut && this\.popups\.some\(\(x\) => x\.exit === true\)\) \{\s*[^\n]*\n\s*this\.ended = true;\s*console\.log\([^\n]*\);\s*this\.runOnEnd\(false\);\s*\}/);
-  assert.equal((HUD.match(/this\.runOnEnd\(false\)/g) ?? []).length, 1);
-  assert.equal((HUD.match(/this\.runOnEnd\(/g) ?? []).length, 2, 'this path and the normal game_over path only');
+  assert.match(HUD, /if \(exitOut && this\.popups\.some\(\(x\) => x\.exit === true\)\) \{\s*[^\n]*\n\s*this\.ended = true;\s*console\.log\([^\n]*\);\s*this\.settleBoard\(false\);\s*\}/);
+  assert.equal((HUD.match(/this\.settleBoard\(false\)/g) ?? []).length, 1);
+  assert.equal((HUD.match(/this\.settleBoard\(/g) ?? []).length, 2, 'this path and the normal game_over path only');
+  // runOnEnd is reached only through settleBoard, at once; the drain afterwards only awards the five tracker achievements
+  assert.equal((HUD.match(/this\.runOnEnd\(/g) ?? []).length, 1, 'settleBoard only; drainWinChance no longer settles the run');
   // the normal path is guarded by the same flag, so a later game_over cannot settle again
   assert.match(HUD, /if \(result !== null && !this\.ended\) \{/);
   // the exit block sits before the normal end block and before saveStep (ended skips the snapshot write)
-  const iExit = HUD.indexOf('this.runOnEnd(false);');
-  const iNormal = HUD.indexOf('this.runOnEnd(result.humanWon);');
+  const iExit = HUD.indexOf('this.settleBoard(false);');
+  const iNormal = HUD.indexOf('this.settleBoard(result.humanWon);');
   const iSave = HUD.indexOf('if (!this.ended) this.saveStep(match);');
   assert.ok(iExit > 0 && iExit < iNormal && iNormal < iSave);
   assert.match(HUD, /exit\?: boolean;/);
@@ -79,10 +81,11 @@ test('source: popup is not dismissed by tap or fast pace; sounds', () => {
   assert.match(HUD, /const exitPop = pop !== undefined && !battling && pop\.exit === true;/);
   assert.match(HUD, /if \(exitPop\) \{\s*\/\/[^\n]*\n\s*if \(this\.endSoundedFor !== match\) \{\s*this\.endSoundedFor = match;\s*dcFeedback\('runLost'\);\s*\}\s*\} else \{\s*dcFeedback\('popupOpen'\);/);
   assert.match(HUD, /vm\.showPopupExit = exitPop;/);
-  assert.match(HUD, /function runGemsText\(run: RunState\): string \{\s*return `Gems earned \$\{run\.gemsEarned \+ favorGems\(run\.favors\)\}`;/);
+  assert.match(HUD, /function runGemsText\(run: RunState\): string \{\s*return `Gems earned \$\{run\.gemsEarned \+ favorGems\(run\.favors\) \+ run\.achGems\}`;/);
   assert.match(HUD, /\? \(this\.run !== null \? runGemsText\(this\.run\) : 'Your run is over'\)/, 'popup tap strip shows the gems line');
   // payout sound only fires from the end panel, which a null matchResult never shows
-  assert.match(HUD, /const endShown = this\.ended && result !== null && /);
+  assert.match(HUD, /const endShown = this\.ended && result !== null && this\.popups\.length === 0 && /, 'the end panel no longer waits for the win-chance drain');
+  assert.ok(!/const endShown = [^\n]*endDrain/.test(HUD), 'endDrain is not part of the end-panel condition');
   assert.match(HUD, /const BUILD_STAMP = '\d{4}-\d{2}-\d{2}-[a-z]+-\d+';/);
 });
 
@@ -100,8 +103,8 @@ test('source: both exits reset state (popups cleared by goToMenu and startMatch;
   assert.match(start, /this\.render\(\);/, 'render recomputes showPopupExit from the (empty) popup list');
   // the settlement clears the saved run: lost run status writes profile with no run and no snapshot
   assert.match(HUD, /this\.profile = profileAfterRun\(this\.profile, this\.run\);\s*this\.writeSave\(null, null\);/);
-  assert.match(HUD, /private tapEndMenu\(\): void \{\s*if \(!this\.ended \|\| this\.stopOn \|\| this\.mapOn\) return;\s*this\.goToMenu\(\);/);
-  assert.match(HUD, /private tapPlayAgain\(\): void \{\s*if \(!this\.ended \|\| this\.stopOn \|\| this\.mapOn\) return;/);
+  assert.match(HUD, /private tapEndMenu\(\): void \{\s*if \(!this\.ended \|\| this\.endDrain !== null \|\| this\.stopOn \|\| this\.mapOn\) return;\s*this\.goToMenu\(\);/);
+  assert.match(HUD, /private tapPlayAgain\(\): void \{\s*if \(!this\.ended \|\| this\.endDrain !== null \|\| this\.stopOn \|\| this\.mapOn\) return;/);
 });
 
 test('xaml: banner and plain knocked-out layouts, each with two exit buttons after the popup scrim, gated by showPopupExitArt / showPopupExitPlain', () => {

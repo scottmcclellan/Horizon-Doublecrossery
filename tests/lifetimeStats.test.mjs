@@ -733,7 +733,8 @@ test('foldMatchIntoRun: lessonRun is set by the lesson board and stays set; othe
 
 test('a save holding a retired skin (owned or equipped, profile and run) drops it, falls back to basic, and changes no gems', () => {
   assert.deepEqual([...RETIRED_PAWN_SKIN_IDS], ['wyrm', 'goblin', 'ogre', 'tower']);
-  assert.deepEqual(PAWN_SKINS.map((s) => s.id), ['basic']);
+  for (const id of RETIRED_PAWN_SKIN_IDS) assert.ok(!PAWN_SKINS.some((s) => s.id === id), `${id} is not on sale`);
+  assert.equal(PAWN_SKINS[0].id, 'basic');
   for (const id of RETIRED_PAWN_SKIN_IDS) {
     const profile = { ...FULL_PROFILE, gems: 31, ownedPawnSkinIds: [id], pawnSkinId: id };
     const run = { ...createRun(5, { pawnSkinId: id, ownedPawnSkinIds: [id] }), gems: 17 };
@@ -820,4 +821,39 @@ test('defaultSave carries the zeroed lifetime stats', () => {
   assert.equal(decodeSave('').data.profile.earnedAchievements, '');
   const c = createRunFromProfile(1, defaultProfile());
   assert.deepEqual([c.siegesTried, c.siegeWinBoards, c.dxHits, c.castles, c.ogres, c.tollsPaid, c.feedAll, c.flawless, c.lessonRun, c.playSecs], [0, 0, 0, 0, 0, 0, true, true, false, 0]);
+});
+
+// ---------- achGems (achievement gems tallied in a run) ----------
+
+test('achGems: a run save with the old 10 counters loads with achGems 0; a new save round-trips achGems; the top-level run array is still 20 long', () => {
+  const run = { ...createRun(5), gems: 40, achGems: 37, playSecs: 9 };
+  const text = encodeSave(saveFromRun(FULL_PROFILE, run, null));
+  const o = unseal(text);
+  assert.equal(o.r.length, 20, 'top-level run array unchanged');
+  assert.equal(o.r[19].length, 11, 'achGems is the 11th counter');
+  assert.equal(o.r[19][10], 37);
+  assert.equal(decodeSave(text).data.run.achGems, 37, 'round trip');
+  assert.deepEqual(decodeSave(encodeSave(decodeSave(text).data)).data.run, decodeSave(text).data.run, 're-encodes to the same run');
+  // an old save: the counters array has 10 entries
+  const old = unseal(text);
+  old.r[19] = old.r[19].slice(0, 10);
+  const d = decodeSave(seal(old));
+  assert.equal(d.ok, true);
+  assert.notEqual(d.data.run, null);
+  assert.equal(d.data.run.achGems, 0, 'old save: 0');
+  assert.equal(d.data.run.playSecs, 9, 'the other counters are kept');
+  assert.equal(d.data.run.gems, 40);
+  // an older save still (no counters at all) also gives 0
+  const older = unseal(text);
+  older.r[19] = 0;
+  assert.equal(decodeSave(seal(older)).data.run.achGems, 0);
+  // bad values are refused
+  for (const bad of [-1, 1.5, 'x', 1e12]) {
+    const b = unseal(text);
+    b.r[19][10] = bad;
+    const dd = decodeSave(seal(b));
+    assert.ok(!dd.ok || dd.data.run === null, `achGems ${bad} is refused`);
+  }
+  assert.equal(createRun(1).achGems, 0, 'a fresh run starts at 0');
+  assert.equal(createRunFromProfile(1, { ...defaultProfile(), gems: 50 }).achGems, 0);
 });

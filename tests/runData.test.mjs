@@ -76,8 +76,8 @@ test('pawn skin ids are unique and the default is free', () => {
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(PAWN_SKINS[0].id, 'basic');
   assert.equal(PAWN_SKINS[0].price, 0);
-  // wyrm, goblin, ogre and tower were retired 2026-12-17; custom hero avatars come later
-  assert.deepEqual(ids, ['basic']);
+  // wyrm, goblin, ogre and tower were retired 2026-12-17; the custom hero avatars replaced them (design-docs/ACHIEVEMENTS.md section D)
+  assert.deepEqual(ids, ['basic', 'rogue', 'knight', 'monk', 'merchant', 'brute', 'scout', 'warlord', 'hunter']);
   for (const id of ['wyrm', 'goblin', 'ogre', 'tower']) assert.ok(RETIRED_PAWN_SKIN_IDS.includes(id) && !ids.includes(id), `${id} is retired`);
 });
 

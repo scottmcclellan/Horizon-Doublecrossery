@@ -33,14 +33,14 @@ import {DcBoardCamPoseEvent, DcBoardLenEvent, DcIntroAbortEvent, DcIntroCaptionE
 import type {DcSaveLoadedPayload, DcStartScrimmagePayload} from './DcMenu';
 import {GAME_DATA, feeOf, minLeft} from './core/data';
 import {carryWorth, netWorth, seatMod, unitBonus} from './core/rules';
-import {RUN_ECONOMY, BOSS_PACK, bossArtKeyFor, bossNameFor, bossPowerText, LESSON_DONE_LINE, LESSON_SEED,LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeAchievements, mergeItemIds, profileAfterRun, profileBuyItem, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
-import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, stepAi, whoActs} from './core/matchController';
-import type {Match, MatchEvent} from './core/matchController';
+import {RUN_ECONOMY, BOSS_PACK, bossArtKeyFor, bossNameFor, bossPowerText, LESSON_DONE_LINE, LESSON_SEED,LESSON_WELCOME_CARD, Lesson, createLessonMatch, createRunFromProfile, decodeSave, defaultProfile, encodeSave, itemLevel, itemMaxLevel, itemPrice, matchSkills, mergeAchievements, mergeItemIds, profileAfterRun, profileBuyItem, profileBuyPawnSkin, skinLocked, restoreMatch, saveFromRun, snapshotMatch, stepLessonRival} from './core/runData';
+import {applyHuman, createMatch, drainEvents, humanOptions, matchResult, startWinChance, stepAi, whoActs} from './core/matchController';
+import type {Match, MatchEvent, WinChanceHistory, WinChanceJob} from './core/matchController';
 import {BOSS_CARD_FALLBACK_KEY, buildMatchView, cardSpriteKeyIn, chamberNameAt} from './core/matchView';
 import type {MatchView, SpaceView} from './core/matchView';
 import {MoveAnimator, moveTiming, planHops, viewWithPawnAt} from './core/moveSteps';
 import type {Hop, MoveRecord} from './core/moveSteps';
-import {BOSS_RESTRICTIONS, COIN_PURSE, addRunPlaySecs, bossTileKeyForName, buildsFromEvents, foldMatchIntoRun, goldGainFromEvents, profileAddMatchStats, profileAddPlaySecs, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leanPursesCut, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
+import {BOSS_RESTRICTIONS, COIN_PURSE, achievementDef, awardAchievements, evaluateMatchAchievements, evaluateRunAchievements, expandWinChance, addRunPlaySecs, bossTileKeyForName, buildsFromEvents, foldMatchIntoRun, goldGainFromEvents, profileAddMatchStats, profileAddPlaySecs, PAWN_SKINS, PERMANENT_ITEMS, RUN_BOARD_COUNT, bossRestrictionIdsFor, branchBoardLen, branchDifficulty, buyCoinPurse, buyPowerUp, chooseNode, favorGems, goldAfterWin, leanPursesCut, leaveStop, matchResult as runMatchResult, matchSetup, ownKnockouts, runConfig, runMap, runNext, runNode, stopHeader, stopOffers} from './core/runData';
 import type {BranchNode, LessonCard, MatchSnapshot, OfferEntry, Profile, RunConfig, RunState, StopOffer} from './core/runData';
 import type {RivalSkill} from './core/data';
 import type {GameState, Intent, LegalIntent, Seat} from './core/types';
@@ -52,12 +52,14 @@ import type {TutorialSession} from './core/tutorial/session';
 
 /** The one place that sets the lesson card gates: both layout flags always follow showLessonCard, so a clear can never leave a card stuck. */
 function runGemsText(run: RunState): string {
-  return `Gems earned ${run.gemsEarned + favorGems(run.favors)}`;
+  return `Gems earned ${run.gemsEarned + favorGems(run.favors) + run.achGems}`; // the total ends the text: board gems, Favors and every achievement gem awarded during the run
 }
 /** The second reward item: the gems that unspent Favors turned into (part of the number above), '' when none were converted. */
 function runFavorGemsText(run: RunState): string {
   const n = favorGems(run.favors);
-  return n > 0 ? `${n} from unspent Favors` : '';
+  const a = run.achGems;
+  const parts = [n > 0 ? `${n} from unspent Favors` : '', a > 0 ? `${a} from achievements` : ''].filter((t) => t !== '');
+  return parts.join(', ');
 }
 
 function setLessonCard(vm: DcHudViewModel, cardUp: boolean, card: LessonCard | null): void {
@@ -102,7 +104,16 @@ function boardOneVariant(run: RunState | null, forceLesson: boolean = false): Ma
 export const LESSON_ENABLED = true;
 /** Safety: if DcGameComponent's board intro has not reported done after this long, the HUD shows itself and the match proceeds. */
 const INTRO_HUD_TIMEOUT_S = 13;
-const BUILD_STAMP = '2026-12-17-art-42';
+/** Win-chance sampling: rollouts stepped per frame, and how many estimates may wait at once (a round skipped past that leaves a gap, so the history is judged incomplete). */
+const WIN_CHANCE_ROLLOUTS_PER_FRAME = 1;
+/** Rollouts per frame while nothing animates (the board is idle), and per frame when the board is over and the queue drains before the end panel. */
+const WIN_CHANCE_ROLLOUTS_IDLE = 3;
+const WIN_CHANCE_DRAIN_PER_FRAME = 6;
+/** Hard stop for the end-of-board drain: worst case 30 rounds x 60 rollouts / 6 = 300 frames; past it the trackers are skipped and the history is marked incomplete. */
+const WIN_CHANCE_DRAIN_MAX_FRAMES = 300;
+/** Older queued estimates finished at once when a mid-board save is written (more would stall the frame); anything left shows as a gap on resume and skips the trackers. */
+const WIN_CHANCE_SAVE_FLUSH_MAX = 2;
+const BUILD_STAMP = '2026-12-17-art-46';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -4496,6 +4507,22 @@ export class DcHud extends Component {
   private boardOgres: number = 0;
   /** Seconds of active play not yet added to the run and profile (whole seconds move over). */
   private playFrac: number = 0;
+  /** Win-chance history of the board being played, as saved rows [round, percent per seat...]; null = not tracked (lesson, resumed without one) so the tracker achievements are skipped. */
+  private winRows: number[][] | null = null;
+  /** Estimates waiting to finish (one is stepped a few rollouts per frame) and the last round one was queued for. */
+  private winJobs: {round: number; job: WinChanceJob}[] = [];
+  private winQueuedRound: number = 0;
+  /** The board is over and settled (result, run, non-tracker achievements, end panel shown) but its win-chance queue is still draining in the background: only the five tracker achievements and the buttons that leave the board wait for it. */
+  private endDrain: {humanWon: boolean; frames: number; match: Match} | null = null;
+  /** The match whose end was already settled: a second settleBoard for it does nothing (no second run settle, no restarted drain clock). */
+  private settledMatch: Match | null = null;
+  /** True when a round is missing from the history (drain timed out, or a resume lost queued rounds): the tracker achievements are skipped. */
+  private winIncomplete: boolean = false;
+  /** The same history as samples (chances 0..1), kept after the match ends for the win-chance chart; null when not tracked. Read-only for others. */
+  public winChanceHistory: WinChanceHistory | null = null;
+  /** Swings the person made in the current turn, and whether a second one ever happened this match (Double Swing). Not saved. */
+  private swingsThisTurn: number = 0;
+  private doubleSwing: boolean = false;
   /** Index of the last siege victory painting shown, so the same one never appears twice in a row (display only; not the game RNG). */
   private lastHeroIdx: number = -1;
   private lastBribeHeroIdx: number = -1;
@@ -4822,6 +4849,15 @@ export class DcHud extends Component {
       this.match = restored ?? (diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players}));
     }
     this.roundSeen = this.match.game.round;
+    this.winRows = this.lesson === null && restored === null ? [] : null;
+    this.winJobs = [];
+    this.winQueuedRound = 0;
+    this.endDrain = null;
+    this.settledMatch = null;
+    this.winIncomplete = false;
+    this.winChanceHistory = this.winRows !== null ? [] : null;
+    this.swingsThisTurn = 0;
+    this.doubleSwing = false;
     this.bossIntroPending = this.lesson === null && variant !== null && this.run !== null && runNode(this.run).boss && this.match.step === 0; // a boss board resumed after turns were taken is not introduced again
     console.log(`[DcMenu] start ${variant !== null ? variant.label : 'scrimmage'} players=${players} seed=${this.seed}`);
     this.ticker = 'Match starting';
@@ -4918,6 +4954,7 @@ export class DcHud extends Component {
     console.log(`[DcTutorial] exit reason=${reason}`);
     // finished or skipped counts as handled for the first-launch offer; leaving mid-lesson does not
     if (reason !== 'exit' || t.view().finished) markTutorialHandled();
+    if (t.view().finished && this.grantAchievements(['ropes'], false) > 0) this.writeSave(this.pendingRun, this.pendingMatch); // Learned the Ropes: no banner (the menu follows at once)
     this.goToMenu();
     return true;
   }
@@ -5332,7 +5369,7 @@ export class DcHud extends Component {
     vm.popupTitle = pop !== undefined ? pop.title : '';
     vm.popupBody = pop !== undefined ? pop.body : '';
     vm.popupTap = exitPop
-      ? (this.run !== null ? runGemsText(this.run) : 'Your run is over')
+      ? (this.run !== null ? runGemsText(this.run) : 'Your run is over') + (this.endDrain !== null ? ' - Calculating who was favored...' : '')
       : this.popups.length > 1 ? `Tap to continue (${this.popups.length - 1} more)` : 'Tap to continue';
     const heroKey = pop !== undefined ? pop.heroKey : null;
     const heroArt = heroKey !== null ? dcTexture(heroKey) : null; // any hero key that resolves to a texture; one that does not falls back to the plain variant
@@ -5377,6 +5414,7 @@ export class DcHud extends Component {
       vm.runEndLine = run.status === 'won'
         ? `You defeated ${rivals.join(' and ')}`
         : result.winner === null ? `Nobody took board ${run.boardIndex} of ${total}` : `${winnerName} took board ${run.boardIndex} of ${total}`;
+      if (this.endDrain !== null) vm.runEndLine += ' Calculating who was favored...';
       vm.runEndBoards = `Boards cleared ${cleared} of ${total}`;
       vm.runEndGems = runGemsText(run);
       const favorGemsText = runFavorGemsText(run);
@@ -5393,7 +5431,7 @@ export class DcHud extends Component {
       vm.endArtShow = endBanner !== null;
       vm.endPlainShow = endBanner === null;
       vm.endTitle = result.winner === null ? 'No winner' : result.humanWon ? 'You win!' : `${winnerName} wins`;
-      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.runCanAdvance && this.run !== null ? ` Board ${Math.min(runBoardTotal(this.run), this.run.boardIndex + 1)} of ${runBoardTotal(this.run)} is next. You carry ${Math.max(1, this.run.gold) + itemLevel(this.run, 'deep-pockets') - leanPursesCut(this.run)} gold to the next board${leanPursesCut(this.run) > 0 ? `, after Lean Purses takes ${leanPursesCut(this.run)}` : ''}.` : '');
+      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.endDrain !== null ? ' Calculating who was favored...' : '') + (this.runCanAdvance && this.run !== null ? ` Board ${Math.min(runBoardTotal(this.run), this.run.boardIndex + 1)} of ${runBoardTotal(this.run)} is next. You carry ${Math.max(1, this.run.gold) + itemLevel(this.run, 'deep-pockets') - leanPursesCut(this.run)} gold to the next board${leanPursesCut(this.run) > 0 ? `, after Lean Purses takes ${leanPursesCut(this.run)}` : ''}.` : '');
       const lines = view.seats.map((s) => `${s.name}  ${s.isOut ? 'Out' : s.goldText}  ${s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`}`);
       vm.endL0 = lines[0] ?? '';
       vm.endL1 = lines[1] ?? '';
@@ -5607,6 +5645,12 @@ export class DcHud extends Component {
     const owned = e.skin ? e.id === 'basic' || p.ownedPawnSkinIds.includes(e.id) : level >= maxLevel;
     const nextPrice = e.skin ? e.price : itemPrice(e.id, level + 1);
     const equipped = e.skin && owned && p.pawnSkinId === e.id;
+    const lockedBy = e.skin ? PAWN_SKINS.find((x) => x.id === e.id)?.unlockedBy : undefined;
+    if (e.skin && lockedBy !== undefined && skinLocked(p, e.id)) {
+      const need = achievementDef(lockedBy)?.name ?? lockedBy;
+      // the row label only shows on a Buy plate or an owned row, so the lock line goes in the description slot, in place of the buy action
+      return {name: e.name, desc: `Earn ${plain(need)} to unlock`, price: '', priceShow: false, border: STOP_CARD_BORDER, dim: STOP_DIM_ON, buy: false, owned: false, label: ''};
+    }
     const buy = e.skin ? (!owned && p.gems >= e.price) || (owned && !equipped) : !owned && p.gems >= nextPrice;
     const showOwned = e.skin ? equipped : owned;
     return {
@@ -5670,11 +5714,9 @@ export class DcHud extends Component {
     if (!e.skin) {
       next = profileBuyItem(p, e.id);
       spent = next === null ? 0 : p.gems - next.gems;
-    } else if (e.id === 'basic' || p.ownedPawnSkinIds.includes(e.id)) {
-      if (p.pawnSkinId !== e.id) next = {...p, pawnSkinId: e.id};
-    } else if (p.gems >= e.price) {
-      next = {...p, gems: p.gems - e.price, ownedPawnSkinIds: [...p.ownedPawnSkinIds, e.id], pawnSkinId: e.id};
-      spent = e.price;
+    } else {
+      next = profileBuyPawnSkin(p, e.id); // null for a locked, too-dear or already equipped avatar
+      spent = next === null ? 0 : p.gems - next.gems;
     }
     if (next === null) return;
     this.profile = next;
@@ -6490,6 +6532,12 @@ export class DcHud extends Component {
         if (m.event.dice.length > 1) this.tickerSub = `${m.event.dice.join(' + ')} = ${m.event.total}`;
       }
       if (m.event.type === 'siege' && m.event.win && m.event.seat === match.humanSeat) this.boardSiegeWins += 1;
+      if (m.event.type === 'moved' && m.event.via === 'swing' && m.event.seat === match.humanSeat) {
+        this.swingsThisTurn += 1;
+        if (this.swingsThisTurn >= 2) this.doubleSwing = true;
+      } else if (m.event.type === 'turn_ended') {
+        this.swingsThisTurn = 0;
+      }
       if (this.tut === null) {
         this.boardGold += goldGainFromEvents([m.event], match.humanSeat);
         const built = buildsFromEvents([m.event], match.humanSeat);
@@ -6526,6 +6574,7 @@ export class DcHud extends Component {
       this.roundSeen = match.game.round;
       dcFeedback('roundStart');
     }
+    this.queueWinChance(match); // a new round: its estimate is queued from the state right now (never throws)
     drainEvents(match);
     if (crossHeld) this.lessonAfterPopup();
     this.warnLastRounds(match);
@@ -6540,14 +6589,14 @@ export class DcHud extends Component {
       // the normal end path for a lost board, once: the flag stops any later game_over from settling again and holds the rival steps
       this.ended = true;
       console.log(`[DcMatch] person knocked out, run settled as lost steps=${match.step}`);
-      this.runOnEnd(false);
+      this.settleBoard(false);
     }
     const result = matchResult(match);
     if (result !== null && !this.ended) {
       this.ended = true;
       const winner = result.winner !== null ? (match.game.players[result.winner]?.name ?? '?') : 'none';
       console.log(`[DcMatch] ended winner=${winner} reason=${result.reason} steps=${match.step}`);
-      this.runOnEnd(result.humanWon);
+      this.settleBoard(result.humanWon);
     }
     if (!this.ended) this.saveStep(match);
     this.render();
@@ -6596,6 +6645,163 @@ export class DcHud extends Component {
     if (this.run !== null && this.run.status === 'playing') this.run = addRunPlaySecs(this.run, whole);
   }
 
+  /** Queues this round's estimate (a copy of the state now) when the round has no sample yet. One per round, bounded by the board's round cap: memory is at most maxRounds + 1 state copies (about 20 on a run board, tens of KB each, normally only the few that have not finished). */
+  private queueWinChance(match: Match): void {
+    if (this.winRows === null || this.ended || this.tut !== null || this.lesson !== null) return;
+    const g = match.game;
+    if (g.step === 'over' || g.round <= this.winQueuedRound) return;
+    if (g.config.maxRounds > 0 && this.winJobs.length > g.config.maxRounds) return; // cannot happen with one job per round; keeps the bound explicit
+    this.winQueuedRound = g.round; // set first: a round whose estimate fails to start is not retried
+    try {
+      this.winJobs.push({round: g.round, job: startWinChance(g, this.seed)});
+    } catch (e) {
+      if (!this.winIncomplete) console.log(`[DcWinChance] start failed ${e instanceof Error ? e.message : String(e)}; history incomplete`); // once per board
+      this.winIncomplete = true; // the board plays on; the five tracker achievements are skipped
+    }
+  }
+
+  /** Steps the oldest estimate by up to `budget` rollouts (spilling into the next ones when it finishes); a finished one becomes a history row. */
+  private stepWinJobs(budget: number): void {
+    const rows = this.winRows;
+    if (rows === null) return;
+    let left = budget;
+    while (left > 0 && this.winJobs.length > 0) {
+      const cur = this.winJobs[0]!;
+      const before = cur.job.completed;
+      cur.job.step(left);
+      left -= Math.max(1, cur.job.completed - before);
+      if (!cur.job.done) return;
+      this.winJobs.shift();
+      rows.push([cur.round, ...cur.job.result().map((c) => Math.max(0, Math.min(100, Math.round(c * 100))))]);
+      this.winChanceHistory = expandWinChance(rows);
+    }
+  }
+
+  /** Records one win-chance sample per round: 1 rollout per frame during play (3 while nothing animates), never a whole estimate in one frame. After the board ends the queue drains faster, then the end handling runs. */
+  private tickWinChance(): void {
+    const match = this.match;
+    const rows = this.winRows;
+    if (this.endDrain !== null) {
+      this.drainWinChance();
+      return;
+    }
+    if (match === null || rows === null || this.ended || this.tut !== null || this.lesson !== null || match.game.step === 'over') return;
+    this.queueWinChance(match);
+    const idle = this.anim === null && this.battle === null && this.rollHold === null && this.popups.length === 0;
+    try {
+      this.stepWinJobs(idle ? WIN_CHANCE_ROLLOUTS_IDLE : WIN_CHANCE_ROLLOUTS_PER_FRAME);
+    } catch (e) {
+      // an estimator error must never escape the tick: the failing job (still at the head) is dropped, the board plays on, the trackers are skipped
+      this.winJobs.shift();
+      if (!this.winIncomplete) console.log(`[DcWinChance] step failed ${e instanceof Error ? e.message : String(e)}; history incomplete`);
+      this.winIncomplete = true;
+    }
+  }
+
+  /** The board is over: the end handling (non-tracker achievements, run settle, end panel) runs at once, exactly once per match. Estimates still queued drain in the background (WIN_CHANCE_DRAIN_MAX_FRAMES at most) while the panel shows "Calculating who was favored..."; the five tracker achievements and the leaving buttons wait for that. */
+  private settleBoard(humanWon: boolean): void {
+    const match = this.match;
+    if (match !== null && this.settledMatch === match) return; // a second call neither settles again nor restarts the drain clock
+    this.settledMatch = match;
+    const pending = match !== null && this.winRows !== null && this.winJobs.length > 0;
+    if (pending && match !== null) {
+      this.endDrain = {humanWon, frames: 0, match};
+      console.log(`[DcWinChance] draining ${this.winJobs.length} rounds in the background`);
+    }
+    this.runOnEnd(humanWon);
+  }
+
+  private drainWinChance(): void {
+    const d = this.endDrain;
+    if (d === null) return;
+    if (this.match === null || this.match !== d.match) {
+      this.endDrain = null; // the board was left: no tracker award for a board nobody is looking at
+      this.winJobs = [];
+      return;
+    }
+    d.frames += 1;
+    try {
+      this.stepWinJobs(WIN_CHANCE_DRAIN_PER_FRAME);
+    } catch (e) {
+      console.log(`[DcWinChance] drain failed ${e instanceof Error ? e.message : String(e)}`);
+      this.winJobs = [];
+      this.winIncomplete = true;
+    }
+    if (this.winJobs.length > 0 && d.frames >= WIN_CHANCE_DRAIN_MAX_FRAMES) {
+      console.log(`[DcWinChance] drain timed out with ${this.winJobs.length} rounds left; history incomplete`);
+      this.winJobs = [];
+      this.winIncomplete = true;
+    }
+    if (this.winJobs.length > 0) return;
+    this.endDrain = null; // before the award: the buttons work again and the award runs once
+    try {
+      this.awardMatchAchievements(d.match, 'trackers');
+    } catch (e) {
+      console.log(`[DcAchievement] tracker award after drain failed ${e instanceof Error ? e.message : String(e)}`);
+    }
+    this.render();
+  }
+
+  /** Before a mid-board save: finishes up to WIN_CHANCE_SAVE_FLUSH_MAX estimates of rounds already past, so a resume does not lose them. */
+  private flushOlderWinJobs(match: Match): void {
+    let n = 0;
+    while (n < WIN_CHANCE_SAVE_FLUSH_MAX && this.winJobs.length > 0 && this.winJobs[0]!.round < match.game.round) {
+      try {
+        this.stepWinJobs(this.winJobs[0]!.job.total);
+      } catch (e) {
+        this.winJobs.shift();
+        if (!this.winIncomplete) console.log(`[DcWinChance] save flush failed ${e instanceof Error ? e.message : String(e)}; history incomplete`);
+        this.winIncomplete = true;
+      }
+      n += 1;
+    }
+  }
+
+  /** Awards the achievements in `ids` that were never earned (gems once), shows each as a popup and returns how many were new. The run in play holds the live gems, so it gets them too. */
+  private grantAchievements(ids: readonly string[], banner: boolean = true): number {
+    if (ids.length === 0) return 0;
+    const r = awardAchievements(this.profile, ids);
+    if (r.newlyEarned.length === 0) return 0;
+    this.profile = r.profile;
+    this.sessionEconomy = true;
+    if (this.run !== null && this.run.status === 'playing') this.run = {...this.run, gems: this.run.gems + r.gems, achGems: this.run.achGems + r.gems};
+    else if (this.run !== null) this.run = {...this.run, achGems: this.run.achGems + r.gems}; // a finished run: the profile already holds its gems, only the end panel's tally grows
+    else if (this.run === null && this.pendingRun !== null) this.pendingRun.gems += r.gems;
+    for (const a of r.newlyEarned) {
+      console.log(`[DcAchievement] earned ${a.id} +${a.gems}`);
+      if (!banner) continue;
+      const def = achievementDef(a.id);
+      const popup: Popup = {title: `Achievement: ${a.name} +${a.gems} gems`, body: def !== null ? def.text.replace('{lucky}', 'lucky').replace('{tough}', 'tough').replace('{rent}', 'toll') : '', battle: null, cardKey: null, heroKey: null};
+      const at = this.popups.findIndex((x) => x.exit === true); // the knockout popup stays last: it only offers the exits
+      if (at >= 0) this.popups.splice(at, 0, popup);
+      else this.popups.push(popup);
+    }
+    return r.newlyEarned.length;
+  }
+
+  /** Match-end achievements (scrimmage and run boards, wins and losses; never the guided tutorial). Outside a run the profile is saved here; a run saves right after in runOnEnd. */
+  private awardMatchAchievements(match: Match, part: 'all' | 'main' | 'trackers' = 'all'): void {
+    if (this.tut !== null) return;
+    try {
+      const lessonBoard = this.lesson !== null || this.variant?.lessonBoard === true;
+      // 'main' judges everything except the trackers (no history yet); 'trackers' only the five that need the finished history, once the drain is done
+      const history = part !== 'main' && this.winRows !== null && !this.winIncomplete ? expandWinChance(this.winRows) : null;
+      if (part === 'trackers' && history === null) return;
+      let ids = evaluateMatchAchievements(match.game, {humanSeat: match.humanSeat, history, doubleSwing: this.doubleSwing, runBoard: this.run !== null && this.variant !== null, lessonBoard});
+      if (part === 'trackers') ids = ids.filter((id) => ['comeback', 'odds', 'deadman', 'jaws', 'dominator'].includes(id));
+      const n = this.grantAchievements(ids);
+      if (n > 0 && part === 'trackers') {
+        // late award: the run state is already settled. A run in play saves its run (the gems went to the run too), a finished run already holds its gems in the profile (this award went to the profile only), no run saves the pending one
+        if (this.run === null) this.writeSave(this.pendingRun, this.pendingMatch);
+        else if (this.run.status === 'playing') this.saveRun();
+        else this.writeSave(null, null);
+      }
+      else if (n > 0 && this.run === null) this.writeSave(this.pendingRun, this.pendingMatch);
+    } catch (e) {
+      console.log(`[DcAchievement] match evaluation failed ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
   private onTick(ev: OnWorldUpdateEventPayload): void {
     const match = this.match;
     this.tapClock += ev.deltaTime;
@@ -6626,6 +6832,7 @@ export class DcHud extends Component {
       return;
     }
     this.tickPlaySecs(ev.deltaTime);
+    this.tickWinChance();
     if (this.payoutDelay >= 0) {
       this.payoutDelay -= ev.deltaTime;
       if (this.payoutDelay < 0 && this.match !== null && this.ended && !this.stopOn && !this.mapOn && (this.viewModel.showEnd || this.viewModel.runEndShow)) dcFeedback('payout');
@@ -6947,7 +7154,7 @@ export class DcHud extends Component {
   }
 
   private tapPlayAgain(): void {
-    if (!this.ended || this.stopOn || this.mapOn) return;
+    if (!this.ended || this.endDrain !== null || this.stopOn || this.mapOn) return;
     if (this.runCanAdvance && this.run !== null) {
       if (this.runAdvance()) return;
     } else if (this.run !== null && this.variant !== null) {
@@ -6973,6 +7180,15 @@ export class DcHud extends Component {
 
   /** A run match ended: record the result in the run state; on a win with the run still playing the end panel offers the next board. */
   private runOnEnd(humanWon: boolean): void {
+    if (this.match !== null) this.awardMatchAchievements(this.match, this.endDrain !== null ? 'main' : 'all'); // a pending drain (set by settleBoard) means the five trackers are awarded when it completes // scrimmage and run boards alike, before the run settles (the run holds the live gems)
+    if (humanWon && (this.lesson !== null || this.variant?.lessonBoard === true)) {
+      // the scripted lesson board was won (first run board or the Tutorial button): Learned the Ropes, with the usual popup
+      try {
+        if (this.grantAchievements(['ropes']) > 0 && this.run === null) this.writeSave(this.pendingRun, this.pendingMatch);
+      } catch (e) {
+        console.log(`[DcAchievement] ropes award failed ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
     const run = this.run;
     if (run === null) return;
     if (this.lesson !== null) {
@@ -7007,6 +7223,12 @@ export class DcHud extends Component {
         // the run is over: its gems and purchases move into the profile and the saved run is cleared
         this.profile = profileAfterRun(this.profile, this.run);
         this.writeSave(null, null);
+        try {
+          // run feats and lifetime run counts, judged after the profile counted this run; saved again only when something was earned
+          if (this.grantAchievements(evaluateRunAchievements(this.run, this.profile)) > 0) this.writeSave(null, null);
+        } catch (e) {
+          console.log(`[DcAchievement] run evaluation failed ${e instanceof Error ? e.message : String(e)}`);
+        }
       }
     } catch (e) {
       console.log(`[DcRun] ERROR ${e instanceof Error ? e.message : String(e)}`);
@@ -7139,6 +7361,9 @@ export class DcHud extends Component {
     }
     this.liveSnap = null;
     this.match = null;
+    this.winJobs = [];
+    this.endDrain = null;
+    this.settledMatch = null;
     this.run = null;
     this.runCanAdvance = false;
     this.hideMap();
@@ -7177,7 +7402,7 @@ export class DcHud extends Component {
 
   /** Menu tapped on the match end panel. */
   private tapEndMenu(): void {
-    if (!this.ended || this.stopOn || this.mapOn) return;
+    if (!this.ended || this.endDrain !== null || this.stopOn || this.mapOn) return;
     this.goToMenu();
   }
 
@@ -7241,8 +7466,10 @@ export class DcHud extends Component {
     let snap: MatchSnapshot | null = null;
     if (SAVE_SNAPSHOT_ENABLED) {
       try {
+        this.flushOlderWinJobs(match);
         snap = snapshotMatch(match);
         snap.a = [this.boardGold, this.boardCastles, this.boardOgres];
+        if (this.winRows !== null) snap.w = this.winRows.map((r) => [...r]);
       } catch (e) {
         console.log(`[DcSave] hud snapshot failed ${e instanceof Error ? e.message : String(e)}`);
       }
@@ -7354,6 +7581,12 @@ export class DcHud extends Component {
           this.boardGold = snap.a[0];
           this.boardCastles = snap.a[1];
           this.boardOgres = snap.a[2];
+        }
+        if (restored !== null && snap !== null && snap.w !== undefined) {
+          this.winRows = snap.w.map((r) => [...r]); // the history carries on; a save without one stays untracked
+          this.winQueuedRound = this.winRows.length > 0 ? (this.winRows[this.winRows.length - 1]![0] as number) : 0;
+          this.winChanceHistory = expandWinChance(this.winRows);
+          this.winIncomplete = this.winRows.some((r, i) => r[0] !== i + 1); // rounds lost with the unsaved queue: the trackers are skipped
         }
         const game = this.match !== null ? this.match.game : null;
         const human = this.match !== null ? this.match.humanSeat : 0;

@@ -5,7 +5,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { createGame, netWorth } from '../scripts/core/rules.ts';
 import { GAME_DATA } from '../scripts/core/data.ts';
 import {
-  PAWN_SKINS, RETIRED_PAWN_SKIN_IDS, PERMANENT_ITEMS, LADDER, itemPrice, itemLevel, itemMaxLevel, mergeItemIds, defaultProfile, profileBuyItem, profileAfterRun, createRunFromProfile, matchResult, saveFromRun, encodeSave, decodeSave,
+  PAWN_SKINS, RETIRED_PAWN_SKIN_IDS, PERMANENT_ITEMS, LADDER, itemPrice, itemLevel, itemMaxLevel, mergeItemIds, defaultProfile, profileBuyItem, profileBuyPawnSkin, skinLocked, achievementDef, profileAfterRun, createRunFromProfile, matchResult, saveFromRun, encodeSave, decodeSave,
 } from '../scripts/core/runData.ts';
 
 const read = (rel) => fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8').split('\r\n').join('\n');
@@ -67,8 +67,9 @@ test('store (source): opening needs no match; a stray open with a match just sho
 
 test('store (data): the store lists the eight permanent upgrades on page 1 and one Coming soon entry on page 2 (miniatures off), and no minotaur anywhere', () => {
   assert.equal(PERMANENT_ITEMS.length, 8);
-  assert.equal(PAWN_SKINS.length, 1, 'wyrm, goblin, ogre and tower were retired; only the basic pawn is left');
+  assert.equal(PAWN_SKINS.length, 9, 'wyrm, goblin, ogre and tower were retired; basic plus the eight hero avatars are left');
   assert.equal(PAWN_SKINS[0].id, 'basic');
+  assert.ok(!PAWN_SKINS.some((s) => RETIRED_PAWN_SKIN_IDS.includes(s.id)));
   assert.ok(!PAWN_SKINS.some((s) => /minotaur/i.test(s.id + s.name + s.description + s.model)));
   assert.ok(/const STORE_ROWS = 10;/.test(HUD));
   assert.ok(/const MINIATURES_FOR_SALE: boolean = false;/.test(HUD), 'the shipped switch is off');
@@ -97,9 +98,9 @@ function hudStore(forSale, skins = PAWN_SKINS) {
     fn('private storeRow(e: StoreEntry): StoreRow', ['private storeRow', 'function storeRow']),
     fn('private tapStoreBuy(i: number): void', ['private tapStoreBuy', 'function tapStoreBuy']),
   ].join('\n');
-  const names = ['PERMANENT_ITEMS', 'PAWN_SKINS', 'itemPrice', 'itemLevel', 'itemMaxLevel', 'profileBuyItem', 'mergeItemIds', 'STORE_ROWS', 'MINIATURES_FOR_SALE',
+  const names = ['PERMANENT_ITEMS', 'PAWN_SKINS', 'itemPrice', 'itemLevel', 'itemMaxLevel', 'profileBuyItem', 'profileBuyPawnSkin', 'skinLocked', 'achievementDef', 'mergeItemIds', 'STORE_ROWS', 'MINIATURES_FOR_SALE',
     'STOP_CARD_BORDER', 'STOP_CARD_BORDER_PICKED', 'STOP_DIM_ON', 'STOP_DIM_OFF', 'STORE_BORDER_OWNED'];
-  const vals = [PERMANENT_ITEMS, skins, itemPrice, itemLevel, itemMaxLevel, profileBuyItem, mergeItemIds, 10, forSale, 'B', 'BP', 'DON', 'DOFF', 'BO'];
+  const vals = [PERMANENT_ITEMS, skins, itemPrice, itemLevel, itemMaxLevel, profileBuyItem, profileBuyPawnSkin, skinLocked, achievementDef, mergeItemIds, 10, forSale, 'B', 'BP', 'DON', 'DOFF', 'BO'];
   return new Function(...names, `${code}\nreturn {storePages, storeRow, tapStoreBuy};`)(...vals);
 }
 const fakeHud = (profile, page, funcs) => {
@@ -218,14 +219,12 @@ test('store (miniatures off): the More button still cycles between exactly two p
 test('store (miniatures on): forcing the switch true brings the figurines back and they can be bought and equipped', () => {
   const f = hudStore(true);
   const pages = f.storePages();
-  assert.equal(pages.length, 1, 'eight upgrades plus the basic pawn fit one page');
-  assert.equal(pages[0].length, 9);
+  assert.equal(pages.length, Math.ceil((8 + PAWN_SKINS.length) / 10), 'eight upgrades plus the nine pawns, ten rows a page');
+  assert.equal(pages.flat().length, 8 + PAWN_SKINS.length);
   assert.ok(!pages.flat().some((e) => e.soon));
   assert.deepEqual(pages.flat().filter((e) => e.skin).map((e) => e.id), PAWN_SKINS.map((s) => s.id));
-  // no purchasable skin ships any more, so a stand-in skin drives the buy and equip path
-  const sk = { id: 'hero-test', name: 'Test Hero', description: 'A stand-in.', price: 30, model: 'pawn_hero_test' };
-  const f2 = hudStore(true, [...PAWN_SKINS, sk]);
-  return buyStandIn(f2, sk);
+  // an open avatar (Rogue, 20 gems, no lock) drives the buy and equip path through the real tapStoreBuy
+  return buyStandIn(f, PAWN_SKINS.find((s) => s.id === 'rogue'));
 });
 
 function buyStandIn(f, sk) {
@@ -265,10 +264,10 @@ test('store (source): figurine rows read Buy / Equip / Equipped from profile.paw
   assert.ok(row.includes('`Level ${Math.min(level + 1, maxLevel)} of ${maxLevel}. ${e.desc}`'), 'multi-level rows name the next level');
   assert.ok(row.includes('itemPrice(e.id, level + 1)'), 'the row shows the next level price');
   const buy = body(HUD, 'private tapStoreBuy(i: number): void');
-  assert.ok(buy.includes('next = {...p, pawnSkinId: e.id};'), 'equip an owned figurine');
-  assert.ok(buy.includes('gems: p.gems - e.price, ownedPawnSkinIds: [...p.ownedPawnSkinIds, e.id], pawnSkinId: e.id'), 'a bought figurine is equipped and paid once');
+  assert.ok(buy.includes('profileBuyPawnSkin(p, e.id)'), 'avatars go through the pure buy/equip function, which refuses a locked one');
+  assert.ok(!buy.includes('next = {...p, pawnSkinId: e.id};'), 'no inline equip that could skip the unlock check');
   assert.ok(buy.includes('profileBuyItem(p, e.id)'));
-  assert.ok(buy.includes('p.gems >= e.price'));
+  assert.ok(row.includes('skinLocked(p, e.id)') && row.includes('`Earn ${plain(need)} to unlock`'), 'a locked row reads Earn <name> to unlock');
   // the upgrade path is the tested pure function
   const prof = { ...defaultProfile(), gems: 99 };
   const it = PERMANENT_ITEMS.find((x) => x.prices.length === 1);
