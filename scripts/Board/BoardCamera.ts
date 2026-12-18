@@ -14,6 +14,7 @@ import {
   OnEntityStartEvent,
   OnPlayerCreateEvent,
   OnPlayerCreateEventPayload,
+  OnWorldUpdateEvent,
   Quaternion,
   TransformComponent,
   Vec3,
@@ -24,6 +25,7 @@ import {
 } from 'meta/worlds';
 import {DcBoardCamPoseEvent} from '../DcMenu';
 import type {DcBoardCamPosePayload} from '../DcMenu';
+import type {OnWorldUpdateEventPayload} from 'meta/worlds';
 
 const ZOOM_DEBUG = false; // temporary: log camera applications per zoom transition
 
@@ -47,9 +49,23 @@ const DEPTH_MARGIN_PX = 40; // far/near edges may overshoot the HUD band by this
 // plane, which is what makes a flat HUD scale differ from the true projection away from the view centre; this cancels most of it.
 // 0 keeps the base pitch (about 2x the error in the self-check).
 const ZOOM_PITCH_GAIN = 1;
-// Extra obliqueness (degrees lower pitch) at full close-up, scaled by the 0..1 tilt in DcBoardZoomPayload; shows the sides of the 3D chambers. Tunable.
-const ZOOM_TILT_DEG = 20;
-const MIN_TILT_PITCH = Math.PI / 6; // never pitch below 30 degrees
+// Full close-up (tilt 1 in DcBoardZoomPayload) uses the board intro's camera: DcGameComponent's intro sits CLOSEUP_CAM_HEIGHT_M above and
+// CLOSEUP_CAM_BACK_M behind the focus tile (CAM_HEIGHT_M / CAM_BACK_M there), so a 45 degree pitch at about 22.6 m. Keep these equal to the intro's.
+const CLOSEUP_CAM_HEIGHT_M = 16.002;
+const CLOSEUP_CAM_BACK_M = 16.002;
+// Creator: the in-game close-up sits about 5 degrees higher than the intro (looks down at 50 degrees instead of the intro's 45).
+const CLOSEUP_EXTRA_PITCH_DEG = 5;
+const CLOSEUP_PITCH = Math.atan2(CLOSEUP_CAM_HEIGHT_M, CLOSEUP_CAM_BACK_M) + (CLOSEUP_EXTRA_PITCH_DEG * Math.PI) / 180;
+// The close-up keeps the intro's angle but sits this much further back, so the outer edges of the tiles stay in view (creator: zoom out about 20%).
+const CLOSEUP_PULLBACK = 1.2;
+const CLOSEUP_DIST = Math.hypot(CLOSEUP_CAM_HEIGHT_M, CLOSEUP_CAM_BACK_M) * CLOSEUP_PULLBACK;
+// Landing swing (creator: after a roll, slowly zoom and pan around the landed tile like the bestiary). Only at full close-up.
+const LAND_SWING_DEG = 24; // camera swings this far either side of straight-on, about the landed tile
+const LAND_SWING_PERIOD_S = 16; // same slow period as the bestiary swing
+const LAND_DOLLY = 0.22; // share of the close-up distance the camera drifts in by
+const LAND_EASE_K = 0.9; // 1/s: how slowly the swing and dolly fade in
+const LAND_DELAY_S = 3; // creator: the swing waits about 3 seconds after the landing before it starts
+const LAND_SNAP_K = 14; // 1/s: how quickly the camera snaps back to its normal angle when the swing ends
 
 // Geometry. The camera looks along f = (0, -sin p, -cos p) with up u = (0, cos p, -sin p),
 // p = pitch below horizontal. Vertical FOV gives tan(vHalf) as the half-height of the image
@@ -128,10 +144,34 @@ export class DcBoardZoomPayload {
   @property() readonly scale: number = 1;
   @property() readonly tx: number = 0;
   @property() readonly ty: number = 0;
-  @property() readonly tilt: number = 0; // 0..1: share of ZOOM_TILT_DEG applied (eases with the zoom)
+  @property() readonly tilt: number = 0; // 0..1: share of the intro camera angle and distance applied (eases with the zoom)
   @property() readonly settled: boolean = true;
 }
 export const DcBoardZoomEvent = new LocalEvent('Dc-BoardZoom', DcBoardZoomPayload);
+
+/** DcHud -> BoardCamera: active=true once the local pawn has landed after a roll (slow swing and drift in), false when play moves on. */
+@serializable()
+export class DcBoardLandSwingPayload {
+  @property() readonly active: boolean = false;
+}
+export const DcBoardLandSwingEvent = new LocalEvent('Dc-BoardLandSwing', DcBoardLandSwingPayload);
+/** Landing swing strength 0..1 (eased), read by DcHud to fade the flat board overlays, which cannot follow a turned camera. */
+/** wait: seconds since the landing; started: the delay has passed and the swing is playing (drives the HUD overlay fade and placard). */
+export const landSwing = {amp: 0, t: 0, on: false, wait: 0, started: false};
+
+/** Turns cam about target by the current landing swing and pulls it in by the dolly. */
+function withLandSwing(cam: number[], target: number[]): number[] {
+  const a = landSwing.amp;
+  if (a <= 0) return cam;
+  const yaw = ((LAND_SWING_DEG * Math.PI) / 180) * a * Math.sin((2 * Math.PI * landSwing.t) / LAND_SWING_PERIOD_S);
+  const f = 1 - LAND_DOLLY * a;
+  const ox = cam[0]! - target[0]!;
+  const oy = cam[1]! - target[1]!;
+  const oz = cam[2]! - target[2]!;
+  const c = Math.cos(yaw);
+  const sn = Math.sin(yaw);
+  return [target[0]! + (ox * c + oz * sn) * f, target[1]! + oy * f, target[2]! + (-ox * sn + oz * c) * f];
+}
 
 /** Base camera for an aspect, as apply() builds it at scale 1 (code constants; the saved @property values are ignored here). */
 function cameraFor(aspect: number): {cam: number[]; target: number[]; dist: number; pitch: number; tanV: number} {
@@ -186,9 +226,13 @@ function zoomedCameraFor(aspect: number, s: number, tx: number, ty: number, tilt
   const c = screenToHud(aspect, 0.5, 0.5);
   const q = rayToTable(base.cam, base.pitch, base.tanV, aspect, (c[0] - tx) / s, (c[1] - ty) / s);
   let p = base.pitch + ZOOM_PITCH_GAIN * (1 - 1 / s) * (Math.PI / 2 - base.pitch);
-  if (tilt !== 0) p = Math.max(Math.min(p, MIN_TILT_PITCH), p - (tilt * ZOOM_TILT_DEG * Math.PI) / 180); // swing lower toward +Z, floored at 30 degrees (never raises p)
   const depth0 = -(0 - base.cam[1]) * Math.sin(base.pitch) - (q.z - base.cam[2]) * Math.cos(base.pitch); // depth of q from the base camera
-  const dist = depth0 / s;
+  let dist = depth0 / s;
+  if (tilt !== 0) {
+    // Ease toward the intro's angle and distance; at tilt 1 the close-up is exactly the intro camera over the focus point.
+    p += (CLOSEUP_PITCH - p) * tilt;
+    dist += (CLOSEUP_DIST - dist) * tilt;
+  }
   const cam = [q.x, dist * Math.sin(p), q.z + dist * Math.cos(p)];
   return {cam, target: [q.x, 0, q.z], dist, pitch: p, tanV: base.tanV};
 }
@@ -299,6 +343,35 @@ export class BoardCamera extends Component {
     }
   }
 
+  @subscribe(DcBoardLandSwingEvent, {execution: ExecuteOn.Everywhere})
+  onLandSwing(p: DcBoardLandSwingPayload): void {
+    if (NetworkingService.get().isServerContext()) return;
+    if (p.active && !landSwing.on && landSwing.amp <= 0) landSwing.t = 0; // a fresh swing starts straight-on
+    if (p.active && !landSwing.on) landSwing.wait = 0;
+    landSwing.on = p.active;
+    if (!p.active) landSwing.started = false;
+  }
+
+  @subscribe(OnWorldUpdateEvent, {execution: ExecuteOn.Everywhere})
+  onLandSwingTick(ev: OnWorldUpdateEventPayload): void {
+    if (landSwing.amp <= 0 && !landSwing.on) return;
+    if (NetworkingService.get().isServerContext()) return;
+    const dt = Math.min(0.1, ev.deltaTime);
+    const ready = landSwing.on && liveZoom.tilt >= 0.999 && !this.introActive;
+    if (ready) landSwing.wait += dt;
+    else if (!landSwing.on) landSwing.wait = 0;
+    const goal = ready && landSwing.wait >= LAND_DELAY_S ? 1 : 0;
+    landSwing.started = goal === 1;
+    landSwing.amp += (goal - landSwing.amp) * (1 - Math.exp(-(goal === 1 ? LAND_EASE_K : LAND_SNAP_K) * dt));
+    if (goal === 0 && landSwing.amp < 0.003) {
+      landSwing.amp = 0;
+      landSwing.t = 0;
+    } else {
+      landSwing.t += dt;
+    }
+    if (!this.introActive) this.apply(true);
+  }
+
   private apply(quiet: boolean = false): {dist: number; target: number[]} | null {
     const cam = this.entity.getComponent(CameraComponent);
     const tx = this.entity.getComponent(TransformComponent);
@@ -317,7 +390,8 @@ export class BoardCamera extends Component {
     const dist = z.dist;
     const tgt = z.target;
     const target = new Vec3(tgt[0], 0, tgt[2]);
-    const pos = new Vec3(z.cam[0], z.cam[1], z.cam[2]);
+    const sc = withLandSwing(z.cam, [tgt[0]!, 0, tgt[2]!]);
+    const pos = new Vec3(sc[0]!, sc[1]!, sc[2]!);
     placeLookAt(tx, pos, target);
     cam.farClippingPlane = 2000;
     // Mode change only when it is not active yet (CameraManager does the same: mode once, then transform writes every frame).

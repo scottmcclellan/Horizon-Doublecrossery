@@ -127,6 +127,7 @@ export const CREATURE_PROFILES: readonly CreatureProfile[] = [
   {id: 'gorehorn', name: 'Gorehorn', eats: true, homeKeys: ['gorehornthrone']},
   {id: 'ssarak', name: 'Ssarak', eats: true, homeKeys: ['ssaraktomb']}, // monster boss: an eater
   {id: 'frostbight', name: 'Frostbight', eats: true, homeKeys: ['frostbightcitadel']}, // monster boss: an eater
+  {id: 'wraith', name: 'the Wraith', eats: false, homeKeys: ['chasmbridge', 'tollgate']}, // creator: the wraith lives in the Chasm Bridge and Toll Gate chambers; undead, not an eater
 ];
 
 /** Home chamber keys of a creature (the same array every call; do not modify). */
