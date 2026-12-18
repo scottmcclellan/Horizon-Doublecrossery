@@ -24,7 +24,7 @@ import {
 } from 'meta/worlds';
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {DrawingCommandData} from 'meta/worlds';
-import {DcBoardZoomEvent, hudPxToTable, tableToHudPx} from './Board/BoardCamera';
+import {DcBoardLandSwingEvent, DcBoardZoomEvent, hudPxToTable, landSwing, tableToHudPx} from './Board/BoardCamera';
 import {dcFeedback, dcMatchEventFeedback, fxLabel, fxLevel, onFxChanged, setFxLevel, toggleFx} from './DcFeedback';
 import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
@@ -471,7 +471,11 @@ export function slotWarpFor(aspect: number, s: number, tx: number, ty: number, t
   const tl = wanted(left, top);
   const tr = wanted(left + CARD_W, top);
   const bl = wanted(left, top + CARD_H);
-  return {sx: (tr.x - tl.x) / CARD_W, sy: (bl.y - tl.y) / CARD_H, dx: tl.x - left, dy: tl.y - top};
+  const br = wanted(left + CARD_W, top + CARD_H);
+  // The steep intro-angle close-up draws each slot as a slight trapezoid (far edge narrower); fit the average of its top and bottom edges so the error splits evenly.
+  const sx = (tr.x - tl.x + (br.x - bl.x)) / (2 * CARD_W);
+  const sy = (bl.y - tl.y + (br.y - tr.y)) / (2 * CARD_H);
+  return {sx, sy, dx: (tl.x + bl.x) / 2 - left, dy: (tl.y + tr.y) / 2 - top};
 }
 
 /** Aspect ratio exactly as BoardCamera.apply reads it, so the HUD overlay correction and the 3D camera agree. */
@@ -534,6 +538,14 @@ const DOUBLE_TAP_S = 0.35;
 const ZOOM_DURATION = 0.5;
 /** Temporary: log how many frames each zoom transition really took. */
 const ZOOM_DEBUG = false;
+/** Tile name opacity at full close-up (the overview keeps 1). */
+const CLOSEUP_NAME_OPACITY = 0.1;
+/** At full close-up the coin pill slides this many layer px toward the outer side edge of its tile outline (pill rests 74 px in from the slot edge). */
+const CLOSEUP_COIN_SHIFT_PX = 44;
+/** Landing swing below this strength counts as snapped back: the held zoom out may start and the overlays may return. */
+const SNAP_DONE_AMP = 0.02;
+/** 1/s: how quickly the flat overlays fade out (and the placard in) when the landing swing starts, and back when it ends. */
+const PAN_FADE_K = 10;
 
 
 @uiViewModel()
@@ -569,6 +581,22 @@ export class DcHudViewModel extends UiViewModel {
   /** Opacity of the whole HUD: 1 except while the HUD is hidden at the end of a board intro (it appears in one frame). */
   public hudOpacity: number = 1;
   public cardOpacity: number = 1;
+  /** Tile name text opacity: 1 at the overview, CLOSEUP_NAME_OPACITY at full close-up (eased with the zoom tilt). */
+  public tileNameOpacity: number = 1;
+  /** Opacity of the 2D castle and ogre sprites: 1 in the overhead view, fading to 0 as the camera zooms into the 3D close-up (eased with the zoom tilt). */
+  public pieceOpacity: number = 1;
+  /** Opacity of the flat board layer (lines, names, coins, pawns): fades out while the landing swing turns the camera, which the flat layer cannot follow. */
+  public boardLayerOpacity: number = 1;
+  /** Landing placard (creator: replaces the faded board overlays while the swing plays): opacity, shown flag and its four lines. */
+  public placardOpacity: number = 0;
+  public placardShow: boolean = false;
+  public placardTitle: string = '';
+  public placardOwner: string = '';
+  public placardBid: string = '';
+  public placardGold: string = '';
+  /** Coin pill shift (layer px) toward the outer side edge of the tile outline: left column moves left, right column moves right; 0 at the overview. */
+  public coinShiftL: number = 0;
+  public coinShiftR: number = 0;
   public zoomS: number = OVERVIEW_S;
   public zoomX: number = OVERVIEW_TX;
   public zoomY: number = OVERVIEW_TY;
@@ -698,6 +726,8 @@ export class DcHudViewModel extends UiViewModel {
   public s0Wy: number = 1;
   public s0Wdx: number = 0;
   public s0Wdy: number = 0;
+  public s0Tx: number = 1;
+  public s0Ty: number = 1;
   public s1Show: boolean = true;
   public s1Card: Maybe<TextureAsset> = null;
   public s1Name: string = '';
@@ -730,6 +760,8 @@ export class DcHudViewModel extends UiViewModel {
   public s1Wy: number = 1;
   public s1Wdx: number = 0;
   public s1Wdy: number = 0;
+  public s1Tx: number = 1;
+  public s1Ty: number = 1;
   public s2Show: boolean = true;
   public s2Card: Maybe<TextureAsset> = null;
   public s2Name: string = '';
@@ -762,6 +794,8 @@ export class DcHudViewModel extends UiViewModel {
   public s2Wy: number = 1;
   public s2Wdx: number = 0;
   public s2Wdy: number = 0;
+  public s2Tx: number = 1;
+  public s2Ty: number = 1;
   public s3Show: boolean = true;
   public s3Card: Maybe<TextureAsset> = null;
   public s3Name: string = '';
@@ -794,6 +828,8 @@ export class DcHudViewModel extends UiViewModel {
   public s3Wy: number = 1;
   public s3Wdx: number = 0;
   public s3Wdy: number = 0;
+  public s3Tx: number = 1;
+  public s3Ty: number = 1;
   public s4Show: boolean = true;
   public s4Card: Maybe<TextureAsset> = null;
   public s4Name: string = '';
@@ -826,6 +862,8 @@ export class DcHudViewModel extends UiViewModel {
   public s4Wy: number = 1;
   public s4Wdx: number = 0;
   public s4Wdy: number = 0;
+  public s4Tx: number = 1;
+  public s4Ty: number = 1;
   public s5Show: boolean = true;
   public s5Card: Maybe<TextureAsset> = null;
   public s5Name: string = '';
@@ -858,6 +896,8 @@ export class DcHudViewModel extends UiViewModel {
   public s5Wy: number = 1;
   public s5Wdx: number = 0;
   public s5Wdy: number = 0;
+  public s5Tx: number = 1;
+  public s5Ty: number = 1;
   public s6Show: boolean = true;
   public s6Card: Maybe<TextureAsset> = null;
   public s6Name: string = '';
@@ -890,6 +930,8 @@ export class DcHudViewModel extends UiViewModel {
   public s6Wy: number = 1;
   public s6Wdx: number = 0;
   public s6Wdy: number = 0;
+  public s6Tx: number = 1;
+  public s6Ty: number = 1;
   public s7Show: boolean = true;
   public s7Card: Maybe<TextureAsset> = null;
   public s7Name: string = '';
@@ -922,6 +964,8 @@ export class DcHudViewModel extends UiViewModel {
   public s7Wy: number = 1;
   public s7Wdx: number = 0;
   public s7Wdy: number = 0;
+  public s7Tx: number = 1;
+  public s7Ty: number = 1;
   public s8Show: boolean = true;
   public s8Card: Maybe<TextureAsset> = null;
   public s8Name: string = '';
@@ -954,6 +998,8 @@ export class DcHudViewModel extends UiViewModel {
   public s8Wy: number = 1;
   public s8Wdx: number = 0;
   public s8Wdy: number = 0;
+  public s8Tx: number = 1;
+  public s8Ty: number = 1;
   public s9Show: boolean = true;
   public s9Card: Maybe<TextureAsset> = null;
   public s9Name: string = '';
@@ -986,6 +1032,8 @@ export class DcHudViewModel extends UiViewModel {
   public s9Wy: number = 1;
   public s9Wdx: number = 0;
   public s9Wdy: number = 0;
+  public s9Tx: number = 1;
+  public s9Ty: number = 1;
   public s10Show: boolean = true;
   public s10Card: Maybe<TextureAsset> = null;
   public s10Name: string = '';
@@ -1018,6 +1066,8 @@ export class DcHudViewModel extends UiViewModel {
   public s10Wy: number = 1;
   public s10Wdx: number = 0;
   public s10Wdy: number = 0;
+  public s10Tx: number = 1;
+  public s10Ty: number = 1;
   public s11Show: boolean = true;
   public s11Card: Maybe<TextureAsset> = null;
   public s11Name: string = '';
@@ -1050,6 +1100,8 @@ export class DcHudViewModel extends UiViewModel {
   public s11Wy: number = 1;
   public s11Wdx: number = 0;
   public s11Wdy: number = 0;
+  public s11Tx: number = 1;
+  public s11Ty: number = 1;
   public s12Show: boolean = true;
   public s12Card: Maybe<TextureAsset> = null;
   public s12Name: string = '';
@@ -1082,6 +1134,8 @@ export class DcHudViewModel extends UiViewModel {
   public s12Wy: number = 1;
   public s12Wdx: number = 0;
   public s12Wdy: number = 0;
+  public s12Tx: number = 1;
+  public s12Ty: number = 1;
   public s13Show: boolean = true;
   public s13Card: Maybe<TextureAsset> = null;
   public s13Name: string = '';
@@ -1114,6 +1168,8 @@ export class DcHudViewModel extends UiViewModel {
   public s13Wy: number = 1;
   public s13Wdx: number = 0;
   public s13Wdy: number = 0;
+  public s13Tx: number = 1;
+  public s13Ty: number = 1;
   public s14Show: boolean = true;
   public s14Card: Maybe<TextureAsset> = null;
   public s14Name: string = '';
@@ -1146,6 +1202,8 @@ export class DcHudViewModel extends UiViewModel {
   public s14Wy: number = 1;
   public s14Wdx: number = 0;
   public s14Wdy: number = 0;
+  public s14Tx: number = 1;
+  public s14Ty: number = 1;
   public s15Show: boolean = true;
   public s15Card: Maybe<TextureAsset> = null;
   public s15Name: string = '';
@@ -1178,6 +1236,8 @@ export class DcHudViewModel extends UiViewModel {
   public s15Wy: number = 1;
   public s15Wdx: number = 0;
   public s15Wdy: number = 0;
+  public s15Tx: number = 1;
+  public s15Ty: number = 1;
   public s16Show: boolean = true;
   public s16Card: Maybe<TextureAsset> = null;
   public s16Name: string = '';
@@ -1210,6 +1270,8 @@ export class DcHudViewModel extends UiViewModel {
   public s16Wy: number = 1;
   public s16Wdx: number = 0;
   public s16Wdy: number = 0;
+  public s16Tx: number = 1;
+  public s16Ty: number = 1;
   public s17Show: boolean = true;
   public s17Card: Maybe<TextureAsset> = null;
   public s17Name: string = '';
@@ -1242,6 +1304,8 @@ export class DcHudViewModel extends UiViewModel {
   public s17Wy: number = 1;
   public s17Wdx: number = 0;
   public s17Wdy: number = 0;
+  public s17Tx: number = 1;
+  public s17Ty: number = 1;
   public s18Show: boolean = true;
   public s18Card: Maybe<TextureAsset> = null;
   public s18Name: string = '';
@@ -1274,6 +1338,8 @@ export class DcHudViewModel extends UiViewModel {
   public s18Wy: number = 1;
   public s18Wdx: number = 0;
   public s18Wdy: number = 0;
+  public s18Tx: number = 1;
+  public s18Ty: number = 1;
   public s19Show: boolean = true;
   public s19Card: Maybe<TextureAsset> = null;
   public s19Name: string = '';
@@ -1306,6 +1372,8 @@ export class DcHudViewModel extends UiViewModel {
   public s19Wy: number = 1;
   public s19Wdx: number = 0;
   public s19Wdy: number = 0;
+  public s19Tx: number = 1;
+  public s19Ty: number = 1;
   public showStepper: boolean = false;
   public bribeText: string = '';
   public bribeRange: string = '';
@@ -2593,8 +2661,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s0Good = k.good;
         vm.s0Bad = k.bad;
         vm.s0Here = sp.isCurrentPlayerHere;
-        vm.s0Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 0)] !== true;
-        vm.s0Castle = sp.hasCastle && standing[slotToSpace(boardLen, 0)] !== true;
+        vm.s0Ogre = sp.ogres > 0;
+        vm.s0Castle = sp.hasCastle;
         vm.s0T0 = k.tagColor === 0;
         vm.s0T1 = k.tagColor === 1;
         vm.s0T2 = k.tagColor === 2;
@@ -2629,8 +2697,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s1Good = k.good;
         vm.s1Bad = k.bad;
         vm.s1Here = sp.isCurrentPlayerHere;
-        vm.s1Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 1)] !== true;
-        vm.s1Castle = sp.hasCastle && standing[slotToSpace(boardLen, 1)] !== true;
+        vm.s1Ogre = sp.ogres > 0;
+        vm.s1Castle = sp.hasCastle;
         vm.s1T0 = k.tagColor === 0;
         vm.s1T1 = k.tagColor === 1;
         vm.s1T2 = k.tagColor === 2;
@@ -2665,8 +2733,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s2Good = k.good;
         vm.s2Bad = k.bad;
         vm.s2Here = sp.isCurrentPlayerHere;
-        vm.s2Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 2)] !== true;
-        vm.s2Castle = sp.hasCastle && standing[slotToSpace(boardLen, 2)] !== true;
+        vm.s2Ogre = sp.ogres > 0;
+        vm.s2Castle = sp.hasCastle;
         vm.s2T0 = k.tagColor === 0;
         vm.s2T1 = k.tagColor === 1;
         vm.s2T2 = k.tagColor === 2;
@@ -2701,8 +2769,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s3Good = k.good;
         vm.s3Bad = k.bad;
         vm.s3Here = sp.isCurrentPlayerHere;
-        vm.s3Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 3)] !== true;
-        vm.s3Castle = sp.hasCastle && standing[slotToSpace(boardLen, 3)] !== true;
+        vm.s3Ogre = sp.ogres > 0;
+        vm.s3Castle = sp.hasCastle;
         vm.s3T0 = k.tagColor === 0;
         vm.s3T1 = k.tagColor === 1;
         vm.s3T2 = k.tagColor === 2;
@@ -2737,8 +2805,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s4Good = k.good;
         vm.s4Bad = k.bad;
         vm.s4Here = sp.isCurrentPlayerHere;
-        vm.s4Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 4)] !== true;
-        vm.s4Castle = sp.hasCastle && standing[slotToSpace(boardLen, 4)] !== true;
+        vm.s4Ogre = sp.ogres > 0;
+        vm.s4Castle = sp.hasCastle;
         vm.s4T0 = k.tagColor === 0;
         vm.s4T1 = k.tagColor === 1;
         vm.s4T2 = k.tagColor === 2;
@@ -2773,8 +2841,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s5Good = k.good;
         vm.s5Bad = k.bad;
         vm.s5Here = sp.isCurrentPlayerHere;
-        vm.s5Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 5)] !== true;
-        vm.s5Castle = sp.hasCastle && standing[slotToSpace(boardLen, 5)] !== true;
+        vm.s5Ogre = sp.ogres > 0;
+        vm.s5Castle = sp.hasCastle;
         vm.s5T0 = k.tagColor === 0;
         vm.s5T1 = k.tagColor === 1;
         vm.s5T2 = k.tagColor === 2;
@@ -2809,8 +2877,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s6Good = k.good;
         vm.s6Bad = k.bad;
         vm.s6Here = sp.isCurrentPlayerHere;
-        vm.s6Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 6)] !== true;
-        vm.s6Castle = sp.hasCastle && standing[slotToSpace(boardLen, 6)] !== true;
+        vm.s6Ogre = sp.ogres > 0;
+        vm.s6Castle = sp.hasCastle;
         vm.s6T0 = k.tagColor === 0;
         vm.s6T1 = k.tagColor === 1;
         vm.s6T2 = k.tagColor === 2;
@@ -2845,8 +2913,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s7Good = k.good;
         vm.s7Bad = k.bad;
         vm.s7Here = sp.isCurrentPlayerHere;
-        vm.s7Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 7)] !== true;
-        vm.s7Castle = sp.hasCastle && standing[slotToSpace(boardLen, 7)] !== true;
+        vm.s7Ogre = sp.ogres > 0;
+        vm.s7Castle = sp.hasCastle;
         vm.s7T0 = k.tagColor === 0;
         vm.s7T1 = k.tagColor === 1;
         vm.s7T2 = k.tagColor === 2;
@@ -2881,8 +2949,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s8Good = k.good;
         vm.s8Bad = k.bad;
         vm.s8Here = sp.isCurrentPlayerHere;
-        vm.s8Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 8)] !== true;
-        vm.s8Castle = sp.hasCastle && standing[slotToSpace(boardLen, 8)] !== true;
+        vm.s8Ogre = sp.ogres > 0;
+        vm.s8Castle = sp.hasCastle;
         vm.s8T0 = k.tagColor === 0;
         vm.s8T1 = k.tagColor === 1;
         vm.s8T2 = k.tagColor === 2;
@@ -2917,8 +2985,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s9Good = k.good;
         vm.s9Bad = k.bad;
         vm.s9Here = sp.isCurrentPlayerHere;
-        vm.s9Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 9)] !== true;
-        vm.s9Castle = sp.hasCastle && standing[slotToSpace(boardLen, 9)] !== true;
+        vm.s9Ogre = sp.ogres > 0;
+        vm.s9Castle = sp.hasCastle;
         vm.s9T0 = k.tagColor === 0;
         vm.s9T1 = k.tagColor === 1;
         vm.s9T2 = k.tagColor === 2;
@@ -2953,8 +3021,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s10Good = k.good;
         vm.s10Bad = k.bad;
         vm.s10Here = sp.isCurrentPlayerHere;
-        vm.s10Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 10)] !== true;
-        vm.s10Castle = sp.hasCastle && standing[slotToSpace(boardLen, 10)] !== true;
+        vm.s10Ogre = sp.ogres > 0;
+        vm.s10Castle = sp.hasCastle;
         vm.s10T0 = k.tagColor === 0;
         vm.s10T1 = k.tagColor === 1;
         vm.s10T2 = k.tagColor === 2;
@@ -2989,8 +3057,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s11Good = k.good;
         vm.s11Bad = k.bad;
         vm.s11Here = sp.isCurrentPlayerHere;
-        vm.s11Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 11)] !== true;
-        vm.s11Castle = sp.hasCastle && standing[slotToSpace(boardLen, 11)] !== true;
+        vm.s11Ogre = sp.ogres > 0;
+        vm.s11Castle = sp.hasCastle;
         vm.s11T0 = k.tagColor === 0;
         vm.s11T1 = k.tagColor === 1;
         vm.s11T2 = k.tagColor === 2;
@@ -3025,8 +3093,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s12Good = k.good;
         vm.s12Bad = k.bad;
         vm.s12Here = sp.isCurrentPlayerHere;
-        vm.s12Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 12)] !== true;
-        vm.s12Castle = sp.hasCastle && standing[slotToSpace(boardLen, 12)] !== true;
+        vm.s12Ogre = sp.ogres > 0;
+        vm.s12Castle = sp.hasCastle;
         vm.s12T0 = k.tagColor === 0;
         vm.s12T1 = k.tagColor === 1;
         vm.s12T2 = k.tagColor === 2;
@@ -3061,8 +3129,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s13Good = k.good;
         vm.s13Bad = k.bad;
         vm.s13Here = sp.isCurrentPlayerHere;
-        vm.s13Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 13)] !== true;
-        vm.s13Castle = sp.hasCastle && standing[slotToSpace(boardLen, 13)] !== true;
+        vm.s13Ogre = sp.ogres > 0;
+        vm.s13Castle = sp.hasCastle;
         vm.s13T0 = k.tagColor === 0;
         vm.s13T1 = k.tagColor === 1;
         vm.s13T2 = k.tagColor === 2;
@@ -3097,8 +3165,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s14Good = k.good;
         vm.s14Bad = k.bad;
         vm.s14Here = sp.isCurrentPlayerHere;
-        vm.s14Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 14)] !== true;
-        vm.s14Castle = sp.hasCastle && standing[slotToSpace(boardLen, 14)] !== true;
+        vm.s14Ogre = sp.ogres > 0;
+        vm.s14Castle = sp.hasCastle;
         vm.s14T0 = k.tagColor === 0;
         vm.s14T1 = k.tagColor === 1;
         vm.s14T2 = k.tagColor === 2;
@@ -3133,8 +3201,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s15Good = k.good;
         vm.s15Bad = k.bad;
         vm.s15Here = sp.isCurrentPlayerHere;
-        vm.s15Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 15)] !== true;
-        vm.s15Castle = sp.hasCastle && standing[slotToSpace(boardLen, 15)] !== true;
+        vm.s15Ogre = sp.ogres > 0;
+        vm.s15Castle = sp.hasCastle;
         vm.s15T0 = k.tagColor === 0;
         vm.s15T1 = k.tagColor === 1;
         vm.s15T2 = k.tagColor === 2;
@@ -3169,8 +3237,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s16Good = k.good;
         vm.s16Bad = k.bad;
         vm.s16Here = sp.isCurrentPlayerHere;
-        vm.s16Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 16)] !== true;
-        vm.s16Castle = sp.hasCastle && standing[slotToSpace(boardLen, 16)] !== true;
+        vm.s16Ogre = sp.ogres > 0;
+        vm.s16Castle = sp.hasCastle;
         vm.s16T0 = k.tagColor === 0;
         vm.s16T1 = k.tagColor === 1;
         vm.s16T2 = k.tagColor === 2;
@@ -3205,8 +3273,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s17Good = k.good;
         vm.s17Bad = k.bad;
         vm.s17Here = sp.isCurrentPlayerHere;
-        vm.s17Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 17)] !== true;
-        vm.s17Castle = sp.hasCastle && standing[slotToSpace(boardLen, 17)] !== true;
+        vm.s17Ogre = sp.ogres > 0;
+        vm.s17Castle = sp.hasCastle;
         vm.s17T0 = k.tagColor === 0;
         vm.s17T1 = k.tagColor === 1;
         vm.s17T2 = k.tagColor === 2;
@@ -3241,8 +3309,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s18Good = k.good;
         vm.s18Bad = k.bad;
         vm.s18Here = sp.isCurrentPlayerHere;
-        vm.s18Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 18)] !== true;
-        vm.s18Castle = sp.hasCastle && standing[slotToSpace(boardLen, 18)] !== true;
+        vm.s18Ogre = sp.ogres > 0;
+        vm.s18Castle = sp.hasCastle;
         vm.s18T0 = k.tagColor === 0;
         vm.s18T1 = k.tagColor === 1;
         vm.s18T2 = k.tagColor === 2;
@@ -3277,8 +3345,8 @@ function pushView(vm: DcHudViewModel, view: MatchView, standing: readonly boolea
         vm.s19Good = k.good;
         vm.s19Bad = k.bad;
         vm.s19Here = sp.isCurrentPlayerHere;
-        vm.s19Ogre = sp.ogres > 0 && standing[slotToSpace(boardLen, 19)] !== true;
-        vm.s19Castle = sp.hasCastle && standing[slotToSpace(boardLen, 19)] !== true;
+        vm.s19Ogre = sp.ogres > 0;
+        vm.s19Castle = sp.hasCastle;
         vm.s19T0 = k.tagColor === 0;
         vm.s19T1 = k.tagColor === 1;
         vm.s19T2 = k.tagColor === 2;
@@ -4588,6 +4656,14 @@ export class DcHud extends Component {
   /** The move being replayed (null = none), the view from before it (what it is replayed over), the hops last drawn, and the
    *  ticker line of the events after the landing, held back until the pawn arrives. */
   private anim: MoveAnimator | null = null;
+  /** True from the local pawn landing after its move until play moves on (next move, zoom out): drives BoardCamera's landing swing. */
+  private landed: boolean = false;
+  private swingSent: boolean = false;
+  /** Eased 0..1: how far the flat board overlays have faded out for the landing swing, and how far the placard has faded in. */
+  private panFade: number = 0;
+  private placardFade: number = 0;
+  /** True while a zoom out waits for the landing swing to snap back to the normal angle (creator: snap first, then zoom out). */
+  private snapHold: boolean = false;
   /** A roll waiting on its tumble: the applied step's events are held and shown only when the tumble ends. */
   private rollHold: {match: Match; events: MatchEvent[]; before: MatchView | null; t: number; dice: number[]; faces: number[]; seqs: number[][]} | null = null;
   private animBase: MatchView | null = null;
@@ -5078,6 +5154,7 @@ export class DcHud extends Component {
   /** Ends a running move at once and shows the real state (ticker, pop-ups, prompts). */
   private finishMove(): void {
     if (this.anim === null) return;
+    this.landed = this.match !== null && this.animSeat() === this.match.humanSeat; // creator: slow zoom and pan around the landed tile, like the bestiary
     const held = this.heldTicker;
     const sounds = this.heldSounds;
     this.clearMove();
@@ -5337,6 +5414,7 @@ export class DcHud extends Component {
     vm.popupHeroArt = heroArt;
 
     this.renderTutorial(match, chooserShown, pop !== undefined && !battling, deciding);
+    this.writePlacard(view, match.humanSeat);
     const followMine = this.anim !== null && this.animSeat() === match.humanSeat; // the zoom follows the local pawn; a rival's move shows the whole board
     this.aimCamera(view, match.humanSeat, ((deciding && !chooserShown) || followMine) && !this.boardHighlighted && !this.leaveOpen && !this.introActive);
 
@@ -6091,6 +6169,11 @@ export class DcHud extends Component {
       }
     }
     if (!ZOOM_ENABLED || !zoomIn) {
+      if (this.match !== null && landSwing.amp > SNAP_DONE_AMP) {
+        this.snapHold = true; // keep the close-up until the swing has snapped back; easeCamera then zooms out
+        return;
+      }
+      this.snapHold = false;
       this.zoomTarget = {...this.overview};
       if (this.zoomLogged) {
         this.zoomLogged = false;
@@ -6108,6 +6191,26 @@ export class DcHud extends Component {
       this.zoomLogged = true;
       console.log(`[DcHud] zoom in space=${here !== undefined ? here.index : 0} s=${pose.s.toFixed(2)} tx=${pose.x.toFixed(1)} ty=${pose.y.toFixed(1)}`);
     }
+  }
+
+  /** Fills the landing placard from the tile the local pawn stands on: title, owner, standing bid and gold cost. */
+  private writePlacard(view: MatchView, humanSeat: Seat): void {
+    const vm = this.viewModel;
+    const sp = view.spaces.find((x) => x.pawns.some((p) => p.seat === humanSeat));
+    if (sp === undefined) return;
+    const title = sp.name;
+    const owner = sp.ownerName !== null ? `Owner: ${sp.ownerName}` : 'Owner: none';
+    let bid = 'Bid: none';
+    if (sp.bribe !== null) {
+      const by = view.seats.find((x) => x.seat === sp.bribe!.seat);
+      bid = `Bid: ${sp.bribe.amount}g${by !== undefined ? ` (${by.name})` : ''}`;
+    }
+    const cost = sp.priceText !== null ? plain(sp.priceText).replace(/^Cost\s*/i, '') : sp.tollText !== null ? plain(sp.tollText) : sp.sideText !== null ? plain(sp.sideText) : '-';
+    const gold = sp.priceText !== null ? `Cost: ${cost}` : `Gold: ${cost}`;
+    if (title !== vm.placardTitle) vm.placardTitle = title;
+    if (owner !== vm.placardOwner) vm.placardOwner = owner;
+    if (bid !== vm.placardBid) vm.placardBid = bid;
+    if (gold !== vm.placardGold) vm.placardGold = gold;
   }
 
   /** Zoomed pose (s = ZOOM_SCALE) centring the design-px point (px, py) on the board rectangle, clamped so no empty band shows. */
@@ -6198,6 +6301,36 @@ export class DcHud extends Component {
     let tilt = span > 1e-6 ? (s - this.overview.s) / span : 0;
     if (!Number.isFinite(tilt) || tilt < 0.001) tilt = 0;
     else if (tilt > 0.999) tilt = 1;
+    const nameOp = Math.round((1 + (CLOSEUP_NAME_OPACITY - 1) * tilt) * 100) / 100;
+    if (nameOp !== vm.tileNameOpacity) vm.tileNameOpacity = nameOp;
+    const pieceOp = Math.round((1 - tilt * tilt * (3 - 2 * tilt)) * 50) / 50;
+    if (pieceOp !== vm.pieceOpacity) vm.pieceOpacity = pieceOp;
+    if (this.anim !== null || this.match === null || tilt < 1 || !this.zoomAuto) this.landed = false;
+    if (this.snapHold && landSwing.amp <= SNAP_DONE_AMP) {
+      this.snapHold = false;
+      if (!this.zoomAuto && this.manualZoom === null) this.zoomTarget = {...this.overview}; // snapped back: now zoom out
+    }
+    if (this.landed !== this.swingSent) {
+      this.swingSent = this.landed;
+      EventService.sendLocally(DcBoardLandSwingEvent, {active: this.landed});
+    }
+    // Overlays fade out quickly once the swing starts and stay out until the camera has snapped back; the placard shows only while it swings.
+    const fadeK = 1 - Math.exp(-PAN_FADE_K * Math.min(0.1, dt));
+    const hideGoal = landSwing.started || landSwing.amp > SNAP_DONE_AMP ? 1 : 0;
+    this.panFade += (hideGoal - this.panFade) * fadeK;
+    if (Math.abs(hideGoal - this.panFade) < 0.01) this.panFade = hideGoal;
+    const plGoal = landSwing.started ? 1 : 0;
+    this.placardFade += (plGoal - this.placardFade) * fadeK;
+    if (Math.abs(plGoal - this.placardFade) < 0.01) this.placardFade = plGoal;
+    const layerOp = Math.round((1 - this.panFade) * 50) / 50;
+    if (layerOp !== vm.boardLayerOpacity) vm.boardLayerOpacity = layerOp;
+    const plOp = Math.round(this.placardFade * 50) / 50;
+    if (plOp !== vm.placardOpacity) vm.placardOpacity = plOp;
+    const plShow = plOp > 0;
+    if (plShow !== vm.placardShow) vm.placardShow = plShow;
+    const shift = Math.round(CLOSEUP_COIN_SHIFT_PX * tilt);
+    if (-shift !== vm.coinShiftL) vm.coinShiftL = -shift;
+    if (shift !== vm.coinShiftR) vm.coinShiftR = shift;
     const sent = this.sentZoom;
     if (this.resendTicks > 0 || s !== sent.s || x !== sent.x || y !== sent.y) {
       if (this.resendTicks > 0) this.resendTicks--;
@@ -6229,6 +6362,10 @@ export class DcHud extends Component {
       set(`s${n}Wy`, w.sy);
       set(`s${n}Wdx`, w.dx);
       set(`s${n}Wdy`, w.dy);
+      // Text counter-scale: the slot warp stretches X and Y unevenly; scale its text back to one uniform size (their geometric mean).
+      const g = Math.sqrt(Math.max(1e-4, w.sx * w.sy));
+      set(`s${n}Tx`, Math.round((g / w.sx) * 1000) / 1000);
+      set(`s${n}Ty`, Math.round((g / w.sy) * 1000) / 1000);
     }
   }
 

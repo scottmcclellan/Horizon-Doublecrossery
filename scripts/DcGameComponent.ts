@@ -343,7 +343,10 @@ const MENU_CAM_TARGET_Y: number = 0.3;
 // Close-up zoom (scripts/Camera/DcMenuZoom.ts): pitch at the closest zoom, so the camera clears the chamber walls.
 const MENU_ZOOM_CLOSE_PITCH_DEG: number = 55;
 // Minotaur on the creature pad (tile-local X, toward -X). Built facing is -X, so tile yaw + 180 turns it toward the vat end. Model is about 0.5 m tall at scale 1.
-const MENU_CREATURE_LOCAL_X: number = -1.3;
+// Creator: every creature stands close to the side edge opposite the coloured liquid (liquid at tile-local +X 1.79-2.12, so the far inner wall is near -2.12), leaving the centre for the players. Was -1.3.
+const MENU_CREATURE_LOCAL_X: number = -1.7;
+const BASILISK_LOCAL_X: number = -1.5; // the basilisk is about 1.24 m long at its scale, so its tail end stops at the wall
+const WYRM_LOCAL_X: number = -1.6; // the curled wyrm is about 1.08 m across at its scale
 // Turn added to the tile's yaw so each creature faces from its pad (vat end, tile -X) toward the open room (tile +X), in every slot;
 // left-column tiles carry their own 180 flip. Matches BESTIARY_FACE_YAW_DEG on the unturned bestiary tiles (creator: face the open room).
 const MENU_CREATURE_YAW_DEG: number = 180;
@@ -377,9 +380,11 @@ const BOSS_STAND_Y: number = MENU_FLOOR_Y + 0.30; // standing area top above the
 const PIECE_LOCAL_X: number = -MENU_CREATURE_LOCAL_X; // tile-local, rotated with the tile like a creature pad; mirrored so the piece never overlaps the resident creature
 const PIECE_LOCAL_Z: number = 0;
 // Creator: the ogre and castle overlapped the coloured vat liquid (tile-local x 1.79-2.12) by the side wall, so each stands further in from it. The castle is 0.81 m wide at scale 1.1 (outer edge 1.51); the ogre at scale 2 and a quarter turn reaches 0.88 m to one side and 0.66 m to the other (0.88 on a flipped tile), so it stands nearer the middle (outer edge 1.58 at most).
-const PIECE_LOCAL_X_OGRE: number = 0.7;
-const PIECE_LOCAL_X_CASTLE: number = 1.1;
+// Creator: the pieces now stand on the creatures' side, away from the liquid: the ogre just toward the centre from the creatures, the castle against that side wall (centre 0.405 m in from about -2.12), overlapping the creatures there.
+const PIECE_LOCAL_X_OGRE: number = -0.95;
+const PIECE_LOCAL_X_CASTLE: number = -1.7;
 const PIECE_TOWARD_CAMERA_M: number = 0.25; // tunable: world +Z (the camera side), not rotated with the tile; placement.txt gives 0.65 for the pitched piece, less here as it stands upright inside the tile
+const PIECE_TOWARD_CAMERA_M_OGRE: number = 0; // creator: the ogre stood on the wall of the tile in front of its chamber; at scale 1.6 and a quarter turn it spans world z -0.28..+0.41 about this point, so centred it stays inside the 1 m tile (front edge +0.5), as in the bestiary
 const PIECE_YAW_DEG: number = 0; // castle: door faces the camera after Studio's 180 degree import turn (world yaw, not added to the tile yaw so both columns face the camera)
 const PIECE_YAW_DEG_OGRE: number = 90; // the ogre is built facing -X (the creature rows), so a quarter turn faces the camera
 const PIECE_SCALE_OGRE: number = 1.6; // owner: 20% smaller than the earlier 2.0 (board and bestiary); the castle stays 1.1
@@ -403,10 +408,10 @@ const CREATURES: CreatureDef[] = [
   {id: 'skeleton', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: creatureHomeKeys('skeleton'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, spreadM: SKELETON_SPREAD_M},
   {id: 'spider', template: new TemplateAsset('@Templates/Creatures/SpiderShapes.hstf'), homeKeys: creatureHomeKeys('spider'), localX: MENU_CREATURE_LOCAL_X, yawDeg: SPIDER_YAW_DEG, scale: SPIDER_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'darkelf', template: new TemplateAsset('@Templates/Creatures/DarkElfShapes.hstf'), homeKeys: creatureHomeKeys('darkelf'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: DARKELF_SCALE, floorY: MENU_FLOOR_Y},
-  {id: 'basilisk', template: new TemplateAsset('@Templates/Creatures/BasiliskShapes.hstf'), homeKeys: creatureHomeKeys('basilisk'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: BASILISK_SCALE, floorY: MENU_FLOOR_Y},
+  {id: 'basilisk', template: new TemplateAsset('@Templates/Creatures/BasiliskShapes.hstf'), homeKeys: creatureHomeKeys('basilisk'), localX: BASILISK_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: BASILISK_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'kobold', template: new TemplateAsset('@Templates/Creatures/KoboldShapes.hstf'), homeKeys: creatureHomeKeys('kobold'), localX: MENU_CREATURE_LOCAL_X, yawDeg: KOBOLD_YAW_DEG, scale: KOBOLD_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'goblin', template: new TemplateAsset('@Templates/Creatures/GoblinShapes.hstf'), homeKeys: creatureHomeKeys('goblin'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: GOBLIN_SCALE, floorY: MENU_FLOOR_Y},
-  {id: 'wyrm', template: new TemplateAsset('@Templates/Creatures/WyrmShapes.hstf'), homeKeys: creatureHomeKeys('wyrm'), localX: MENU_CREATURE_LOCAL_X, yawDeg: WYRM_YAW_DEG, scale: WYRM_SCALE, floorY: MENU_FLOOR_Y},
+  {id: 'wyrm', template: new TemplateAsset('@Templates/Creatures/WyrmShapes.hstf'), homeKeys: creatureHomeKeys('wyrm'), localX: WYRM_LOCAL_X, yawDeg: WYRM_YAW_DEG, scale: WYRM_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'slime', template: new TemplateAsset('@Templates/Creatures/SlimeShapes.hstf'), homeKeys: creatureHomeKeys('slime'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: SLIME_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'thief', template: new TemplateAsset('@Templates/Creatures/ThiefShapes.hstf'), homeKeys: creatureHomeKeys('thief'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: THIEF_SCALE, floorY: MENU_FLOOR_Y}, // the thief lives in the Thief space; yaw and scale to confirm on screen
   {id: 'vampire', template: new TemplateAsset('@Templates/Creatures/VampireShapes.hstf'), homeKeys: creatureHomeKeys('vampire'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: VAMPIRE_SCALE, floorY: MENU_FLOOR_Y}, // yaw and scale to confirm on screen
@@ -1697,7 +1702,7 @@ export class DcGameComponent extends Component {
     tf.worldPosition = new Vec3(
       p.x + pieceX * Math.cos(yaw) + PIECE_LOCAL_Z * Math.sin(yaw),
       TILE_Y + MENU_FLOOR_Y,
-      p.z - pieceX * Math.sin(yaw) + PIECE_LOCAL_Z * Math.cos(yaw) + PIECE_TOWARD_CAMERA_M,
+      p.z - pieceX * Math.sin(yaw) + PIECE_LOCAL_Z * Math.cos(yaw) + (piece.key === 0 ? PIECE_TOWARD_CAMERA_M_OGRE : PIECE_TOWARD_CAMERA_M),
     );
     tf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, (((piece.key === 0 ? PIECE_YAW_DEG_OGRE : PIECE_YAW_DEG)) * Math.PI) / 180);
     piece.aspect = aspect;
