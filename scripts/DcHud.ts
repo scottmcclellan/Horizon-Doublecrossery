@@ -103,7 +103,7 @@ const WIN_CHANCE_DRAIN_PER_FRAME = 6;
 const WIN_CHANCE_DRAIN_MAX_FRAMES = 300;
 /** Older queued estimates finished at once when a mid-board save is written (more would stall the frame); anything left shows as a gap on resume and skips the trackers. */
 const WIN_CHANCE_SAVE_FLUSH_MAX = 2;
-const BUILD_STAMP = '2026-12-17-art-51';
+const BUILD_STAMP = '2026-12-17-art-52';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */

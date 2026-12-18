@@ -352,6 +352,16 @@ export function onLessonDoneChanged(fn: () => void): void {
   lessonListeners.push(fn);
 }
 
+/** Scrimmage unlocks with the Tutorial button's lesson flag (the first game: lesson played, released or its board ended), not by a pending saved run. */
+export function scrimmageUnlocked(): boolean {
+  return lessonDone;
+}
+
+export const SCRIMMAGE_LOCKED_OPACITY = 0.45;
+export const SCRIMMAGE_LOCKED_TEXT = 'Scrimmage unlocks after your first game.';
+const LOCK_NOTICE_HOLD_S = 2.2;
+const LOCK_NOTICE_FADE_S = 0.4;
+
 /** Tells the menu whether a saved dungeon run is waiting for Play to resume it; the Tutorial button hides meanwhile. */
 export function setSavedRunPending(v: boolean): void {
   if (savedRunPending === v) return;
@@ -411,6 +421,11 @@ export class DcMenuViewModel extends UiViewModel {
   public showOptions: boolean = false;
   /** Tutorial button on the main screen: visible once the lesson has been played. */
   public showTutorial: boolean = false;
+  /** Scrimmage button on the main screen: dimmed until the lesson was played (a new player starts on Play). */
+  public scrimmageBtnOpacity: number = SCRIMMAGE_LOCKED_OPACITY;
+  /** Short notice shown when the locked Scrimmage button is tapped. */
+  public showLockNotice: boolean = false;
+  public lockNoticeOpacity: number = 1;
   public showHow: boolean = false;
   /** Intro caption over the falling tiles (DcIntroCaptionEvent); the backdrop tint is off while it shows so the tiles stay bright. */
   public showCaption: boolean = false;
@@ -514,6 +529,8 @@ export class DcMenu extends Component {
   private loadBar = 0;
   private phraseT = LOAD_PHRASE_FADE_S;
   private phraseIdx = -1;
+  /** Seconds the locked-Scrimmage notice has been up. */
+  private lockNoticeAge = 0;
   /** True while the intro caption is up. */
   private captionOn = false;
   private captionAge = 0;
@@ -570,8 +587,10 @@ export class DcMenu extends Component {
       this.refreshFxLabels();
       onFxChanged(() => this.refreshFxLabels());
       this.viewModel.showTutorial = isLessonDone() && !savedRunPending;
+      this.viewModel.scrimmageBtnOpacity = scrimmageUnlocked() ? 1 : SCRIMMAGE_LOCKED_OPACITY;
       onLessonDoneChanged(() => {
         this.viewModel.showTutorial = isLessonDone() && !savedRunPending;
+        this.viewModel.scrimmageBtnOpacity = scrimmageUnlocked() ? 1 : SCRIMMAGE_LOCKED_OPACITY;
       });
       this.showMenu();
       console.log('[DcLoad] load screen shown');
@@ -591,6 +610,7 @@ export class DcMenu extends Component {
   @subscribe(OnWorldUpdateEvent, {execution: ExecuteOn.Everywhere})
   onLoadUpdate(ev: OnWorldUpdateEventPayload): void {
     this.tickCaption(ev.deltaTime);
+    this.tickLockNotice(ev.deltaTime);
     this.clockT += Math.min(ev.deltaTime, 0.1);
     if (this.loadDone || this.customUi === null) return;
     this.loadT += Math.min(ev.deltaTime, 0.1);
@@ -708,6 +728,20 @@ export class DcMenu extends Component {
     this.viewModel.captionOpacity = 1 - f;
   }
 
+  /** Locked-Scrimmage notice: held LOCK_NOTICE_HOLD_S, then fades over LOCK_NOTICE_FADE_S and hides. */
+  private tickLockNotice(dt: number): void {
+    if (!this.viewModel.showLockNotice) return;
+    this.lockNoticeAge += Math.min(dt, 0.1);
+    const f = (this.lockNoticeAge - LOCK_NOTICE_HOLD_S) / LOCK_NOTICE_FADE_S;
+    if (f <= 0) return;
+    if (f >= 1) {
+      this.viewModel.showLockNotice = false;
+      this.viewModel.lockNoticeOpacity = 1;
+      return;
+    }
+    this.viewModel.lockNoticeOpacity = 1 - f;
+  }
+
   /** Hides the caption layer; does nothing unless the caption is up, so a visible menu is never touched. */
   private hideCaption(): void {
     if (!this.captionOn || this.customUi === null) return;
@@ -745,6 +779,12 @@ export class DcMenu extends Component {
     dcFeedback('buttonTap');
     this.guard(() => {
       if (this.customUi === null) return;
+      if (!scrimmageUnlocked()) {
+        this.lockNoticeAge = 0;
+        this.viewModel.lockNoticeOpacity = 1;
+        this.viewModel.showLockNotice = true;
+        return;
+      }
       this.setMode(getPace());
       this.showScreen(false, true, false);
       console.log('[DcMenu] scrimmage screen open');

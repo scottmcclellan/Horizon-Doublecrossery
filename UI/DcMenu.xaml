@@ -363,7 +363,7 @@
                 Command="{Binding events.onTitleTap}"/>
         <Button Style="{StaticResource DcPaintPlay}" Margin="175,1350,0,0" Width="730" Height="260" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onDungeonRun}"/>
-        <Button Style="{StaticResource DcPaintScrimmage}" Margin="170,1680,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
+        <Button Style="{StaticResource DcPaintScrimmage}" Margin="170,1680,0,0" Width="740" Height="170" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand" Opacity="{Binding scrimmageBtnOpacity}"
                 Command="{Binding events.onScrimmage}"/>
         <Button Style="{StaticResource DcPaintOptions}" Margin="270,1920,0,0" Width="540" Height="130" HorizontalAlignment="Left" VerticalAlignment="Top" Background="{x:Null}" BorderBrush="{x:Null}" BorderThickness="0" Padding="0" Cursor="Hand"
                 Command="{Binding events.onOptions}"/>
@@ -522,6 +522,14 @@
           <TextBlock Text="A new dungeon" FontSize="56" Foreground="#FFFFD23F" TextAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"/>
           <TextBlock Margin="0,8,0,0" Text="{Binding captionLine2}" FontSize="42" Foreground="#FFFFFFFF" TextAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False"/>
         </StackPanel>
+      </Grid>
+
+      <!-- Locked-Scrimmage notice: appears when the dimmed Scrimmage button is tapped before the first game (DcMenu.ts showLockNotice). Never takes taps. -->
+      <Grid Margin="90,1560,0,0" Width="900" Height="230" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" Opacity="{Binding lockNoticeOpacity}"
+            Visibility="{Binding showLockNotice, Converter={StaticResource BoolToVis}}">
+        <Border Margin="24" Background="#F00B1020" CornerRadius="12" IsHitTestVisible="False"/>
+        <Image Width="900" Height="230" Source="{Binding panelFrameImg}" Stretch="Fill" IsHitTestVisible="False"/>
+        <TextBlock Text="Scrimmage unlocks after your first game." FontSize="42" Foreground="#FFFFFFFF" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
       </Grid>
 
       <!-- Load screen: covers the menu at first launch until the 3D menu backdrop is placed, then fades (DcMenu.ts loadingOpacity). Opaque, so it also swallows taps. -->

@@ -131,7 +131,7 @@ test('HUD source: the lesson is served only until it was played; the Tutorial pa
   assert.equal((HUD.match(/this\.noteLessonPlayed\(\)/g) ?? []).length, 3, 'release, script end, board end');
   assert.match(HUD, /setLessonDone\(profile\.lessonDone\)/);
   assert.match(HUD, /setLessonDone\(this\.profile\.lessonDone\)/);
-  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-17-art-51';"));
+  assert.ok(read('scripts/DcHud.ts').includes("const BUILD_STAMP = '2026-12-17-art-52';"));
 });
 
 test('menu source: onTutorial sends the run event with tutorial true, Play with tutorial false; the button follows the flag', () => {
@@ -143,7 +143,7 @@ test('menu source: onTutorial sends the run event with tutorial true, Play with 
   assert.equal((MENU.match(/DcStartDungeonRunEvent, \{tutorial: false\}/g) ?? []).length, 1, 'Play sends false');
   assert.match(MENU, /@subscribe\(onTutorial, \{execution: ExecuteOn\.Everywhere\}\)/);
   assert.match(MENU, /public showTutorial: boolean = false;/);
-  assert.match(MENU, /this\.viewModel\.showTutorial = isLessonDone\(\) && !savedRunPending;\s*onLessonDoneChanged\(\(\) => \{\s*this\.viewModel\.showTutorial = isLessonDone\(\) && !savedRunPending;/);
+  assert.match(MENU, /this\.viewModel\.showTutorial = isLessonDone\(\) && !savedRunPending;\s*this\.viewModel\.scrimmageBtnOpacity = [^;]+;\s*onLessonDoneChanged\(\(\) => \{\s*this\.viewModel\.showTutorial = isLessonDone\(\) && !savedRunPending;/);
   assert.match(MENU, /export function setLessonDone\(v: boolean\): void \{\s*if \(lessonDone === v\) return;\s*lessonDone = v;\s*for \(const fn of lessonListeners\) fn\(\);/);
 });
 
@@ -265,4 +265,29 @@ test('lesson card HUD source: setLessonCard is the only writer of the four card 
   assert.equal((HUD.match(/setLessonCard\(vm, cardUp, card\);/g) ?? []).length, 1);
   assert.match(HUD, /setLessonCard\(this\.viewModel, false, null\);/);
   assert.equal((HUD.match(/setLessonCard\(/g) ?? []).length, 7, 'declaration + 5 clears + 1 set');
+});
+
+test('Scrimmage button: dimmed and notice-only until the lesson was played, normal and starting a scrimmage after; XAML bindings exist', () => {
+  assert.match(MENU, /export function scrimmageUnlocked\(\): boolean \{\s*return lessonDone;\s*\}/);
+  assert.match(MENU, /SCRIMMAGE_LOCKED_TEXT = 'Scrimmage unlocks after your first game\.'/);
+  const gates = MENU.match(/this\.viewModel\.scrimmageBtnOpacity = [^;]+;/g) ?? [];
+  assert.equal(gates.length, 2, 'initial assignment and the late-load listener');
+  for (const g of gates) assert.equal(g, 'this.viewModel.scrimmageBtnOpacity = scrimmageUnlocked() ? 1 : SCRIMMAGE_LOCKED_OPACITY;');
+  assert.equal(defaultProfile().lessonDone, false, 'a new profile starts locked');
+  // locked tap: notice shown, handler returns before the setup screen opens, so no scrimmage can start
+  const h = MENU.match(/handleScrimmage\(\): void \{([\s\S]*?)\n  \}/)[1];
+  assert.match(h, /if \(!scrimmageUnlocked\(\)\) \{\s*this\.lockNoticeAge = 0;[\s\S]*?this\.viewModel\.showLockNotice = true;\s*return;\s*\}/);
+  assert.ok(h.indexOf('scrimmageUnlocked') < h.indexOf('showScreen'), 'the lock check comes before the setup screen opens');
+  assert.match(MENU, /if \(this\.customUi === null \|\| !this\.viewModel\.showScrimmage\) return;/, 'Start also needs the setup screen');
+  assert.equal((MENU.match(/DcStartScrimmageEvent, \{/g) ?? []).length, 1, 'only the setup screen starts a scrimmage');
+  const buttons = [...MENU_XAML.matchAll(/<Button\b[^>]*>/g)].map((x) => x[0]).filter((b) => b.includes('events.onScrimmage'));
+  assert.equal(buttons.length, 1);
+  assert.match(buttons[0], /Opacity="\{Binding scrimmageBtnOpacity\}"/);
+  assert.doesNotMatch(buttons[0], /Visibility=/);
+  assert.match(MENU_XAML, /Opacity="\{Binding lockNoticeOpacity\}"\s*Visibility="\{Binding showLockNotice, Converter=\{StaticResource BoolToVis\}\}"/);
+  assert.ok(MENU_XAML.includes('Text="Scrimmage unlocks after your first game."'));
+  // truth table: unlocked exactly when the lesson flag is set
+  const unlocked = (lessonDone) => lessonDone;
+  assert.equal(unlocked(false), false);
+  assert.equal(unlocked(true), true);
 });
