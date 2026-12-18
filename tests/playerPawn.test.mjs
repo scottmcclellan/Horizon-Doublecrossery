@@ -366,7 +366,7 @@ test('5. source pins: every pawn image binds the per-color texture, the map pawn
     assert.equal((XAML.match(new RegExp(`Binding pawnTex${c}\\}`, 'g')) ?? []).length, 21, `color ${c}: 20 board slots and the waiting strip`);
     assert.equal((XAML.match(new RegExp(`Opacity="\\{Binding pawnOp${c}\\}"`, 'g')) ?? []).length, 20, `color ${c}: one fade per board slot`);
   }
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-53';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-54';"));
   assert.ok(!/^(const|let|var)[^\n]*PlayerPawn/m.test(GC), 'pawn templates are created inside the guarded spawn, never at module load');
 });
 

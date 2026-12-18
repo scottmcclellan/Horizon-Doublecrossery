@@ -201,20 +201,42 @@ test('XAML liquid-2: 20 icon overlay Grids after the last frame Grid, no ogre/ca
   assert.ok(!/Binding (ogreImage|castleImage)/.test(XAML.slice(0, overlayStart)), 'no ogre/castle Image inside a card Grid');
   assert.equal((XAML.match(/Binding ogreImage/g) ?? []).length, 20);
   assert.equal((XAML.match(/Binding castleImage/g) ?? []).length, 20);
-  // pawns: 4 x (56 - 26 overlap) + 26 = 146 wide. Studio (2026-12-18) centred the stack in the area left of the icon slot: slots 0-9 Margin 90,0,0,4 (area x 90..446, so at most 4 pawns span 195..341), slots 10-19 Margin 50,0,44,4 (area x 50..402, span 153..299)
+  // pawns: 72 x 108 sprites (2:3, three times the old 24 x 36), no circle behind them, 32 px step (Margin 0,0,-40,0), so four span 72 + 3*32 = 168 px. The stack sits at the top of the slot with Margin top -10 so the 108 px pawn rests on the card bottom (y 98) and its head rises into the gap above without a layout clip.
+  // slots 0-9: left edge 172 -> 172..340, left of the ogre at 342 and right of the toll badge; slots 10-19: left edge 106 -> 106..274, right of the ogre at 104 and left of the toll badge
   for (let n = 0; n < 20; n++) {
     const a = XAML.indexOf(`Binding s${n}P0,`);
     const st = XAML.lastIndexOf('<StackPanel Orientation="Horizontal"', a);
     const tag = XAML.slice(st, XAML.indexOf('>', st));
-    assert.match(tag, n < 10 ? /Margin="90,0,0,4" HorizontalAlignment="Center"/ : /Margin="50,0,44,4" HorizontalAlignment="Center"/, `s${n} pawn margin`);
-    const [, ml, mr] = /Margin="(\d+),0,(\d+),4"/.exec(tag).map(Number);
-    const lo = ml + (446 - ml - mr - 146) / 2, hi = lo + 146; // widest stack (4 pawns), centred in the area between the margins
-    // the widest stack stays clear of the icon slot: left-card ogre starts at 446-12-92=342, right-card ogre ends at 12+92=104 (castle 18+81=99)
-    if (n < 10) assert.ok(hi <= 446 - 12 - 92, `s${n} pawns end ${hi} before the ogre at 342`); else assert.ok(lo >= 12 + 92, `s${n} pawns start ${lo} after the ogre at 104`);
+    const left = n < 10;
+    assert.match(tag, left ? /Margin="172,-10,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/ : /Margin="106,-10,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/, `s${n} pawn margin`);
+    const lo = +/Margin="(\d+),/.exec(tag)[1], hi = lo + 72 + 3 * 32;
+    if (left) assert.ok(hi <= 446 - 12 - 92, `s${n} pawns end ${hi} before the ogre at 342`); else assert.ok(lo >= 12 + 92, `s${n} pawns start ${lo} after the ogre at 104`);
+    assert.ok(hi <= 446, `s${n} pawns inside the slot`);
+    assert.ok(-10 + 108 === 98, 'pawn bottom on the card bottom');
+    const end = XAML.indexOf('</StackPanel>', a);
+    const block = XAML.slice(st, end);
+    const cells = [...block.matchAll(/<Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="\{Binding pawnOp(\d)\}"[^>]*><Image Width="72" Height="108"[^>]*Binding pawnTex\1\}"[^>]*\/><\/Grid>/g)];
+    assert.equal(cells.length, 4, `s${n} four 72x108 pawns`);
+    assert.ok(!/<Border|<Ellipse/.test(block), `s${n} no circle inside a pawn container`);
   }
+  // start-gate pawns: same size, no circle, standing above slot 0's card in draw order
+  const wait = XAML.slice(XAML.indexOf('<Grid Margin="172,1259,0,0"'), XAML.indexOf('<!-- Space 1 -->'));
+  assert.equal([...wait.matchAll(/Width="72" Height="108" Visibility="\{Binding wt\d,/g)].length, 4);
+  assert.ok(!/<Border|<Ellipse/.test(wait), 'no circle behind the start-gate pawns');
+  assert.ok(XAML.indexOf('<Grid Margin="172,1259,0,0"') > XAML.indexOf('Binding s0Show,'), 'start-gate pawns draw after slot 0');
 });
 
 test('DcHud.ts liquid-2: frameGroupKey keys owned by o+idx and bids by b+leader idx', () => {
   assert.match(SRC, /sp\.ownerColor !== null\) return 'o' \+ colorIndex\(sp\.ownerColor\)/);
   assert.match(SRC, /sp\.bribe !== null\) return 'b' \+ colorIndex\(sp\.bribe\.color\)/);
+});
+
+test('XAML banner vs landing placard: the one-line lesson banner never overlaps the placard title (art-54)', () => {
+  const lesson = /<Grid Margin="24,0,0,0" Width="1032" Height="(\d+)"[^>]*Binding lessonShow/.exec(XAML);
+  const placard = /<Grid Margin="(\d+),(\d+),0,0" Width="952" Height="200"[^>]*Binding placardOpacity/.exec(XAML);
+  assert.ok(lesson && placard);
+  const ys = [...SRC.matchAll(/const COACH_Y_(?:TOP|ABOVE_CHOOSER) = (\d+);/g)].map((m) => +m[1]);
+  assert.equal(ys.length, 2);
+  const title = +placard[2] + 18; // placard title Viewbox Margin top 18
+  for (const y of ys) assert.ok(y + +lesson[1] <= title, `lesson banner at ${y}..${y + +lesson[1]} ends above the placard title at ${title}`);
 });
