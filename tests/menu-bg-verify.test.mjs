@@ -26,8 +26,8 @@ const CREATURES_FIELD = stripTypeScriptTypes('class X {\n  ' + CREATURES_LIFT + 
 const POSE_SRC = between(GC, 'private sendPose(', 'private snapTiles(');
 // requestTileSync, wantedKey, releaseSlot, releaseSlab, syncSlabs, syncTiles, syncOnce (the rest of the class)
 const SYNC_SRC = GC.slice(GC.indexOf('  private requestTileSync()'), GC.lastIndexOf('\n}'));
-const NAMES = ['MENU_MINOTAUR_SLOT', 'MENU_TILE_KEYS', 'MENU_CAM_DIST_M', 'MENU_CAM_PITCH_DEG', 'MENU_ORBIT_PERIOD_S', 'MENU_ORBIT_START_DEG', 'MENU_CAM_TARGET_Y', 'MENU_CREATURE_LOCAL_X', 'MENU_CREATURE_YAW_DEG', 'MENU_CREATURE_SCALE', 'MENU_FLOOR_Y', 'MENU_CREATURE_TEMPLATE', 'CREATURES'];
-const ANNOTATED = NAMES.filter((n) => n !== 'MENU_CREATURE_TEMPLATE' && n !== 'MENU_TILE_KEYS' && n !== 'CREATURES');
+const NAMES = ['MENU_MINOTAUR_SLOT', 'MENU_TILE_KEYS', 'MENU_CAM_DIST_M', 'MENU_CAM_PITCH_DEG', 'MENU_ORBIT_PERIOD_S', 'MENU_ORBIT_START_DEG', 'MENU_CAM_TARGET_Y', 'MENU_CREATURE_LOCAL_X', 'MENU_CREATURE_YAW_DEG', 'MENU_CREATURE_SCALE', 'MENU_FLOOR_Y', 'MENU_CREATURE_TEMPLATE', 'CREATURES', 'MENU_TOUR_HOLD_S', 'MENU_TOUR_GLIDE_BASE_S', 'MENU_TOUR_GLIDE_PER_M_S', 'MENU_TOUR_GLIDE_MAX_S'];
+const ANNOTATED = NAMES.filter((n) => n !== 'MENU_CREATURE_TEMPLATE' && n !== 'MENU_TILE_KEYS' && n !== 'CREATURES' && !n.startsWith('MENU_TOUR_'));
 const TEMPLATE_KEYS = (() => {
   const t = GC.slice(GC.indexOf('const TEMPLATES: Record<string, TemplateAsset> = {'));
   return [...t.slice(0, t.indexOf('\n};')).matchAll(/^  (\w+): /gm)].map((m) => m[1]);
@@ -35,6 +35,8 @@ const TEMPLATE_KEYS = (() => {
 
 class AnimatorStub {}
 class LoopStub {} // stands for CreatureLoopAnimator
+// main (2026-12-18): the menu camera tours the creatures from a random start picked once per launch; the lifted code gets a Math whose random() is 0, so the start is always tour index 0
+const FIXED_MATH = Object.create(Math); FIXED_MATH.random = () => 0;
 class Vec3 { constructor(x, y, z) { this.x = x; this.y = y; this.z = z; } }
 Vec3.up = new Vec3(0, 1, 0);
 const Quaternion = { fromAxisAngle: (axis, angle) => ({ axis, angle }) };
@@ -57,7 +59,7 @@ function make({ server = false, spawn, gate, mockKey = 'goblinpit' } = {}) {
     ${CREATURES_FIELD}
     poseActive = false; menuShowing = true; menuOrbitT = 0; menuLogPending = true;
     tiles = []; pool = {}; slabs = []; slabPool = [[], [], [], []]; spaceOwners = []; spaceKeys = []; boardLen = 20; keysSig = '';
-    bestiaryIdx = -1; bestiaryStages = []; bestiaryT = 0; bestiaryFocus = null; syncing = false; again = false; logged = true; intro = null; spawnFailed = []; slabFailures = 0; slabError = ''; stopped = [];
+    menuTour = null; menuTourLogged = -1; menuFocus = null; bestiaryIdx = -1; bestiaryStages = []; bestiaryT = 0; bestiaryFocus = null; syncing = false; again = false; logged = true; intro = null; spawnFailed = []; slabFailures = 0; slabError = ''; stopped = [];
     ensureTray() { return Promise.resolve(); }
     stopIntro(a, why, done) { this.stopped.push({why, done}); this.intro = null; }
     ${stripTypeScriptTypes(`class X {\n${stripDecorators(METHODS_SRC)}\n${POSE_SRC}\n${SYNC_SRC}\n}`).replace(/^class X \{/, '').replace(/\}\s*$/, '')}
@@ -65,7 +67,7 @@ function make({ server = false, spawn, gate, mockKey = 'goblinpit' } = {}) {
   return H;`;
   const consts = stripTypeScriptTypes(CONST_SRC);
   const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'EventService', 'TransformComponent', 'NetworkMode', 'DcBoardCamPoseEvent', 'TEMPLATES', 'LIQUID_TEMPLATES',
-    'PARK_X', 'TILE_Y', 'VAT_OFFSET_X', 'VAT_OFFSET_Y', 'SLOT_COUNT', 'CameraService', 'tileSlotTransform', 'slotToSpace', 'mockTileFor', 'REAL_TILES_ENABLED', 'console', 'MinotaurShapeAnimator', 'CreatureLoopAnimator', 'resetMenuZoom', 'stepMenuZoom', 'MENU_ZOOM_MIN'];
+    'PARK_X', 'TILE_Y', 'VAT_OFFSET_X', 'VAT_OFFSET_Y', 'SLOT_COUNT', 'CameraService', 'tileSlotTransform', 'slotToSpace', 'mockTileFor', 'REAL_TILES_ENABLED', 'console', 'MinotaurShapeAnimator', 'CreatureLoopAnimator', 'resetMenuZoom', 'stepMenuZoom', 'MENU_ZOOM_MIN', 'Math'];
   const factoryFn = new Function(...names, 'creatureHomeKeys', `${consts}\n${src.replace('return H;', '')}\nreturn {H, C: {${NAMES.join(',')}}};`);
   const factory = (...a) => factoryFn(...a, creatureHomeKeys); // the REAL creatureHomeKeys of DcMenu.ts
   const templates = {};
@@ -101,7 +103,7 @@ function make({ server = false, spawn, gate, mockKey = 'goblinpit' } = {}) {
     (slot) => mockKey,
     true,
     { log: (m) => logs.push(m) },
-    AnimatorStub, LoopStub, () => {}, () => 1, 0.5,
+    AnimatorStub, LoopStub, () => {}, () => 1, 0.5, FIXED_MATH,
   );
   return { c: new H(), C, sent, logs, spawned, calls, liquids };
 }
@@ -452,13 +454,14 @@ test('menuShowing transitions: starts true; leave events and intro start clear i
   }
 });
 
-test('minotaur: stands on slot 5 creature pad (tile-local -X end, away from the vat), inside the tile footprint, facing the open room (tile +X); left-column yaw PI', () => {
+test('minotaur: the slot 5 creature pad (tile-local -X end, away from the vat), inside the tile footprint, facing the open room (tile +X); left-column yaw PI', () => {
   const { c, C } = make();
   const m = c.menuMinotaur();
   const slot = slotXform(C.MENU_MINOTAUR_SLOT);
   assert.equal(slot.flipped, true);
   near(m.yaw, Math.PI);
-  near(m.x, slot.x + 1.3); // yaw PI: local -1.3 -> world +1.3
+  near(C.MENU_CREATURE_LOCAL_X, -1.7); // main (2026-12-18): every creature stands near the side opposite the liquid (liquid at local +1.79..2.12); was -1.3
+  near(m.x, slot.x + 1.7); // yaw PI: local -1.7 -> world +1.7
   near(m.z, slot.z, 1e-9);
   const vatDx = -1.955; // slabs of a flipped slot sit at -VAT_OFFSET_X
   assert.ok(Math.sign(m.x - slot.x) === -Math.sign(vatDx), 'opposite end from the vat');
@@ -476,43 +479,48 @@ test('minotaur: stands on slot 5 creature pad (tile-local -X end, away from the 
   near(localX, 1, 1e-9);
 });
 
-test('minotaur: spawned parked; menuCamera places it every frame while slot 5 has a tile, parks it once when the tile goes away, no write when no tile', async () => {
+test('minotaur: spawned parked; menuCamera places it every frame while its menu chamber has a tile, parks it once when the tile goes away, no write when no tile', async () => {
   const { c, C, spawned, logs } = make();
   await c.ensureMenuCreature();
   await c.ensureMenuCreature();
-  assert.equal(C.CREATURES.length, 22, 'shipped table: castle + minotaur + ogre + orc + skeleton + spider + darkelf + basilisk + kobold + goblin + wyrm + slime + thief + vampire + wizard + cultist + shrineguardians + toad + lich + three bosses');
-  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'orc', 'skeleton', 'spider', 'darkelf', 'basilisk', 'kobold', 'goblin', 'wyrm', 'slime', 'thief', 'vampire', 'wizard', 'cultist', 'shrineguardians', 'toad', 'lich', 'gorehorn', 'ssarak', 'castle', 'frostbight']);
+  assert.equal(C.CREATURES.length, 33, 'shipped table: 22 (castle + minotaur + ogre + orc + skeleton + spider + darkelf + basilisk + kobold + goblin + wyrm + slime + thief + vampire + wizard + cultist + shrineguardians + toad + lich + three bosses) + wraith + ten extra-copy rows (main 2026-12-18)');
+  assert.deepEqual(C.CREATURES.map((r) => r.id), ['minotaur', 'ogre', 'orc', 'skeleton', 'spider', 'darkelf', 'basilisk', 'kobold', 'goblin', 'wyrm', 'slime', 'thief', 'vampire', 'wizard', 'cultist', 'shrineguardians', 'toad', 'lich', 'gorehorn', 'ssarak', 'castle', 'frostbight', 'wraith', 'wraith2', 'slime2', 'orc2', 'orc3', 'cultist2', 'cultist3', 'skeleton2', 'skeleton3', 'skeleton4', 'skeleton5']);
   assert.equal(spawned.length, C.CREATURES.reduce((n, d) => n + (d.spreadM ?? [[0, 0]]).length, 0), 'one spawn per table row plus one per extra copy (spreadM), each once');
-  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], 'two skeletons, two cultists');
+  assert.deepEqual(c.creatures.map((cs) => cs.extras.length), [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, ...Array(11).fill(0)], 'two skeletons, two cultists');
   assert.equal(c.creatures[0].entity.template, C.MENU_CREATURE_TEMPLATE);
   assert.equal(c.creatures[1].entity.template, C.CREATURES[1].template);
   assert.equal(c.creatures[1].entity.template.path, '@Templates/Creatures/OgreShapes.hstf');
-  assert.ok(logs.includes('[DcMenuBg] creature spawned'));
-  assert.ok(logs.includes('[DcMenuBg] creature ogre spawned'));
+  assert.ok(logs.includes('[DcMenuBg] creature spawned phase=0.00s'));
+  assert.ok(logs.includes('[DcMenuBg] creature ogre spawned phase=0.00s'));
   assert.equal(c.creatures[3].entity.template, C.CREATURES[3].template);
   assert.equal(c.creatures[3].entity.template.path, '@Templates/Creatures/SkeletonShapes.hstf');
-  assert.ok(logs.includes('[DcMenuBg] creature skeleton spawned'));
-  assert.ok(parked(c.creatures[3].entity), 'the skeleton is spawned but never staged on the menu backdrop');
+  assert.ok(logs.includes('[DcMenuBg] creature skeleton spawned phase=0.00s'));
+  assert.ok(logs.includes('[DcMenuBg] creature skeleton2 spawned phase=0.80s'), 'an extra-copy row logs its idle phase');
+  assert.ok(parked(c.creatures[3].entity), 'the skeleton is spawned parked');
   assert.ok(parked(c.creatures[0].entity));
   assert.ok(parked(c.creatures[1].entity), 'the ogre is spawned but never staged on the menu backdrop');
+  // the menu tour places each non-skipped row on the first menu chamber (MENU_TILE_KEYS order) among its home keys; the minotaur's is Maze Gate (slot 1), not Bull's Hall (slot 5)
+  const home0 = C.MENU_TILE_KEYS.findIndex((k) => C.CREATURES[0].homeKeys.includes(k));
+  assert.equal(home0, 1);
+  assert.equal(C.MENU_TILE_KEYS[home0], 'mazegate');
   const tf = c.creatures[0].entity.tf;
   let writes = 0;
   let pos = tf.worldPosition;
   Object.defineProperty(tf, 'worldPosition', { get: () => pos, set: (v) => { writes++; pos = v; } });
-  c.menuCamera(0.016); // creature exists, slot 5 tile does not yet
+  c.menuCamera(0.016); // creature exists, its tile does not yet
   assert.equal(writes, 0, 'no transform write while the tile is missing and the creature is already parked');
   assert.ok(parked(c.creatures[0].entity));
   await c.syncTiles();
   c.menuCamera(0.016);
-  near(tf.worldPosition.x, slotXform(5).x + 1.3); near(tf.worldPosition.y, C.MENU_FLOOR_Y); near(tf.worldPosition.z, slotXform(5).z);
+  near(tf.worldPosition.x, slotXform(home0).x + 1.7); near(tf.worldPosition.y, C.MENU_FLOOR_Y); near(tf.worldPosition.z, slotXform(home0).z);
   near(tf.worldRotation.angle, Math.PI + (C.MENU_CREATURE_YAW_DEG * Math.PI) / 180);
   assert.equal(tf.worldRotation.axis, Vec3.up);
   pos = new Vec3(1, 2, 3);
   c.menuCamera(0.016);
-  near(tf.worldPosition.x, slotXform(5).x + 1.3); // re-placed every frame
+  near(tf.worldPosition.x, slotXform(home0).x + 1.7); // re-placed every frame
   assert.equal(c.creatures[0].placed, true);
   const w = writes;
-  c.releaseSlot(5); // tile gone (e.g. key change): park once
+  c.releaseSlot(home0); // tile gone (e.g. key change): park once
   c.menuCamera(0.016);
   assert.ok(parked(c.creatures[0].entity));
   assert.equal(c.creatures[0].placed, false);
@@ -523,9 +531,11 @@ test('minotaur: spawned parked; menuCamera places it every frame while slot 5 ha
   await c.syncTiles();
   c.menuCamera(0.016);
   assert.ok(!parked(c.creatures[0].entity), 'placed again when the tile returns');
-  assert.ok(parked(c.creatures[1].entity), 'the menu backdrop uses row 0 only: the ogre stays parked throughout');
-  assert.ok(parked(c.creatures[3].entity), 'the menu backdrop uses row 0 only: the skeleton stays parked throughout');
-  assert.deepEqual(c.creatures.map((cs) => cs.placed), [true, ...Array(21).fill(false)], 'only row 0 is placed');
+  assert.ok(parked(c.creatures[1].entity), 'the ogre has no home chamber: it stays parked throughout');
+  // every tour stop is placed; rows that are not stops (no menu chamber, or an extra-copy row) are not
+  const stops = new Set(c.menuTourList().map((e) => e.i));
+  assert.ok(stops.has(0) && stops.has(3) && !stops.has(1));
+  assert.deepEqual(c.creatures.map((cs) => cs.placed), c.creatures.map((_, i) => stops.has(i)), 'exactly the tour stops are placed');
   // no creature spawned yet: no throw
   const t = make();
   assert.doesNotThrow(() => { t.c.menuCamera(0.016); });
@@ -556,21 +566,66 @@ test('creature failure (throw or invalid): logs "creature failed", not retried, 
   }
 });
 
-test('menuCamera: orbit about the minotaur at MENU_CAM_DIST_M, fixed pitch, continuous (no jump), full turn per MENU_ORBIT_PERIOD_S, always above the floor, target on the minotaur', () => {
+// main (2026-12-18): the menu camera TOURS the creatures instead of orbiting the minotaur: it holds MENU_TOUR_HOLD_S on each stop (orbiting it), then glides (smootherstep) to the next stop of a
+// nearest-neighbour loop. The schedule is recomputed here from the table, the menu keys and the tour constants (the component's own list gives only the order of the stops).
+function schedule(c, C) {
+  const stops = c.menuTourList().map((e) => ({ ...e, pad: c.creaturePad(e.slot, e.i) }));
+  const glide = (k) => { const a = stops[k].pad, b = stops[(k + 1) % stops.length].pad; return Math.min(C.MENU_TOUR_GLIDE_MAX_S, C.MENU_TOUR_GLIDE_BASE_S + C.MENU_TOUR_GLIDE_PER_M_S * Math.hypot(b.x - a.x, b.z - a.z)); };
+  let t = 0;
+  stops.forEach((st, k) => { st.start = t; st.glide = stops.length > 1 ? glide(k) : 0; t += C.MENU_TOUR_HOLD_S + st.glide; });
+  return { stops, cycle: t };
+}
+// expected look-at point at tour time T (seconds since the menu showed)
+function focusAt(sch, C, T) {
+  let t = sch.cycle > 0 ? T % sch.cycle : 0;
+  for (let k = 0; k < sch.stops.length; k++) {
+    const st = sch.stops[k], nx = sch.stops[(k + 1) % sch.stops.length];
+    if (t < C.MENU_TOUR_HOLD_S) return { x: st.pad.x, z: st.pad.z, k, u: 0 };
+    t -= C.MENU_TOUR_HOLD_S;
+    if (t < st.glide) { const x = t / st.glide, u = x * x * x * (x * (x * 6 - 15) + 10); return { x: st.pad.x + (nx.pad.x - st.pad.x) * u, z: st.pad.z + (nx.pad.z - st.pad.z) * u, k, u }; }
+    t -= st.glide;
+  }
+  return { x: sch.stops[0].pad.x, z: sch.stops[0].pad.z, k: 0, u: 0 };
+}
+
+test('menu tour: stops are the non-skipped rows with a menu chamber, one per slot, starting at the (fixed-random) first row; the hold is 10 s', () => {
+  const { c, C } = make();
+  const tour = c.menuTourList();
+  assert.equal(C.MENU_TOUR_HOLD_S, 10, 'creator: stay on each creature for 10 seconds');
+  assert.ok(tour.length >= 5, "several stops: " + tour.length);
+  assert.equal(new Set(tour.map((e) => e.slot)).size, tour.length, 'one stop per slot');
+  for (const e of tour) {
+    const row = C.CREATURES[e.i];
+    assert.notEqual(row.bestiarySkip, true, row.id + ' is not an extra-copy row');
+    assert.ok(row.homeKeys.includes(C.MENU_TILE_KEYS[e.slot]), `${row.id} stands on one of its own chambers (${C.MENU_TILE_KEYS[e.slot]})`);
+  }
+  const expectedRows = C.CREATURES.map((r, i) => i).filter((i) => C.CREATURES[i].bestiarySkip !== true && C.CREATURES[i].homeKeys.some((k) => C.MENU_TILE_KEYS.includes(k)));
+  assert.deepEqual([...tour.map((e) => e.i)].sort((a, b) => a - b), expectedRows.filter((i) => tour.some((e) => e.i === i)), 'only rows with a menu chamber');
+  assert.equal(c.menuTourFirst(), tour[0].i);
+  assert.equal(tour[0].i, expectedRows[0], 'with Math.random() = 0 the tour starts on the first stop of the table');
+  assert.ok(tour.some((e) => e.i === 0), 'the minotaur is a stop');
+});
+
+test('menuCamera: tour about the current creature at MENU_CAM_DIST_M, fixed pitch, continuous orbit (no jump), full turn per MENU_ORBIT_PERIOD_S, always above the floor, target on the stop (held 10 s, then a smooth glide to the next)', () => {
   const { c, C, sent } = make();
-  const m = c.menuMinotaur();
-  let prev = null;
-  const total = C.MENU_ORBIT_PERIOD_S * 1.5;
+  const sch = schedule(c, C);
+  assert.ok(sch.stops.length >= 5);
+  let prev = null, prevT = null;
+  const total = sch.cycle * 1.02;
   const dt = 0.1;
-  let maxStep = 0;
+  let maxStep = 0, maxJump = 0, sawGlide = false;
+  const holdsSeen = new Set();
   for (let i = 0; i < total / dt; i++) {
     c.menuCamera(dt);
+    const T = (i + 1) * dt;
     const { p } = sent[sent.length - 1];
     assert.equal(p.active, true);
     const d = [p.px - p.tx, p.py - p.ty, p.pz - p.tz];
     near(Math.hypot(...d), C.MENU_CAM_DIST_M, 1e-9);
     near(Math.asin(d[1] / C.MENU_CAM_DIST_M), (C.MENU_CAM_PITCH_DEG * Math.PI) / 180, 1e-9);
-    near(p.tx, m.x); near(p.tz, m.z); near(p.ty, C.MENU_CAM_TARGET_Y);
+    const f = focusAt(sch, C, T);
+    near(p.tx, f.x, 1e-6); near(p.tz, f.z, 1e-6); near(p.ty, C.MENU_CAM_TARGET_Y);
+    if (f.u > 0) sawGlide = true; else holdsSeen.add(f.k);
     assert.ok(p.py > 1, 'camera above floor');
     const ang = Math.atan2(d[2], d[0]);
     if (i === 0) { const e = ((C.MENU_ORBIT_START_DEG + (360 * dt) / C.MENU_ORBIT_PERIOD_S) * Math.PI) / 180; near(Math.atan2(Math.sin(ang - e), Math.cos(ang - e)), 0, 1e-9); }
@@ -578,37 +633,46 @@ test('menuCamera: orbit about the minotaur at MENU_CAM_DIST_M, fixed pitch, cont
       let step = ang - prev; step = Math.atan2(Math.sin(step), Math.cos(step));
       near(step, (2 * Math.PI * dt) / C.MENU_ORBIT_PERIOD_S, 1e-9);
       maxStep = Math.max(maxStep, Math.abs(step));
+      maxJump = Math.max(maxJump, Math.hypot(p.tx - prevT[0], p.tz - prevT[1]));
     }
-    prev = ang;
+    prev = ang; prevT = [p.tx, p.tz];
   }
-  assert.ok(maxStep < 0.01, 'no jump ' + maxStep);
+  assert.ok(maxStep < 0.01, 'no orbit jump ' + maxStep);
+  assert.ok(maxJump < 0.5, 'the look-at point glides, it never cuts: largest 0.1 s move ' + maxJump);
+  assert.ok(sawGlide && holdsSeen.size === sch.stops.length, 'every stop was held and every hop glided');
   assert.equal(c.menuOrbitT > C.MENU_ORBIT_PERIOD_S, true);
   c.menuOrbitT = 0; // re-entry resets the orbit to the start angle
   c.menuCamera(0);
   const { p } = sent[sent.length - 1];
   near((Math.atan2(p.pz - p.tz, p.px - p.tx) * 180) / Math.PI, C.MENU_ORBIT_START_DEG, 1e-9);
+  near(p.tx, sch.stops[0].pad.x); near(p.tz, sch.stops[0].pad.z);
 });
 
-test('menuCamera: with a 22 deg vertical FOV in portrait (0.46) the view is a ~3.1 m tall, ~1.4 m wide window; the minotaur is in frame at every orbit angle', () => {
+test('menuCamera: with a 22 deg vertical FOV in portrait (0.46) the view is a ~3.1 m tall, ~1.4 m wide window; every tour stop is in frame at its hold, at every orbit angle', () => {
   const { c, C, sent } = make();
-  const m = c.menuMinotaur();
+  const sch = schedule(c, C);
   const tanV = Math.tan((22 / 2) * Math.PI / 180);
   assert.ok(2 * C.MENU_CAM_DIST_M * tanV > 2.5 && 2 * C.MENU_CAM_DIST_M * tanV < 4, 'visible height at the target');
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const nrm = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); };
-  for (let i = 0; i < 40; i++) {
-    c.menuCamera(2);
-    const { p } = sent[sent.length - 1];
-    const cam = [p.px, p.py, p.pz];
-    const f = nrm(sub([p.tx, p.ty, p.tz], cam));
-    const k = f[1];
-    const up = nrm([-k * f[0], 1 - k * f[1], -k * f[2]]);
-    const right = nrm([f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]]);
-    const proj = (pt) => { const v = sub(pt, cam); const z = dot(v, f); return { x: dot(v, right) / (z * tanV * 0.46), y: dot(v, up) / (z * tanV) }; };
-    for (const h of [C.MENU_FLOOR_Y, C.MENU_FLOOR_Y + 0.5 * C.MENU_CREATURE_SCALE]) {
-      const q = proj([m.x, h, m.z]);
-      assert.ok(Math.abs(q.x) < 1 && Math.abs(q.y) < 1, `in frame ${q.x},${q.y} at step ${i}`);
+  for (const st of sch.stops) {
+    const row = C.CREATURES[st.i];
+    for (const into of [0.5, 3, 6, 9.5]) { // seconds into this stop's hold: different orbit angles
+      c.menuOrbitT = st.start + into - 0.001;
+      c.menuCamera(0.001);
+      const { p } = sent[sent.length - 1];
+      near(p.tx, st.pad.x, 1e-9); near(p.tz, st.pad.z, 1e-9);
+      const cam = [p.px, p.py, p.pz];
+      const f = nrm(sub([p.tx, p.ty, p.tz], cam));
+      const k = f[1];
+      const up = nrm([-k * f[0], 1 - k * f[1], -k * f[2]]);
+      const right = nrm([f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]]);
+      const proj = (pt) => { const v = sub(pt, cam); const z = dot(v, f); return { x: dot(v, right) / (z * tanV * 0.46), y: dot(v, up) / (z * tanV) }; };
+      for (const h of [row.floorY, row.floorY + 0.5 * row.scale]) {
+        const q = proj([st.pad.x, h, st.pad.z]);
+        assert.ok(Math.abs(q.x) < 1 && Math.abs(q.y) < 1, `${row.id} in frame ${q.x},${q.y} (${into} s into its hold)`);
+      }
     }
   }
 });

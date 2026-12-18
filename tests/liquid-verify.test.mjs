@@ -201,16 +201,17 @@ test('XAML liquid-2: 20 icon overlay Grids after the last frame Grid, no ogre/ca
   assert.ok(!/Binding (ogreImage|castleImage)/.test(XAML.slice(0, overlayStart)), 'no ogre/castle Image inside a card Grid');
   assert.equal((XAML.match(/Binding ogreImage/g) ?? []).length, 20);
   assert.equal((XAML.match(/Binding castleImage/g) ?? []).length, 20);
-  // pawns: 4 x (56 - 26 overlap) + 26 = 146 wide; right-aligned at 110 from the right on left cards (x 190-336), left-aligned at 110 on right cards (x 110-256)
+  // pawns: 4 x (56 - 26 overlap) + 26 = 146 wide. Studio (2026-12-18) centred the stack in the area left of the icon slot: slots 0-9 Margin 90,0,0,4 (area x 90..446, so at most 4 pawns span 195..341), slots 10-19 Margin 50,0,44,4 (area x 50..402, span 153..299)
   for (let n = 0; n < 20; n++) {
     const a = XAML.indexOf(`Binding s${n}P0,`);
     const st = XAML.lastIndexOf('<StackPanel Orientation="Horizontal"', a);
     const tag = XAML.slice(st, XAML.indexOf('>', st));
-    assert.match(tag, n < 10 ? /Margin="0,0,110,4" HorizontalAlignment="Right"/ : /Margin="110,0,0,4" HorizontalAlignment="Left"/, `s${n} pawn margin`);
+    assert.match(tag, n < 10 ? /Margin="90,0,0,4" HorizontalAlignment="Center"/ : /Margin="50,0,44,4" HorizontalAlignment="Center"/, `s${n} pawn margin`);
+    const [, ml, mr] = /Margin="(\d+),0,(\d+),4"/.exec(tag).map(Number);
+    const lo = ml + (446 - ml - mr - 146) / 2, hi = lo + 146; // widest stack (4 pawns), centred in the area between the margins
+    // the widest stack stays clear of the icon slot: left-card ogre starts at 446-12-92=342, right-card ogre ends at 12+92=104 (castle 18+81=99)
+    if (n < 10) assert.ok(hi <= 446 - 12 - 92, `s${n} pawns end ${hi} before the ogre at 342`); else assert.ok(lo >= 12 + 92, `s${n} pawns start ${lo} after the ogre at 104`);
   }
-  // geometry: left pawns end at 446-110=336 (ogre starts 446-12-92=342), right pawns start at 110 (ogre ends 12+92=104)
-  assert.ok(446 - 110 <= 446 - 12 - 92 && 110 >= 12 + 92);
-  assert.ok(446 - 110 - 146 === 190 && 110 + 146 === 256);
 });
 
 test('DcHud.ts liquid-2: frameGroupKey keys owned by o+idx and bids by b+leader idx', () => {

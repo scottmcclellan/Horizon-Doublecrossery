@@ -134,7 +134,7 @@ test('xaml: banner and plain knocked-out layouts, each with two exit buttons aft
   assert.match(HUD, /vm\.showPopupExitArt = exitBanner !== null;/);
   assert.match(HUD, /vm\.showPopupExitPlain = exitPop && exitBanner === null;/);
   assert.equal((XAML.match(/showPopupExit/g) ?? []).length, 7, 'comments plus the bindings');
-  assert.equal((XAML.match(/Opacity=/g) ?? []).length, 28);
+  assert.equal((XAML.match(/Opacity=/g) ?? []).length, 170);
   assert.equal((XAML.match(/<Trigger/g) ?? []).length, 7);
   assert.equal((XAML.match(/<b:EventTrigger /g) ?? []).length, 2);
 });

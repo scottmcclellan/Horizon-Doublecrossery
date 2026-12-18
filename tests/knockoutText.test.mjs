@@ -194,16 +194,26 @@ test('toll on a chamber whose resident is not an eater: "is/are knocked out", ne
   console.log('# constructed board states (no real board has them): ' + constructed.join(', '));
 });
 
-test('toll on a property chamber with no resident in its whole set: plain "was eaten" / "were eaten" with no creature', () => {
+test('toll on a property chamber with no resident in its whole set: plain "was eaten" / "were eaten" with no creature (Chasm Bridge and Toll Gate are home to the wraith, an eater since the 2026-12-17 owner decision)', () => {
   for (const name of ['Chasm Bridge', 'Toll Gate']) {
     const c = realChambers.find((x) => x.name === name);
     assert.ok(c !== undefined, name + ' on a real board');
-    assert.equal(homed(c.key), undefined);
-    assert.equal(tollLog(c.game, c.i, 1), "Bram couldn't pay the toll and was eaten", name);
-    assert.equal(tollLog(c.game, c.i, 0), "You couldn't pay the toll and were eaten", name);
-    assert.equal(tollPopup(c.game, c.i, 1), "Bram couldn't pay the toll and was eaten.", name);
-    assert.equal(tollPopup(c.game, c.i, 0), "You couldn't pay the toll and were eaten.", name);
+    assert.equal(homed(c.key)?.id, 'wraith', name);
+    assert.equal(tollLog(c.game, c.i, 1), rivalEaten('the Wraith'), name);
+    assert.equal(tollLog(c.game, c.i, 0), "You couldn't pay the toll and were eaten by the Wraith", name);
+    assert.equal(tollPopup(c.game, c.i, 1), "Bram couldn't pay the toll and was eaten by the Wraith.", name);
+    assert.equal(tollPopup(c.game, c.i, 0), "You couldn't pay the toll and were eaten by the Wraith.", name);
   }
+  // CONSTRUCTED (no real board has it any more): a set whose spaces are all chambers without a resident (two Soul Vaults, as in the next test) falls back to the plain wording
+  const sv = realChambers.find((c) => c.name === 'Soul Vault' && c.game.spaces.some((sp, j) => chamberNameAt(c.game, j) === 'Bone Throne'));
+  assert.ok(sv !== undefined, 'a real board with Soul Vault and Bone Throne');
+  assert.equal(homed(sv.key), undefined);
+  const g = structuredClone(sv.game);
+  g.spaces[g.spaces.findIndex((sp, j) => chamberNameAt(g, j) === 'Bone Throne')] = { ...sv.game.spaces[sv.i] };
+  assert.equal(tollLog(g, sv.i, 1), "Bram couldn't pay the toll and was eaten");
+  assert.equal(tollLog(g, sv.i, 0), "You couldn't pay the toll and were eaten");
+  assert.equal(tollPopup(g, sv.i, 1), "Bram couldn't pay the toll and was eaten.");
+  assert.equal(tollPopup(g, sv.i, 0), "You couldn't pay the toll and were eaten.");
 });
 
 test('same-set fallback: Soul Vault has no resident of its own, takes the Bone Throne lich (not an eater); with an eater sibling it names the eater; own resident wins over a sibling', () => {
@@ -237,7 +247,7 @@ test('table rules over the real CREATURE_PROFILES', () => {
   const gc = fs.readFileSync(new URL('scripts/DcGameComponent.ts', root), 'utf8');
   const rows = gc.slice(gc.indexOf('const CREATURES:'));
   const ids = [...rows.slice(0, rows.indexOf('\n];')).matchAll(/^\s+\{id: '([a-z]+)'/gm)].map((m) => m[1]);
-  assert.equal(ids.length, 22);
+  assert.equal(ids.length, 23); // 22 + the wraith row (main 2026-12-18); the wraith2, slime2, orc2... copies are separate rows without a profile (ids with digits do not match [a-z]+)
   // the castle row is a bestiary-only piece (homeKeys [], no toll, never eats): the one CREATURES id without a profile
   const profileIds = CREATURE_PROFILES.map((p) => p.id);
   for (const id of profileIds) assert.ok(ids.includes(id), id + ' (profile) is a CREATURES id');

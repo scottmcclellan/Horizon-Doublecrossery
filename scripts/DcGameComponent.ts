@@ -39,7 +39,8 @@ import {
   creatureHomeKeys,
 } from './DcMenu';
 import type {DcBestiaryPayload, DcBoardLenPayload, DcIntroStartPayload, DcSaveWritePayload, DcTileKeysPayload, DcTileOwnersPayload, DcTilePiecesPayload} from './DcMenu';
-import {slotCell, slotToSpace} from './DcHud';
+import {DcPawnsEvent, DcPawnsStandingEvent, slotCell, slotToSpace, spaceToSlot} from './DcHud';
+import type {DcPawnsPayload} from './DcHud';
 import {dcFeedback} from './DcFeedback';
 import {MinotaurShapeAnimator} from './Creatures/MinotaurShapeAnimator';
 import {CreatureLoopAnimator} from './Creatures/CreatureLoopAnimator';
@@ -519,6 +520,28 @@ function smoothstep01(u: number): number {
   return c * c * (3 - 2 * c);
 }
 
+// Player pawns: one pooled pawn and one pooled bribe coin per seat color index (PlayerPawn<i>.hstf and PawnCoin.hstf, see design-docs/PAWN-HANDOFF.md). Pawn 0.175 x 0.35 x 0.197 m, coin 0.25 m across and 0.02 thick, both with the origin on the floor.
+const PAWN_COLORS = 6; // orange, blue, purple, green, red, pink (GAME_DATA.playerColors order)
+const PAWN_SCALE: number = 1; // tunable: the models are built to size
+const PAWN_YAW_DEG: number = 90; // Studio's 180 degree import turn leaves the pawn facing -X, as the ogre; a quarter turn faces the camera
+const PAWN_LIFT_M: number = 0.02; // a bribing pawn stands on its coin, which is 0.02 m thick
+const PAWN_LOCAL_X0: number = 0; // tile-local x (m) of color 0's pawn; the others follow every PAWN_LOCAL_DX, toward the vat end: clear of the creature pad (-1.7), the ogre (-0.95, about -1.65..-0.25 at scale 1.6) and the castle (-1.7), and short of the vat liquid (1.79)
+const PAWN_LOCAL_DX: number = 0.26; // wider than the 0.25 m coin, so six seats never overlap
+const PAWN_TOWARD_CAMERA_M: number = 0.2; // world +Z like the pieces; the pawn is 0.2 m deep, so it stays inside the 1 m tile
+const PAWN_GLIDE_S: number = 0.3; // seconds to glide when the seat's tile or spot changed (a hop of the 2D move retargets from where the pawn is)
+
+/** Seat color `i`'s pawn template, created only when a spawn is attempted (never at module load, the asset may not exist yet). Studio needs a string literal in each TemplateAsset. */
+function pawnTemplate(i: number): TemplateAsset {
+  switch (i) {
+    case 0: return new TemplateAsset('@Templates/Pieces/PlayerPawn0.hstf');
+    case 1: return new TemplateAsset('@Templates/Pieces/PlayerPawn1.hstf');
+    case 2: return new TemplateAsset('@Templates/Pieces/PlayerPawn2.hstf');
+    case 3: return new TemplateAsset('@Templates/Pieces/PlayerPawn3.hstf');
+    case 4: return new TemplateAsset('@Templates/Pieces/PlayerPawn4.hstf');
+    default: return new TemplateAsset('@Templates/Pieces/PlayerPawn5.hstf');
+  }
+}
+
 /** Board intro in progress (see DcIntroStartEvent). dropAt/contactAt are intro-clock seconds per slot (-1 = not yet). */
 interface IntroState {
   full: boolean;
@@ -563,6 +586,32 @@ interface CreatureState {
   parked: boolean; // standing at PARK_X (the spawn position), so a repeat park needs no transform write
   homeSlot: number; // the home on the dealt board (-1 = none)
   homeKey: string;
+}
+
+/** What DcHud wants for one seat color: the space its pawn is drawn on and whether it is bribing (has not completed a lap). */
+interface PawnWant {
+  space: number;
+  bribe: boolean;
+}
+
+/** One seat color's pooled pawn and coin (null until spawned; stays null for good when the spawn failed). */
+interface PawnPiece {
+  pawn: SpawnedTile | null;
+  coin: SpawnedTile | null;
+  pawnSpawning: boolean;
+  coinSpawning: boolean;
+  parked: boolean; // pawn and coin both at PARK_X
+  placed: boolean; // on a tile since the last park (the next placement snaps instead of gliding)
+  stand: boolean; // standing on its tile this frame (reported to the HUD)
+  curX: number;
+  curZ: number;
+  fromX: number;
+  fromZ: number;
+  goalX: number;
+  goalZ: number;
+  glideT: number;
+  wroteY: number; // pawn height last written
+  coinOn: boolean; // coin lying on its tile
 }
 
 /** A pooled piece standing on a slot: key 0 = ogre, 1 = castle; aspect = the camera aspect it was placed for (-1 = not placed yet). */
@@ -622,6 +671,16 @@ export class DcGameComponent extends Component {
   private readonly pieceStand: number[] = [];
   private pieceStandSent = '';
   private piecesOut = false; // some piece is placed on a tile (so the menu must park it)
+  // Player pawns: wanted state per seat color index from DcHud, the pooled pawn and coin per color, spawn failures (final: no retry), and the standing report last sent.
+  private pawnsSig = '';
+  private pawnWant: Array<PawnWant | undefined> = [];
+  private readonly pawns: PawnPiece[] = [];
+  private readonly pawnFailed: boolean[] = [];
+  private coinFailed = false;
+  private coinBusy = false; // one coin spawn at a time, so a missing template fails once, not once per seat
+  private pawnStandSent = '';
+  private pawnsOut = false; // some pawn is placed on a tile (so the menu must park it)
+  private pawnErrorLogged = false;
   private syncing = false;
   private again = false;
   private logged = false;
@@ -1774,6 +1833,9 @@ export class DcGameComponent extends Component {
     this.pieceKind = [];
     this.pieceColor = [];
     this.pieceStandSent = '';
+    this.pawnsSig = ''; // DcHud resends the pawns for the new board
+    this.pawnWant = [];
+    this.pawnStandSent = '';
     if (this.intro !== null) this.intro.keysIn = true;
     this.spaceKeys = payload.keys.split(',');
     this.requestTileSync();
@@ -1786,6 +1848,220 @@ export class DcGameComponent extends Component {
     this.ownersSig = payload.owners;
     this.spaceOwners = payload.owners === '' ? [] : payload.owners.split(',').map((x) => Number(x));
     this.requestTileSync();
+  }
+
+  // ---------------------------------------------------------------- player pawns
+
+  @subscribe(DcPawnsEvent, {execution: ExecuteOn.Everywhere})
+  onPawns(payload: DcPawnsPayload): void {
+    if (NetworkingService.get().isServerContext() || payload.pawns === this.pawnsSig) return;
+    this.pawnsSig = payload.pawns;
+    const want: Array<PawnWant | undefined> = [];
+    for (const token of payload.pawns === '' ? [] : payload.pawns.split(',')) {
+      const f = token.split('.');
+      const c = Number(f[0]);
+      const space = Number(f[1]);
+      if (!Number.isInteger(c) || c < 0 || c >= PAWN_COLORS || !Number.isInteger(space) || space < 0) continue; // a knocked-out seat (space -1) has no pawn
+      want[c] = {space, bribe: f[2] === '1'};
+    }
+    this.pawnWant = want;
+  }
+
+  /** True while the 3D tile of `slot` stands there for its space (the condition the ogre and castle use). */
+  private slotTileUp(slot: number): boolean {
+    if (this.menuShowing || this.intro !== null) return false;
+    const space = slotToSpace(this.boardLen, slot);
+    const tile = this.tiles[slot];
+    return space >= 0 && tile !== undefined && tile.key !== '' && tile.key === this.spaceKeys[space];
+  }
+
+  private pawnPiece(c: number): PawnPiece {
+    let pc = this.pawns[c];
+    if (pc === undefined) {
+      pc = {pawn: null, coin: null, pawnSpawning: false, coinSpawning: false, parked: true, placed: false, stand: false, curX: 0, curZ: 0, fromX: 0, fromZ: 0, goalX: 0, goalZ: 0, glideT: 1, wroteY: -1, coinOn: false};
+      this.pawns[c] = pc;
+    }
+    return pc;
+  }
+
+  /** Spawns the pooled pawn of color `c`, parked. One spawn at a time; a failure (throw or invalid entity, e.g. the template is not in the project yet) is logged once and final. */
+  private async spawnPawn(c: number): Promise<void> {
+    const pc = this.pawnPiece(c);
+    if (pc.pawn !== null || pc.pawnSpawning || this.pawnFailed[c] === true) return;
+    pc.pawnSpawning = true;
+    try {
+      const entity = await WorldService.get().spawnTemplate({
+        templateAsset: pawnTemplate(c),
+        networkMode: NetworkMode.LocalOnly,
+        position: new Vec3(PARK_X, TILE_Y, 0),
+        rotation: null,
+        scale: new Vec3(PAWN_SCALE, PAWN_SCALE, PAWN_SCALE),
+      });
+      if (!entity.valid) throw new Error('entity not valid');
+      pc.pawn = entity;
+      console.log(`[DcPawn] color=${c} spawned`);
+    } catch (error: unknown) {
+      this.pawnFailed[c] = true;
+      console.log(`[DcPawn] color=${c} failed ${error instanceof Error ? error.message : String(error)}`);
+    }
+    pc.pawnSpawning = false;
+  }
+
+  /** Spawns the pooled bribe coin of color `c`, parked. A failure is logged once and final; the pawn then simply stands without its coin. */
+  private async spawnCoin(c: number): Promise<void> {
+    const pc = this.pawnPiece(c);
+    if (pc.coin !== null || pc.coinSpawning || this.coinBusy || this.coinFailed) return;
+    pc.coinSpawning = true;
+    this.coinBusy = true;
+    try {
+      const entity = await WorldService.get().spawnTemplate({
+        templateAsset: new TemplateAsset('@Templates/Pieces/PawnCoin.hstf'),
+        networkMode: NetworkMode.LocalOnly,
+        position: new Vec3(PARK_X, TILE_Y, 0),
+        rotation: null,
+        scale: new Vec3(PAWN_SCALE, PAWN_SCALE, PAWN_SCALE),
+      });
+      if (!entity.valid) throw new Error('entity not valid');
+      pc.coin = entity;
+      console.log(`[DcPawn] coin color=${c} spawned`);
+    } catch (error: unknown) {
+      this.coinFailed = true;
+      console.log(`[DcPawn] coin failed ${error instanceof Error ? error.message : String(error)}`);
+    }
+    pc.coinSpawning = false;
+    this.coinBusy = false;
+  }
+
+  /** Puts a color's pawn and coin back at the park spot (once) and forgets its placement. */
+  private parkPawn(pc: PawnPiece): void {
+    pc.stand = false;
+    pc.placed = false;
+    pc.coinOn = false;
+    if (pc.parked) return;
+    pc.parked = true;
+    const a = pc.pawn?.getComponent(TransformComponent);
+    if (a) a.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+    const b = pc.coin?.getComponent(TransformComponent);
+    if (b) b.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+  }
+
+  /** Own per-frame hook: the player pawns follow the match boards only. Never throws: a failure is logged once and the pawns are parked (the 2D pawns then stay fully visible). */
+  @subscribe(OnWorldUpdateEvent, {execution: ExecuteOn.Everywhere})
+  onUpdatePawns(ev: OnWorldUpdateEventPayload): void {
+    if (NetworkingService.get().isServerContext()) return;
+    try {
+      if (this.menuShowing) {
+        if (this.pawnsOut || this.pawnStandSent !== '') this.parkAllPawns(); // menu (or match left): every pawn parked once
+        return;
+      }
+      this.matchPawns(Math.min(ev.deltaTime, 0.1));
+    } catch (error: unknown) {
+      if (!this.pawnErrorLogged) {
+        this.pawnErrorLogged = true;
+        console.log(`[DcPawn] update failed ${error instanceof Error ? error.message : String(error)}`);
+      }
+      try {
+        this.parkAllPawns();
+      } catch {
+        // nothing more to do; the 2D pawns stay visible
+      }
+    }
+  }
+
+  /** Match, every frame: each seat whose pawn is on a space with a standing 3D tile gets its pooled pawn (and coin while bribing) on that tile at its own spot, gliding when the spot changed; the rest are parked. Reports the standing seats to the HUD when they changed. */
+  private matchPawns(dt: number): void {
+    const aspect = Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46));
+    let anyOut = false;
+    for (let c = 0; c < PAWN_COLORS; c++) {
+      const pc = this.pawnPiece(c);
+      const want = this.pawnWant[c];
+      const slot = want === undefined || want.space >= this.boardLen ? -1 : spaceToSlot(this.boardLen, want.space);
+      if (want === undefined || slot < 0 || !this.slotTileUp(slot)) {
+        this.parkPawn(pc);
+        continue;
+      }
+      if (pc.pawn === null) {
+        this.spawnPawn(c).catch(() => undefined); // no-op while spawning or after a failure; the 2D pawn shows meanwhile
+        this.parkPawn(pc);
+        continue;
+      }
+      const ptf = pc.pawn.getComponent(TransformComponent);
+      if (!ptf) {
+        this.parkPawn(pc);
+        continue;
+      }
+      if (want.bribe && pc.coin === null) this.spawnCoin(c).catch(() => undefined);
+      const t = tileSlotTransform(aspect, slot);
+      const yaw = t.flipped ? Math.PI : 0;
+      const lx = PAWN_LOCAL_X0 + PAWN_LOCAL_DX * c;
+      const goalX = t.x + lx * Math.cos(yaw);
+      const goalZ = t.z - lx * Math.sin(yaw) + PAWN_TOWARD_CAMERA_M;
+      const floorY = TILE_Y + MENU_FLOOR_Y;
+      const coinOn = want.bribe && pc.coin !== null;
+      const y = floorY + (coinOn ? PAWN_LIFT_M : 0);
+      let write = false;
+      if (!pc.placed) {
+        pc.placed = true;
+        pc.curX = goalX;
+        pc.curZ = goalZ;
+        pc.goalX = goalX;
+        pc.goalZ = goalZ;
+        pc.glideT = 1;
+        ptf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, (PAWN_YAW_DEG * Math.PI) / 180);
+        write = true;
+      } else if (goalX !== pc.goalX || goalZ !== pc.goalZ) {
+        pc.fromX = pc.curX;
+        pc.fromZ = pc.curZ;
+        pc.goalX = goalX;
+        pc.goalZ = goalZ;
+        pc.glideT = 0;
+      }
+      if (pc.glideT < 1) {
+        pc.glideT = Math.min(1, pc.glideT + dt / PAWN_GLIDE_S);
+        const e = smoothstep01(pc.glideT);
+        pc.curX = pc.fromX + (pc.goalX - pc.fromX) * e;
+        pc.curZ = pc.fromZ + (pc.goalZ - pc.fromZ) * e;
+        write = true;
+      }
+      if (y !== pc.wroteY) write = true;
+      if (write || pc.parked) {
+        ptf.worldPosition = new Vec3(pc.curX, y, pc.curZ);
+        pc.wroteY = y;
+        const ctf = coinOn ? pc.coin!.getComponent(TransformComponent) : null;
+        if (ctf) ctf.worldPosition = new Vec3(pc.curX, floorY, pc.curZ);
+      }
+      if (!coinOn && pc.coinOn) {
+        const ctf = pc.coin?.getComponent(TransformComponent);
+        if (ctf) ctf.worldPosition = new Vec3(PARK_X, TILE_Y, 0);
+      }
+      pc.coinOn = coinOn;
+      pc.parked = false;
+      pc.stand = true;
+      anyOut = true;
+    }
+    this.pawnsOut = anyOut;
+    this.reportPawns();
+  }
+
+  /** Parks every pawn and coin (menu, match end, a failure) and tells the HUD nothing stands. */
+  private parkAllPawns(): void {
+    for (let c = 0; c < PAWN_COLORS; c++) this.parkPawn(this.pawnPiece(c));
+    this.pawnsOut = false;
+    this.reportPawns();
+  }
+
+  /** Sends DcPawnsStandingEvent ('1'/'0' per seat color) when it differs from the last report; no allocation while nothing changed. */
+  private reportPawns(): void {
+    let any = false;
+    for (let c = 0; c < PAWN_COLORS; c++) if (this.pawnPiece(c).stand) any = true;
+    if (!any && this.pawnStandSent === '') return;
+    let same = this.pawnStandSent.length === (any ? PAWN_COLORS : 0);
+    for (let c = 0; same && c < this.pawnStandSent.length; c++) if ((this.pawnStandSent.charAt(c) === '1') !== this.pawnPiece(c).stand) same = false;
+    if (same) return;
+    let standing = '';
+    if (any) for (let c = 0; c < PAWN_COLORS; c++) standing += this.pawnPiece(c).stand ? '1' : '0';
+    this.pawnStandSent = standing;
+    EventService.sendLocally(DcPawnsStandingEvent, {standing});
   }
 
   @subscribe(DcTilePiecesEvent, {execution: ExecuteOn.Everywhere})

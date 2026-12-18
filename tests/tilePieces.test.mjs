@@ -75,7 +75,7 @@ function make3d({ spawn, noCastleTemplate = false } = {}) {
     ${unclass(stripDecorators(TILEKEYS_SRC))}
   }
   return H;`;
-  const PIECE_NAMES = ['PIECE_LOCAL_X', 'PIECE_LOCAL_X_OGRE', 'PIECE_LOCAL_X_CASTLE', 'PIECE_LOCAL_Z', 'PIECE_TOWARD_CAMERA_M', 'PIECE_YAW_DEG', 'PIECE_YAW_DEG_OGRE', 'PIECE_SCALE_OGRE', 'PIECE_SCALE_CASTLE', 'PIECE_OGRE_POOL_MAX', 'PIECE_CASTLE_POOL_MAX', 'PIECE_OGRE_TEMPLATE', 'CASTLE_TEMPLATE', 'MENU_CREATURE_LOCAL_X', 'MENU_FLOOR_Y'];
+  const PIECE_NAMES = ['PIECE_LOCAL_X', 'PIECE_LOCAL_X_OGRE', 'PIECE_LOCAL_X_CASTLE', 'PIECE_LOCAL_Z', 'PIECE_TOWARD_CAMERA_M', 'PIECE_TOWARD_CAMERA_M_OGRE', 'PIECE_YAW_DEG', 'PIECE_YAW_DEG_OGRE', 'PIECE_SCALE_OGRE', 'PIECE_SCALE_CASTLE', 'PIECE_OGRE_POOL_MAX', 'PIECE_CASTLE_POOL_MAX', 'PIECE_OGRE_TEMPLATE', 'CASTLE_TEMPLATE', 'MENU_CREATURE_LOCAL_X', 'MENU_FLOOR_Y'];
   const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'TransformComponent', 'NetworkMode', 'PARK_X', 'TILE_Y', 'SLOT_COUNT', 'CameraService',
     'tileSlotTransform', 'TILE_BOARD_MOCK', 'REAL_TILES_ENABLED', 'TEMPLATES', 'MENU_TILE_KEYS_UNUSED', 'console', 'EventService', 'DcPiecesStandingEvent', 'DcIntroDoneEvent', 'MinotaurShapeAnimator', 'resetMenuZoom', 'stepMenuZoom', 'MENU_ZOOM_MIN', 'SLOT_ROWS'];
   const factoryFn = new Function(...names, 'creatureHomeKeys', `${consts}\n${stripTypeScriptTypes(SLOT_TO_SPACE_SRC)}\n${src.replace('return H;', '')}\nreturn {H, C: {${PIECE_NAMES.join(',')}}};`);
@@ -209,60 +209,64 @@ test('1. source pins: a new match resets sentTilePieces and piecesStanding next 
 });
 
 // ================================================================ 2. HUD flags
-test('2. pushView flags: standing empty -> flags equal the 2D rule; a 1 hides only that space', () => {
+// main (2026-12-18, Studio): pushView no longer hides a 2D sprite from the standing report; the flags follow the 2D rule and vm.pieceOpacity (a zoom crossfade) hides the sprite.
+test('2. pushView flags: ogre/castle flags follow the 2D rule whatever the standing report says', () => {
   const spaces = Array.from({ length: 20 }, (_, i) => sp('S' + i));
   spaces[3] = sp('S3', { ogres: 1, ownerColor: COL[0] });
   spaces[4] = sp('S4', { hasCastle: true, ownerColor: COL[1] });
   spaces[12] = sp('S12', { ogres: 3, ownerColor: COL[2] });
   spaces[13] = sp('S13', { hasCastle: true, ownerColor: COL[3] });
   const view = viewOf(spaces);
-  const slotOf = (space) => (space < 10 ? space : space); // 20 board: slot == space
   const base = runPushView(view, []);
   for (let s = 0; s < 20; s++) {
-    assert.equal(base[`s${s}Ogre`], spaces[s].ogres > 0, `ogre flag ${s} today`);
-    assert.equal(base[`s${s}Castle`], spaces[s].hasCastle, `castle flag ${s} today`);
+    assert.equal(base[`s${s}Ogre`], spaces[s].ogres > 0, `ogre flag ${s}`);
+    assert.equal(base[`s${s}Castle`], spaces[s].hasCastle, `castle flag ${s}`);
   }
   const standing = new Array(20).fill(false);
-  standing[3] = true; // ogre on space 3 stands in 3D
-  standing[13] = true; // castle on space 13 stands in 3D
-  const v = runPushView(view, standing);
-  assert.equal(v[`s${slotOf(3)}Ogre`], false, 'space 3 ogre sprite hidden');
-  assert.equal(v[`s${slotOf(13)}Castle`], false, 'space 13 castle sprite hidden');
-  assert.equal(v.s4Castle, true, 'space 4 castle sprite stays');
-  assert.equal(v.s12Ogre, true, 'space 12 ogre sprite stays');
-  for (let s = 0; s < 20; s++) {
-    if (s !== 3) assert.equal(v[`s${s}Ogre`], base[`s${s}Ogre`], `ogre flag ${s} unaffected`);
-    if (s !== 13) assert.equal(v[`s${s}Castle`], base[`s${s}Castle`], `castle flag ${s} unaffected`);
+  standing[3] = true;
+  standing[13] = true;
+  for (const rep of [standing, new Array(20).fill(true), standing.map((_, i) => i === 7)]) {
+    const v = runPushView(view, rep);
+    for (let s = 0; s < 20; s++) { assert.equal(v[`s${s}Ogre`], base[`s${s}Ogre`], `ogre ${s}`); assert.equal(v[`s${s}Castle`], base[`s${s}Castle`], `castle ${s}`); }
   }
-  // a standing flag on a space that has no piece changes nothing
-  const v2 = runPushView(view, standing.map((_, i) => i === 7));
-  for (let s = 0; s < 20; s++) { assert.equal(v2[`s${s}Ogre`], base[`s${s}Ogre`]); assert.equal(v2[`s${s}Castle`], base[`s${s}Castle`]); }
 });
 
-test('2. pushView flags: a standing report shorter than the board hides nothing beyond it; a report of another board only hides spaces it marks', () => {
+test('2. pushView flags: a short or stale standing report changes no flag', () => {
   const spaces = Array.from({ length: 20 }, (_, i) => sp('S' + i, i === 15 ? { ogres: 1, ownerColor: COL[0] } : i === 2 ? { hasCastle: true, ownerColor: COL[1] } : {}));
   const view = viewOf(spaces);
-  const short = runPushView(view, [false, false, true]); // only spaces 0..2 reported (space 2 stands)
-  assert.equal(short.s15Ogre, true, 'space 15 is past the short report: its sprite stays');
-  assert.equal(short.s2Castle, false, 'space 2 is marked standing');
-  // the previous board was 12 long; the HUD empties the report on a new board, but even a stale one must not hide an unreported sprite
+  const short = runPushView(view, [false, false, true]);
+  assert.equal(short.s15Ogre, true);
+  assert.equal(short.s2Castle, true, 'a standing 1 no longer hides the castle flag');
   const stale = runPushView(view, new Array(12).fill(false).map((_, i) => i === 5));
   assert.equal(stale.s15Ogre, true);
   assert.equal(stale.s2Castle, true);
 });
 
-test('2. pushView flags on a 12-space board: the slot -> space mapping decides which sprite hides', () => {
+test('2. pushView flags on a 12-space board: the slot -> space mapping still places the flags', () => {
   const spaces = Array.from({ length: 12 }, (_, i) => sp('S' + i));
   spaces[0] = sp('S0', { ogres: 1, ownerColor: COL[0] });
   spaces[8] = sp('S8', { hasCastle: true, ownerColor: COL[0] });
   const view = viewOf(spaces);
   // 12 spaces -> 6 rows: left column space k is slot 4 + k, right column space 6 + m is slot 10 + m
-  const base = runPushView(view, []);
-  assert.equal(base.s4Ogre, true);
-  assert.equal(base.s12Castle, true);
-  const hide = runPushView(view, new Array(12).fill(false).map((_, i) => i === 0 || i === 8));
-  assert.equal(hide.s4Ogre, false);
-  assert.equal(hide.s12Castle, false);
+  for (const rep of [[], new Array(12).fill(false).map((_, i) => i === 0 || i === 8)]) {
+    const v = runPushView(view, rep);
+    assert.equal(v.s4Ogre, true);
+    assert.equal(v.s12Castle, true);
+    assert.equal(v.s5Ogre, false);
+  }
+});
+
+test('2. pieceOpacity hides the 2D piece: computed from the zoom tilt, bound by all 40 piece Images, pushView never reads standing', () => {
+  assert.match(HUD, /const pieceOp = Math\.round\(\(1 - tilt \* tilt \* \(3 - 2 \* tilt\)\) \* 50\) \/ 50;\s*if \(pieceOp !== vm\.pieceOpacity\) vm\.pieceOpacity = pieceOp;/);
+  const pv = PUSHVIEW_SRC;
+  assert.ok(!/standing\[/.test(pv), 'pushView body has no standing[...] suppression');
+  const XAML = read('UI/DcHud.xaml');
+  assert.equal([...XAML.matchAll(/Opacity="\{Binding pieceOpacity\}"/g)].length, 40);
+  for (let s = 0; s < 20; s++) {
+    for (const k of ['Ogre', 'Castle']) {
+      assert.equal([...XAML.matchAll(new RegExp(`<Image [^>]*Source="\\{Binding ${k.toLowerCase()}Image\\}"[^>]*Opacity="\\{Binding pieceOpacity\\}"[^>]*Visibility="\\{Binding s${s}${k}, `, 'g'))].length, 1, `s${s}${k} Image binds pieceOpacity`);
+    }
+  }
 });
 
 test('2. onPiecesStanding: parses 1/0, re-renders only on a change and only while a match runs', () => {
@@ -301,9 +305,11 @@ test('3. an o token on a slot whose tile is up: one ogre spawned, placed at the 
   const creatureDx = t2.C.MENU_CREATURE_LOCAL_X * Math.cos(Math.PI);
   const pieceDx = e.tf.worldPosition.x - p.x;
   near(pieceDx, t2.C.PIECE_LOCAL_X_OGRE * Math.cos(Math.PI), 1e-9);
-  assert.ok(Math.sign(pieceDx) === -Math.sign(creatureDx) && pieceDx !== 0, 'x offset sign is opposite to the resident creature pad');
+  // main (2026-12-18): the ogre now stands on the creatures' side (same sign as the resident pad), just toward the centre from it; it was on the mirrored side before
+  assert.ok(Math.sign(pieceDx) === Math.sign(creatureDx) && Math.abs(pieceDx) < Math.abs(creatureDx) && pieceDx !== 0, 'x offset has the resident creature pad sign, nearer the centre');
   near(e.tf.worldPosition.x, p.x + t2.C.PIECE_LOCAL_X_OGRE * Math.cos(Math.PI), 1e-9);
-  near(e.tf.worldPosition.z, p.z + t2.C.PIECE_TOWARD_CAMERA_M, 1e-9);
+  near(e.tf.worldPosition.z, p.z + t2.C.PIECE_TOWARD_CAMERA_M_OGRE, 1e-9);
+  assert.equal(t2.C.PIECE_TOWARD_CAMERA_M_OGRE, 0, 'the ogre is centred on the tile front-to-back (the castle keeps PIECE_TOWARD_CAMERA_M)');
   near(e.tf.worldPosition.y, 0 + t2.C.MENU_FLOOR_Y, 1e-9);
   assert.equal(t2.C.PIECE_TOWARD_CAMERA_M, 0.25);
   near(e.tf.worldRotation.angle, (t2.C.PIECE_YAW_DEG_OGRE * Math.PI) / 180);
@@ -318,8 +324,8 @@ test('3. an o token on a slot whose tile is up: one ogre spawned, placed at the 
   const p3 = slotXform(t3.camera.aspectRatio, 14);
   assert.equal(p3.flipped, false);
   near(e3.tf.worldPosition.x - p3.x, t3.C.PIECE_LOCAL_X_OGRE, 1e-9);
-  assert.ok(Math.sign(e3.tf.worldPosition.x - p3.x) === -Math.sign(t3.C.MENU_CREATURE_LOCAL_X * 1), 'unflipped: still opposite to the creature pad');
-  near(e3.tf.worldPosition.z, p3.z + t3.C.PIECE_TOWARD_CAMERA_M, 1e-9);
+  assert.ok(Math.sign(e3.tf.worldPosition.x - p3.x) === Math.sign(t3.C.MENU_CREATURE_LOCAL_X * 1), 'unflipped: same side as the creature pad');
+  near(e3.tf.worldPosition.z, p3.z + t3.C.PIECE_TOWARD_CAMERA_M_OGRE, 1e-9);
   // the aspect changes: the piece is placed again for the new aspect, not respawned
   t3.camera.aspectRatio = 0.6;
   frame(t3.c);
@@ -568,7 +574,9 @@ test('constants: the piece constants match the brief (pool caps 8, ogre scale 1.
   assert.equal(C.PIECE_OGRE_POOL_MAX, 8);
   assert.equal(C.PIECE_CASTLE_POOL_MAX, 8);
   assert.equal(C.PIECE_SCALE_OGRE, 1.6);
-  assert.equal(C.PIECE_LOCAL_X_OGRE, 0.7);
-  assert.equal(C.PIECE_LOCAL_X_CASTLE, 1.1);
+  assert.equal(C.PIECE_LOCAL_X_OGRE, -0.95); // main 2026-12-18: was 0.7; the ogre stands on the creatures' side, toward the centre from them
+  assert.equal(C.PIECE_LOCAL_X_CASTLE, -1.7); // was 1.1; against the creatures' side wall (equals MENU_CREATURE_LOCAL_X)
+  assert.equal(C.PIECE_LOCAL_X_CASTLE, C.MENU_CREATURE_LOCAL_X);
+  assert.ok(Math.abs(C.PIECE_LOCAL_X_OGRE) < Math.abs(C.MENU_CREATURE_LOCAL_X));
   assert.equal(C.PIECE_SCALE_CASTLE, 1.1);
 });

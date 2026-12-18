@@ -1,0 +1,470 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { GAME_DATA } from '../scripts/core/data.ts';
+
+// Player pawns: a 3D pawn per seat (and a coin while the seat is bribing) on the tile of its space, plus a per-seat 2D sprite.
+// HUD -> 3D DcPawnsEvent ('c.s.b' per seat), 3D -> HUD DcPawnsStandingEvent ('1'/'0' per seat color).
+// DcGameComponent.ts and DcHud.ts import the Horizon SDK, so the real source text is lifted (as tilePieces.test.mjs does) and run on stubs.
+// Lifted verbatim: the pawn constants, fields and methods of DcGameComponent (smoothstep01, the pawn block, onTileKeys), the real spaceToSlot/slotToSpace of DcHud,
+// and from DcHud pawnSpriteKey, pawnTexture, usePawns, onPawnsStanding, applyPawnOpacity.
+// Not drivable here: the real Studio spawn, transforms and event bus (all stubs), the real tileSlotTransform (a stub with the same left-column flip), the real templates.
+const read = (rel) => fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8').split('\r\n').join('\n');
+const GC = read('scripts/DcGameComponent.ts');
+const HUD = read('scripts/DcHud.ts');
+const XAML = read('UI/DcHud.xaml');
+const between = (src, from, to) => {
+  const a = src.indexOf(from);
+  const b = src.indexOf(to, a + from.length);
+  assert.ok(a >= 0 && b > a, `section ${from} .. ${to}`);
+  return src.slice(a, b);
+};
+const stripDecorators = (s) => s.replace(/^\s*@subscribe\(.*\)\s*$/gm, '');
+const unclass = (s) => stripTypeScriptTypes(`class X {\n${s}\n}`).replace(/^class X \{/, '').replace(/\}\s*$/, '');
+
+const CONST_SRC = between(GC, 'function smoothstep01', '/** Board intro in progress');
+const FIELDS_SRC = (() => {
+  const a = GC.indexOf('  private pawnsSig');
+  const end = GC.indexOf('private pawnErrorLogged = false;', a);
+  return GC.slice(a, GC.indexOf('\n', end));
+})();
+const METHODS_SRC = between(GC, '  @subscribe(DcPawnsEvent', '  @subscribe(DcTilePiecesEvent');
+const TILEKEYS_SRC = between(GC, '  @subscribe(DcTileKeysEvent', '  @subscribe(DcTileOwnersEvent');
+const SLOTS_SRC = between(HUD, 'function boardRows', '/** Column and row of an XAML slot').replace(/^export /gm, '');
+const HUD_FUNCS_SRC = between(HUD, '/** Texture key of the 2D pawn sprite', '/** Slider level payload').replace(/^export /gm, '');
+const HUD_METHODS_SRC = between(HUD, '  /** Tells the 3D pawns (DcGameComponent) where each seat', '  /** Tells the 3D tiles which space wants an ogre or castle piece');
+const FLOOR_Y = Number(/const MENU_FLOOR_Y: number = ([0-9.]+);/.exec(GC)[1]);
+
+const PARK = 5000;
+class Vec3 { constructor(x, y, z) { this.x = x; this.y = y; this.z = z; } }
+Vec3.up = new Vec3(0, 1, 0);
+const Quaternion = { fromAxisAngle: (axis, angle) => ({ axis, angle }) };
+class TemplateAsset { constructor(path) { this.path = path; } }
+class TransformComponent {}
+const TILE_Y = 0;
+// Left column (slots 0..9) is flipped, like the real tileSlotTransform; x/z depend on the aspect.
+const slotXform = (aspect, slot) => ({ x: (slot < 10 ? -2.5 : 2.5) * aspect, z: (slot % 10) * 1.1 + aspect, flipped: slot < 10 });
+const STANDING = 'DcPawnsStandingEvent';
+const COL = GAME_DATA.playerColors;
+
+// ---------------------------------------------------------------- 3D harness
+function make3d({ spawn } = {}) {
+  const events = [];
+  const spawns = [];
+  const logs = [];
+  const camera = { aspectRatio: 0.46 };
+  const src = `class H {
+    ${unclass(FIELDS_SRC)}
+    menuShowing = true; intro = null; boardLen = 20; tiles = []; spaceKeys = []; keysSig = ''; syncRequests = 0;
+    pieceStandSent = ''; piecesSig = ''; pieceKind = []; pieceColor = [];
+    requestTileSync() { this.syncRequests++; }
+    ${unclass(stripDecorators(METHODS_SRC))}
+    ${unclass(stripDecorators(TILEKEYS_SRC))}
+  }
+  return {H, pawnTemplate, PAWN_COLORS, PAWN_LIFT_M, PAWN_LOCAL_DX, PAWN_GLIDE_S, PAWN_TOWARD_CAMERA_M};`;
+  const names = ['Vec3', 'Quaternion', 'TemplateAsset', 'NetworkingService', 'WorldService', 'TransformComponent', 'NetworkMode', 'PARK_X', 'TILE_Y', 'CameraService', 'tileSlotTransform',
+    'console', 'EventService', 'DcPawnsStandingEvent', 'DcPawnsEvent', 'SLOT_ROWS', 'MENU_FLOOR_Y', 'TILE_BOARD_MOCK', 'REAL_TILES_ENABLED', 'DcIntroDoneEvent'];
+  const body = `${stripTypeScriptTypes(SLOTS_SRC)}\n${stripTypeScriptTypes(CONST_SRC)}\n${src}`;
+  const world = {
+    spawnTemplate: async (opts) => {
+      spawns.push(opts);
+      if (spawn) return spawn(opts, spawns.length);
+      const tf = { worldPosition: opts.position, worldRotation: opts.rotation };
+      return { valid: true, tf, getComponent: (k) => (k === TransformComponent ? tf : null) };
+    },
+  };
+  const fn = new Function(...names, body);
+  const { H, ...C } = fn(Vec3, Quaternion, TemplateAsset, { get: () => ({ isServerContext: () => false }) }, { get: () => world }, TransformComponent, { LocalOnly: 'LocalOnly' },
+    PARK, TILE_Y, { get: () => camera }, slotXform, { log: (m) => logs.push(m) }, { sendLocally: (e, p) => events.push({ e, p }) }, STANDING, 'DcPawnsEvent', 10, FLOOR_Y, true, true, 'DcIntroDoneEvent');
+  return { c: new H(), C, events, spawns, logs, camera };
+}
+const tileAt = (c, slot, key) => { c.spaceKeys[slot] = key; c.tiles[slot] = { key, entity: { valid: true } }; };
+/** Match running, every slot has a 3D tile (slot == space on the 20 board), no intro. */
+const matchWith = (t) => { t.c.menuShowing = false; for (let s = 0; s < 20; s++) tileAt(t.c, s, 'k' + s); };
+const want = (c, tokens) => c.onPawns({ pawns: tokens.join(',') });
+const frame = (c, dt = 0.05) => c.onUpdatePawns({ deltaTime: dt });
+const flush = () => new Promise((r) => setImmediate(r));
+const settle = async (t, frames = 6) => { for (let i = 0; i < frames; i++) { frame(t.c); await flush(); } };
+const standing = (t) => t.events.filter((x) => x.e === STANDING).map((x) => x.p.standing);
+const pos = (pc) => pc.pawn.tf.worldPosition;
+
+// ---------------------------------------------------------------- HUD harness
+function makeHud({ registered = [] } = {}) {
+  const events = [];
+  const colorIndex = (hex) => COL.indexOf(hex);
+  const dcTexture = (k) => (k === 'pawn' || registered.includes(k) ? 'tex:' + k : null);
+  const src = `${stripTypeScriptTypes(HUD_FUNCS_SRC)}
+  class HudStub {
+    pawnBribe = [false, false, false, false]; pawn3d = [false, false, false, false]; sentPawns = '';
+    viewModel = {pieceOpacity: 1, pawnOp0: 1, pawnOp1: 1, pawnOp2: 1, pawnOp3: 1, pawnTex0: null, pawnTex1: null, pawnTex2: null, pawnTex3: null};
+    ${unclass(stripDecorators(HUD_METHODS_SRC))}
+  }
+  return {HudStub, pawnSpriteKey, pawnTexture};`;
+  const { HudStub, pawnSpriteKey, pawnTexture } = new Function('EventService', 'DcPawnsEvent', 'DcPawnsStandingEvent', 'colorIndex', 'dcTexture', src)(
+    { sendLocally: (e, p) => events.push({ e, p }) }, 'DcPawnsEvent', STANDING, colorIndex, dcTexture);
+  return { h: new HudStub(), events, pawnSpriteKey, pawnTexture };
+}
+const seat = (n, color, isOut = false) => ({ seat: n, color: COL[color], isOut });
+const viewWith = (seats, where) => ({
+  seats,
+  spaces: Array.from({ length: 20 }, (_, i) => ({ pawns: seats.filter((s) => where[s.seat] === i).map((s) => ({ seat: s.seat })) })),
+});
+const game = (phase, laps, out = []) => ({ phase, players: laps.map((l, i) => ({ seat: i, laps: l, out: out.includes(i) })) });
+
+// ================================================================ 1. template paths, colors, HUD payload
+test('1. templates: PlayerPawn0..5 and PawnCoin under Templates/Pieces, one spawn request per seat color with the matching path', async () => {
+  const t = make3d();
+  assert.equal(t.C.PAWN_COLORS, 6);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((i) => t.C.pawnTemplate(i).path), [0, 1, 2, 3, 4, 5].map((i) => `@Templates/Pieces/PlayerPawn${i}.hstf`));
+  matchWith(t);
+  want(t.c, ['0.2.0', '1.2.0', '4.7.0', '5.12.0']);
+  await settle(t);
+  const paths = t.spawns.map((s) => s.templateAsset.path).sort();
+  assert.deepEqual(paths, [0, 1, 4, 5].map((i) => `@Templates/Pieces/PlayerPawn${i}.hstf`).sort());
+  for (const s of t.spawns) {
+    assert.equal(s.networkMode, 'LocalOnly');
+    assert.equal(s.position.x, PARK, 'spawned parked');
+  }
+  assert.equal(standing(t).at(-1), '110011');
+});
+
+test('1. color mapping: seat colors are GAME_DATA.playerColors indices (orange, blue, purple, green, red, pink); HUD tokens use them', () => {
+  assert.deepEqual(COL, ['#F49D37', '#3A86FF', '#9B5DE5', '#06A77D', '#E4572E', '#FF5D8F']);
+  const { h, events } = makeHud();
+  const seats = [seat(0, 2), seat(1, 0), seat(2, 3, true)];
+  h.usePawns({ game: game('main', [1, 1, 1]) }, viewWith(seats, { 0: 5, 1: 5, 2: 5 }));
+  assert.equal(events.length, 1);
+  assert.equal(events[0].e, 'DcPawnsEvent');
+  assert.equal(events[0].p.pawns, '2.5.0,0.5.0,3.-1.0', 'seat color, drawn space, knocked-out seat -1');
+});
+
+test('1. HUD tokens: bribing while the game is in the bribe phase and the seat has no lap; sent only on change', () => {
+  const { h, events } = makeHud();
+  const seats = [seat(0, 0), seat(1, 1)];
+  const g = game('bribe', [0, 1]);
+  h.usePawns({ game: g }, viewWith(seats, { 0: 0, 1: 0 }));
+  assert.equal(events[0].p.pawns, '0.0.1,1.0.0');
+  h.usePawns({ game: g }, viewWith(seats, { 0: 0, 1: 0 }));
+  assert.equal(events.length, 1, 'unchanged: not re-sent');
+  g.players[0].laps = 1;
+  h.usePawns({ game: g }, viewWith(seats, { 0: 0, 1: 0 }));
+  assert.equal(events[1].p.pawns, '0.0.0,1.0.0', 'a completed lap ends the bribing state');
+  h.usePawns({ game: game('main', [0, 0]) }, viewWith(seats, { 0: 3, 1: 0 }));
+  assert.equal(events[2].p.pawns, '0.3.0,1.0.0', 'outside the bribe phase nobody is bribing');
+});
+
+// ================================================================ 2. placement
+test('2. every seat on one tile stands apart: distinct spots on that tile, camera side, inside the 1 m tile, clear of the creature, ogre and castle pads', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['0.13.0', '1.13.0', '2.13.0', '3.13.0', '4.13.0', '5.13.0']);
+  await settle(t);
+  const slot = 13; // right column: not flipped
+  const base = slotXform(t.camera.aspectRatio, slot);
+  const spots = [0, 1, 2, 3, 4, 5].map((c) => pos(t.c.pawns[c]));
+  const keys = new Set(spots.map((p) => `${p.x.toFixed(4)},${p.z.toFixed(4)}`));
+  assert.equal(keys.size, 6, 'six distinct spots');
+  for (let i = 0; i < 6; i++) {
+    for (let j = i + 1; j < 6; j++) assert.ok(Math.hypot(spots[i].x - spots[j].x, spots[i].z - spots[j].z) >= 0.25 - 1e-9, `pawns ${i}/${j} do not overlap (coin is 0.25 m)`);
+  }
+  for (const p of spots) {
+    const dx = p.x - base.x;
+    const dz = p.z - base.z;
+    assert.ok(dz > 0 && dz + 0.1 < 0.5, 'camera side of the tile, inside it');
+    assert.ok(Math.abs(dx) < 1.5 && Math.abs(dx - 0) >= 0, 'on the tile');
+    // right column: tile-local x equals world dx; creature -1.7, castle -1.7, ogre -0.95 (about -1.65..-0.25), vat from 1.79
+    assert.ok(dx > -0.2 && dx < 1.6, `dx ${dx} clear of the pads and the vat`);
+  }
+  assert.equal(pos(t.c.pawns[0]).y, FLOOR_Y, 'not bribing: stands at the floor');
+  assert.equal(standing(t).at(-1), '111111');
+});
+
+test('2. left (flipped) column mirrors the spot with the tile, the camera-side offset is not mirrored', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['1.4.0', '1.14.0'].slice(0, 1));
+  await settle(t);
+  const left = { ...pos(t.c.pawns[1]) };
+  const lb = slotXform(t.camera.aspectRatio, 4);
+  assert.ok(Math.abs(left.x - lb.x + t.C.PAWN_LOCAL_DX) < 1e-9, 'flipped tile: tile-local +x is world -x');
+  assert.ok(Math.abs(left.z - lb.z - t.C.PAWN_TOWARD_CAMERA_M) < 1e-9);
+  want(t.c, ['1.14.0']);
+  await settle(t, 12);
+  const rb = slotXform(t.camera.aspectRatio, 14);
+  assert.ok(Math.abs(pos(t.c.pawns[1]).x - rb.x - t.C.PAWN_LOCAL_DX) < 1e-9, 'unflipped tile: tile-local +x is world +x');
+});
+
+test('2. a pawn shows only while its tile stands for that space (no tile, intro or menu: parked and not reported)', async () => {
+  const t = make3d();
+  matchWith(t);
+  t.c.tiles[6] = undefined;
+  want(t.c, ['0.6.0', '1.7.0']);
+  await settle(t);
+  assert.equal(standing(t).at(-1), '010000', 'color 1 stands, color 0 has no tile');
+  assert.equal(t.c.pawns[0].pawn, null, 'no pawn is spawned for a seat without a tile');
+  t.c.intro = {};
+  frame(t.c);
+  assert.equal(standing(t).at(-1), '', 'intro: nothing stands');
+  assert.equal(pos(t.c.pawns[1]).x, PARK);
+  t.c.intro = null;
+  t.c.spaceKeys[7] = 'other';
+  frame(t.c);
+  assert.equal(pos(t.c.pawns[1]).x, PARK, 'tile key no longer the one wanted for the space');
+});
+
+test('2. a knocked-out seat (space -1) is parked and not reported', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['0.3.0', '1.4.0']);
+  await settle(t);
+  assert.equal(standing(t).at(-1), '110000');
+  want(t.c, ['0.3.0', '1.-1.0']);
+  frame(t.c);
+  assert.equal(pos(t.c.pawns[1]).x, PARK);
+  assert.equal(standing(t).at(-1), '100000');
+});
+
+test('2. a changed space glides (not a teleport) and lands exactly on the new spot; the first placement snaps', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['2.3.0']);
+  await settle(t);
+  const a = { ...pos(t.c.pawns[2]) };
+  want(t.c, ['2.4.0']);
+  frame(t.c, 0.05);
+  const mid = { ...pos(t.c.pawns[2]) };
+  const goal = slotXform(t.camera.aspectRatio, 4);
+  assert.ok(mid.z > a.z && mid.z < goal.z + t.C.PAWN_TOWARD_CAMERA_M, 'partway between the two tiles');
+  for (let i = 0; i < 10; i++) frame(t.c, 0.05);
+  const end = pos(t.c.pawns[2]);
+  assert.ok(Math.abs(end.z - (goal.z + t.C.PAWN_TOWARD_CAMERA_M)) < 1e-9, 'arrives');
+  assert.equal(standing(t).filter((s) => s !== '').length, 1, 'standing was reported once, no flicker during the glide');
+});
+
+// ================================================================ 3. bribing coin
+test('3. coin lies under the pawn and the pawn is lifted 0.02 m only while bribing', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['3.9.1']);
+  await settle(t, 8);
+  const pc = t.c.pawns[3];
+  assert.ok(t.spawns.some((s) => s.templateAsset.path === '@Templates/Pieces/PawnCoin.hstf'), 'the coin template is spawned');
+  const coin = pc.coin.tf.worldPosition;
+  assert.ok(Math.abs(coin.y - FLOOR_Y) < 1e-12, 'coin on the floor');
+  assert.ok(Math.abs(pos(pc).y - (FLOOR_Y + 0.02)) < 1e-12, 'pawn lifted 0.02');
+  assert.ok(Math.abs(coin.x - pos(pc).x) < 1e-12 && Math.abs(coin.z - pos(pc).z) < 1e-12, 'coin under the pawn');
+  want(t.c, ['3.9.0']);
+  frame(t.c);
+  assert.equal(pc.coin.tf.worldPosition.x, PARK, 'coin parked once the seat completed a lap');
+  assert.equal(pos(pc).y, FLOOR_Y, 'pawn back on the floor');
+});
+
+test('3. bribing with a missing coin template: logged once, the pawn stands at the floor, nothing throws', async () => {
+  const t = make3d({ spawn: async (opts) => {
+    if (opts.templateAsset.path.includes('PawnCoin')) throw new Error('no such template');
+    const tf = { worldPosition: opts.position };
+    return { valid: true, tf, getComponent: () => tf };
+  } });
+  matchWith(t);
+  want(t.c, ['0.2.1', '1.2.1']);
+  await settle(t, 10);
+  assert.equal(t.logs.filter((l) => l.includes('coin failed')).length, 1);
+  assert.equal(t.spawns.filter((s) => s.templateAsset.path.includes('PawnCoin')).length, 1, 'not retried');
+  assert.equal(pos(t.c.pawns[0]).y, FLOOR_Y);
+  assert.equal(standing(t).at(-1), '110000');
+});
+
+// ================================================================ 4. spawn failures and the 2D pawn
+for (const [name, spawn] of [
+  ['throws', async () => { throw new Error('template not found'); }],
+  ['returns an invalid entity', async () => ({ valid: false, getComponent: () => null })],
+]) {
+  test(`4. spawn ${name}: logged once per pawn, never retried, no throw, nothing reported standing`, async () => {
+    const t = make3d({ spawn });
+    matchWith(t);
+    want(t.c, ['0.2.0', '1.5.1']);
+    await settle(t, 20);
+    assert.equal(t.spawns.length, 2, 'one attempt per pawn, no coin attempt without a pawn, no retry');
+    assert.equal(t.logs.filter((l) => l.includes('[DcPawn]') && l.includes('failed')).length, 2, 'each failure logged once');
+    assert.deepEqual(standing(t), [], 'nothing ever stood');
+    assert.equal(t.c.pawnErrorLogged, false);
+  });
+}
+
+test('4. a throwing update is swallowed, logged once and everything parked', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['0.2.0']);
+  await settle(t);
+  t.c.slotTileUp = () => { throw new Error('boom'); };
+  frame(t.c);
+  frame(t.c);
+  assert.equal(t.logs.filter((l) => l.includes('update failed')).length, 1);
+  assert.equal(pos(t.c.pawns[0]).x, PARK);
+  assert.equal(standing(t).at(-1), '');
+});
+
+test('4. 2D pawn stays fully visible for a seat unless its 3D pawn is reported standing (crossfade only for standing seats)', () => {
+  const { h } = makeHud();
+  h.viewModel.pieceOpacity = 0; // fully zoomed in: the 2D overlay of a standing piece is gone
+  h.applyPawnOpacity();
+  assert.deepEqual([0, 1, 2, 3].map((c) => h.viewModel['pawnOp' + c]), [1, 1, 1, 1], 'no 3D pawn reported: all 2D pawns visible at any zoom');
+  h.onPawnsStanding({ standing: '010000' });
+  assert.deepEqual([0, 1, 2, 3].map((c) => h.viewModel['pawnOp' + c]), [1, 0, 1, 1], 'only the seat with a standing 3D pawn fades');
+  h.viewModel.pieceOpacity = 0.5;
+  h.applyPawnOpacity();
+  assert.deepEqual([0, 1, 2, 3].map((c) => h.viewModel['pawnOp' + c]), [1, 0.5, 1, 1], 'follows the piece crossfade');
+  h.onPawnsStanding({ standing: '' }); // pawns parked (menu / failure)
+  assert.deepEqual([0, 1, 2, 3].map((c) => h.viewModel['pawnOp' + c]), [1, 1, 1, 1]);
+});
+
+test('4. end to end: failed template for one color keeps that seat at opacity 1 while the other fades', async () => {
+  const t = make3d({ spawn: async (opts) => {
+    if (opts.templateAsset.path.endsWith('PlayerPawn0.hstf')) throw new Error('missing');
+    const tf = { worldPosition: opts.position };
+    return { valid: true, tf, getComponent: () => tf };
+  } });
+  const { h } = makeHud();
+  matchWith(t);
+  want(t.c, ['0.2.0', '1.2.0']);
+  await settle(t, 6);
+  for (const e of t.events) if (e.e === STANDING) h.onPawnsStanding(e.p);
+  h.viewModel.pieceOpacity = 0;
+  h.applyPawnOpacity();
+  assert.equal(h.viewModel.pawnOp0, 1, 'failed pawn: 2D stays');
+  assert.equal(h.viewModel.pawnOp1, 0, 'standing pawn: 2D crossfades away');
+});
+
+// ================================================================ 5. 2D sprites
+test('5. 2D sprite per seat color and bribe state; falls back to the old pawn while the uploads are not registered', () => {
+  const all = [];
+  for (let c = 0; c < 6; c++) all.push(`pawn2d_${c}`, `pawn2d_${c}_bribe`);
+  const reg = makeHud({ registered: all });
+  assert.equal(reg.pawnSpriteKey(3, false), 'pawn2d_3');
+  assert.equal(reg.pawnSpriteKey(3, true), 'pawn2d_3_bribe');
+  assert.equal(reg.pawnTexture(1, false), 'tex:pawn2d_1');
+  assert.equal(reg.pawnTexture(1, true), 'tex:pawn2d_1_bribe');
+  const seats = [seat(0, 1), seat(1, 3)];
+  reg.h.usePawns({ game: game('bribe', [0, 1]) }, viewWith(seats, { 0: 2, 1: 2 }));
+  assert.equal(reg.h.viewModel.pawnTex1, 'tex:pawn2d_1_bribe', 'seat color 1 has no lap: coin sprite');
+  assert.equal(reg.h.viewModel.pawnTex3, null, 'untouched until a state change (set at start by the component)');
+  reg.h.usePawns({ game: game('bribe', [1, 1]) }, viewWith(seats, { 0: 2, 1: 2 }));
+  assert.equal(reg.h.viewModel.pawnTex1, 'tex:pawn2d_1', 'lap done: plain sprite');
+  const none = makeHud();
+  assert.equal(none.pawnTexture(2, true), 'tex:pawn', 'nothing registered: the old single pawn, as today');
+  assert.equal(none.pawnTexture(0, false), 'tex:pawn');
+});
+
+test('5. source pins: every pawn image binds the per-color texture, the map pawn keeps pawnImage, Opacity only on board pawns', () => {
+  assert.equal((XAML.match(/Binding pawnImage\}/g) ?? []).length, 1, 'only the run-map pawn still binds pawnImage');
+  for (let c = 0; c < 4; c++) {
+    assert.equal((XAML.match(new RegExp(`Binding pawnTex${c}\\}`, 'g')) ?? []).length, 21, `color ${c}: 20 board slots and the waiting strip`);
+    assert.equal((XAML.match(new RegExp(`Opacity="\\{Binding pawnOp${c}\\}"`, 'g')) ?? []).length, 20, `color ${c}: one fade per board slot`);
+  }
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-51';"));
+  assert.ok(!/^(const|let|var)[^\n]*PlayerPawn/m.test(GC), 'pawn templates are created inside the guarded spawn, never at module load');
+});
+
+// ================================================================ 6. release
+test('6. leaving the match (menu) parks every pawn and coin once and reports nothing standing; a new board starts clean', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['0.2.1', '1.3.0']);
+  await settle(t, 8);
+  assert.equal(standing(t).at(-1), '110000');
+  const writes = [];
+  const wrap = (e) => { const tf = e.tf; let p = tf.worldPosition; Object.defineProperty(tf, 'worldPosition', { get: () => p, set: (v) => { writes.push(v.x); p = v; } }); };
+  wrap(t.c.pawns[0].pawn); wrap(t.c.pawns[0].coin); wrap(t.c.pawns[1].pawn);
+  t.c.menuShowing = true;
+  frame(t.c);
+  frame(t.c);
+  frame(t.c);
+  assert.deepEqual(writes, [PARK, PARK, PARK], 'each parked once, not rewritten every frame');
+  assert.equal(standing(t).at(-1), '');
+  assert.equal(standing(t).length, 2);
+  // back in a match: the pooled pawns are reused (no new spawn) and snap to their tile
+  const spawned = t.spawns.length;
+  t.c.menuShowing = false;
+  t.c.onTileKeys({ keys: 'a' });
+  matchWith(t); // the new board's tiles
+  want(t.c, ['0.2.1', '1.3.0']);
+  await settle(t, 3);
+  assert.equal(t.spawns.length, spawned, 'pool reused');
+  assert.equal(standing(t).at(-1), '110000');
+});
+
+// ================================================================ 7. added by the independent check
+test('7. four seats on one tile, both columns: tile-local spots are exact, on the tile, clear of the creature (-1.7), ogre (to -0.25) and castle (-1.7) pads and short of the vat (1.79)', async () => {
+  for (const slot of [13, 4]) {
+    const t = make3d();
+    matchWith(t);
+    want(t.c, [0, 1, 2, 3].map((c) => `${c}.${slot}.0`));
+    await settle(t);
+    const base = slotXform(t.camera.aspectRatio, slot);
+    const flipped = base.flipped;
+    const local = [0, 1, 2, 3].map((c) => {
+      const p = pos(t.c.pawns[c]);
+      return { x: (flipped ? -1 : 1) * (p.x - base.x), z: p.z - base.z };
+    });
+    local.forEach((l, c) => {
+      assert.ok(Math.abs(l.x - 0.26 * c) < 1e-9, `slot ${slot} color ${c}: tile-local x ${l.x}`);
+      assert.ok(Math.abs(l.z - 0.2) < 1e-9, 'camera side offset 0.2');
+      assert.ok(l.x - 0.0875 > -0.25, 'right of the ogre (spans to about -0.25)');
+      assert.ok(l.x + 0.0875 < 1.79, 'short of the vat');
+      assert.ok(l.x - 0.0875 > -1.7 + 0.5, 'clear of the creature and castle pads');
+      assert.ok(Math.abs(l.z) + 0.1 < 0.5, 'inside the 1 m deep tile');
+    });
+    for (let c = 1; c < 4; c++) assert.ok(local[c].x - local[c - 1].x >= 0.25 - 1e-9, 'coins (0.25 m) do not overlap');
+  }
+});
+
+test('7. a glide ends exactly on the goal in x and z, in the mirrored column too', async () => {
+  const t = make3d();
+  matchWith(t);
+  want(t.c, ['3.4.0']);
+  await settle(t);
+  want(t.c, ['3.15.0']);
+  for (let i = 0; i < 12; i++) frame(t.c, 0.05);
+  const g = slotXform(t.camera.aspectRatio, 15);
+  const p = pos(t.c.pawns[3]);
+  assert.equal(p.x, g.x + 0.26 * 3);
+  assert.equal(p.z, g.z + 0.2);
+});
+
+test('7. stale standing report: a new board (tile keys change) or a knockout parks the pawn and the HUD gets all-clear, so the 2D pawn is visible again', async () => {
+  const t = make3d();
+  const { h } = makeHud();
+  matchWith(t);
+  want(t.c, ['0.3.0', '2.8.0']);
+  await settle(t);
+  const feed = () => { for (const e of t.events.splice(0)) if (e.e === STANDING) h.onPawnsStanding(e.p); };
+  feed();
+  h.viewModel.pieceOpacity = 0;
+  h.applyPawnOpacity();
+  assert.deepEqual([0, 1, 2, 3].map((c) => h.viewModel['pawnOp' + c]), [0, 1, 0, 1]);
+  want(t.c, ['0.3.0', '2.-1.0']); // seat 2 knocked out
+  frame(t.c);
+  feed();
+  assert.deepEqual([0, 1, 2, 3].map((c) => h.viewModel['pawnOp' + c]), [0, 1, 1, 1], 'knocked out: 2D rule falls back to visible');
+  for (let s = 0; s < 20; s++) t.c.spaceKeys[s] = 'new' + s; // a new board whose tiles are not up yet
+  frame(t.c);
+  feed();
+  assert.deepEqual([0, 1, 2, 3].map((c) => h.viewModel['pawnOp' + c]), [1, 1, 1, 1], 'new board, tiles not standing: every 2D pawn visible');
+  assert.equal(pos(t.c.pawns[0]).x, PARK);
+});
+
+test('7. seat colors 4 and 5 (only reachable beyond four players): HUD never throws and has no 2D stack for them; 3D is their only pawn', async () => {
+  const { h, events } = makeHud();
+  const seats = [seat(0, 4), seat(1, 5)];
+  assert.doesNotThrow(() => h.usePawns({ game: game('bribe', [0, 0]) }, viewWith(seats, { 0: 2, 1: 3 })));
+  assert.equal(events[0].p.pawns, '4.2.1,5.3.1');
+  h.onPawnsStanding({ standing: '000011' });
+  assert.deepEqual([0, 1, 2, 3].map((c) => h.viewModel['pawnOp' + c]), [1, 1, 1, 1], 'standing bits 4 and 5 do not touch the four opacities');
+  for (let c = 4; c < 6; c++) assert.equal((XAML.match(new RegExp(`pawnTex${c}\\b`, 'g')) ?? []).length, 0, `no 2D binding for color ${c}`);
+  const t = make3d({ spawn: async () => { throw new Error('missing'); } });
+  matchWith(t);
+  want(t.c, ['4.2.0']);
+  await settle(t, 6);
+  assert.deepEqual(standing(t), [], 'a failed 3D pawn for color 4 leaves that seat with no pawn at all (documented gap)');
+});

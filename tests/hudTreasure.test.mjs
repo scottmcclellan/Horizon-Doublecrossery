@@ -23,9 +23,11 @@ const methodSrc = (name, next) => between(`  private ${name}(`, next).replace(/^
 const code = [
   between('const BATTLE_INTRO_S', '/** Safety stop'),
   'class DrawingCommandData { v: unknown; constructor(v: unknown = null) { this.v = v; } }',
-  'const env: any = { pace: "normal", fb: [] as string[], evFb: [] as unknown[] };',
+  'const env: any = { pace: "normal", fb: [] as string[], mine: [] as boolean[], evFb: [] as unknown[] };',
   'const getPace = () => env.pace;',
   'const dcFeedback = (k: string) => { env.fb.push(k); };',
+  // main (2026-12-18): rolls go through dcRollFeedback(name, mine); the haptic is only for the person's own roll
+  'const dcRollFeedback = (k: string, mine: boolean) => { env.fb.push(k); env.mine.push(mine); };',
   'const dcMatchEventFeedback = (e: unknown, seat: number) => { env.evFb.push([e, seat]); };',
   'const buildDice3D = (vals: number[], roll: number, lift: number) => new DrawingCommandData({ vals, roll, lift });',
   between('/** The treasure panel for the person', 'const END_REASONS'),
@@ -63,7 +65,7 @@ const snap = (vm) => Object.fromEntries(FIELDS.map((k) => [k, vm[k]]));
 
 /** A fake HUD: a view model, the battle run and a one-popup queue; the methods are the real ones. */
 function hud(info, pace = 'normal') {
-  env.pace = pace; env.fb = []; env.evFb = [];
+  env.pace = pace; env.fb = []; env.mine = []; env.evFb = [];
   const pop = { title: 'x', body: 'y', battle: info, cardKey: null, heroKey: null };
   const self = {
     viewModel: { showBattle: true }, match, popups: [pop], popupAge: 5, ticker: '', tickerSub: '', lessonAfter: 0, renders: 0,
@@ -73,7 +75,7 @@ function hud(info, pace = 'normal') {
   };
   return self;
 }
-const siegeInfo = () => ({ setName: 'Crypt', attName: 'You', defName: 'Bram', attRoll: 4, defRoll: 2, attOgres: 1, defOgres: 0, castle: 0, attTotal: 5, defTotal: 2, attWins: true, ticker: 't', event: siegeEv() });
+const siegeInfo = () => ({ setName: 'Crypt', attName: 'You', defName: 'Bram', attRoll: 4, defRoll: 2, attMine: true, defMine: false, attOgres: 1, defOgres: 0, castle: 0, attTotal: 5, defTotal: 2, attWins: true, ticker: 't', event: siegeEv() });
 const treasureInfo = (roll = 5) => treasureFor(match, luckyEv({ roll, amount: TABLE[roll - 1] }), 'You rolled a 5 and found 2 gold.');
 
 test('treasureFor: shipped table groups into exactly three rows and flags the row matching each roll 1..6', () => {
@@ -187,6 +189,7 @@ test('tickBattle, treasure: normal pace waits for a tap however long; fast pace 
   assert.notEqual(h.battle, null, 'still open after 40 s at normal pace');
   assert.equal(h.popups.length, 1);
   assert.deepEqual(env.fb, ['dieRoll', 'introTileLanded']);
+  assert.deepEqual(env.mine, [true, true], 'the person\'s own treasure roll is flagged mine (haptic on)');
   const f = hud(treasureInfo(4), 'fast');
   let steps = 0;
   while (f.battle !== null && steps < 400) { f.tickBattle(0.05); steps++; }
@@ -204,6 +207,7 @@ test('tickBattle, siege: unchanged timeline (two die sounds, two landings, close
     assert.equal(h.battle, null);
     assert.ok(Math.abs(t - SIEGE_END / (pace === 'fast' ? 2 : 1)) < 0.12, `${pace} closed at ${t}`);
     assert.deepEqual(env.fb, ['dieRoll', 'introTileLanded', 'dieRoll', 'introTileLanded']);
+    assert.deepEqual(env.mine, [true, true, false, false], 'attacker rolls are mine, the rival defender\'s are not');
   }
 });
 
@@ -237,9 +241,9 @@ test('bindings: every battle* binding in the XAML is declared on the view model 
   for (const s of xs) assert.ok(!xaml.includes(`Text="${s}"`), `"${s}" is no longer static in the XAML`);
 });
 
-test('XAML: 28 Opacity=, 7 <Trigger, 2 <b:EventTrigger, well formed', () => {
+test('XAML: 170 Opacity=, 7 <Trigger, 2 <b:EventTrigger, well formed', () => {
   const xaml = fs.readFileSync(new URL('UI/DcHud.xaml', root), 'utf8');
-  assert.equal((xaml.match(/Opacity=/g) ?? []).length, 28);
+  assert.equal((xaml.match(/Opacity=/g) ?? []).length, 170);
   assert.equal((xaml.match(/<Trigger/g) ?? []).length, 7);
   assert.equal((xaml.match(/<b:EventTrigger /g) ?? []).length, 2);
   assert.ok(xaml.trimStart().startsWith('<'));

@@ -30,14 +30,17 @@ const C = {
 };
 const SRC = ['focusPose(px: number, py: number)', 'tapZone(n: number)', 'aimCamera(view: MatchView, humanSeat: Seat, zoomIn: boolean)'].map(method).join('\n');
 const logs = [];
-const Cls = new Function('C', 'logs', 'ZOOM_ENABLED', 'slotCell', 'spaceToSlot', `
+const Cls = new Function('C', 'logs', 'ZOOM_ENABLED', 'slotCell', 'spaceToSlot', 'landSwing', 'SNAP_DONE_AMP', `
   const {BOARD_X, BOARD_Y, BOARD_W, BOARD_H, ZOOM_SCALE, DOUBLE_TAP_S, CARD_X_LEFT, CARD_X_RIGHT, CARD_W, CARD_H, ROW0_Y, ROW_PITCH} = C;
   const console = {log: (m) => logs.push(m)};
   ${stripTypeScriptTypes(`class K {\n${SRC}\n}`)}
   return K;`);
+// main (2026-12-18): aimCamera reads the landing swing; the harness has it idle (amp 0) unless a test raises it
+const landSwing = { amp: 0 };
+const SNAP_DONE_AMP = num('SNAP_DONE_AMP');
 const OVERVIEW = { s: 1.2, x: 10, y: 20 };
 const make = (enabled = true, cell = { left: true, row: 0 }) => {
-  const K = Cls(C, logs, enabled, () => cell, () => 0);
+  const K = Cls(C, logs, enabled, () => cell, () => 0, landSwing, SNAP_DONE_AMP);
   const o = new K();
   Object.assign(o, {
     tapClock: 0, lastZoneTap: -Infinity, manualZoom: null, zoomAuto: false, zoomLogged: false, introActive: false, match: {},
@@ -57,7 +60,7 @@ const oldPose = (cx, cy) => {
 // ---------------------------------------------------------------- A: card art
 
 test('A: exactly 20 cardOpacity bindings; slots 0-9 Right, 10-19 Left, each Image Width 402 inside its 446-wide slot', () => {
-  assert.equal([...XAML.matchAll(/cardOpacity/g)].length, 20);
+  assert.equal([...XAML.matchAll(/Binding cardOpacity\}/g)].length, 20);
   for (let n = 0; n < 20; n++) {
     const a = XAML.indexOf(`<!-- Space ${n} -->`);
     // main board only: slot 19's block must stop before the siege picker, whose mini-map strips also bind s{N}Card
@@ -324,6 +327,24 @@ test('override: a stuck override (automatic never flips) is cleared by the next 
   assert.deepEqual(o.zoomTarget, OVERVIEW);
   for (let i = 0; i < 50; i++) aim(o, false);
   assert.deepEqual(o.zoomTarget, OVERVIEW);
+});
+
+test('landing swing: zooming out while the swing is still out keeps the close-up (snapHold) until it has snapped back', () => {
+  const o = make();
+  o.snapHold = false;
+  aim(o, true);
+  const closeUp = { ...o.zoomTarget };
+  assert.ok(closeUp.s > OVERVIEW.s);
+  landSwing.amp = SNAP_DONE_AMP * 2;
+  try {
+    aim(o, false);
+    assert.equal(o.snapHold, true);
+    assert.deepEqual(o.zoomTarget, closeUp, 'target held while the swing is out');
+    landSwing.amp = SNAP_DONE_AMP / 2;
+    aim(o, false);
+    assert.equal(o.snapHold, false);
+    assert.deepEqual(o.zoomTarget, OVERVIEW, 'zooms out once the swing has snapped back');
+  } finally { landSwing.amp = 0; }
 });
 
 test('override: cleared at intro start (new board, play again, next board) and goToMenu; nowhere else sets it', () => {

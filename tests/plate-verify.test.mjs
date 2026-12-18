@@ -125,7 +125,7 @@ test('XAML: 20 scrims 402 x 94 at y 4 (left cards x 44..446, right cards 0..402)
     if (left) { assert.equal(x0 + Number(nm[1]), 74, `card ${s} name x`); assert.equal(x0 + Number(pill[1]), 74, `card ${s} pill x`); }
     else { assert.equal(402 - Number(nm[2]), 372, `card ${s} name right edge`); assert.equal(402 - Number(pill[2]), 372, `card ${s} pill right edge`); }
     assert.ok(!/Binding s\d+StripeColor/.test(blk) && !/Width="10" HorizontalAlignment="(Left|Right)" Background="\{Binding/.test(blk), `card ${s} has no stripe`);
-    assert.ok(new RegExp(`Text="\{Binding s${s}Name\}" FontSize="28"`).test(blk), `name font ${s}`);
+    assert.ok(new RegExp(`Text="\{Binding s${s}Name\}" Opacity="\{Binding tileNameOpacity\}" FontSize="28"`).test(blk), `name font ${s} (main 2026-12-18 added Opacity=tileNameOpacity between Text and FontSize)`);
     assert.ok(left ? !/TextAlignment="Right"[^>]*Text="\{Binding s\d+Name/.test(blk) && !/Text="\{Binding s\d+Name\}"[^>]*TextAlignment="Right"/.test(blk) : new RegExp(`Text="\{Binding s${s}Name\}"[^>]*TextAlignment="Right"`).test(blk), `text alignment ${s}`);
     assert.ok(new RegExp(`Text="\{Binding s${s}Name\}"[^>]*TextTrimming="CharacterEllipsis"`).test(blk) && !/TextWrapping/.test(blk.slice(blk.indexOf(`s${s}Name`), blk.indexOf(`s${s}Name`) + 200)), `name is one line ${s}`);
     // document order inside the card Grid: scrim before name, toll (Good/Bad), Bid pill, pawns; owner frame Grid follows the card Grid.

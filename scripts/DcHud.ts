@@ -12,12 +12,14 @@ import {
   CustomUiComponent,
   EventService,
   ExecuteOn,
+  LocalEvent,
   NetworkingService,
   OnEntityStartEvent,
   OnWorldUpdateEvent,
   UiEvent,
   UiViewModel,
   component,
+  property,
   serializable,
   subscribe,
   uiViewModel,
@@ -101,7 +103,7 @@ const WIN_CHANCE_DRAIN_PER_FRAME = 6;
 const WIN_CHANCE_DRAIN_MAX_FRAMES = 300;
 /** Older queued estimates finished at once when a mid-board save is written (more would stall the frame); anything left shows as a gap on resume and skips the trackers. */
 const WIN_CHANCE_SAVE_FLUSH_MAX = 2;
-const BUILD_STAMP = '2026-12-17-art-50';
+const BUILD_STAMP = '2026-12-17-art-51';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -379,6 +381,32 @@ const onStoreBuy9 = new UiEvent('DcHud-onStoreBuy9');
 const onMenuOpen = new UiEvent('DcHud-onMenuOpen');
 const onLeaveConfirm = new UiEvent('DcHud-onLeaveConfirm');
 const onLeaveStay = new UiEvent('DcHud-onLeaveStay');
+/**
+ * Player pawns (3D and 2D). DcHud -> DcGameComponent: one token per seat, 'c.s.b' joined by ',' (c = seat color index, s = the space the seat's pawn is drawn on, -1 when knocked out, b = 1 while the seat is bribing, i.e. has not completed a lap).
+ * DcGameComponent -> DcHud: one '1' or '0' per seat color index, '1' only while that seat's 3D pawn is actually standing on its tile ('' = none). The 2D pawn of a seat fades with the zoom only while its 3D pawn stands, so a pawn whose template is missing never leaves the seat without a visible pawn.
+ * Both events live here: DcMenu.ts holds the other piece events but DcGameComponent already imports DcHud, and DcHud must not import DcGameComponent.
+ */
+@serializable()
+export class DcPawnsPayload {
+  @property() readonly pawns: string = '';
+}
+export const DcPawnsEvent = new LocalEvent('Dc-Pawns', DcPawnsPayload);
+@serializable()
+export class DcPawnsStandingPayload {
+  @property() readonly standing: string = '';
+}
+export const DcPawnsStandingEvent = new LocalEvent('Dc-PawnsStanding', DcPawnsStandingPayload);
+
+/** Texture key of the 2D pawn sprite for a seat color index (design-docs/pawns/sprites2d/pawn2d_<i>.png and pawn2d_<i>_bribe.png, uploaded to Studio by hand). */
+export function pawnSpriteKey(color: number, bribing: boolean): string {
+  return `pawn2d_${color}${bribing ? '_bribe' : ''}`;
+}
+
+/** The sprite to draw: the colored one when Studio has registered it (dcTexture is null for a key not in DC_TEXTURES), else the old single pawn, so a missing upload changes nothing. */
+function pawnTexture(color: number, bribing: boolean): Maybe<TextureAsset> {
+  return dcTexture(pawnSpriteKey(color, bribing)) ?? dcTexture(pawnSpriteKey(color, false)) ?? dcTexture('pawn');
+}
+
 /** Slider level payload: the Slider's Value (0..10) as text (a bound double is not passed as a number). */
 @serializable()
 class DcHudLevelPayload {
@@ -575,6 +603,15 @@ export class DcHudViewModel extends UiViewModel {
   public actCoinImg: Maybe<TextureAsset> = null;
   public castleImage: Maybe<TextureAsset> = null;
   public pawnImage: Maybe<TextureAsset> = null;
+  /** 2D pawn sprite per seat color 0..3 (plain, or the bribe-coin variant while that seat has not completed a lap) and its opacity (the zoom crossfade only while that seat's 3D pawn stands, else 1). */
+  public pawnTex0: Maybe<TextureAsset> = null;
+  public pawnTex1: Maybe<TextureAsset> = null;
+  public pawnTex2: Maybe<TextureAsset> = null;
+  public pawnTex3: Maybe<TextureAsset> = null;
+  public pawnOp0: number = 1;
+  public pawnOp1: number = 1;
+  public pawnOp2: number = 1;
+  public pawnOp3: number = 1;
   public archImage: Maybe<TextureAsset> = null;
   public wallVImage: Maybe<TextureAsset> = null;
   public wallVrImage: Maybe<TextureAsset> = null;
@@ -4893,6 +4930,10 @@ export class DcHud extends Component {
   private sentTileKeys: string = '';
   private sentTileOwners: string = '';
   private sentTilePieces: string = '';
+  /** Pawn tokens last sent to DcGameComponent, the seat colors showing the bribe-coin sprite, and the seat colors whose 3D pawn stands (DcPawnsStandingEvent). */
+  private sentPawns: string = '';
+  private pawnBribe: boolean[] = [false, false, false, false];
+  private pawn3d: boolean[] = [false, false, false, false];
   /** Per space: a 3D ogre or castle is standing there (DcGameComponent report); that space's 2D sprite is hidden. */
   private piecesStanding: boolean[] = [];
   /** Board intro (DcGameComponent): while true the HUD is hidden and match progress is held (onTick returns before any AI step, timer or popup). */
@@ -4977,7 +5018,11 @@ export class DcHud extends Component {
       this.viewModel.ogreImage = dcTexture('ogre');
       this.viewModel.castleImage = dcTexture('castle');
       this.viewModel.actCoinImg = dcTexture('runmap_ui_coin');
-      this.viewModel.pawnImage = dcTexture('pawn');
+      this.viewModel.pawnImage = pawnTexture(0, false);
+      this.viewModel.pawnTex0 = pawnTexture(0, false);
+      this.viewModel.pawnTex1 = pawnTexture(1, false);
+      this.viewModel.pawnTex2 = pawnTexture(2, false);
+      this.viewModel.pawnTex3 = pawnTexture(3, false);
       this.viewModel.archImage = dcTexture('arch_wide');
       this.viewModel.wallVImage = dcTexture('wall_v');
       this.viewModel.wallVrImage = dcTexture('wall_v_r');
@@ -5113,6 +5158,7 @@ export class DcHud extends Component {
     this.sentTileKeys = ''; // resend the tile keys for the new match even when the board is unchanged
     this.sentTilePieces = '';
     this.piecesStanding = [];
+    this.sentPawns = '';
     this.players = players;
     this.variant = variant;
     this.runCanAdvance = false;
@@ -5548,6 +5594,7 @@ export class DcHud extends Component {
     this.useTileOwners(view);
     this.useTilePieces(view);
     pushView(vm, view, this.piecesStanding);
+    this.usePawns(match, view);
     this.applyLastRounds(match, view);
     if (!this.firstViewLogged) {
       this.firstViewLogged = true;
@@ -6778,6 +6825,7 @@ export class DcHud extends Component {
     if (nameOp !== vm.tileNameOpacity) vm.tileNameOpacity = nameOp;
     const pieceOp = Math.round((1 - tilt * tilt * (3 - 2 * tilt)) * 50) / 50;
     if (pieceOp !== vm.pieceOpacity) vm.pieceOpacity = pieceOp;
+    this.applyPawnOpacity(); // 2D pawns of seats whose 3D pawn stands follow the same crossfade
     if (this.anim !== null || this.match === null || tilt < 1 || !this.zoomAuto) this.landed = false;
     if (this.snapHold && landSwing.amp <= SNAP_DONE_AMP) {
       this.snapHold = false;
@@ -7881,6 +7929,7 @@ export class DcHud extends Component {
     this.sentTileOwners = ''; // a new board resets the owners on the receiving side
     this.sentTilePieces = '';
     this.piecesStanding = [];
+    this.sentPawns = '';
   }
 
   /** Tells the 3D tiles (DcGameComponent) each space's owner seat color index (-1 unowned; bids do not count), only when the list changed. */
@@ -7889,6 +7938,67 @@ export class DcHud extends Component {
     if (owners === this.sentTileOwners) return;
     this.sentTileOwners = owners;
     EventService.sendLocally(DcTileOwnersEvent, {owners});
+  }
+
+  /** Tells the 3D pawns (DcGameComponent) where each seat's pawn is drawn and who is bribing, only when that changed, and gives each seat its 2D sprite (bribe-coin variant while it has not completed a lap). The displayed view is used, so a pawn hopping space by space is followed hop by hop. */
+  private usePawns(match: Match, view: MatchView): void {
+    const bribePhase = match.game.phase === 'bribe';
+    const bribing = [false, false, false, false];
+    let tokens = '';
+    for (const seat of view.seats) {
+      const c = colorIndex(seat.color);
+      if (c < 0) continue;
+      let space = -1;
+      if (!seat.isOut) {
+        for (let i = 0; i < view.spaces.length && space < 0; i++) {
+          if (view.spaces[i]!.pawns.some((p) => p.seat === seat.seat)) space = i;
+        }
+      }
+      const pl = match.game.players.find((q) => q.seat === seat.seat);
+      const brib = bribePhase && pl !== undefined && !pl.out && pl.laps <= 0;
+      if (c < 4) bribing[c] = brib;
+      tokens += (tokens === '' ? '' : ',') + c + '.' + space + '.' + (brib ? '1' : '0');
+    }
+    if (tokens !== this.sentPawns) {
+      this.sentPawns = tokens;
+      EventService.sendLocally(DcPawnsEvent, {pawns: tokens});
+    }
+    const vm = this.viewModel;
+    for (let c = 0; c < 4; c++) {
+      if (bribing[c] === this.pawnBribe[c]) continue;
+      this.pawnBribe[c] = bribing[c] === true;
+      const tex = pawnTexture(c, this.pawnBribe[c] === true);
+      if (c === 0) vm.pawnTex0 = tex;
+      else if (c === 1) vm.pawnTex1 = tex;
+      else if (c === 2) vm.pawnTex2 = tex;
+      else vm.pawnTex3 = tex;
+    }
+  }
+
+  /** DcGameComponent -> here: which seat colors have a 3D pawn standing; only those 2D pawns follow the zoom crossfade, the rest stay fully visible. */
+  @subscribe(DcPawnsStandingEvent, {execution: ExecuteOn.Everywhere})
+  onPawnsStanding(payload: DcPawnsStandingPayload): void {
+    const next = [false, false, false, false];
+    for (let c = 0; c < 4; c++) next[c] = payload.standing.charAt(c) === '1';
+    let same = true;
+    for (let c = 0; c < 4; c++) if (next[c] !== this.pawn3d[c]) same = false;
+    if (same) return;
+    this.pawn3d = next;
+    this.applyPawnOpacity();
+  }
+
+  /** 2D pawn opacity per seat color: the zoom crossfade while its 3D pawn stands, else 1. */
+  private applyPawnOpacity(): void {
+    const vm = this.viewModel;
+    const op = vm.pieceOpacity;
+    const o0 = this.pawn3d[0] === true ? op : 1;
+    const o1 = this.pawn3d[1] === true ? op : 1;
+    const o2 = this.pawn3d[2] === true ? op : 1;
+    const o3 = this.pawn3d[3] === true ? op : 1;
+    if (o0 !== vm.pawnOp0) vm.pawnOp0 = o0;
+    if (o1 !== vm.pawnOp1) vm.pawnOp1 = o1;
+    if (o2 !== vm.pawnOp2) vm.pawnOp2 = o2;
+    if (o3 !== vm.pawnOp3) vm.pawnOp3 = o3;
   }
 
   /** Tells the 3D tiles which space wants an ogre or castle piece and in whose color ('-' none, 'o<c>' ogre, 'c<c>' castle), only when the list changed. A tile never holds both. */
@@ -8179,6 +8289,7 @@ export class DcHud extends Component {
         this.sentTileKeys = '';
         this.sentTilePieces = '';
         this.piecesStanding = [];
+        this.sentPawns = '';
         this.resendTicks = CAMERA_RESEND_TICKS;
         this.runContinue(true);
       }

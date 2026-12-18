@@ -408,15 +408,22 @@ test('camera: liveZoom is module-level, written only by onZoom, read by apply() 
   const writeAt = CAM.indexOf('liveZoom.s = payload.scale');
   assert.ok(writeAt > CAM.indexOf('onZoom(payload'), 'only written inside onZoom');
   const call = 'zoomedCameraFor(aspect, liveZoom.s, liveZoom.tx, liveZoom.ty, liveZoom.tilt)';
-  assert.match(CAM, /^const ZOOM_TILT_DEG = /m, 'ZOOM_TILT_DEG declared');
+  // main (2026-12-18) removed ZOOM_TILT_DEG: the tilt ease runs toward the intro camera (CLOSEUP_PITCH = intro angle + 5 deg, CLOSEUP_DIST = intro distance * CLOSEUP_PULLBACK)
+  assert.doesNotMatch(CAM, /ZOOM_TILT_DEG/, 'ZOOM_TILT_DEG is gone');
+  assert.match(CAM, /^const CLOSEUP_EXTRA_PITCH_DEG = 5;/m);
+  assert.match(CAM, /^const CLOSEUP_PULLBACK = 1\.2;/m);
+  assert.match(CAM, /^const CLOSEUP_PITCH = Math\.atan2\(CLOSEUP_CAM_HEIGHT_M, CLOSEUP_CAM_BACK_M\) \+ \(CLOSEUP_EXTRA_PITCH_DEG \* Math\.PI\) \/ 180;/m);
+  assert.match(CAM, /^const CLOSEUP_DIST = Math\.hypot\(CLOSEUP_CAM_HEIGHT_M, CLOSEUP_CAM_BACK_M\) \* CLOSEUP_PULLBACK;/m);
   assert.match(CAM, /function zoomedCameraFor\([^)]*, tilt: number = 0\)/, 'tilt parameter defaults to 0');
   const pose = fnBody(CAM, 'export function gameplayCameraPose');
   const apply = fnBody(CAM, 'private apply(');
   assert.ok(pose.includes(call) && apply.includes(call));
-  // identical output: cam straight from z.cam, target [x, 0, z] in both
+  // identical output while the landing swing is idle: pose uses z.cam, apply() passes z.cam through withLandSwing, which returns it unchanged at amp 0; target [x, 0, z] in both
   assert.match(pose, /pos: z\.cam, target: \[z\.target\[0\]!, 0, z\.target\[2\]!\]/);
   assert.match(apply, /new Vec3\(tgt\[0\], 0, tgt\[2\]\)/);
-  assert.match(apply, /new Vec3\(z\.cam\[0\], z\.cam\[1\], z\.cam\[2\]\)/);
+  assert.match(apply, /const sc = withLandSwing\(z\.cam, \[tgt\[0\]!, 0, tgt\[2\]!\]\);/);
+  assert.match(apply, /new Vec3\(sc\[0\]!, sc\[1\]!, sc\[2\]!\)/);
+  assert.match(fnBody(CAM, 'function withLandSwing'), /if \(a <= 0\) return cam;/);
   // the aspect clamp the game component feeds the pose equals apply()'s
   const clamp = 'Math.max(0.3, Math.min(2.5, CameraService.get().aspectRatio || 0.46))';
   assert.ok(apply.includes(clamp) && GC.includes(clamp));
@@ -431,7 +438,8 @@ test('HUD fade: constants, event wiring and the single XAML binding', () => {
   assert.equal([...GC.matchAll(/sendLocally\(DcIntroFadeEvent/g)].length, 1);
   assert.match(HUD, /@subscribe\(DcIntroFadeEvent, \{execution: ExecuteOn\.Everywhere\}\)\s+onIntroFade\(\)/);
   assert.match(HUD, /public hudOpacity: number = 1;/);
-  assert.equal([...XAML.matchAll(/Opacity=/g)].length, 28, 'one hudOpacity, 20 cardOpacity (cards-1), 2 dice shades dShade0/dShade1 (2026-12-09 Studio), 4 PlateDown Opacity="0" starts (art-2), 1 rollPulseOpacity (Roll button pulse outline)');
+  assert.equal([...XAML.matchAll(/Opacity=/g)].length, 170, '28 before the 2026-12-18 Studio merge: one hudOpacity, 20 cardOpacity (cards-1), 2 dice shades dShade0/dShade1 (2026-12-09 Studio), 4 PlateDown Opacity="0" starts (art-2), 1 rollPulseOpacity (Roll button pulse outline); plus 62 bound opacities from Studio: 1 boardLayerOpacity, 20 tileNameOpacity, 40 pieceOpacity, 1 placardOpacity; plus 80 pawnOp0..3 (20 board pawn Grids per color) from the 2026-12-17 player pawns');
+  for (const [name, count] of [['boardLayerOpacity', 1], ['tileNameOpacity', 20], ['pieceOpacity', 40], ['placardOpacity', 1], ['pawnOp0', 20], ['pawnOp1', 20], ['pawnOp2', 20], ['pawnOp3', 20]]) assert.equal([...XAML.matchAll(new RegExp(`Opacity="\\{Binding ${name}\\}"`, 'g'))].length, count, `${name} bound ${count} times`);
   assert.equal([...XAML.matchAll(/Opacity="\{Binding rollPulseOpacity\}"/g)].length, 1, 'rollPulseOpacity bound exactly once');
   assert.match(XAML, /<Grid x:Name="DcHudRoot" Opacity="\{Binding hudOpacity\}"/);
   assert.equal([...XAML.matchAll(/hudOpacity/g)].length, 1);
@@ -636,7 +644,7 @@ test('cardOpacity: easeCamera writes it every tick from the eased s (no early re
   assert.doesNotMatch(ease.slice(0, ease.indexOf('vm.cardOpacity = card')), /\breturn\b/, 'no return before the cardOpacity write');
   assert.ok(ease.indexOf('if (s !== vm.zoomS) vm.zoomS = s;') < ease.indexOf('const zp = '), 'computed after zoomS');
   assert.equal([...HUD.matchAll(/vm\.zoomS = /g)].length + [...HUD.matchAll(/viewModel\.zoomS = /g)].length, 1, 'zoomS has a single writer (easeCamera)');
-  assert.equal([...HUD.matchAll(/cardOpacity = /g)].length, 1, 'only the easeCamera write (field default is a declaration)');
+  assert.equal([...HUD.matchAll(/\bcardOpacity = /g)].length, 1, 'only the easeCamera write (field default is a declaration; placardOpacity is a different field)');
   const tick = fnBody(HUD, 'private onTick(');
   assert.ok(tick.indexOf('this.easeCamera(') < tick.indexOf('if (this.introActive)'), 'eases (and updates cardOpacity) even while the intro holds the match');
   assert.match(HUD, /const BUILD_STAMP = '\d{4}-\d{2}-\d{2}-[a-z]+-\d+';/);
@@ -646,7 +654,7 @@ test('cards: all 20 s{N}Card are always the card texture (no 3D-mode null) and t
   assert.doesNotMatch(HUD, /Card = SHOW_3D_TILES \? null/);
   for (let n = 0; n < 20; n++) assert.equal([...HUD.matchAll(new RegExp(`vm\\.s${n}Card = cardTexture\\(sp\\.cardKey\\);`, 'g'))].length, 1, `s${n}Card`);
   assert.doesNotMatch(HUD, /s\d+Card = null/, 'no card nulling anywhere else');
-  assert.equal([...XAML.matchAll(/cardOpacity/g)].length, 20);
+  assert.equal([...XAML.matchAll(/\bcardOpacity/g)].length, 20);
   for (let n = 0; n < 20; n++) assert.equal([...XAML.matchAll(new RegExp(`<Image Width="402" HorizontalAlignment="${n < 10 ? 'Right' : 'Left'}" Source="\\{Binding s${n}Card\\}" Opacity="\\{Binding cardOpacity\\}" Stretch="UniformToFill"/>`, 'g'))].length, 1, `Image s${n}Card`);
   assert.equal([...XAML.matchAll(/Opacity="\{Binding hudOpacity\}"/g)].length, 1);
   assert.doesNotMatch(XAML, /FontWeight|Storyboard|DataTrigger|(?<!b:)EventTrigger/);
