@@ -103,8 +103,8 @@ function makeHud({ registered = [] } = {}) {
     ${unclass(stripDecorators(HUD_METHODS_SRC))}
   }
   return {HudStub, pawnSpriteKey, pawnTexture};`;
-  const { HudStub, pawnSpriteKey, pawnTexture } = new Function('EventService', 'DcPawnsEvent', 'DcPawnsStandingEvent', 'colorIndex', 'dcTexture', src)(
-    { sendLocally: (e, p) => events.push({ e, p }) }, 'DcPawnsEvent', STANDING, colorIndex, dcTexture);
+  const { HudStub, pawnSpriteKey, pawnTexture } = new Function('EventService', 'DcPawnsEvent', 'DcPawnsStandingEvent', 'colorIndex', 'dcTexture', 'matchResult', src)(
+    { sendLocally: (e, p) => events.push({ e, p }) }, 'DcPawnsEvent', STANDING, colorIndex, dcTexture, (m) => (m.game.step === 'over' ? {} : null));
   return { h: new HudStub(), events, pawnSpriteKey, pawnTexture };
 }
 const seat = (n, color, isOut = false) => ({ seat: n, color: COL[color], isOut });
@@ -426,7 +426,7 @@ test('5. source pins: every pawn image binds the per-color texture, the map pawn
     assert.equal((XAML.match(new RegExp(`Binding pawnTex${c}\\}`, 'g')) ?? []).length, 21, `color ${c}: 20 board slots and the waiting strip`);
     assert.equal((XAML.match(new RegExp(`Opacity="\\{Binding pawnOp${c}\\}"`, 'g')) ?? []).length, 20, `color ${c}: one fade per board slot`);
   }
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-18-art-60';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-18-art-61';"));
   assert.ok(!/^(const|let|var)[^\n]*PlayerPawn/m.test(GC), 'pawn templates are created inside the guarded spawn, never at module load');
 });
 

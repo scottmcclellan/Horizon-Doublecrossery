@@ -208,11 +208,11 @@ test('XAML liquid-2: 20 icon overlay Grids after the last frame Grid, no ogre/ca
     const st = XAML.lastIndexOf('<StackPanel Orientation="Horizontal"', a);
     const tag = XAML.slice(st, XAML.indexOf('>', st));
     const left = n < 10;
-    assert.match(tag, left ? /Margin="172,-10,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/ : /Margin="106,-10,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/, `s${n} pawn margin`);
-    const lo = +/Margin="(\d+),/.exec(tag)[1], hi = lo + 72 + 3 * 32;
-    if (left) assert.ok(hi <= 446 - 12 - 92, `s${n} pawns end ${hi} before the ogre at 342`); else assert.ok(lo >= 12 + 92, `s${n} pawns start ${lo} after the ogre at 104`);
-    assert.ok(hi <= 446, `s${n} pawns inside the slot`);
-    assert.ok(-10 + 108 === 98, 'pawn bottom on the card bottom');
+    // art-61: the group is centered in the card area (left tiles x 44..446 -> center 245, right tiles x 0..402 -> center 201) and on the row (pawn top -3, 108 tall, row 102). Absent seats are Collapsed, so the stack is 32 px per pawn and the 40 px overhang of the last pawn is offset by the asymmetric margin: slot center 223, layout center 223 + (L-R)/2, visual center = layout center + 20.
+    assert.match(tag, left ? /Margin="4,-3,0,0" HorizontalAlignment="Center" VerticalAlignment="Top"/ : /Margin="0,-3,84,0" HorizontalAlignment="Center" VerticalAlignment="Top"/, `s${n} pawn margin`);
+    const m = /Margin="(\d+),-3,(\d+),0"/.exec(tag);
+    assert.equal(223 + (+m[1] - +m[2]) / 2 + 20, left ? 245 : 201, `s${n} pawn group center`);
+    assert.equal(-3 + 108 / 2, 51, 'pawn centered on the 102 px row');
     const end = XAML.indexOf('</StackPanel>', a);
     const block = XAML.slice(st, end);
     const cells = [...block.matchAll(/<Grid Margin="0,0,-40,0" Width="72" Height="108" Opacity="\{Binding pawnOp(\d)\}"[^>]*><Image Width="72" Height="108"[^>]*Binding pawnTex\1\}"[^>]*\/><\/Grid>/g)];

@@ -103,7 +103,7 @@ const WIN_CHANCE_DRAIN_PER_FRAME = 6;
 const WIN_CHANCE_DRAIN_MAX_FRAMES = 300;
 /** Older queued estimates finished at once when a mid-board save is written (more would stall the frame); anything left shows as a gap on resume and skips the trackers. */
 const WIN_CHANCE_SAVE_FLUSH_MAX = 2;
-const BUILD_STAMP = '2026-12-18-art-60';
+const BUILD_STAMP = '2026-12-18-art-61';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -8024,6 +8024,8 @@ export class DcHud extends Component {
     const bribing = [false, false, false, false];
     const gate = [false, false, false, false];
     let tokens = '';
+    const over = matchResult(match) !== null;
+    let flagged = false;
     for (const seat of view.seats) {
       const c = colorIndex(seat.color);
       if (c < 0) continue;
@@ -8038,7 +8040,9 @@ export class DcHud extends Component {
       const pl = match.game.players.find((q) => q.seat === seat.seat);
       const brib = bribePhase && pl !== undefined && !pl.out && pl.laps <= 0;
       if (c < 4) bribing[c] = brib;
-      tokens += (tokens === '' ? '' : ',') + c + '.' + space + '.' + (brib ? '1' : '0');
+      const hops = over || seat.isOut || !seat.isTurn || flagged ? '' : '.1'; // 4th field: the one seat on turn hops (DcGameComponent pawnActiveSeat); nobody once the match is decided
+      if (hops !== '') flagged = true;
+      tokens += (tokens === '' ? '' : ',') + c + '.' + space + '.' + (brib ? '1' : '0') + hops;
     }
     if (tokens !== this.sentPawns) {
       this.sentPawns = tokens;

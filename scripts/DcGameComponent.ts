@@ -536,7 +536,17 @@ const PAWN_GATE_SLOT: number = -2; // internal "slot" of those pawns in matchPaw
 const PAWN_LOCAL_DX: number = 0.232; // zigzag (0.8 x the old 0.29): neighbours are 0.232 along x and 2 x PAWN_ROW_DZ across, 0.476 m apart (coin 0.44 m), same-row seats 0.464 m apart
 const PAWN_TOWARD_CAMERA_M: number = 0; // world +Z centre of the two rows; the tile is 1 m deep, so the rows sit at +-PAWN_ROW_DZ about its middle
 const PAWN_ROW_DZ: number = 0.208; // 0.8 x the old 0.26. Even colors stand in the front row (+Z, toward the camera), odd colors in the rear row (-Z); not mirrored with the tile. Edges reach 0.444 (body) and 0.428 (coin), inside the 1 m deep tile
+const PAWN_HOP_M: number = 0.06; // the active seat's pawn bounces this high (peak of the half-wave); the coin stays on the floor
+const PAWN_HOP_S: number = 0.45; // seconds of one rise and fall
+const PAWN_HOP_REST_S: number = 0.55; // seconds standing still between two hops
+const PAWN_HOP_SETTLE_S: number = 0.1; // seconds for a full-height offset to ease back to the floor when the turn passes or the pawn glides
 const PAWN_GLIDE_S: number = 0.3; // seconds to glide when the seat's tile or spot changed (a hop of the 2D move retargets from where the pawn is)
+
+/** Hop height (m, never negative) `t` seconds into the hop cycle: a sin half-wave over PAWN_HOP_S (0 at start and end, PAWN_HOP_M at the middle), then 0 for PAWN_HOP_REST_S. */
+function pawnHopOffset(t: number): number {
+  const ph = t % (PAWN_HOP_S + PAWN_HOP_REST_S);
+  return ph < PAWN_HOP_S ? PAWN_HOP_M * Math.sin((Math.PI * ph) / PAWN_HOP_S) : 0;
+}
 
 /** Tile-local spot of the pawn with `rank` (0-based, by seat color) among `count` pawns on one tile: a lone pawn stands at (PAWN_LOCAL_CX, 0); a group zigzags (even ranks front row, odd rear) with x spaced PAWN_LOCAL_DX about PAWN_LOCAL_CX (0), shifted so it stays inside PAWN_LOCAL_X0_OPEN..PAWN_LOCAL_X1, or PAWN_LOCAL_X0..PAWN_LOCAL_X1 on a tile with an ogre (`ogre`). */
 function pawnSpot(count: number, rank: number, ogre: boolean = false): {x: number; z: number} {
@@ -629,6 +639,9 @@ interface PawnPiece {
   wroteY: number; // pawn height last written
   coinOn: boolean; // coin lying on its tile
   yawDeg: number; // yaw last written to the pawn (NaN = none yet)
+  hopT: number; // seconds into the hop cycle (0 while not hopping)
+  hopOff: number; // hop height now (m), added to the body only
+  wroteHop: number; // hop height last written
 }
 
 /** A pooled piece standing on a slot: key 0 = ogre, 1 = castle; aspect = the camera aspect it was placed for (-1 = not placed yet). */
@@ -705,6 +718,7 @@ export class DcGameComponent extends Component {
   private coinFailed = false;
   private coinBusy = false; // one coin spawn at a time, so a missing template fails once, not once per seat
   private pawnStandSent = '';
+  private pawnActiveSeat = -1; // seat color index whose pawn hops (the seat on turn); -1 = nobody. Set in onPawns from the optional 4th token field
   private pawnsOut = false; // some pawn is placed on a tile (so the menu must park it)
   private pawnErrorLogged = false;
   private syncing = false;
@@ -1883,13 +1897,16 @@ export class DcGameComponent extends Component {
     if (NetworkingService.get().isServerContext() || payload.pawns === this.pawnsSig) return;
     this.pawnsSig = payload.pawns;
     const want: Array<PawnWant | undefined> = [];
+    let active = -1;
     for (const token of payload.pawns === '' ? [] : payload.pawns.split(',')) {
       const f = token.split('.');
       const c = Number(f[0]);
       const space = Number(f[1]);
       if (!Number.isInteger(c) || c < 0 || c >= PAWN_COLORS || !Number.isInteger(space) || (space < 0 && space !== PAWN_GATE_SPACE)) continue; // a knocked-out seat (space -1) has no pawn; space -2 = not moved yet, at the entrance
       want[c] = {space, bribe: f[2] === '1'};
+      if (f[3] === '1') active = c; // SINGLE PLACE the active seat is read: optional 4th field of the token, '1' on the seat on turn (DcHud.usePawns must send it)
     }
+    this.pawnActiveSeat = active;
     this.pawnWant = want;
   }
 
@@ -1914,7 +1931,7 @@ export class DcGameComponent extends Component {
   private pawnPiece(c: number): PawnPiece {
     let pc = this.pawns[c];
     if (pc === undefined) {
-      pc = {pawn: null, coin: null, pawnSpawning: false, coinSpawning: false, parked: true, placed: false, stand: false, curX: 0, curZ: 0, fromX: 0, fromZ: 0, goalX: 0, goalZ: 0, glideT: 1, wroteY: -1, coinOn: false, yawDeg: NaN};
+      pc = {pawn: null, coin: null, pawnSpawning: false, coinSpawning: false, parked: true, placed: false, stand: false, curX: 0, curZ: 0, fromX: 0, fromZ: 0, goalX: 0, goalZ: 0, glideT: 1, wroteY: -1, coinOn: false, yawDeg: NaN, hopT: 0, hopOff: 0, wroteHop: 0};
       this.pawns[c] = pc;
     }
     return pc;
@@ -1973,6 +1990,9 @@ export class DcGameComponent extends Component {
     pc.stand = false;
     pc.placed = false;
     pc.coinOn = false;
+    pc.hopT = 0;
+    pc.hopOff = 0;
+    pc.wroteHop = 0;
     if (pc.parked) return;
     pc.parked = true;
     const a = pc.pawn?.getComponent(TransformComponent);
@@ -2073,6 +2093,15 @@ export class DcGameComponent extends Component {
         write = true;
       }
       if (y !== pc.wroteY) write = true;
+      // Hop: only the seat on turn, only while standing (not gliding); the cycle restarts from 0 after a glide, and a pawn that stops hopping eases back to the floor.
+      if (c === this.pawnActiveSeat && pc.glideT >= 1) {
+        pc.hopT += dt;
+        pc.hopOff = pawnHopOffset(pc.hopT);
+      } else {
+        pc.hopT = 0;
+        pc.hopOff = Math.max(0, pc.hopOff - (PAWN_HOP_M * dt) / PAWN_HOP_SETTLE_S);
+      }
+      if (pc.hopOff !== pc.wroteHop) write = true;
       // Facing: left-column tiles (flipped) are walked up the board, away from the viewer; right-column tiles down, toward the viewer. Snapped when the tile's column changes.
       const faceDeg = t.flipped ? PAWN_YAW_AWAY_DEG : PAWN_YAW_TOWARD_DEG;
       if (faceDeg !== pc.yawDeg) {
@@ -2080,8 +2109,9 @@ export class DcGameComponent extends Component {
         pc.yawDeg = faceDeg;
       }
       if (write || pc.parked) {
-        ptf.worldPosition = new Vec3(pc.curX, y, pc.curZ);
+        ptf.worldPosition = new Vec3(pc.curX, y + pc.hopOff, pc.curZ);
         pc.wroteY = y;
+        pc.wroteHop = pc.hopOff;
         const ctf = coinOn ? pc.coin!.getComponent(TransformComponent) : null;
         if (ctf) ctf.worldPosition = new Vec3(pc.curX, floorY, pc.curZ);
       }
