@@ -1,4 +1,4 @@
-// Achievements screen, Records screen and the end-panel "Who was favored" chart (art-48). DcHud.ts imports the SDK, so the real methods are lifted
+// Achievements screen, Records screen and the end-panel "Who was favored" chart (art-49). DcHud.ts imports the SDK, so the real methods are lifted
 // out of its source and run on plain objects (same technique as tests/winChanceHistory.test.mjs). Anything not liftable is pinned by source text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -487,9 +487,65 @@ test('chart wiring (source pins): applyWinChart is called from the HUD refresh w
   assert.ok(/chShow = false;\s*\n\s*this\.chartKey = '';/.test(start), 'startMatch clears the chart');
   const menu = HUD.slice(HUD.indexOf('  private goToMenu(): void {'), HUD.indexOf('  private goToMenu(): void {') + 5000);
   assert.ok(/chShow = false;\s*\n\s*this\.chartKey = '';/.test(menu), 'goToMenu clears the chart');
-  assert.ok(/const BUILD_STAMP = '2026-12-17-art-48';/.test(HUD));
+  assert.ok(/const BUILD_STAMP = '2026-12-17-art-49';/.test(HUD));
 });
 
-test('chart: the match-end endReason line carries "Calculating who was favored..." only while the drain is pending (source pin)', () => {
-  assert.ok(/\(this\.endDrain !== null \? ' Calculating who was favored\.\.\.' : ''\)/.test(HUD));
+test('chart: endReason and runEndLine never contain the calculating text; the chart frame (chCalc) is the only panel text for it, plus the knockout popup suffix (source pin)', () => {
+  const lines = HUD.split('\n');
+  const reasonLine = lines.find((l) => l.includes('vm.endReason = '));
+  assert.ok(reasonLine, 'vm.endReason assignment exists');
+  assert.ok(!/Calculating/.test(reasonLine), 'endReason has no calculating text');
+  const runLines = lines.filter((l) => l.includes('vm.runEndLine'));
+  assert.ok(runLines.length >= 1);
+  for (const l of runLines) assert.ok(!/Calculating/.test(l), `runEndLine has no calculating text: ${l.trim()}`);
+  assert.ok(!/this\.endDrain !== null\) vm\.runEndLine/.test(HUD), 'no drain-conditional runEndLine append');
+  const all = HUD.match(/Calculating who was favored\.\.\./g) ?? [];
+  const code = lines.filter((l) => /Calculating who was favored\.\.\./.test(l) && !l.trim().startsWith('/**') && !l.trim().startsWith('//'));
+  assert.equal(code.length, 2, `calculating text only in applyWinChart and the knockout popup (found ${all.length} mentions)`);
+  assert.ok(code.some((l) => l.includes("const calc = pending ? 'Calculating who was favored...'")), 'chart frame text');
+  assert.ok(code.some((l) => l.includes('vm.popupTap') || l.includes("' - Calculating who was favored...'")), 'knockout popup suffix');
+});
+
+// While a drain is pending and an end panel is shown, the chart frame (chShow + chCalcShow + chCalc) is visible on that panel. The drain only exists on boards with a chart.
+test('chart: endDrain pending and an end panel shown -> the calculating text is visible on the panel (scrimmage end, mid-run board end, run-end panel; art and plain layouts)', () => {
+  const cases = [
+    ['scrimmage end / mid-run board end (match-end panel)', false, true],
+    ['scrimmage end / mid-run board end, plain layout', false, false],
+    ['run-end panel', true, true],
+    ['run-end panel, plain layout', true, false],
+  ];
+  for (const [label, runOver, art] of cases) {
+    const c = chartHud({ history: samples(5, 3), endDrain: { frames: 0 }, runOver, art });
+    chartApply(c, true);
+    assert.equal(c.vm.chShow, true, `${label}: chart frame shown`);
+    assert.equal(c.vm.chCalcShow, true, `${label}: calculating text shown`);
+    assert.equal(c.vm.chCalc, 'Calculating who was favored...', label);
+    // with an empty history (drain pending on the first round) the text still shows
+    const e = chartHud({ history: [], endDrain: { frames: 0 }, runOver, art });
+    chartApply(e, true);
+    assert.equal(e.vm.chCalc, 'Calculating who was favored...', `${label}: empty history`);
+    // the drain finishing replaces it
+    c.hud.endDrain = null;
+    chartApply(c, true);
+    assert.equal(c.vm.chCalc, '', `${label}: gone after the drain`);
+  }
+});
+
+test('chart: a drain can only be pending where a chart exists (source pin: endDrain needs winRows, winRows and winChanceHistory are set together; lesson boards and restored boards without saved history have neither)', () => {
+  const start = HUD.slice(HUD.indexOf('private startMatch('), HUD.indexOf('private decidingAfterIntro'));
+  assert.ok(start.includes('this.winRows = this.lesson === null && restored === null ? [] : null;'));
+  assert.ok(start.includes('this.winChanceHistory = this.winRows !== null ? [] : null;'), 'history exists exactly when winRows does');
+  const at = HUD.indexOf('private settleBoard(');
+  const body = HUD.slice(at, HUD.indexOf('\n  }\n', at));
+  assert.ok(body.includes('const pending = match !== null && this.winRows !== null && this.winJobs.length > 0;'), 'a drain starts only with winRows');
+  assert.equal((HUD.match(/this\.endDrain = \{/g) ?? []).length, 1, 'the only place a drain is created');
+  // a restored snapshot with saved history sets both together; one without leaves both null
+  assert.ok(/this\.winRows = snap\.w\.map[^\n]*\n[^\n]*\n\s*this\.winChanceHistory = expandWinChance\(this\.winRows\);/.test(HUD));
+  assert.equal((HUD.match(/this\.winRows = /g) ?? []).length, 2, 'winRows is only assigned in startMatch and the history restore');
+  // and the chart is skipped when history is null, so no panel can show without it while pending
+  assert.ok(/const history = this\.winChanceHistory;\s*\n\s*if \(!shown \|\| history === null\)/.test(HUD));
+  // chart hidden when history is null (lesson / untracked restore)
+  const c = chartHud({ history: null, endDrain: null });
+  chartApply(c, true);
+  assert.notEqual(c.vm.chShow, true);
 });

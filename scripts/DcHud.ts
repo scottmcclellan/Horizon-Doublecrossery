@@ -113,7 +113,7 @@ const WIN_CHANCE_DRAIN_PER_FRAME = 6;
 const WIN_CHANCE_DRAIN_MAX_FRAMES = 300;
 /** Older queued estimates finished at once when a mid-board save is written (more would stall the frame); anything left shows as a gap on resume and skips the trackers. */
 const WIN_CHANCE_SAVE_FLUSH_MAX = 2;
-const BUILD_STAMP = '2026-12-17-art-48';
+const BUILD_STAMP = '2026-12-17-art-49';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -5652,7 +5652,6 @@ export class DcHud extends Component {
       vm.runEndLine = run.status === 'won'
         ? `You defeated ${rivals.join(' and ')}`
         : result.winner === null ? `Nobody took board ${run.boardIndex} of ${total}` : `${winnerName} took board ${run.boardIndex} of ${total}`;
-      if (this.endDrain !== null) vm.runEndLine += ' Calculating who was favored...';
       vm.runEndBoards = `Boards cleared ${cleared} of ${total}`;
       vm.runEndGems = runGemsText(run);
       const favorGemsText = runFavorGemsText(run);
@@ -5669,7 +5668,7 @@ export class DcHud extends Component {
       vm.endArtShow = endBanner !== null;
       vm.endPlainShow = endBanner === null;
       vm.endTitle = result.winner === null ? 'No winner' : result.humanWon ? 'You win!' : `${winnerName} wins`;
-      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.endDrain !== null ? ' Calculating who was favored...' : '') + (this.runCanAdvance && this.run !== null ? ` Board ${Math.min(runBoardTotal(this.run), this.run.boardIndex + 1)} of ${runBoardTotal(this.run)} is next. You carry ${Math.max(1, this.run.gold) + itemLevel(this.run, 'deep-pockets') - leanPursesCut(this.run)} gold to the next board${leanPursesCut(this.run) > 0 ? `, after Lean Purses takes ${leanPursesCut(this.run)}` : ''}.` : '');
+      vm.endReason = `Game over by ${END_REASONS[result.reason] ?? result.reason}.` + (this.runCanAdvance && this.run !== null ? ` Board ${Math.min(runBoardTotal(this.run), this.run.boardIndex + 1)} of ${runBoardTotal(this.run)} is next. You carry ${Math.max(1, this.run.gold) + itemLevel(this.run, 'deep-pockets') - leanPursesCut(this.run)} gold to the next board${leanPursesCut(this.run) > 0 ? `, after Lean Purses takes ${leanPursesCut(this.run)}` : ''}.` : '');
       const lines = view.seats.map((s) => `${s.name}  ${s.isOut ? 'Out' : s.goldText}  ${s.setsOwned === 1 ? '1 set' : `${s.setsOwned} sets`}`);
       vm.endL0 = lines[0] ?? '';
       vm.endL1 = lines[1] ?? '';

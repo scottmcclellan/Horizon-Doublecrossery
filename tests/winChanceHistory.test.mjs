@@ -147,9 +147,9 @@ test('source pins: startMatch resets every win-chance field; the drain, the guar
   assert.match(HUD, /const endShown = this\.ended && result !== null && this\.popups\.length === 0/);
   assert.ok(!/const endShown = [^\n]*endDrain/.test(HUD), 'the end panel does not wait for the drain');
   assert.ok(start.includes('this.settledMatch = null;'), 'startMatch clears the settled-match marker');
-  assert.ok(HUD.includes("if (this.endDrain !== null) vm.runEndLine += ' Calculating who was favored...';"));
-  assert.ok(HUD.includes("(this.endDrain !== null ? ' Calculating who was favored...' : '')"));
-  assert.equal((HUD.match(/' Calculating who was favored\.\.\.'/g) ?? []).length, 2, 'status text only on the match-end and run-end panels');
+  assert.ok(!HUD.includes("vm.runEndLine += ' Calculating"), 'the run-end line no longer carries the status text (the chart frame shows it)');
+  assert.ok(!/vm\.endReason = [^\n]*Calculating/.test(HUD), 'endReason no longer carries the status text');
+  assert.equal((HUD.match(/Calculating who was favored\.\.\./g) ?? []).length, 3, 'status text: the chart frame, the knockout popup, and one doc comment');
   assert.match(HUD, /private tapPlayAgain\(\): void \{\s*if \(!this\.ended \|\| this\.endDrain !== null/);
   assert.match(HUD, /private tapEndMenu\(\): void \{\s*if \(!this\.ended \|\| this\.endDrain !== null/);
   assert.ok(/this\.tickPlaySecs\(ev\.deltaTime\);\s*this\.tickWinChance\(\);/.test(HUD), 'tickWinChance runs every frame past the intro');
