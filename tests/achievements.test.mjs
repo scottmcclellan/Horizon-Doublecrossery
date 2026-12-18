@@ -747,7 +747,7 @@ function winningGame(n = 3) {
 const MATCH_IDS = (g, extra = {}) => evalM(g, 0, extra);
 
 test('HUD wiring: source facts (stamp art-49, ropes, double swing count, run feats after profileAfterRun, tickWinChance in onTick)', () => {
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-55';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-56';"));
   assert.match(HUD, /this\.profile = profileAfterRun\(this\.profile, this\.run\);\s+this\.writeSave\(null, null\);\s+try \{[^]*?evaluateRunAchievements\(this\.run, this\.profile\)/);
   assert.match(HUD, /if \(m\.event\.type === 'moved' && m\.event\.via === 'swing' && m\.event\.seat === match\.humanSeat\) \{\s+this\.swingsThisTurn \+= 1;\s+if \(this\.swingsThisTurn >= 2\) this\.doubleSwing = true;\s+\} else if \(m\.event\.type === 'turn_ended'\) \{\s+this\.swingsThisTurn = 0;/);
   assert.ok(HUD.includes("this.grantAchievements(['ropes'], false)"));
@@ -1007,4 +1007,13 @@ test('DEFECT ropes: Learned the Ropes must be reachable from the shipped menu (t
   // the menu's Tutorial button sends DcStartDungeonRunEvent {tutorial: true}: the scripted lesson board, not the guided session that awards 'ropes'
   const awardedByLesson = /noteLessonPlayed\(\): void \{[^]*?'ropes'[^]*?\n  \}/.test(HUD) || /runOnEnd\(humanWon: boolean\): void \{[^]*?'ropes'[^]*?\n  \}/.test(HUD);
   assert.ok(sent > 0 || awardedByLesson, 'nothing sends DcStartTutorialEvent and the lesson-board end does not award ropes: the only award site (tutorialExited) is unreachable, so Learned the Ropes can never be earned');
+});
+
+test('every achievement id has a registered ach_<id> texture in DcAssets.ts (icon slots and the earned popup resolve it)', () => {
+  const assets = read('scripts/DcAssets.ts');
+  for (const id of ACHIEVEMENT_ORDER) {
+    const m = assets.match(new RegExp(`^\\s*ach_${id}: new TextureAsset\\("trashbyrdsteam/ach_${id}_png_[0-9a-f]+@ach_${id}\\.png"\\)`, 'm'));
+    assert.ok(m, `ach_${id} is not registered in DC_TEXTURES`);
+  }
+  assert.equal((assets.match(/^\s*ach_\w+: new TextureAsset/gm) ?? []).length, ACHIEVEMENT_ORDER.length, 'no stray ach_ keys');
 });

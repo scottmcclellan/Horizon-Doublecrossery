@@ -2911,7 +2911,7 @@
           <Grid Visibility="{Binding ach0HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <TextBlock Margin="136,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach0Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="134,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach0Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach0Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach0Desc}" FontSize="22" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           </Grid>
           <Image Margin="34,16,0,0" Width="96" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding ach0Icon}" Stretch="Uniform" Visibility="{Binding ach0HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach0Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -2929,7 +2929,7 @@
           <Grid Visibility="{Binding ach1HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <TextBlock Margin="136,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach1Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="134,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach1Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach1Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach1Desc}" FontSize="22" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           </Grid>
           <Image Margin="34,16,0,0" Width="96" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding ach1Icon}" Stretch="Uniform" Visibility="{Binding ach1HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach1Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -2947,7 +2947,7 @@
           <Grid Visibility="{Binding ach2HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <TextBlock Margin="136,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach2Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="134,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach2Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach2Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach2Desc}" FontSize="22" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           </Grid>
           <Image Margin="34,16,0,0" Width="96" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding ach2Icon}" Stretch="Uniform" Visibility="{Binding ach2HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach2Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -2965,7 +2965,7 @@
           <Grid Visibility="{Binding ach3HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <TextBlock Margin="136,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach3Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="134,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach3Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach3Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach3Desc}" FontSize="22" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           </Grid>
           <Image Margin="34,16,0,0" Width="96" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding ach3Icon}" Stretch="Uniform" Visibility="{Binding ach3HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach3Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -2983,7 +2983,7 @@
           <Grid Visibility="{Binding ach4HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <TextBlock Margin="136,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach4Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="134,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach4Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach4Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach4Desc}" FontSize="22" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           </Grid>
           <Image Margin="34,16,0,0" Width="96" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding ach4Icon}" Stretch="Uniform" Visibility="{Binding ach4HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach4Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -3001,7 +3001,7 @@
           <Grid Visibility="{Binding ach5HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <TextBlock Margin="136,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach5Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="134,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach5Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach5Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach5Desc}" FontSize="22" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           </Grid>
           <Image Margin="34,16,0,0" Width="96" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding ach5Icon}" Stretch="Uniform" Visibility="{Binding ach5HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach5Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -3019,7 +3019,7 @@
           <Grid Visibility="{Binding ach6HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <TextBlock Margin="136,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach6Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="134,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach6Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach6Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach6Desc}" FontSize="22" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           </Grid>
           <Image Margin="34,16,0,0" Width="96" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding ach6Icon}" Stretch="Uniform" Visibility="{Binding ach6HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach6Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -3037,7 +3037,7 @@
           <Grid Visibility="{Binding ach7HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <TextBlock Margin="136,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach7Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="134,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach7Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach7Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach7Desc}" FontSize="22" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           </Grid>
           <Image Margin="34,16,0,0" Width="96" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding ach7Icon}" Stretch="Uniform" Visibility="{Binding ach7HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach7Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -3055,7 +3055,7 @@
           <Grid Visibility="{Binding ach8HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <TextBlock Margin="136,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach8Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="134,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach8Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach8Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach8Desc}" FontSize="22" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           </Grid>
           <Image Margin="34,16,0,0" Width="96" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding ach8Icon}" Stretch="Uniform" Visibility="{Binding ach8HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach8Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -3073,7 +3073,7 @@
           <Grid Visibility="{Binding ach9HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <TextBlock Margin="136,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach9Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="134,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach9Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach9Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach9Desc}" FontSize="22" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           </Grid>
           <Image Margin="34,16,0,0" Width="96" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding ach9Icon}" Stretch="Uniform" Visibility="{Binding ach9HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach9Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -3091,7 +3091,7 @@
           <Grid Visibility="{Binding ach10HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <TextBlock Margin="136,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach10Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="134,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach10Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach10Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach10Desc}" FontSize="22" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           </Grid>
           <Image Margin="34,16,0,0" Width="96" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding ach10Icon}" Stretch="Uniform" Visibility="{Binding ach10HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach10Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
@@ -3109,7 +3109,7 @@
           <Grid Visibility="{Binding ach11HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False">
             <TextBlock Margin="136,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="36" Text="{Binding ach11Name}" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
             <TextBlock Margin="134,6,0,0" Width="580" Height="46" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach11Name}" FontSize="36" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach11Desc}" FontSize="28" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
+            <TextBlock Margin="134,52,0,0" Width="580" Height="70" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach11Desc}" FontSize="22" Foreground="#E0E0E0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
           </Grid>
           <Image Margin="34,16,0,0" Width="96" Height="96" HorizontalAlignment="Left" VerticalAlignment="Top" Source="{Binding ach11Icon}" Stretch="Uniform" Visibility="{Binding ach11HasIcon, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
           <TextBlock Margin="724,40,0,0" Width="250" Height="50" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding ach11Reward}" FontSize="36" Foreground="#FFD23F" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
