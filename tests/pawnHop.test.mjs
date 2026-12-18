@@ -317,7 +317,7 @@ test('XAML art-61: 20 pawn stacks centered (10 left, 10 right), 4 pawns each, pa
 });
 
 test('stamp art-61 and no stale art-60 in scripts or tests', () => {
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-18-art-61';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-18-art-62';"));
   const stale = [];
   const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = d + '/' + f.name; if (f.isDirectory()) walk(p); else if (/\.(ts|mjs)$/.test(f.name) && p !== 'tests/pawnHop.test.mjs' && fs.readFileSync(p, 'utf8').includes('art-60')) stale.push(p); } };
   walk('scripts'); walk('tests');
