@@ -438,6 +438,11 @@ function wentOut(step: readonly DcFeedbackMatchEvent[], seat: number | null | un
   return step.some((x) => (x.type === 'knocked_out' || x.type === 'bailout') && x.seat === seat);
 }
 
+/** A die roll or die landing: the sound always plays at full volume; the haptic fires only for the person's own roll, never an AI player's. */
+export function dcRollFeedback(name: 'dieRoll' | 'introTileLanded', mine: boolean): void {
+  dcFeedback(name, {haptic: mine});
+}
+
 /** Plays a sound for the person at full volume, or for a rival at DC_RIVAL_VOLUME_SCALE and without a haptic. */
 function playFor(name: DcFeedbackName, mine: boolean): void {
   if (mine) dcFeedback(name);

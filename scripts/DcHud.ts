@@ -25,7 +25,7 @@ import {
 import type {Maybe, OnWorldUpdateEventPayload, TextureAsset} from 'meta/worlds';
 import {DrawingCommandData} from 'meta/worlds';
 import {DcBoardLandSwingEvent, DcBoardZoomEvent, hudPxToTable, landSwing, tableToHudPx} from './Board/BoardCamera';
-import {dcFeedback, dcMatchEventFeedback, fxLabel, fxLevel, onFxChanged, setFxLevel, toggleFx} from './DcFeedback';
+import {dcFeedback, dcMatchEventFeedback, dcRollFeedback, fxLabel, fxLevel, onFxChanged, setFxLevel, toggleFx} from './DcFeedback';
 import type {DcFeedbackMatchEvent} from './DcFeedback';
 import {dcTexture} from './DcAssets';
 import {buildDice3D} from './DcDice3D';
@@ -69,18 +69,6 @@ function setLessonCard(vm: DcHudViewModel, cardUp: boolean, card: LessonCard | n
 }
 
 
-/** The fixed opening of the FIRST scrimmage started in a session, one entry per player count (2 to 4).
- *  Chosen by simulation on 2026-11-25 (seeds 1..20000 per player count): with five different AI personas standing in for the human, each seed gives a win in 5 of 5 runs, no early knockout, and a won bribe, a completed set, a toll received and a siege chance within the first 8 rounds. Runner-ups: 2p 23, 60; 3p 44, 69; 4p 100, 124. Re-run the search if LIVE_MATCH_CONFIG, the AI or the default opponent line-up changes. */
-interface ScrimmageOpening {
-  players: number;
-  seed: number;
-  diceQueue?: readonly number[];
-}
-const SCRIMMAGE_OPENINGS: readonly ScrimmageOpening[] = [
-  {players: 2, seed: 13},
-  {players: 3, seed: 33},
-  {players: 4, seed: 15},
-];
 /** A match that is not a plain scrimmage: its own rules config and AI personas (one entry per pre-shuffle seat, the person is seat 0). */
 interface MatchVariant {
   label: string;
@@ -201,8 +189,12 @@ const SAVE_WRAPPED_MAX_CHARS: number = 9500;
 /** Seconds a closing or double-cross line stays up (Normal pace; Fast pace uses the shorter one). */
 const LESSON_LINE_SECONDS = 4.5;
 const LESSON_LINE_SECONDS_FAST = 2.5;
-/** Later scrimmages in the same session use seed = this base + matches started so far (no Math.random). */
+/** Seed for the menu's background board (not played). */
 const LATER_SEED_BASE = 20000;
+/** creator: every board created gets a fully random layout, even the first scrimmages after the app starts; only the tutorial keeps its fixed board. */
+function freshBoardSeed(): number {
+  return ((Math.floor(Date.now()) ^ Math.floor(Math.random() * 2147483646)) % 2147483646 + 2147483646) % 2147483646 + 1;
+}
 /** Turn zoom: the board zooms to the local pawn while the person must act. false keeps s = 1, t = 0 and sends no camera events.
  *  This only pins the numbers: the zoom transform in UI/DcHud.xaml stays in the tree (bound to zoomS/zoomX/zoomY, identity at 1, 0, 0).
  *  Removing the XAML construct itself (the bound ScaleTransform and TranslateTransform on the board layer) is the only way to take it out of the tree. */
@@ -3403,6 +3395,9 @@ interface BattleInfo {
   defTotal: number;
   /** True when the attacker wins (a tie goes to the defender). */
   attWins: boolean;
+  /** Whether the person rolls the attacker's / defender's die: only their own rolls buzz the phone (creator: no haptics for AI rolls). */
+  attMine: boolean;
+  defMine: boolean;
   /** The event line held back until the reveal, and the siege event whose sound plays at the reveal. */
   ticker: string;
   event: DcFeedbackMatchEvent;
@@ -3700,6 +3695,8 @@ function battleFor(match: Match, e: Extract<MatchEvent['event'], {type: 'siege'}
     attTotal: e.attTotal,
     defTotal: e.defTotal,
     attWins: e.win,
+    attMine: e.seat === match.humanSeat,
+    defMine: e.defender === match.humanSeat,
     ticker: text,
     event: e as DcFeedbackMatchEvent,
   };
@@ -3733,6 +3730,8 @@ function treasureFor(match: Match, e: Extract<MatchEvent['event'], {type: 'lucky
     attTotal: 0,
     defTotal: 0,
     attWins: true,
+    attMine: true,
+    defMine: true,
     ticker: text,
     event: e as DcFeedbackMatchEvent,
     treasure: {roll, gold: e.amount, rows},
@@ -4832,16 +4831,9 @@ export class DcHud extends Component {
     }
   }
 
-  /** Starts a match: the first one of the session uses its fixed opening, later ones a counter-based seed. */
+  /** Starts a match on a freshly random board (the tutorial lesson keeps its fixed board and seed below). */
   private startMatch(players: number, variant: MatchVariant | null = null, restored: Match | null = null): void {
-    let diceQueue: readonly number[] | undefined;
-    const opening = this.matchesStarted === 0 && variant === null ? SCRIMMAGE_OPENINGS.find((o) => o.players === players) : undefined;
-    if (opening !== undefined) {
-      this.seed = opening.seed;
-      diceQueue = opening.diceQueue;
-    } else {
-      this.seed = LATER_SEED_BASE + this.matchesStarted;
-    }
+    this.seed = freshBoardSeed();
     this.matchesStarted += 1;
     this.sentTileOwners = '';
     this.sentTileKeys = ''; // resend the tile keys for the new match even when the board is unchanged
@@ -4886,7 +4878,7 @@ export class DcHud extends Component {
       this.match = createMatch({seed: this.seed, players, personas: [...variant.personas], skills: [...variant.skills], config: variant.config});
     } else {
       // a resumed board (restored) or a plain scrimmage
-      this.match = restored ?? (diceQueue !== undefined ? createMatch({seed: this.seed, players, diceQueue}) : createMatch({seed: this.seed, players}));
+      this.match = restored ?? createMatch({seed: this.seed, players});
     }
     this.roundSeen = this.match.game.round;
     this.bossIntroPending = this.lesson === null && variant !== null && this.run !== null && runNode(this.run).boss && this.match.step === 0; // a boss board resumed after turns were taken is not introduced again
@@ -5169,9 +5161,11 @@ export class DcHud extends Component {
   /** An applied step: a roll first tumbles the dice with its rattle (ROLL_ANIM_S), then its events show; anything else shows at once. */
   private stepDone(match: Match, events: MatchEvent[], before: MatchView | null): void {
     let dice: number[] | null = null;
+    let rollerSeat = -1;
     for (const m of events) {
       if (m.event.type === 'rolled') {
         dice = [...m.event.dice];
+        rollerSeat = m.event.seat;
         break;
       }
     }
@@ -5193,8 +5187,9 @@ export class DcHud extends Component {
       return seq;
     });
     this.rollHold = {match, events, before, t: 0, dice, faces: seqs.map((q) => q[0]!), seqs};
-    dcFeedback('dieRoll');
-    console.log(`[DcHud] roll tumble dice=${dice.join(',')}`);
+    const mine = rollerSeat === match.humanSeat; // creator: haptics for the player's own roll only, never an AI player's
+    dcRollFeedback('dieRoll', mine);
+    console.log(`[DcHud] roll tumble mine=${mine} dice=${dice.join(',')}`);
     this.pushRollDice(0);
   }
 
@@ -6984,20 +6979,20 @@ export class DcHud extends Component {
     const defAt = defStart + BATTLE_TUMBLE_S;
     if (!b.attRollSound && b.t >= BATTLE_INTRO_S) {
       b.attRollSound = true;
-      dcFeedback('dieRoll');
+      dcRollFeedback('dieRoll', b.info.attMine);
     }
     const treasure = b.info.treasure !== undefined;
     if (!treasure && !b.defRollSound && b.t >= defStart) {
       b.defRollSound = true;
-      dcFeedback('dieRoll');
+      dcRollFeedback('dieRoll', b.info.defMine);
     }
     if (!b.attLanded && b.t >= attAt) {
       b.attLanded = true;
-      dcFeedback('introTileLanded');
+      dcRollFeedback('introTileLanded', b.info.attMine);
     }
     if (!treasure && !b.defLanded && b.t >= defAt) {
       b.defLanded = true;
-      dcFeedback('introTileLanded');
+      dcRollFeedback('introTileLanded', b.info.defMine);
     }
     // the treasure panel is the whole popup: it waits for a tap at normal pace and closes itself BATTLE_HOLD_S after the landing in fast pace
     const closeAt = treasure ? attAt + BATTLE_HOLD_S : defAt + BATTLE_TAG_DELAY_S + BATTLE_HOLD_S;
