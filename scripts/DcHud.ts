@@ -533,7 +533,11 @@ const ZOOM_DEBUG = false;
 /** Tile name opacity at full close-up (the overview keeps 1). */
 const CLOSEUP_NAME_OPACITY = 0.1;
 /** At full close-up the coin pill slides this many layer px toward the outer side edge of its tile outline (pill rests 74 px in from the slot edge). */
-const CLOSEUP_COIN_SHIFT_PX = 44;
+const CLOSEUP_COIN_SHIFT_PX = 30;
+/** At full close-up the bid pill slides this many layer px in from its outline edge, toward the tile centre, so it clears the coloured liquid. */
+const CLOSEUP_BID_INSET_PX = 14;
+/** At full close-up the tile name, gold and bid rise this many layer px, so they clear the coloured liquid. */
+const CLOSEUP_LABEL_LIFT_PX = 10;
 /** Landing swing below this strength counts as snapped back: the held zoom out may start and the overlays may return. */
 const SNAP_DONE_AMP = 0.02;
 /** 1/s: how quickly the flat overlays fade out (and the placard in) when the landing swing starts, and back when it ends. */
@@ -589,6 +593,11 @@ export class DcHudViewModel extends UiViewModel {
   /** Coin pill shift (layer px) toward the outer side edge of the tile outline: left column moves left, right column moves right; 0 at the overview. */
   public coinShiftL: number = 0;
   public coinShiftR: number = 0;
+  /** Bid pill X shift: left-column slots move left (negative), right-column slots move right, eased with the zoom tilt. */
+  public bidShiftL: number = 0;
+  public bidShiftR: number = 0;
+  /** Tile name, gold and bid Y shift (negative is up), eased with the zoom tilt. */
+  public labelLiftY: number = 0;
   public zoomS: number = OVERVIEW_S;
   public zoomX: number = OVERVIEW_TX;
   public zoomY: number = OVERVIEW_TY;
@@ -6326,6 +6335,11 @@ export class DcHud extends Component {
     const shift = Math.round(CLOSEUP_COIN_SHIFT_PX * tilt);
     if (-shift !== vm.coinShiftL) vm.coinShiftL = -shift;
     if (shift !== vm.coinShiftR) vm.coinShiftR = shift;
+    const bidIn = Math.round(CLOSEUP_BID_INSET_PX * tilt);
+    if (-bidIn !== vm.bidShiftL) vm.bidShiftL = -bidIn;
+    if (bidIn !== vm.bidShiftR) vm.bidShiftR = bidIn;
+    const lift = -Math.round(CLOSEUP_LABEL_LIFT_PX * tilt);
+    if (lift !== vm.labelLiftY) vm.labelLiftY = lift;
     const sent = this.sentZoom;
     if (this.resendTicks > 0 || s !== sent.s || x !== sent.x || y !== sent.y) {
       if (this.resendTicks > 0) this.resendTicks--;

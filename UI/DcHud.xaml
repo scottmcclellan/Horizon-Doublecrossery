@@ -337,8 +337,8 @@
             <Grid Margin="44,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s0Ot}" CornerRadius="8"/>
-              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s0Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s0Tx}" ScaleY="{Binding s0Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s0Tx}" ScaleY="{Binding s0Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s0Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s0Tx}" ScaleY="{Binding s0Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s0Tx}" ScaleY="{Binding s0Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s0Good, Converter={StaticResource BoolToVis}}"/>
@@ -353,7 +353,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s0T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s0T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s0L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s0Tx}" ScaleY="{Binding s0Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s0Tx}" ScaleY="{Binding s0Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="90,0,0,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -393,8 +393,8 @@
             <Grid Margin="44,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s1Ot}" CornerRadius="8"/>
-              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s1Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s1Tx}" ScaleY="{Binding s1Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s1Tx}" ScaleY="{Binding s1Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s1Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s1Tx}" ScaleY="{Binding s1Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s1Tx}" ScaleY="{Binding s1Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s1Good, Converter={StaticResource BoolToVis}}"/>
@@ -409,7 +409,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s1T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s1T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s1L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s1Tx}" ScaleY="{Binding s1Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s1Tx}" ScaleY="{Binding s1Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="90,0,0,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -449,8 +449,8 @@
             <Grid Margin="44,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s2Ot}" CornerRadius="8"/>
-              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s2Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s2Tx}" ScaleY="{Binding s2Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s2Tx}" ScaleY="{Binding s2Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s2Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s2Tx}" ScaleY="{Binding s2Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s2Tx}" ScaleY="{Binding s2Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s2Good, Converter={StaticResource BoolToVis}}"/>
@@ -465,7 +465,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s2T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s2T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s2L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s2Tx}" ScaleY="{Binding s2Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s2Tx}" ScaleY="{Binding s2Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="90,0,0,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -505,8 +505,8 @@
             <Grid Margin="44,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s3Ot}" CornerRadius="8"/>
-              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s3Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s3Tx}" ScaleY="{Binding s3Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s3Tx}" ScaleY="{Binding s3Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s3Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s3Tx}" ScaleY="{Binding s3Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s3Tx}" ScaleY="{Binding s3Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s3Good, Converter={StaticResource BoolToVis}}"/>
@@ -521,7 +521,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s3T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s3T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s3L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s3Tx}" ScaleY="{Binding s3Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s3Tx}" ScaleY="{Binding s3Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="90,0,0,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -561,8 +561,8 @@
             <Grid Margin="44,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s4Ot}" CornerRadius="8"/>
-              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s4Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s4Tx}" ScaleY="{Binding s4Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s4Tx}" ScaleY="{Binding s4Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s4Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s4Tx}" ScaleY="{Binding s4Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s4Tx}" ScaleY="{Binding s4Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s4Good, Converter={StaticResource BoolToVis}}"/>
@@ -577,7 +577,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s4T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s4T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s4L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s4Tx}" ScaleY="{Binding s4Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s4Tx}" ScaleY="{Binding s4Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="90,0,0,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -617,8 +617,8 @@
             <Grid Margin="44,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s5Ot}" CornerRadius="8"/>
-              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s5Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s5Tx}" ScaleY="{Binding s5Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s5Tx}" ScaleY="{Binding s5Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s5Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s5Tx}" ScaleY="{Binding s5Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s5Tx}" ScaleY="{Binding s5Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s5Good, Converter={StaticResource BoolToVis}}"/>
@@ -633,7 +633,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s5T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s5T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s5L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s5Tx}" ScaleY="{Binding s5Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s5Tx}" ScaleY="{Binding s5Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="90,0,0,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -673,8 +673,8 @@
             <Grid Margin="44,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s6Ot}" CornerRadius="8"/>
-              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s6Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s6Tx}" ScaleY="{Binding s6Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s6Tx}" ScaleY="{Binding s6Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s6Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s6Tx}" ScaleY="{Binding s6Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s6Tx}" ScaleY="{Binding s6Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s6Good, Converter={StaticResource BoolToVis}}"/>
@@ -689,7 +689,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s6T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s6T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s6L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s6Tx}" ScaleY="{Binding s6Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s6Tx}" ScaleY="{Binding s6Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="90,0,0,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -729,8 +729,8 @@
             <Grid Margin="44,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s7Ot}" CornerRadius="8"/>
-              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s7Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s7Tx}" ScaleY="{Binding s7Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s7Tx}" ScaleY="{Binding s7Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s7Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s7Tx}" ScaleY="{Binding s7Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s7Tx}" ScaleY="{Binding s7Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s7Good, Converter={StaticResource BoolToVis}}"/>
@@ -745,7 +745,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s7T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s7T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s7L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s7Tx}" ScaleY="{Binding s7Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s7Tx}" ScaleY="{Binding s7Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="90,0,0,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -785,8 +785,8 @@
             <Grid Margin="44,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s8Ot}" CornerRadius="8"/>
-              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s8Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s8Tx}" ScaleY="{Binding s8Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s8Tx}" ScaleY="{Binding s8Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s8Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s8Tx}" ScaleY="{Binding s8Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s8Tx}" ScaleY="{Binding s8Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s8Good, Converter={StaticResource BoolToVis}}"/>
@@ -801,7 +801,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s8T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s8T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s8L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s8Tx}" ScaleY="{Binding s8Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s8Tx}" ScaleY="{Binding s8Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="90,0,0,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -841,8 +841,8 @@
             <Grid Margin="44,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s9Ot}" CornerRadius="8"/>
-              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s9Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s9Tx}" ScaleY="{Binding s9Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s9Tx}" ScaleY="{Binding s9Ty}"/><TranslateTransform X="{Binding coinShiftL}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="30,8,146,0" HorizontalAlignment="Left" VerticalAlignment="Top" Text="{Binding s9Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="0,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s9Tx}" ScaleY="{Binding s9Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="30,48,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderTransformOrigin="0,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s9Tx}" ScaleY="{Binding s9Ty}"/><TranslateTransform X="{Binding coinShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s9Good, Converter={StaticResource BoolToVis}}"/>
@@ -857,7 +857,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s9T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s9T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s9L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s9Tx}" ScaleY="{Binding s9Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s9Tx}" ScaleY="{Binding s9Ty}"/><TranslateTransform X="{Binding bidShiftL}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="90,0,0,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -897,8 +897,8 @@
             <Grid Margin="0,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s10Ot}" CornerRadius="8"/>
-              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s10Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s10Tx}" ScaleY="{Binding s10Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s10Tx}" ScaleY="{Binding s10Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s10Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s10Tx}" ScaleY="{Binding s10Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s10Tx}" ScaleY="{Binding s10Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s10Good, Converter={StaticResource BoolToVis}}"/>
@@ -913,7 +913,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s10T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s10T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s10L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s10Tx}" ScaleY="{Binding s10Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s10Tx}" ScaleY="{Binding s10Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="50,0,44,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -953,8 +953,8 @@
             <Grid Margin="0,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s11Ot}" CornerRadius="8"/>
-              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s11Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s11Tx}" ScaleY="{Binding s11Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s11Tx}" ScaleY="{Binding s11Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s11Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s11Tx}" ScaleY="{Binding s11Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s11Tx}" ScaleY="{Binding s11Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s11Good, Converter={StaticResource BoolToVis}}"/>
@@ -969,7 +969,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s11T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s11T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s11L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s11Tx}" ScaleY="{Binding s11Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s11Tx}" ScaleY="{Binding s11Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="50,0,44,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -1009,8 +1009,8 @@
             <Grid Margin="0,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s12Ot}" CornerRadius="8"/>
-              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s12Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s12Tx}" ScaleY="{Binding s12Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s12Tx}" ScaleY="{Binding s12Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s12Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s12Tx}" ScaleY="{Binding s12Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s12Tx}" ScaleY="{Binding s12Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s12Good, Converter={StaticResource BoolToVis}}"/>
@@ -1025,7 +1025,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s12T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s12T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s12L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s12Tx}" ScaleY="{Binding s12Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s12Tx}" ScaleY="{Binding s12Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="50,0,44,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -1065,8 +1065,8 @@
             <Grid Margin="0,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s13Ot}" CornerRadius="8"/>
-              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s13Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s13Tx}" ScaleY="{Binding s13Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s13Tx}" ScaleY="{Binding s13Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s13Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s13Tx}" ScaleY="{Binding s13Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s13Tx}" ScaleY="{Binding s13Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s13Good, Converter={StaticResource BoolToVis}}"/>
@@ -1081,7 +1081,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s13T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s13T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s13L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s13Tx}" ScaleY="{Binding s13Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s13Tx}" ScaleY="{Binding s13Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="50,0,44,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -1121,8 +1121,8 @@
             <Grid Margin="0,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s14Ot}" CornerRadius="8"/>
-              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s14Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s14Tx}" ScaleY="{Binding s14Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s14Tx}" ScaleY="{Binding s14Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s14Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s14Tx}" ScaleY="{Binding s14Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s14Tx}" ScaleY="{Binding s14Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s14Good, Converter={StaticResource BoolToVis}}"/>
@@ -1137,7 +1137,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s14T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s14T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s14L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s14Tx}" ScaleY="{Binding s14Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s14Tx}" ScaleY="{Binding s14Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="50,0,44,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -1177,8 +1177,8 @@
             <Grid Margin="0,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s15Ot}" CornerRadius="8"/>
-              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s15Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s15Tx}" ScaleY="{Binding s15Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s15Tx}" ScaleY="{Binding s15Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s15Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s15Tx}" ScaleY="{Binding s15Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s15Tx}" ScaleY="{Binding s15Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s15Good, Converter={StaticResource BoolToVis}}"/>
@@ -1193,7 +1193,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s15T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s15T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s15L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s15Tx}" ScaleY="{Binding s15Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s15Tx}" ScaleY="{Binding s15Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="50,0,44,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -1233,8 +1233,8 @@
             <Grid Margin="0,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s16Ot}" CornerRadius="8"/>
-              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s16Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s16Tx}" ScaleY="{Binding s16Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s16Tx}" ScaleY="{Binding s16Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s16Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s16Tx}" ScaleY="{Binding s16Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s16Tx}" ScaleY="{Binding s16Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s16Good, Converter={StaticResource BoolToVis}}"/>
@@ -1249,7 +1249,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s16T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s16T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s16L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s16Tx}" ScaleY="{Binding s16Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s16Tx}" ScaleY="{Binding s16Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="50,0,44,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -1289,8 +1289,8 @@
             <Grid Margin="0,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s17Ot}" CornerRadius="8"/>
-              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s17Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s17Tx}" ScaleY="{Binding s17Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s17Tx}" ScaleY="{Binding s17Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s17Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s17Tx}" ScaleY="{Binding s17Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s17Tx}" ScaleY="{Binding s17Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s17Good, Converter={StaticResource BoolToVis}}"/>
@@ -1305,7 +1305,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s17T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s17T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s17L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s17Tx}" ScaleY="{Binding s17Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s17Tx}" ScaleY="{Binding s17Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="50,0,44,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -1345,8 +1345,8 @@
             <Grid Margin="0,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s18Ot}" CornerRadius="8"/>
-              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s18Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s18Tx}" ScaleY="{Binding s18Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s18Tx}" ScaleY="{Binding s18Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s18Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s18Tx}" ScaleY="{Binding s18Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s18Tx}" ScaleY="{Binding s18Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s18Good, Converter={StaticResource BoolToVis}}"/>
@@ -1361,7 +1361,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s18T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s18T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s18L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s18Tx}" ScaleY="{Binding s18Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s18Tx}" ScaleY="{Binding s18Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="50,0,44,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">
@@ -1401,8 +1401,8 @@
             <Grid Margin="0,4,0,0" Width="402" Height="94" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
               <Border Background="#99101018" CornerRadius="8"/>
               <Border Background="{Binding s19Ot}" CornerRadius="8"/>
-              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s19Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s19Tx}" ScaleY="{Binding s19Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
-              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s19Tx}" ScaleY="{Binding s19Ty}"/><TranslateTransform X="{Binding coinShiftR}"/></TransformGroup></StackPanel.RenderTransform>
+              <TextBlock Margin="146,8,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding s19Name}" Opacity="{Binding tileNameOpacity}" FontSize="28" Foreground="#FFFFFFFF" TextAlignment="Right" TextTrimming="CharacterEllipsis" IsHitTestVisible="False" RenderTransformOrigin="1,0"><TextBlock.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s19Tx}" ScaleY="{Binding s19Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></TextBlock.RenderTransform></TextBlock>
+              <StackPanel Orientation="Horizontal" Margin="0,48,30,0" HorizontalAlignment="Right" VerticalAlignment="Top" RenderTransformOrigin="1,0"><StackPanel.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s19Tx}" ScaleY="{Binding s19Ty}"/><TranslateTransform X="{Binding coinShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></StackPanel.RenderTransform>
               <Grid Height="38" VerticalAlignment="Top">
                 <Border Background="#FF1C1C28" CornerRadius="19"/>
                 <Border BorderBrush="#FF55D66B" BorderThickness="3" CornerRadius="19" Visibility="{Binding s19Good, Converter={StaticResource BoolToVis}}"/>
@@ -1417,7 +1417,7 @@
                 <Border BorderBrush="#9B5DE5" BorderThickness="4" CornerRadius="19" Visibility="{Binding s19T2, Converter={StaticResource BoolToVis}}"/>
                 <Border BorderBrush="#06A77D" BorderThickness="4" CornerRadius="19" Visibility="{Binding s19T3, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Margin="10,0,10,0" TextAlignment="Center" Text="{Binding s19L2}" FontSize="24" Foreground="#FFFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsHitTestVisible="False"/>
-              <Grid.RenderTransform><ScaleTransform ScaleX="{Binding s19Tx}" ScaleY="{Binding s19Ty}"/></Grid.RenderTransform>
+              <Grid.RenderTransform><TransformGroup><ScaleTransform ScaleX="{Binding s19Tx}" ScaleY="{Binding s19Ty}"/><TranslateTransform X="{Binding bidShiftR}" Y="{Binding labelLiftY}"/></TransformGroup></Grid.RenderTransform>
               </Grid>
             </Grid>
             <StackPanel Orientation="Horizontal" Margin="50,0,44,4" HorizontalAlignment="Center" VerticalAlignment="Bottom">

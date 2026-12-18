@@ -304,6 +304,9 @@ type CreatureDef = {
   floorY: number; // pad floor height above the table (m)
   spreadM?: number[][]; // tile-local [x, z] offset (m) of each copy standing in the room; omitted = one creature on the pad
   bestiaryKeys?: string[]; // chambers the debug bestiary stands it on instead of homeKeys (for a piece with no home chamber)
+  phaseS?: number; // idle clock start (s), so this row's creature moves out of step with the other rows of its kind; default 0
+  homeYawDeg?: Record<string, number>; // extra turn (degrees) when this row stands in the named chamber, on top of yawDeg
+  bestiarySkip?: boolean; // a second copy of an earlier row (so a creature can stand on two chambers of one board); the bestiary steps past it
 };
 // Creator: two skeletons share their room, a small gap apart, idles out of step (copy k starts its idle clock k * this many seconds in).
 const SKELETON_SPREAD_M: number[][] = [[0.1, -0.2], [-0.1, 0.2]]; // side by side across the chamber, one a step ahead
@@ -316,6 +319,33 @@ const VAMPIRE_SCALE: number = 1.25; // owner asked for 1.25x
 const WIZARD_SCALE: number = 2.0; // owner asked for 2.0x
 const TOAD_SCALE: number = 2.0; // owner asked for 2.0x
 const SHRINEGUARDIANS_SCALE: number = 1.5; // owner asked for 1.5x
+const WRAITH_SECOND_HOME_KEYS: string[] = ['tollgate', 'chasmbridge']; // reverse order of the wraith's homes, so the second wraith takes the chamber the first did not
+// Creator: no two creatures of one kind move in step. Each extra row of a kind starts its idle clock this far in (s); copies inside one row add CREATURE_COPY_PHASE_S on top.
+const WRAITH2_PHASE_S: number = 1.9; // about half the wraith's 4 s hover loop
+const SLIME2_PHASE_S: number = 1.45;
+// Creator: the Fighting Pit, War Room and Mess Hall orcs must be clearly out of step (orc idles breathe every 4 s, look round every 7 s and sway every 5 s, so these sit well apart on all three loops).
+const ORC2_PHASE_S: number = 3.3;
+const ORC3_PHASE_S: number = 1.7;
+// Creator: the War Room orc is turned a small amount, whichever orc row stands there.
+const ORC_HOME_YAW_DEG: Record<string, number> = {warroom: 14};
+// Creator: a cultist in Ritual Circle and Crypt Stairs, and a skeleton in Bone Stacks, Catacomb Stairs, Assassin's Gate and Serpent Pit, each out of step with the others of its kind.
+const CULTIST2_HOME_KEYS: string[] = ['ritualcircle', 'cryptstairs'];
+const CULTIST3_HOME_KEYS: string[] = ['cryptstairs', 'ritualcircle'];
+const CULTIST2_PHASE_S: number = 1.2;
+const CULTIST3_PHASE_S: number = 3.5;
+const SKELETON2_HOME_KEYS: string[] = ['bonestacks', 'catacombstairs'];
+const SKELETON3_HOME_KEYS: string[] = ['catacombstairs', 'bonestacks'];
+const SKELETON4_HOME_KEYS: string[] = ['assassinsgate'];
+const SKELETON5_HOME_KEYS: string[] = ['serpentpit'];
+const SKELETON2_PHASE_S: number = 0.8;
+const SKELETON3_PHASE_S: number = 1.6;
+const SKELETON4_PHASE_S: number = 3.2;
+const SKELETON5_PHASE_S: number = 6.1;
+// Creator: Drip Cave gets its own slime, and War Room and Mess Hall each their own orc. Each extra row prefers its chamber and is parked when that chamber is not dealt or already holds one of its kind.
+const SLIME2_HOME_KEYS: string[] = ['dripcave'];
+const ORC2_HOME_KEYS: string[] = ['warroom', 'messhall'];
+const ORC3_HOME_KEYS: string[] = ['messhall', 'warroom'];
+const WRAITH_SCALE: number = 1.25; // the wraith model is 0.53 m high and its lantern reaches 0.27 m ahead; at 1.25 it matches the orc's height and stays clear of the side wall
 // Main-menu backdrop: the real board (tray plus 20 chambers) with Bull's Hall in a left-column slot, a minotaur on its pad, and a slow orbiting camera.
 // Wide types so Studio's TS2367 never fires. MENU_TILE_KEYS[slot] is the chamber shown in each slot (index MENU_MINOTAUR_SLOT is Bull's Hall).
 const MENU_MINOTAUR_SLOT: number = 5;
@@ -340,6 +370,14 @@ const MENU_CAM_PITCH_DEG: number = 30;
 const MENU_ORBIT_PERIOD_S: number = 80;
 const MENU_ORBIT_START_DEG: number = 20;
 const MENU_CAM_TARGET_Y: number = 0.3;
+// Creator: the menu camera tours the creatures. It starts on a random one (picked once per app launch), pans around it for MENU_TOUR_HOLD_S,
+// then glides to the next creature standing on the menu board, and loops back to the first. Coming back to the menu in the same session restarts from that same creature.
+// Creator: stay on each creature for 10 seconds, then glide slowly and smoothly to a creature already close by (tour order is a short nearest-neighbour loop).
+const MENU_TOUR_HOLD_S: number = 10;
+const MENU_TOUR_GLIDE_BASE_S: number = 5; // glide seconds between creatures, eased in and out
+const MENU_TOUR_GLIDE_PER_M_S: number = 0.35; // extra glide seconds per metre travelled, so longer hops stay just as gentle
+const MENU_TOUR_GLIDE_MAX_S: number = 9;
+let menuTourStart: number = -1; // index into the tour list, chosen once per launch
 // Close-up zoom (scripts/Camera/DcMenuZoom.ts): pitch at the closest zoom, so the camera clears the chamber walls.
 const MENU_ZOOM_CLOSE_PITCH_DEG: number = 55;
 // Minotaur on the creature pad (tile-local X, toward -X). Built facing is -X, so tile yaw + 180 turns it toward the vat end. Model is about 0.5 m tall at scale 1.
@@ -404,7 +442,7 @@ const MENU_CREATURE_TEMPLATE = new TemplateAsset('@Templates/Creatures/MinotaurS
 const CREATURES: CreatureDef[] = [
   {id: 'minotaur', template: MENU_CREATURE_TEMPLATE, homeKeys: creatureHomeKeys('minotaur'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: MENU_CREATURE_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'ogre', template: new TemplateAsset('@Templates/Creatures/OgreShapes.hstf'), homeKeys: creatureHomeKeys('ogre'), localX: PIECE_LOCAL_X_OGRE, yawDeg: MENU_CREATURE_YAW_DEG, bestiaryYawDeg: PIECE_YAW_DEG_OGRE, scale: PIECE_SCALE_OGRE, floorY: MENU_FLOOR_Y, bestiaryKeys: OGRE_BESTIARY_KEYS}, // the ogre has no home chamber: a 3D ogre stands on a tile only when a player buys an ogre for it (the tile pieces below); the row stays for the debug bestiary
-  {id: 'orc', template: new TemplateAsset('@Templates/Creatures/OrcShapes.hstf'), homeKeys: creatureHomeKeys('orc'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: ORC_SCALE, floorY: MENU_FLOOR_Y}, // faces +X like the ogre; yaw and scale to confirm on screen
+  {id: 'orc', template: new TemplateAsset('@Templates/Creatures/OrcShapes.hstf'), homeKeys: creatureHomeKeys('orc'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, homeYawDeg: ORC_HOME_YAW_DEG, scale: ORC_SCALE, floorY: MENU_FLOOR_Y}, // faces +X like the ogre; yaw and scale to confirm on screen
   {id: 'skeleton', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: creatureHomeKeys('skeleton'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, spreadM: SKELETON_SPREAD_M},
   {id: 'spider', template: new TemplateAsset('@Templates/Creatures/SpiderShapes.hstf'), homeKeys: creatureHomeKeys('spider'), localX: MENU_CREATURE_LOCAL_X, yawDeg: SPIDER_YAW_DEG, scale: SPIDER_SCALE, floorY: MENU_FLOOR_Y},
   {id: 'darkelf', template: new TemplateAsset('@Templates/Creatures/DarkElfShapes.hstf'), homeKeys: creatureHomeKeys('darkelf'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: DARKELF_SCALE, floorY: MENU_FLOOR_Y},
@@ -424,6 +462,17 @@ const CREATURES: CreatureDef[] = [
   {id: 'ssarak', template: new TemplateAsset('@Templates/Creatures/SsarakShapes.hstf'), homeKeys: creatureHomeKeys('ssarak'), localX: BOSS_STAND_LOCAL_X, yawDeg: BOSS_YAW_DEG, bestiaryYawDeg: BOSS_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
   {id: 'castle', template: new TemplateAsset('@Templates/Pieces/Castle.hstf'), homeKeys: [], localX: PIECE_LOCAL_X_CASTLE, yawDeg: PIECE_YAW_DEG, bestiaryYawDeg: PIECE_YAW_DEG, scale: PIECE_SCALE_CASTLE, floorY: MENU_FLOOR_Y, bestiaryKeys: CASTLE_BESTIARY_KEYS}, // creator: the castle in the bestiary; no home chamber (it stands on bought tiles as a tile piece), so it is never placed on the board through this row
   {id: 'frostbight', template: new TemplateAsset('@Templates/Creatures/FrostbightShapes.hstf'), homeKeys: creatureHomeKeys('frostbight'), localX: FROSTBIGHT_STAND_LOCAL_X, yawDeg: BOSS_YAW_DEG, bestiaryYawDeg: BOSS_YAW_DEG, scale: BOSS_SCALE, floorY: BOSS_STAND_Y},
+  {id: 'wraith', template: new TemplateAsset('@Templates/Creatures/WraithShapes.hstf'), homeKeys: creatureHomeKeys('wraith'), localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: WRAITH_SCALE, floorY: MENU_FLOOR_Y}, // creator: Chasm Bridge and Toll Gate; faces -X like the minotaur and goblin, so it takes the creatures' wall-side pad and yaw; its template plays the wraith hover idle (CreatureLoopAnimator 'wraith')
+  {id: 'wraith2', template: new TemplateAsset('@Templates/Creatures/WraithShapes.hstf'), homeKeys: WRAITH_SECOND_HOME_KEYS, localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: WRAITH_SCALE, floorY: MENU_FLOOR_Y, bestiarySkip: true, phaseS: WRAITH2_PHASE_S}, // creator: the wraith appears in BOTH chambers; this second wraith takes whichever of the two the first one left, and is parked when only one is dealt
+  {id: 'slime2', template: new TemplateAsset('@Templates/Creatures/SlimeShapes.hstf'), homeKeys: SLIME2_HOME_KEYS, localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: SLIME_SCALE, floorY: MENU_FLOOR_Y, bestiarySkip: true, phaseS: SLIME2_PHASE_S}, // creator: a slime in Drip Cave too, out of step with the first slime
+  {id: 'orc2', template: new TemplateAsset('@Templates/Creatures/OrcShapes.hstf'), homeKeys: ORC2_HOME_KEYS, localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, homeYawDeg: ORC_HOME_YAW_DEG, scale: ORC_SCALE, floorY: MENU_FLOOR_Y, bestiarySkip: true, phaseS: ORC2_PHASE_S}, // creator: an orc in War Room, out of step with the others
+  {id: 'orc3', template: new TemplateAsset('@Templates/Creatures/OrcShapes.hstf'), homeKeys: ORC3_HOME_KEYS, localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, homeYawDeg: ORC_HOME_YAW_DEG, scale: ORC_SCALE, floorY: MENU_FLOOR_Y, bestiarySkip: true, phaseS: ORC3_PHASE_S}, // creator: an orc in Mess Hall, out of step with the others
+  {id: 'cultist2', template: new TemplateAsset('@Templates/Creatures/CultistShapes.hstf'), homeKeys: CULTIST2_HOME_KEYS, localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, bestiarySkip: true, phaseS: CULTIST2_PHASE_S}, // creator: a cultist in Ritual Circle and Crypt Stairs, out of step with the others
+  {id: 'cultist3', template: new TemplateAsset('@Templates/Creatures/CultistShapes.hstf'), homeKeys: CULTIST3_HOME_KEYS, localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, bestiarySkip: true, phaseS: CULTIST3_PHASE_S}, // creator: a cultist in Ritual Circle and Crypt Stairs, out of step with the others
+  {id: 'skeleton2', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: SKELETON2_HOME_KEYS, localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, bestiarySkip: true, phaseS: SKELETON2_PHASE_S}, // creator: a skeleton in Bone Stacks, Catacomb Stairs, Assassin's Gate and Serpent Pit, out of step with the others
+  {id: 'skeleton3', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: SKELETON3_HOME_KEYS, localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, bestiarySkip: true, phaseS: SKELETON3_PHASE_S}, // creator: a skeleton in Bone Stacks, Catacomb Stairs, Assassin's Gate and Serpent Pit, out of step with the others
+  {id: 'skeleton4', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: SKELETON4_HOME_KEYS, localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, bestiarySkip: true, phaseS: SKELETON4_PHASE_S}, // creator: a skeleton in Bone Stacks, Catacomb Stairs, Assassin's Gate and Serpent Pit, out of step with the others
+  {id: 'skeleton5', template: new TemplateAsset('@Templates/Creatures/SkeletonShapes.hstf'), homeKeys: SKELETON5_HOME_KEYS, localX: MENU_CREATURE_LOCAL_X, yawDeg: MENU_CREATURE_YAW_DEG, scale: 1, floorY: MENU_FLOOR_Y, bestiarySkip: true, phaseS: SKELETON5_PHASE_S}, // creator: a skeleton in Bone Stacks, Catacomb Stairs, Assassin's Gate and Serpent Pit, out of step with the others
 ];
 // Debug bestiary (five title taps on the menu): each creature stands on the middle of its three home chambers, laid out in rows
 // like the board (row pitch as on the board), on a private stage far from the table; the camera swings slowly in front of it.
@@ -603,6 +652,10 @@ export class DcGameComponent extends Component {
   private homeSigMenu = false;
   private homeSigKeysIn = false;
   private menuOrbitT = 0;
+  // Menu creature tour: creatures with a home chamber on the menu board, each with its slot (built on first use), and the smoothed look-at point.
+  private menuTour: Array<{i: number; slot: number}> | null = null;
+  private menuFocus: number[] | null = null;
+  private menuTourLogged = -1;
   // Debug bestiary: shown creature (-1 = closed), its stage clock, smoothed look-at point, and the stage chambers per creature (null = not spawned yet).
   private bestiaryIdx = -1;
   private bestiaryT = 0;
@@ -631,6 +684,8 @@ export class DcGameComponent extends Component {
     this.menuLogPending = true;
     for (const cs of this.creatures) cs.placed = false;
     this.menuOrbitT = 0;
+    this.menuFocus = null; // the tour restarts on this session's first creature, with the camera cut straight to it
+    this.menuTourLogged = -1;
     this.spawnFailed = [];
     for (let slot = 0; slot < SLOT_COUNT; slot++) {
       this.releaseSlot(slot);
@@ -675,7 +730,7 @@ export class DcGameComponent extends Component {
   /** Tells the load screen the menu backdrop is in place: every menu tile placed and the minotaur (row 0) standing on Bull's Hall (or its spawn failed). */
   private checkMenuReady(): void {
     if (this.menuReadySent || !this.menuTilesReady) return;
-    const cs = this.creatures[0]!;
+    const cs = this.creatures[this.menuTourFirst()]!;
     const creatureDone = cs.placed || (cs.tried && !cs.spawning && cs.entity === null);
     if (!creatureDone) return;
     this.menuReadySent = true;
@@ -722,7 +777,8 @@ export class DcGameComponent extends Component {
       if (!ctf) continue;
       const m = this.creaturePad(slot, i, spread[k]![0]!, spread[k]![1]!);
       ctf.worldPosition = new Vec3(m.x, TILE_Y + def.floorY + lift, m.z);
-      ctf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, m.yaw + (def.yawDeg * Math.PI) / 180);
+      const homeYaw = def.homeYawDeg?.[this.tiles[slot]?.key ?? ''] ?? 0;
+      ctf.worldRotation = Quaternion.fromAxisAngle(Vec3.up, m.yaw + ((def.yawDeg + homeYaw) * Math.PI) / 180);
     }
   }
 
@@ -883,7 +939,12 @@ export class DcGameComponent extends Component {
       });
       if (!creature.valid) throw new Error('entity not valid');
       cs.entity = creature;
-      console.log(`[DcMenuBg] ${label} spawned`);
+      const phase0 = def.phaseS ?? 0;
+      if (phase0 > 0) {
+        creature.getComponent(MinotaurShapeAnimator)?.setPhase(phase0);
+        creature.getComponent(CreatureLoopAnimator)?.setPhase(phase0);
+      }
+      console.log(`[DcMenuBg] ${label} spawned phase=${phase0.toFixed(2)}s`);
       const copies = (def.spreadM ?? [[0, 0]]).length;
       for (let k = 1; k < copies; k++) {
         const extra = await WorldService.get().spawnTemplate({
@@ -894,11 +955,11 @@ export class DcGameComponent extends Component {
           scale: new Vec3(def.scale, def.scale, def.scale),
         });
         if (!extra.valid) throw new Error(`copy ${k} not valid`);
-        extra.getComponent(MinotaurShapeAnimator)?.setPhase(k * CREATURE_COPY_PHASE_S);
-        extra.getComponent(CreatureLoopAnimator)?.setPhase(k * CREATURE_COPY_PHASE_S);
+        extra.getComponent(MinotaurShapeAnimator)?.setPhase(phase0 + k * CREATURE_COPY_PHASE_S);
+        extra.getComponent(CreatureLoopAnimator)?.setPhase(phase0 + k * CREATURE_COPY_PHASE_S);
         cs.extras.push(extra);
         cs.parked = false; // the new copy must be moved by the next park or place
-        console.log(`[DcMenuBg] ${label} copy ${k} spawned phase=${(k * CREATURE_COPY_PHASE_S).toFixed(2)}s`);
+        console.log(`[DcMenuBg] ${label} copy ${k} spawned phase=${(phase0 + k * CREATURE_COPY_PHASE_S).toFixed(2)}s`);
       }
     } catch (error: unknown) {
       console.log(`[DcMenuBg] ${label} failed ${error instanceof Error ? error.message : String(error)}`);
@@ -925,6 +986,8 @@ export class DcGameComponent extends Component {
     const n = CREATURES.length;
     const prev = this.bestiaryIdx;
     this.bestiaryIdx = prev < 0 ? 0 : (((prev + p.step) % n) + n) % n;
+    const dir = p.step < 0 ? -1 : 1;
+    for (let guard = 0; guard < n && CREATURES[this.bestiaryIdx]!.bestiarySkip === true; guard++) this.bestiaryIdx = (((this.bestiaryIdx + dir) % n) + n) % n;
     if (prev >= 0 && prev !== this.bestiaryIdx) this.unstageCreature(prev);
     if (prev < 0) {
       this.bestiaryFocus = null;
@@ -1016,16 +1079,96 @@ export class DcGameComponent extends Component {
     this.sendPose([f[0]! + horiz * Math.cos(a), f[1]! + dist * Math.sin(pitch), f[2]! + horiz * Math.sin(a)], [f[0]!, f[1]!, f[2]!], true);
   }
 
-  /** Per-frame menu camera: slow orbit around the minotaur (also places the minotaur once it exists; other creatures stay parked). */
+  /** The menu tour: every creature with a home chamber on the fixed menu board, in table order, each on its own slot; the start is random once per launch. */
+  private menuTourList(): Array<{i: number; slot: number}> {
+    if (this.menuTour !== null) return this.menuTour;
+    const tour: Array<{i: number; slot: number}> = [];
+    for (let i = 0; i < CREATURES.length; i++) {
+      if (CREATURES[i]!.bestiarySkip === true) continue; // one tour stop per kind of creature (extra orcs, slimes and wraiths still stand on the menu board)
+      for (let s = 0; s < MENU_TILE_KEYS.length; s++) {
+        if (CREATURES[i]!.homeKeys.indexOf(MENU_TILE_KEYS[s]!) < 0) continue;
+        if (tour.some(t => t.slot === s)) continue;
+        tour.push({i, slot: s});
+        break;
+      }
+    }
+    if (tour.length === 0) tour.push({i: 0, slot: MENU_MINOTAUR_SLOT});
+    if (menuTourStart < 0 || menuTourStart >= tour.length) menuTourStart = Math.floor(Math.random() * tour.length) % tour.length;
+    // Order the loop so each hop goes to a creature close by: nearest-neighbour from the start, then 2-opt to shorten the whole loop.
+    const pos = tour.map(t => this.creaturePad(t.slot, t.i));
+    const d = (a: number, b: number): number => Math.hypot(pos[a]!.x - pos[b]!.x, pos[a]!.z - pos[b]!.z);
+    const order: number[] = [menuTourStart];
+    const left = new Set<number>(tour.map((_, k) => k));
+    left.delete(menuTourStart);
+    while (left.size > 0) {
+      const last = order[order.length - 1]!;
+      let best = -1;
+      for (const k of left) if (best < 0 || d(last, k) < d(last, best)) best = k;
+      order.push(best);
+      left.delete(best);
+    }
+    const n = order.length;
+    for (let pass = 0, improved = true; improved && pass < 20; pass++) {
+      improved = false;
+      for (let a = 1; a < n - 1; a++) {
+        for (let b = a + 1; b < n; b++) {
+          const p0 = order[a - 1]!, p1 = order[a]!, q0 = order[b]!, q1 = order[(b + 1) % n]!;
+          if (d(p0, q0) + d(p1, q1) < d(p0, p1) + d(q0, q1) - 1e-4) {
+            order.splice(a, b - a + 1, ...order.slice(a, b + 1).reverse());
+            improved = true;
+          }
+        }
+      }
+    }
+    const ordered = order.map(k => tour[k]!);
+    this.menuTour = ordered;
+    console.log(`[DcMenuTour] ${ordered.map(t => CREATURES[t.i]!.id).join(',')} start=${CREATURES[ordered[0]!.i]!.id}`);
+    return ordered;
+  }
+
+  /** Creature row the tour starts on this session (the load screen waits for it). */
+  private menuTourFirst(): number {
+    const tour = this.menuTourList();
+    return tour[0]!.i; // the list is ordered from this launch's random start
+  }
+
+  /** Per-frame menu camera: places every touring creature on its menu chamber, then orbits slowly around the current one, holding MENU_TOUR_HOLD_S on each, then an eased glide to the next. */
   private menuCamera(dt: number): void {
     this.menuOrbitT += dt;
-    const m = this.menuMinotaur();
-    if (this.tiles[MENU_MINOTAUR_SLOT] !== undefined) {
+    const tour = this.menuTourList();
+    for (const t of tour) {
       // re-placed every frame so an aspect change follows; the tile must exist first
-      this.placeCreature(0, MENU_MINOTAUR_SLOT);
-    } else if (this.creatures[0]!.placed) {
-      this.parkCreature(0);
+      if (this.tiles[t.slot] !== undefined && this.tiles[t.slot]!.key === MENU_TILE_KEYS[t.slot]) this.placeCreature(t.i, t.slot);
+      else if (this.creatures[t.i]!.placed) this.parkCreature(t.i);
     }
+    // Walk the loop's schedule: each stop holds MENU_TOUR_HOLD_S, then an eased glide to the next stop.
+    const pads = tour.map(t => this.creaturePad(t.slot, t.i));
+    const glideS = (k: number): number => {
+      const a0 = pads[k]!, b0 = pads[(k + 1) % tour.length]!;
+      return Math.min(MENU_TOUR_GLIDE_MAX_S, MENU_TOUR_GLIDE_BASE_S + MENU_TOUR_GLIDE_PER_M_S * Math.hypot(b0.x - a0.x, b0.z - a0.z));
+    };
+    let cycle = 0;
+    for (let k = 0; k < tour.length; k++) cycle += MENU_TOUR_HOLD_S + (tour.length > 1 ? glideS(k) : 0);
+    let t = cycle > 0 ? this.menuOrbitT % cycle : 0;
+    let k = 0;
+    let u = 0; // 0 while holding, eased 0..1 while gliding to the next stop
+    for (; k < tour.length; k++) {
+      if (t < MENU_TOUR_HOLD_S) break;
+      t -= MENU_TOUR_HOLD_S;
+      const g = tour.length > 1 ? glideS(k) : 0;
+      if (t < g) { const x = t / g; u = x * x * x * (x * (x * 6 - 15) + 10); break; }
+      t -= g;
+    }
+    if (k >= tour.length) k = 0;
+    const step = Math.floor(this.menuOrbitT / Math.max(1, cycle)) * tour.length + k;
+    const cur = tour[k]!;
+    if (this.menuTourLogged !== step) {
+      this.menuTourLogged = step;
+      console.log(`[DcMenuTour] showing ${CREATURES[cur.i]!.id} slot=${cur.slot} (${k + 1}/${tour.length})`);
+    }
+    const m0 = pads[k]!, m1 = pads[(k + 1) % tour.length]!;
+    const f = [m0.x + (m1.x - m0.x) * u, m0.z + (m1.z - m0.z) * u];
+    this.menuFocus = f;
     const deg = Math.PI / 180;
     const a = (MENU_ORBIT_START_DEG + (360 * this.menuOrbitT) / MENU_ORBIT_PERIOD_S) * deg;
     const zoom = stepMenuZoom(dt); // pinch / preview keys bring the orbit in for creature close-ups
@@ -1033,7 +1176,7 @@ export class DcGameComponent extends Component {
     const pitch = (MENU_CAM_PITCH_DEG + (MENU_ZOOM_CLOSE_PITCH_DEG - MENU_CAM_PITCH_DEG) * closeT) * deg; // look down over the tile walls up close
     const dist = MENU_CAM_DIST_M * zoom;
     const horiz = dist * Math.cos(pitch);
-    this.sendPose([m.x + horiz * Math.cos(a), MENU_CAM_TARGET_Y + dist * Math.sin(pitch), m.z + horiz * Math.sin(a)], [m.x, MENU_CAM_TARGET_Y, m.z], true);
+    this.sendPose([f[0]! + horiz * Math.cos(a), MENU_CAM_TARGET_Y + dist * Math.sin(pitch), f[1]! + horiz * Math.sin(a)], [f[0]!, MENU_CAM_TARGET_Y, f[1]!], true);
   }
 
   /** HUD: a new board is starting. Parks every tile and slab (no old map, no placeholders) and starts the intro clock. */
