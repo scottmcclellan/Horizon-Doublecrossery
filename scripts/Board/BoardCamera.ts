@@ -64,7 +64,7 @@ const LAND_SWING_DEG = 24; // camera swings this far either side of straight-on,
 const LAND_SWING_PERIOD_S = 16; // same slow period as the bestiary swing
 const LAND_DOLLY = 0.22; // share of the close-up distance the camera drifts in by
 const LAND_EASE_K = 0.9; // 1/s: how slowly the swing and dolly fade in
-const LAND_DELAY_S = 3; // creator: the swing waits about 3 seconds after the landing before it starts
+const LAND_DELAY_S = 6; // creator: the swing waits about 6 seconds after the landing before it starts
 const LAND_SNAP_K = 14; // 1/s: how quickly the camera snaps back to its normal angle when the swing ends
 
 // Geometry. The camera looks along f = (0, -sin p, -cos p) with up u = (0, cos p, -sin p),
