@@ -224,7 +224,7 @@ test('full store: every level of every item costs 1855 gems in total (Wide Roads
 
 test('store text: multi-level rows show the next price and Level N of M; Maxed at the top; the stamp is art-49', () => {
   const hud = fs.readFileSync(new URL('../scripts/DcHud.ts', import.meta.url), 'utf8');
-  assert.ok(hud.includes("const BUILD_STAMP = '2026-12-17-art-54';"));
+  assert.ok(hud.includes("const BUILD_STAMP = '2026-12-17-art-55';"));
   assert.ok(hud.includes("owned ? (maxLevel > 1 ? 'Maxed' : 'Owned') : 'Buy'"));
   assert.ok(!/ownedItemIds\.includes\(/.test(hud), 'no plain includes check on permanent items remains');
   const power = fs.readFileSync(new URL('../scripts/core/runData.ts', import.meta.url), 'utf8');

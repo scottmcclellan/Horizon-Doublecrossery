@@ -45,6 +45,7 @@ function makeHud(overrides = {}, envOver = {}) {
   const saves = [];
   const calls = { runOnEnd: 0, goToMenu: 0, startMatch: 0, runAdvance: 0 };
   const env = {
+    dcTexture: () => null,
     awardAchievements, achievementDef, evaluateMatchAchievements, evaluateRunAchievements, expandWinChance, startWinChance, ownKnockouts, foldMatchIntoRun, goldAfterWin,
     profileAfterRun, runMatchResult: matchResult, profileAddMatchStats: (p) => p, carryWorth: () => 5, snapshotMatch, SAVE_SNAPSHOT_ENABLED: true, matchResult: engineResult,
     WIN_CHANCE_ROLLOUTS_PER_FRAME: PER_FRAME, WIN_CHANCE_ROLLOUTS_IDLE: IDLE, WIN_CHANCE_DRAIN_PER_FRAME: DRAIN_PER_FRAME, WIN_CHANCE_DRAIN_MAX_FRAMES: DRAIN_MAX,
@@ -701,11 +702,11 @@ test('avatars: a save that holds a locked-but-owned (and equipped) avatar loads 
   console.log('# locked-but-owned avatar: save loads and keeps it equipped (it stays usable in runs); once switched away it cannot be selected again until the achievement is earned');
 });
 
-test('avatars: store source - a locked row reads "Earn <name> to unlock" and offers no buy; MINIATURES_FOR_SALE is still off (avatars are not purchasable in the shipped store)', () => {
+test('avatars: store source - a locked row reads "Earn the <name> achievement" and offers no buy; MINIATURES_FOR_SALE is still off (avatars are not purchasable in the shipped store)', () => {
   assert.match(HUD, /const MINIATURES_FOR_SALE: boolean = false;/);
-  assert.ok(HUD.includes('`Earn ${plain(need)} to unlock`'));
+  assert.ok(HUD.includes('`Earn the ${plain(need)} achievement`'));
   const row = HUD.slice(HUD.indexOf('private storeRow('), HUD.indexOf('/** DcMenu -> here: Gem Store tapped'));
-  assert.ok(/skinLocked\(p, e\.id\)\) \{[^]*?buy: false, owned: false, label: ''\}/.test(row));
+  assert.ok(/if \(locked\) \{[^]*?buy: false, owned: false, label: '', soon: false\}/.test(row));
 });
 
 // ================================================================ end-of-board: panel at once, buttons after the drain (art-46)

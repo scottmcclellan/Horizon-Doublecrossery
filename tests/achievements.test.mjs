@@ -719,7 +719,7 @@ function makeHud(overrides = {}) {
   const log = [];
   const saves = [];
   const env = {
-    awardAchievements, achievementDef, evaluateMatchAchievements, evaluateRunAchievements, expandWinChance, startWinChance, ownKnockouts,
+    dcTexture: () => null, awardAchievements, achievementDef, evaluateMatchAchievements, evaluateRunAchievements, expandWinChance, startWinChance, ownKnockouts,
     foldMatchIntoRun, goldAfterWin, profileAfterRun, runMatchResult: matchResult,
     profileAddMatchStats: (p) => p, carryWorth: () => 5, WIN_CHANCE_ROLLOUTS_PER_FRAME: 1, WIN_CHANCE_ROLLOUTS_IDLE: 3, WIN_CHANCE_DRAIN_PER_FRAME: 6, WIN_CHANCE_DRAIN_MAX_FRAMES: 300, WIN_CHANCE_SAVE_FLUSH_MAX: 2, console: { log: (x) => log.push(x) },
   };
@@ -747,7 +747,7 @@ function winningGame(n = 3) {
 const MATCH_IDS = (g, extra = {}) => evalM(g, 0, extra);
 
 test('HUD wiring: source facts (stamp art-49, ropes, double swing count, run feats after profileAfterRun, tickWinChance in onTick)', () => {
-  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-54';"));
+  assert.ok(HUD.includes("const BUILD_STAMP = '2026-12-17-art-55';"));
   assert.match(HUD, /this\.profile = profileAfterRun\(this\.profile, this\.run\);\s+this\.writeSave\(null, null\);\s+try \{[^]*?evaluateRunAchievements\(this\.run, this\.profile\)/);
   assert.match(HUD, /if \(m\.event\.type === 'moved' && m\.event\.via === 'swing' && m\.event\.seat === match\.humanSeat\) \{\s+this\.swingsThisTurn \+= 1;\s+if \(this\.swingsThisTurn >= 2\) this\.doubleSwing = true;\s+\} else if \(m\.event\.type === 'turn_ended'\) \{\s+this\.swingsThisTurn = 0;/);
   assert.ok(HUD.includes("this.grantAchievements(['ropes'], false)"));

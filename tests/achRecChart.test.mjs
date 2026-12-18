@@ -11,6 +11,7 @@ import { createMatch } from '../scripts/core/matchController.ts';
 import { buildMatchView } from '../scripts/core/matchView.ts';
 
 const HUD = fs.readFileSync(new URL('../scripts/DcHud.ts', import.meta.url), 'utf8').split('\r\n').join('\n');
+const HUD_XAML = fs.readFileSync(new URL('../UI/DcHud.xaml', import.meta.url), 'utf8').split('\r\n').join('\n');
 const clone = (x) => JSON.parse(JSON.stringify(x));
 
 function liftMethod(name) {
@@ -40,11 +41,12 @@ const ACH_ROWS = Number(/const ACH_ROWS = (\d+);/.exec(HUD)[1]);
 function makeHud(profile, extra = {}) {
   const sent = [];
   const env = {
-    ACHIEVEMENT_ORDER, ACHIEVEMENT_GEMS, achievementDef, hasAchievement, achText, plain, ACH_ROWS, STORE_BORDER_OWNED, STOP_CARD_BORDER, STOP_DIM_OFF, ACH_DIM_ON,
+    dcTexture: (k) => (extra.textures ?? {})[k] ?? null, ACHIEVEMENT_ORDER, ACHIEVEMENT_GEMS, achievementDef, hasAchievement, achText, plain, ACH_ROWS, STORE_BORDER_OWNED, STOP_CARD_BORDER, STOP_DIM_OFF, ACH_DIM_ON,
     EventService: { sendLocally: (e) => sent.push(e) }, DcShowMenuEvent: 'SHOWMENU', DcOpenAchievementsEvent: 'OPENACH', DcOpenRecordsEvent: 'OPENREC',
     console: { log() {} }, buildWinChart, setWinChart, plain_: plain,
   };
-  const hud = { viewModel: { hudOpacity: 0 }, achOn: false, achPage: 0, recOn: false, profile, customUi: { isVisible: false }, match: null, sent, ...extra };
+  const { textures: _t, ...rest } = extra;
+  const hud = { viewModel: { hudOpacity: 0 }, achOn: false, achPage: 0, recOn: false, profile, customUi: { isVisible: false }, match: null, sent, ...rest };
   for (const n of ['applyAchievements', 'applyRecords', 'tapAchBack', 'tapAchMore', 'tapRecBack', 'onOpenAchievements', 'onOpenRecords']) hud[n] = liftMethod(n)(env);
   return hud;
 }
@@ -487,7 +489,7 @@ test('chart wiring (source pins): applyWinChart is called from the HUD refresh w
   assert.ok(/chShow = false;\s*\n\s*this\.chartKey = '';/.test(start), 'startMatch clears the chart');
   const menu = HUD.slice(HUD.indexOf('  private goToMenu(): void {'), HUD.indexOf('  private goToMenu(): void {') + 5000);
   assert.ok(/chShow = false;\s*\n\s*this\.chartKey = '';/.test(menu), 'goToMenu clears the chart');
-  assert.ok(/const BUILD_STAMP = '2026-12-17-art-54';/.test(HUD));
+  assert.ok(/const BUILD_STAMP = '2026-12-17-art-55';/.test(HUD));
 });
 
 test('chart: endReason and runEndLine never contain the calculating text; the chart frame (chCalc) is the only panel text for it, plus the knockout popup suffix (source pin)', () => {
@@ -548,4 +550,55 @@ test('chart: a drain can only be pending where a chart exists (source pin: endDr
   const c = chartHud({ history: null, endDrain: null });
   chartApply(c, true);
   assert.notEqual(c.vm.chShow, true);
+});
+
+// ================================================================ Achievement icon slots (ach_<id> textures, registered later)
+test('Achievement icons: twelve icon bindings with a has/no flag each, wired in the XAML; the row text moves right only while an icon shows', () => {
+  for (let i = 0; i < 12; i++) {
+    for (const f of ['Icon', 'HasIcon', 'NoIcon']) assert.ok(HUD.includes(`public ach${i}${f}:`), `ach${i}${f}`);
+    assert.ok(HUD_XAML.includes(`Source="{Binding ach${i}Icon}"`), `xaml ach${i}Icon`);
+    assert.ok(HUD_XAML.includes(`Visibility="{Binding ach${i}HasIcon, Converter={StaticResource BoolToVis}}"`) && HUD_XAML.includes(`Visibility="{Binding ach${i}NoIcon, Converter={StaticResource BoolToVis}}"`));
+    assert.ok(HUD.includes(`vm.ach${i}Icon = rows[${i}]?.icon ?? null; vm.ach${i}HasIcon = vm.ach${i}Icon !== null; vm.ach${i}NoIcon = vm.ach${i}Icon === null;`));
+  }
+  assert.ok(HUD.includes('icon: dcTexture(`ach_${id}`)'));
+});
+
+test('Achievement icons: unregistered keys leave every icon null and the row unchanged (no-icon text shown)', () => {
+  const hud = makeHud({ ...defaultProfile() });
+  hud.onOpenAchievements();
+  for (let p = 0; p < pages(); p++) {
+    for (let i = 0; i < 12; i++) {
+      assert.equal(hud.viewModel[`ach${i}Icon`], null);
+      assert.equal(hud.viewModel[`ach${i}HasIcon`], false);
+      assert.equal(hud.viewModel[`ach${i}NoIcon`], true);
+    }
+    hud.tapAchMore();
+  }
+});
+
+test('Achievement icons: a registered stub texture sets the field, and paging updates the icons', () => {
+  const textures = {};
+  for (const id of ACHIEVEMENT_ORDER) textures[`ach_${id}`] = { tex: id };
+  delete textures[`ach_${ACHIEVEMENT_ORDER[13]}`]; // one id on page 2 stays unregistered
+  const hud = makeHud({ ...defaultProfile() }, { textures });
+  hud.onOpenAchievements();
+  for (let i = 0; i < 12; i++) {
+    assert.deepEqual(hud.viewModel[`ach${i}Icon`], { tex: ACHIEVEMENT_ORDER[i] });
+    assert.equal(hud.viewModel[`ach${i}HasIcon`], true);
+    assert.equal(hud.viewModel[`ach${i}NoIcon`], false);
+  }
+  hud.tapAchMore();
+  assert.deepEqual(hud.viewModel.ach0Icon, { tex: ACHIEVEMENT_ORDER[12] });
+  assert.equal(hud.viewModel.ach1Icon, null);
+  assert.equal(hud.viewModel.ach1HasIcon, false);
+  assert.equal(hud.viewModel.ach1NoIcon, true);
+  assert.equal(hud.viewModel.ach2HasIcon, true);
+  // last page has 10 rows: the two unused slots carry no icon
+  for (let p = 2; p < pages(); p++) hud.tapAchMore();
+  assert.equal(hud.viewModel.ach11Icon, null);
+  assert.equal(hud.viewModel.ach11HasIcon, false);
+});
+
+test('Achievement icons: the earned popup takes the icon through the existing hero art slot only when registered', () => {
+  assert.ok(HUD.includes("heroKey: dcTexture(`ach_${a.id}`) !== null ? `ach_${a.id}` : null};"));
 });

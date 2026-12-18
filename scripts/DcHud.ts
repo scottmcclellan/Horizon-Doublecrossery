@@ -103,7 +103,7 @@ const WIN_CHANCE_DRAIN_PER_FRAME = 6;
 const WIN_CHANCE_DRAIN_MAX_FRAMES = 300;
 /** Older queued estimates finished at once when a mid-board save is written (more would stall the frame); anything left shows as a gap on resume and skips the trackers. */
 const WIN_CHANCE_SAVE_FLUSH_MAX = 2;
-const BUILD_STAMP = '2026-12-17-art-54';
+const BUILD_STAMP = '2026-12-17-art-55';
 /** Interim: stops are passed automatically (first offered power-up, shop skipped) whenever STOP_SCREENS_ENABLED is false or a stop screen failed. */
 const RUN_STOPS_AUTO = true;
 /** Off switch for the shop and power-up stop screens (plan p3-t6). false = stops are auto-passed as before. */
@@ -116,13 +116,13 @@ const STOP_DIM_OFF = '#00000000';
 const STOP_PRIMARY_ON = '#FF8A6A12';
 const STOP_PRIMARY_OFF = '#FF2A2A30';
 const STORE_BORDER_OWNED: string = '#FF3C7A4A';
-/** Gem Store rows per page: the ten fixed row slots of the panel. */
+/** Gem Store rows: the ten fixed row slots of the panel (Upgrades fills eight, Avatars nine; each tab is one page). */
 const STORE_ROWS = 10;
 /** Achievements screen rows per page (the twelve fixed row slots of the panel; 70 achievements = 6 pages). */
 const ACH_ROWS = 12;
 /** Dim laid over a not yet earned achievement row (light: the text stays readable). */
 const ACH_DIM_ON = '#58101018';
-/** Off switch for selling pawn miniatures (PAWN_SKINS) in the Gem Store. false = the second page shows one non-interactive Coming soon entry and nothing can be bought or equipped; saved skins stay untouched. true = the old figurine rows return. */
+/** Off switch for selling pawn avatars (PAWN_SKINS) in the Gem Store. false = the Avatars tab lists every avatar but each hero shows Coming soon in place of Buy and nothing can be bought or equipped; saved skins stay untouched. true = the avatar rows are bought and equipped as before. */
 const MINIATURES_FOR_SALE: boolean = false;
 /** The last-rounds alert starts when this many rounds remain (the current round counts): red round text, a worth line on every seat plate, and one popup per match. */
 const LAST_ROUNDS_WARN = 3;
@@ -366,7 +366,8 @@ const onEndMenu = new UiEvent('DcHud-onEndMenu');
 const onAchMore = new UiEvent('DcHud-onAchMore');
 const onAchBack = new UiEvent('DcHud-onAchBack');
 const onRecBack = new UiEvent('DcHud-onRecBack');
-const onStoreMore = new UiEvent('DcHud-onStoreMore');
+const onStoreTabUp = new UiEvent('DcHud-onStoreTabUp');
+const onStoreTabAv = new UiEvent('DcHud-onStoreTabAv');
 const onStoreBack = new UiEvent('DcHud-onStoreBack');
 const onStoreBuy0 = new UiEvent('DcHud-onStoreBuy0');
 const onStoreBuy1 = new UiEvent('DcHud-onStoreBuy1');
@@ -1727,6 +1728,9 @@ export class DcHudViewModel extends UiViewModel {
   public ach0Done: boolean = false;
   public ach0Border: string = STOP_CARD_BORDER;
   public ach0Dim: string = STOP_DIM_OFF;
+  public ach0Icon: Maybe<TextureAsset> = null;
+  public ach0HasIcon: boolean = false;
+  public ach0NoIcon: boolean = true;
   public ach1Show: boolean = false;
   public ach1Name: string = '';
   public ach1Desc: string = '';
@@ -1734,6 +1738,9 @@ export class DcHudViewModel extends UiViewModel {
   public ach1Done: boolean = false;
   public ach1Border: string = STOP_CARD_BORDER;
   public ach1Dim: string = STOP_DIM_OFF;
+  public ach1Icon: Maybe<TextureAsset> = null;
+  public ach1HasIcon: boolean = false;
+  public ach1NoIcon: boolean = true;
   public ach2Show: boolean = false;
   public ach2Name: string = '';
   public ach2Desc: string = '';
@@ -1741,6 +1748,9 @@ export class DcHudViewModel extends UiViewModel {
   public ach2Done: boolean = false;
   public ach2Border: string = STOP_CARD_BORDER;
   public ach2Dim: string = STOP_DIM_OFF;
+  public ach2Icon: Maybe<TextureAsset> = null;
+  public ach2HasIcon: boolean = false;
+  public ach2NoIcon: boolean = true;
   public ach3Show: boolean = false;
   public ach3Name: string = '';
   public ach3Desc: string = '';
@@ -1748,6 +1758,9 @@ export class DcHudViewModel extends UiViewModel {
   public ach3Done: boolean = false;
   public ach3Border: string = STOP_CARD_BORDER;
   public ach3Dim: string = STOP_DIM_OFF;
+  public ach3Icon: Maybe<TextureAsset> = null;
+  public ach3HasIcon: boolean = false;
+  public ach3NoIcon: boolean = true;
   public ach4Show: boolean = false;
   public ach4Name: string = '';
   public ach4Desc: string = '';
@@ -1755,6 +1768,9 @@ export class DcHudViewModel extends UiViewModel {
   public ach4Done: boolean = false;
   public ach4Border: string = STOP_CARD_BORDER;
   public ach4Dim: string = STOP_DIM_OFF;
+  public ach4Icon: Maybe<TextureAsset> = null;
+  public ach4HasIcon: boolean = false;
+  public ach4NoIcon: boolean = true;
   public ach5Show: boolean = false;
   public ach5Name: string = '';
   public ach5Desc: string = '';
@@ -1762,6 +1778,9 @@ export class DcHudViewModel extends UiViewModel {
   public ach5Done: boolean = false;
   public ach5Border: string = STOP_CARD_BORDER;
   public ach5Dim: string = STOP_DIM_OFF;
+  public ach5Icon: Maybe<TextureAsset> = null;
+  public ach5HasIcon: boolean = false;
+  public ach5NoIcon: boolean = true;
   public ach6Show: boolean = false;
   public ach6Name: string = '';
   public ach6Desc: string = '';
@@ -1769,6 +1788,9 @@ export class DcHudViewModel extends UiViewModel {
   public ach6Done: boolean = false;
   public ach6Border: string = STOP_CARD_BORDER;
   public ach6Dim: string = STOP_DIM_OFF;
+  public ach6Icon: Maybe<TextureAsset> = null;
+  public ach6HasIcon: boolean = false;
+  public ach6NoIcon: boolean = true;
   public ach7Show: boolean = false;
   public ach7Name: string = '';
   public ach7Desc: string = '';
@@ -1776,6 +1798,9 @@ export class DcHudViewModel extends UiViewModel {
   public ach7Done: boolean = false;
   public ach7Border: string = STOP_CARD_BORDER;
   public ach7Dim: string = STOP_DIM_OFF;
+  public ach7Icon: Maybe<TextureAsset> = null;
+  public ach7HasIcon: boolean = false;
+  public ach7NoIcon: boolean = true;
   public ach8Show: boolean = false;
   public ach8Name: string = '';
   public ach8Desc: string = '';
@@ -1783,6 +1808,9 @@ export class DcHudViewModel extends UiViewModel {
   public ach8Done: boolean = false;
   public ach8Border: string = STOP_CARD_BORDER;
   public ach8Dim: string = STOP_DIM_OFF;
+  public ach8Icon: Maybe<TextureAsset> = null;
+  public ach8HasIcon: boolean = false;
+  public ach8NoIcon: boolean = true;
   public ach9Show: boolean = false;
   public ach9Name: string = '';
   public ach9Desc: string = '';
@@ -1790,6 +1818,9 @@ export class DcHudViewModel extends UiViewModel {
   public ach9Done: boolean = false;
   public ach9Border: string = STOP_CARD_BORDER;
   public ach9Dim: string = STOP_DIM_OFF;
+  public ach9Icon: Maybe<TextureAsset> = null;
+  public ach9HasIcon: boolean = false;
+  public ach9NoIcon: boolean = true;
   public ach10Show: boolean = false;
   public ach10Name: string = '';
   public ach10Desc: string = '';
@@ -1797,6 +1828,9 @@ export class DcHudViewModel extends UiViewModel {
   public ach10Done: boolean = false;
   public ach10Border: string = STOP_CARD_BORDER;
   public ach10Dim: string = STOP_DIM_OFF;
+  public ach10Icon: Maybe<TextureAsset> = null;
+  public ach10HasIcon: boolean = false;
+  public ach10NoIcon: boolean = true;
   public ach11Show: boolean = false;
   public ach11Name: string = '';
   public ach11Desc: string = '';
@@ -1804,9 +1838,13 @@ export class DcHudViewModel extends UiViewModel {
   public ach11Done: boolean = false;
   public ach11Border: string = STOP_CARD_BORDER;
   public ach11Dim: string = STOP_DIM_OFF;
+  public ach11Icon: Maybe<TextureAsset> = null;
+  public ach11HasIcon: boolean = false;
+  public ach11NoIcon: boolean = true;
   public storeShow: boolean = false;
   public storeGems: string = '';
-  public storeMoreText: string = '';
+  public storeUpSel: boolean = true;
+  public storeAvSel: boolean = false;
   public store0Name: string = '';
   public store0Desc: string = '';
   public store0Price: string = '';
@@ -1817,6 +1855,7 @@ export class DcHudViewModel extends UiViewModel {
   public store0Owned: boolean = false;
   public store0Label: string = '';
   public store0Show: boolean = false;
+  public store0Soon: boolean = false;
   public store1Name: string = '';
   public store1Desc: string = '';
   public store1Price: string = '';
@@ -1827,6 +1866,7 @@ export class DcHudViewModel extends UiViewModel {
   public store1Owned: boolean = false;
   public store1Label: string = '';
   public store1Show: boolean = false;
+  public store1Soon: boolean = false;
   public store2Name: string = '';
   public store2Desc: string = '';
   public store2Price: string = '';
@@ -1837,6 +1877,7 @@ export class DcHudViewModel extends UiViewModel {
   public store2Owned: boolean = false;
   public store2Label: string = '';
   public store2Show: boolean = false;
+  public store2Soon: boolean = false;
   public store3Name: string = '';
   public store3Desc: string = '';
   public store3Price: string = '';
@@ -1847,6 +1888,7 @@ export class DcHudViewModel extends UiViewModel {
   public store3Owned: boolean = false;
   public store3Label: string = '';
   public store3Show: boolean = false;
+  public store3Soon: boolean = false;
   public store4Name: string = '';
   public store4Desc: string = '';
   public store4Price: string = '';
@@ -1857,6 +1899,7 @@ export class DcHudViewModel extends UiViewModel {
   public store4Owned: boolean = false;
   public store4Label: string = '';
   public store4Show: boolean = false;
+  public store4Soon: boolean = false;
   public store5Name: string = '';
   public store5Desc: string = '';
   public store5Price: string = '';
@@ -1867,6 +1910,7 @@ export class DcHudViewModel extends UiViewModel {
   public store5Owned: boolean = false;
   public store5Label: string = '';
   public store5Show: boolean = false;
+  public store5Soon: boolean = false;
   public store6Name: string = '';
   public store6Desc: string = '';
   public store6Price: string = '';
@@ -1877,6 +1921,7 @@ export class DcHudViewModel extends UiViewModel {
   public store6Owned: boolean = false;
   public store6Label: string = '';
   public store6Show: boolean = false;
+  public store6Soon: boolean = false;
   public store7Name: string = '';
   public store7Desc: string = '';
   public store7Price: string = '';
@@ -1887,6 +1932,7 @@ export class DcHudViewModel extends UiViewModel {
   public store7Owned: boolean = false;
   public store7Label: string = '';
   public store7Show: boolean = false;
+  public store7Soon: boolean = false;
   public store8Name: string = '';
   public store8Desc: string = '';
   public store8Price: string = '';
@@ -1897,6 +1943,7 @@ export class DcHudViewModel extends UiViewModel {
   public store8Owned: boolean = false;
   public store8Label: string = '';
   public store8Show: boolean = false;
+  public store8Soon: boolean = false;
   public store9Name: string = '';
   public store9Desc: string = '';
   public store9Price: string = '';
@@ -1907,6 +1954,7 @@ export class DcHudViewModel extends UiViewModel {
   public store9Owned: boolean = false;
   public store9Label: string = '';
   public store9Show: boolean = false;
+  public store9Soon: boolean = false;
   public stopShow: boolean = false;
   public stopTitle: string = '';
   public stopSub: string = '';
@@ -2455,7 +2503,8 @@ export class DcHudViewModel extends UiViewModel {
     onAchMore,
     onAchBack,
     onRecBack,
-    onStoreMore,
+    onStoreTabUp,
+    onStoreTabAv,
     onStoreBack,
     onStoreBuy0,
     onStoreBuy1,
@@ -3712,7 +3761,7 @@ interface StoreEntry {
   name: string;
   desc: string;
   price: number;
-  /** The non-interactive Coming soon placeholder (only listed while MINIATURES_FOR_SALE is false). */
+  /** An avatar shown as Coming soon in place of Buy (every hero avatar while MINIATURES_FOR_SALE is false): listed with name, price and requirement, never bought or equipped. */
   soon?: boolean;
 }
 
@@ -3726,19 +3775,19 @@ interface StoreRow {
   buy: boolean;
   owned: boolean;
   label: string;
+  soon: boolean;
 }
 
-/** The Gem Store pages: the permanent upgrades, then the pawn figurines (PAWN_SKINS) when MINIATURES_FOR_SALE, else one Coming soon entry on its own page. */
-function storePages(): StoreEntry[][] {
-  const upgrades: StoreEntry[] = PERMANENT_ITEMS.map((it) => ({id: it.id, skin: false, name: plain(it.name), desc: plain(it.effect), price: itemPrice(it.id, 1)}));
-  if (!MINIATURES_FOR_SALE) {
-    return [upgrades, [{id: 'miniatures-soon', skin: false, name: 'Miniature Pawns', desc: 'Coming soon. Collect metal miniatures to play as your pawn.', price: 0, soon: true}]];
+/** The Gem Store tabs: 0 = Upgrades (the permanent upgrades), 1 = Avatars (every PAWN_SKINS entry in order). */
+const STORE_TAB_UPGRADES = 0;
+const STORE_TAB_AVATARS = 1;
+
+/** The entries of one Gem Store tab (one page each; the ten row slots hold either). While MINIATURES_FOR_SALE is false every avatar but the basic pawn is marked soon. */
+function storeTabEntries(tab: number): StoreEntry[] {
+  if (tab !== STORE_TAB_AVATARS) {
+    return PERMANENT_ITEMS.map((it) => ({id: it.id, skin: false, name: plain(it.name), desc: plain(it.effect), price: itemPrice(it.id, 1)}));
   }
-  const out: StoreEntry[] = [...upgrades];
-  for (const s of PAWN_SKINS) out.push({id: s.id, skin: true, name: plain(s.name), desc: plain(s.description), price: s.price});
-  const pages: StoreEntry[][] = [];
-  for (let i = 0; i < out.length; i += STORE_ROWS) pages.push(out.slice(i, i + STORE_ROWS));
-  return pages;
+  return PAWN_SKINS.map((s) => ({id: s.id, skin: true, name: plain(s.name), desc: plain(s.description), price: s.price, soon: !MINIATURES_FOR_SALE && s.id !== 'basic'}));
 }
 
 interface Popup {
@@ -4878,8 +4927,8 @@ export class DcHud extends Component {
   private achOn: boolean = false;
   private recOn: boolean = false;
   private achPage: number = 0;
-  /** Gem Store page shown (STORE_ROWS rows each). */
-  private storePage: number = 0;
+  /** Gem Store tab shown (STORE_TAB_UPGRADES or STORE_TAB_AVATARS); the store always opens on Upgrades. */
+  private storeTab: number = STORE_TAB_UPGRADES;
   /** The last-rounds popup already queued this match. */
   private roundWarned: boolean = false;
   /** Castle tiles as they stood before the step now being shown (a doublecross event does not say whether the lost piece was a castle). */
@@ -5995,72 +6044,73 @@ export class DcHud extends Component {
     });
   }
 
-  /** Fills the Gem Store from the profile: STORE_ROWS rows per page (store0..store9), the eight permanent upgrades first, then the pawn figurines. Shows only while storeOn. */
+  /** Fills the Gem Store from the profile: the rows (store0..store9) of the selected tab, the permanent upgrades or the avatars. Shows only while storeOn. */
   private applyStore(): void {
     const vm = this.viewModel;
     if (!this.storeOn) {
       vm.storeShow = false;
       return;
     }
-    const allPages = storePages();
-    const pages = Math.max(1, allPages.length);
-    if (this.storePage >= pages) this.storePage = 0;
+    const entries = storeTabEntries(this.storeTab);
     vm.storeGems = `${this.profile.gems}`;
-    vm.storeMoreText = `More (${this.storePage + 1}/${pages})`;
+    vm.storeUpSel = this.storeTab !== STORE_TAB_AVATARS;
+    vm.storeAvSel = this.storeTab === STORE_TAB_AVATARS;
     const rows: Array<StoreRow | undefined> = [];
     for (let i = 0; i < STORE_ROWS; i++) {
-      const e = allPages[this.storePage]?.[i];
+      const e = entries[i];
       rows.push(e === undefined ? undefined : this.storeRow(e));
     }
     vm.store0Name = rows[0]?.name ?? ''; vm.store0Desc = rows[0]?.desc ?? ''; vm.store0Price = rows[0]?.price ?? ''; vm.store0PriceShow = rows[0]?.priceShow ?? false;
     vm.store0Border = rows[0]?.border ?? STOP_CARD_BORDER; vm.store0Dim = rows[0]?.dim ?? STOP_DIM_ON; vm.store0Buy = rows[0]?.buy ?? false; vm.store0Owned = rows[0]?.owned ?? false;
-    vm.store0Label = rows[0]?.label ?? ''; vm.store0Show = rows[0] !== undefined;
+    vm.store0Label = rows[0]?.label ?? ''; vm.store0Show = rows[0] !== undefined; vm.store0Soon = rows[0]?.soon ?? false;
     vm.store1Name = rows[1]?.name ?? ''; vm.store1Desc = rows[1]?.desc ?? ''; vm.store1Price = rows[1]?.price ?? ''; vm.store1PriceShow = rows[1]?.priceShow ?? false;
     vm.store1Border = rows[1]?.border ?? STOP_CARD_BORDER; vm.store1Dim = rows[1]?.dim ?? STOP_DIM_ON; vm.store1Buy = rows[1]?.buy ?? false; vm.store1Owned = rows[1]?.owned ?? false;
-    vm.store1Label = rows[1]?.label ?? ''; vm.store1Show = rows[1] !== undefined;
+    vm.store1Label = rows[1]?.label ?? ''; vm.store1Show = rows[1] !== undefined; vm.store1Soon = rows[1]?.soon ?? false;
     vm.store2Name = rows[2]?.name ?? ''; vm.store2Desc = rows[2]?.desc ?? ''; vm.store2Price = rows[2]?.price ?? ''; vm.store2PriceShow = rows[2]?.priceShow ?? false;
     vm.store2Border = rows[2]?.border ?? STOP_CARD_BORDER; vm.store2Dim = rows[2]?.dim ?? STOP_DIM_ON; vm.store2Buy = rows[2]?.buy ?? false; vm.store2Owned = rows[2]?.owned ?? false;
-    vm.store2Label = rows[2]?.label ?? ''; vm.store2Show = rows[2] !== undefined;
+    vm.store2Label = rows[2]?.label ?? ''; vm.store2Show = rows[2] !== undefined; vm.store2Soon = rows[2]?.soon ?? false;
     vm.store3Name = rows[3]?.name ?? ''; vm.store3Desc = rows[3]?.desc ?? ''; vm.store3Price = rows[3]?.price ?? ''; vm.store3PriceShow = rows[3]?.priceShow ?? false;
     vm.store3Border = rows[3]?.border ?? STOP_CARD_BORDER; vm.store3Dim = rows[3]?.dim ?? STOP_DIM_ON; vm.store3Buy = rows[3]?.buy ?? false; vm.store3Owned = rows[3]?.owned ?? false;
-    vm.store3Label = rows[3]?.label ?? ''; vm.store3Show = rows[3] !== undefined;
+    vm.store3Label = rows[3]?.label ?? ''; vm.store3Show = rows[3] !== undefined; vm.store3Soon = rows[3]?.soon ?? false;
     vm.store4Name = rows[4]?.name ?? ''; vm.store4Desc = rows[4]?.desc ?? ''; vm.store4Price = rows[4]?.price ?? ''; vm.store4PriceShow = rows[4]?.priceShow ?? false;
     vm.store4Border = rows[4]?.border ?? STOP_CARD_BORDER; vm.store4Dim = rows[4]?.dim ?? STOP_DIM_ON; vm.store4Buy = rows[4]?.buy ?? false; vm.store4Owned = rows[4]?.owned ?? false;
-    vm.store4Label = rows[4]?.label ?? ''; vm.store4Show = rows[4] !== undefined;
+    vm.store4Label = rows[4]?.label ?? ''; vm.store4Show = rows[4] !== undefined; vm.store4Soon = rows[4]?.soon ?? false;
     vm.store5Name = rows[5]?.name ?? ''; vm.store5Desc = rows[5]?.desc ?? ''; vm.store5Price = rows[5]?.price ?? ''; vm.store5PriceShow = rows[5]?.priceShow ?? false;
     vm.store5Border = rows[5]?.border ?? STOP_CARD_BORDER; vm.store5Dim = rows[5]?.dim ?? STOP_DIM_ON; vm.store5Buy = rows[5]?.buy ?? false; vm.store5Owned = rows[5]?.owned ?? false;
-    vm.store5Label = rows[5]?.label ?? ''; vm.store5Show = rows[5] !== undefined;
+    vm.store5Label = rows[5]?.label ?? ''; vm.store5Show = rows[5] !== undefined; vm.store5Soon = rows[5]?.soon ?? false;
     vm.store6Name = rows[6]?.name ?? ''; vm.store6Desc = rows[6]?.desc ?? ''; vm.store6Price = rows[6]?.price ?? ''; vm.store6PriceShow = rows[6]?.priceShow ?? false;
     vm.store6Border = rows[6]?.border ?? STOP_CARD_BORDER; vm.store6Dim = rows[6]?.dim ?? STOP_DIM_ON; vm.store6Buy = rows[6]?.buy ?? false; vm.store6Owned = rows[6]?.owned ?? false;
-    vm.store6Label = rows[6]?.label ?? ''; vm.store6Show = rows[6] !== undefined;
+    vm.store6Label = rows[6]?.label ?? ''; vm.store6Show = rows[6] !== undefined; vm.store6Soon = rows[6]?.soon ?? false;
     vm.store7Name = rows[7]?.name ?? ''; vm.store7Desc = rows[7]?.desc ?? ''; vm.store7Price = rows[7]?.price ?? ''; vm.store7PriceShow = rows[7]?.priceShow ?? false;
     vm.store7Border = rows[7]?.border ?? STOP_CARD_BORDER; vm.store7Dim = rows[7]?.dim ?? STOP_DIM_ON; vm.store7Buy = rows[7]?.buy ?? false; vm.store7Owned = rows[7]?.owned ?? false;
-    vm.store7Label = rows[7]?.label ?? ''; vm.store7Show = rows[7] !== undefined;
+    vm.store7Label = rows[7]?.label ?? ''; vm.store7Show = rows[7] !== undefined; vm.store7Soon = rows[7]?.soon ?? false;
     vm.store8Name = rows[8]?.name ?? ''; vm.store8Desc = rows[8]?.desc ?? ''; vm.store8Price = rows[8]?.price ?? ''; vm.store8PriceShow = rows[8]?.priceShow ?? false;
     vm.store8Border = rows[8]?.border ?? STOP_CARD_BORDER; vm.store8Dim = rows[8]?.dim ?? STOP_DIM_ON; vm.store8Buy = rows[8]?.buy ?? false; vm.store8Owned = rows[8]?.owned ?? false;
-    vm.store8Label = rows[8]?.label ?? ''; vm.store8Show = rows[8] !== undefined;
+    vm.store8Label = rows[8]?.label ?? ''; vm.store8Show = rows[8] !== undefined; vm.store8Soon = rows[8]?.soon ?? false;
     vm.store9Name = rows[9]?.name ?? ''; vm.store9Desc = rows[9]?.desc ?? ''; vm.store9Price = rows[9]?.price ?? ''; vm.store9PriceShow = rows[9]?.priceShow ?? false;
     vm.store9Border = rows[9]?.border ?? STOP_CARD_BORDER; vm.store9Dim = rows[9]?.dim ?? STOP_DIM_ON; vm.store9Buy = rows[9]?.buy ?? false; vm.store9Owned = rows[9]?.owned ?? false;
-    vm.store9Label = rows[9]?.label ?? ''; vm.store9Show = rows[9] !== undefined;
+    vm.store9Label = rows[9]?.label ?? ''; vm.store9Show = rows[9] !== undefined; vm.store9Soon = rows[9]?.soon ?? false;
     vm.storeShow = true;
   }
 
-  /** One store row from the profile. Upgrade: Buy when affordable, Owned once bought. Figurine: Buy, then Equip when owned, Equipped on the one in use. */
+  /** One store row from the profile. Upgrade: Buy when affordable, Owned once bought. Avatar: name, price and state: Buy, then Equip when owned, Equipped on the one in use; Earn the <achievement> achievement while locked; Coming soon in place of Buy while the avatar is not for sale. */
   private storeRow(e: StoreEntry): StoreRow {
     const p = this.profile;
-    if (e.soon === true) {
-      return {name: e.name, desc: e.desc, price: '', priceShow: false, border: STOP_CARD_BORDER, dim: STOP_DIM_OFF, buy: false, owned: false, label: ''};
-    }
     const level = e.skin ? 0 : itemLevel(p, e.id);
     const maxLevel = e.skin ? 1 : itemMaxLevel(e.id);
     const owned = e.skin ? e.id === 'basic' || p.ownedPawnSkinIds.includes(e.id) : level >= maxLevel;
     const nextPrice = e.skin ? e.price : itemPrice(e.id, level + 1);
     const equipped = e.skin && owned && p.pawnSkinId === e.id;
     const lockedBy = e.skin ? PAWN_SKINS.find((x) => x.id === e.id)?.unlockedBy : undefined;
-    if (e.skin && lockedBy !== undefined && skinLocked(p, e.id)) {
-      const need = achievementDef(lockedBy)?.name ?? lockedBy;
+    const locked = e.skin && lockedBy !== undefined && skinLocked(p, e.id);
+    const need = locked && lockedBy !== undefined ? achievementDef(lockedBy)?.name ?? lockedBy : '';
+    if (e.soon === true) {
+      // not for sale yet: the requirement still shows so players can see what is coming; the Coming soon text takes the place of the Buy control
+      return {name: e.name, desc: locked ? `Earn the ${plain(need)} achievement` : e.desc, price: `${e.price}`, priceShow: e.price > 0, border: STOP_CARD_BORDER, dim: STOP_DIM_ON, buy: false, owned: false, label: '', soon: true};
+    }
+    if (locked) {
       // the row label only shows on a Buy plate or an owned row, so the lock line goes in the description slot, in place of the buy action
-      return {name: e.name, desc: `Earn ${plain(need)} to unlock`, price: '', priceShow: false, border: STOP_CARD_BORDER, dim: STOP_DIM_ON, buy: false, owned: false, label: ''};
+      return {name: e.name, desc: `Earn the ${plain(need)} achievement`, price: `${e.price}`, priceShow: e.price > 0, border: STOP_CARD_BORDER, dim: STOP_DIM_ON, buy: false, owned: false, label: '', soon: false};
     }
     const buy = e.skin ? (!owned && p.gems >= e.price) || (owned && !equipped) : !owned && p.gems >= nextPrice;
     const showOwned = e.skin ? equipped : owned;
@@ -6074,6 +6124,7 @@ export class DcHud extends Component {
       buy,
       owned: showOwned,
       label: e.skin ? (equipped ? 'Equipped' : owned ? 'Equip' : 'Buy') : owned ? (maxLevel > 1 ? 'Maxed' : 'Owned') : 'Buy',
+      soon: false,
     };
   }
 
@@ -6087,7 +6138,7 @@ export class DcHud extends Component {
         return;
       }
       this.storeOn = true;
-      this.storePage = 0;
+      this.storeTab = STORE_TAB_UPGRADES;
       this.viewModel.hudOpacity = 1;
       this.applyStore();
       this.customUi.isVisible = true;
@@ -6113,7 +6164,7 @@ export class DcHud extends Component {
     vm.achGems = `${p.gems}`;
     vm.achCount = `${earned} of ${total}`;
     vm.achMoreText = `More (${this.achPage + 1}/${pages})`;
-    const rows: Array<{name: string; desc: string; reward: string; done: boolean; border: string; dim: string} | undefined> = [];
+    const rows: Array<{name: string; desc: string; reward: string; done: boolean; border: string; dim: string; icon: Maybe<TextureAsset>} | undefined> = [];
     for (let i = 0; i < ACH_ROWS; i++) {
       const id = ACHIEVEMENT_ORDER[this.achPage * ACH_ROWS + i];
       const def = id === undefined ? null : achievementDef(id);
@@ -6122,32 +6173,44 @@ export class DcHud extends Component {
         continue;
       }
       const done = hasAchievement(p.earnedAchievements, id);
-      rows.push({name: achText(def.name), desc: achText(def.text), reward: done ? '' : `+${ACHIEVEMENT_GEMS[id] ?? def.gems} gems`, done, border: done ? STORE_BORDER_OWNED : STOP_CARD_BORDER, dim: done ? STOP_DIM_OFF : ACH_DIM_ON});
+      rows.push({name: achText(def.name), desc: achText(def.text), reward: done ? '' : `+${ACHIEVEMENT_GEMS[id] ?? def.gems} gems`, done, border: done ? STORE_BORDER_OWNED : STOP_CARD_BORDER, dim: done ? STOP_DIM_OFF : ACH_DIM_ON, icon: dcTexture(`ach_${id}`)});
     }
     vm.ach0Show = rows[0] !== undefined; vm.ach0Name = rows[0]?.name ?? ''; vm.ach0Desc = rows[0]?.desc ?? ''; vm.ach0Reward = rows[0]?.reward ?? '';
     vm.ach0Done = rows[0]?.done ?? false; vm.ach0Border = rows[0]?.border ?? STOP_CARD_BORDER; vm.ach0Dim = rows[0]?.dim ?? STOP_DIM_OFF;
+    vm.ach0Icon = rows[0]?.icon ?? null; vm.ach0HasIcon = vm.ach0Icon !== null; vm.ach0NoIcon = vm.ach0Icon === null;
     vm.ach1Show = rows[1] !== undefined; vm.ach1Name = rows[1]?.name ?? ''; vm.ach1Desc = rows[1]?.desc ?? ''; vm.ach1Reward = rows[1]?.reward ?? '';
     vm.ach1Done = rows[1]?.done ?? false; vm.ach1Border = rows[1]?.border ?? STOP_CARD_BORDER; vm.ach1Dim = rows[1]?.dim ?? STOP_DIM_OFF;
+    vm.ach1Icon = rows[1]?.icon ?? null; vm.ach1HasIcon = vm.ach1Icon !== null; vm.ach1NoIcon = vm.ach1Icon === null;
     vm.ach2Show = rows[2] !== undefined; vm.ach2Name = rows[2]?.name ?? ''; vm.ach2Desc = rows[2]?.desc ?? ''; vm.ach2Reward = rows[2]?.reward ?? '';
     vm.ach2Done = rows[2]?.done ?? false; vm.ach2Border = rows[2]?.border ?? STOP_CARD_BORDER; vm.ach2Dim = rows[2]?.dim ?? STOP_DIM_OFF;
+    vm.ach2Icon = rows[2]?.icon ?? null; vm.ach2HasIcon = vm.ach2Icon !== null; vm.ach2NoIcon = vm.ach2Icon === null;
     vm.ach3Show = rows[3] !== undefined; vm.ach3Name = rows[3]?.name ?? ''; vm.ach3Desc = rows[3]?.desc ?? ''; vm.ach3Reward = rows[3]?.reward ?? '';
     vm.ach3Done = rows[3]?.done ?? false; vm.ach3Border = rows[3]?.border ?? STOP_CARD_BORDER; vm.ach3Dim = rows[3]?.dim ?? STOP_DIM_OFF;
+    vm.ach3Icon = rows[3]?.icon ?? null; vm.ach3HasIcon = vm.ach3Icon !== null; vm.ach3NoIcon = vm.ach3Icon === null;
     vm.ach4Show = rows[4] !== undefined; vm.ach4Name = rows[4]?.name ?? ''; vm.ach4Desc = rows[4]?.desc ?? ''; vm.ach4Reward = rows[4]?.reward ?? '';
     vm.ach4Done = rows[4]?.done ?? false; vm.ach4Border = rows[4]?.border ?? STOP_CARD_BORDER; vm.ach4Dim = rows[4]?.dim ?? STOP_DIM_OFF;
+    vm.ach4Icon = rows[4]?.icon ?? null; vm.ach4HasIcon = vm.ach4Icon !== null; vm.ach4NoIcon = vm.ach4Icon === null;
     vm.ach5Show = rows[5] !== undefined; vm.ach5Name = rows[5]?.name ?? ''; vm.ach5Desc = rows[5]?.desc ?? ''; vm.ach5Reward = rows[5]?.reward ?? '';
     vm.ach5Done = rows[5]?.done ?? false; vm.ach5Border = rows[5]?.border ?? STOP_CARD_BORDER; vm.ach5Dim = rows[5]?.dim ?? STOP_DIM_OFF;
+    vm.ach5Icon = rows[5]?.icon ?? null; vm.ach5HasIcon = vm.ach5Icon !== null; vm.ach5NoIcon = vm.ach5Icon === null;
     vm.ach6Show = rows[6] !== undefined; vm.ach6Name = rows[6]?.name ?? ''; vm.ach6Desc = rows[6]?.desc ?? ''; vm.ach6Reward = rows[6]?.reward ?? '';
     vm.ach6Done = rows[6]?.done ?? false; vm.ach6Border = rows[6]?.border ?? STOP_CARD_BORDER; vm.ach6Dim = rows[6]?.dim ?? STOP_DIM_OFF;
+    vm.ach6Icon = rows[6]?.icon ?? null; vm.ach6HasIcon = vm.ach6Icon !== null; vm.ach6NoIcon = vm.ach6Icon === null;
     vm.ach7Show = rows[7] !== undefined; vm.ach7Name = rows[7]?.name ?? ''; vm.ach7Desc = rows[7]?.desc ?? ''; vm.ach7Reward = rows[7]?.reward ?? '';
     vm.ach7Done = rows[7]?.done ?? false; vm.ach7Border = rows[7]?.border ?? STOP_CARD_BORDER; vm.ach7Dim = rows[7]?.dim ?? STOP_DIM_OFF;
+    vm.ach7Icon = rows[7]?.icon ?? null; vm.ach7HasIcon = vm.ach7Icon !== null; vm.ach7NoIcon = vm.ach7Icon === null;
     vm.ach8Show = rows[8] !== undefined; vm.ach8Name = rows[8]?.name ?? ''; vm.ach8Desc = rows[8]?.desc ?? ''; vm.ach8Reward = rows[8]?.reward ?? '';
     vm.ach8Done = rows[8]?.done ?? false; vm.ach8Border = rows[8]?.border ?? STOP_CARD_BORDER; vm.ach8Dim = rows[8]?.dim ?? STOP_DIM_OFF;
+    vm.ach8Icon = rows[8]?.icon ?? null; vm.ach8HasIcon = vm.ach8Icon !== null; vm.ach8NoIcon = vm.ach8Icon === null;
     vm.ach9Show = rows[9] !== undefined; vm.ach9Name = rows[9]?.name ?? ''; vm.ach9Desc = rows[9]?.desc ?? ''; vm.ach9Reward = rows[9]?.reward ?? '';
     vm.ach9Done = rows[9]?.done ?? false; vm.ach9Border = rows[9]?.border ?? STOP_CARD_BORDER; vm.ach9Dim = rows[9]?.dim ?? STOP_DIM_OFF;
+    vm.ach9Icon = rows[9]?.icon ?? null; vm.ach9HasIcon = vm.ach9Icon !== null; vm.ach9NoIcon = vm.ach9Icon === null;
     vm.ach10Show = rows[10] !== undefined; vm.ach10Name = rows[10]?.name ?? ''; vm.ach10Desc = rows[10]?.desc ?? ''; vm.ach10Reward = rows[10]?.reward ?? '';
     vm.ach10Done = rows[10]?.done ?? false; vm.ach10Border = rows[10]?.border ?? STOP_CARD_BORDER; vm.ach10Dim = rows[10]?.dim ?? STOP_DIM_OFF;
+    vm.ach10Icon = rows[10]?.icon ?? null; vm.ach10HasIcon = vm.ach10Icon !== null; vm.ach10NoIcon = vm.ach10Icon === null;
     vm.ach11Show = rows[11] !== undefined; vm.ach11Name = rows[11]?.name ?? ''; vm.ach11Desc = rows[11]?.desc ?? ''; vm.ach11Reward = rows[11]?.reward ?? '';
     vm.ach11Done = rows[11]?.done ?? false; vm.ach11Border = rows[11]?.border ?? STOP_CARD_BORDER; vm.ach11Dim = rows[11]?.dim ?? STOP_DIM_OFF;
+    vm.ach11Icon = rows[11]?.icon ?? null; vm.ach11HasIcon = vm.ach11Icon !== null; vm.ach11NoIcon = vm.ach11Icon === null;
     vm.achShow = true;
   }
 
@@ -6237,18 +6300,17 @@ export class DcHud extends Component {
     EventService.sendLocally(DcShowMenuEvent, {});
   }
 
-  /** More: the next store page (wraps to the first). */
-  private tapStoreMore(): void {
+  /** A Gem Store tab tapped: shows that tab's rows (the balance, title and Back stay). */
+  private tapStoreTab(tab: number): void {
     if (!this.storeOn) return;
-    const pages = Math.max(1, storePages().length);
-    this.storePage = (this.storePage + 1) % pages;
+    this.storeTab = tab;
     this.applyStore();
   }
 
-  /** Taps store row i of the page: buys an affordable upgrade or figurine (a bought figurine is equipped), or equips an owned figurine. An owned upgrade, the equipped figurine or a too-dear row changes nothing. Saved at once. */
+  /** Taps store row i of the shown tab: buys an affordable upgrade or avatar (a bought avatar is equipped), or equips an owned avatar. An owned upgrade, the equipped avatar, a locked, Coming soon or too-dear row changes nothing. Saved at once. */
   private tapStoreBuy(i: number): void {
     if (!this.storeOn) return;
-    const e = storePages()[this.storePage]?.[i];
+    const e = storeTabEntries(this.storeTab)[i];
     if (e === undefined || e.soon === true || (e.skin && !MINIATURES_FOR_SALE)) return;
     const p = this.profile;
     let next: Profile | null = null;
@@ -7382,7 +7444,7 @@ export class DcHud extends Component {
       console.log(`[DcAchievement] earned ${a.id} +${a.gems}`);
       if (!banner) continue;
       const def = achievementDef(a.id);
-      const popup: Popup = {title: `Achievement: ${a.name} +${a.gems} gems`, body: def !== null ? def.text.replace('{lucky}', 'lucky').replace('{tough}', 'tough').replace('{rent}', 'toll') : '', battle: null, cardKey: null, heroKey: null};
+      const popup: Popup = {title: `Achievement: ${a.name} +${a.gems} gems`, body: def !== null ? def.text.replace('{lucky}', 'lucky').replace('{tough}', 'tough').replace('{rent}', 'toll') : '', battle: null, cardKey: null, heroKey: dcTexture(`ach_${a.id}`) !== null ? `ach_${a.id}` : null};
       const at = this.popups.findIndex((x) => x.exit === true); // the knockout popup stays last: it only offers the exits
       if (at >= 0) this.popups.splice(at, 0, popup);
       else this.popups.push(popup);
@@ -8881,9 +8943,14 @@ export class DcHud extends Component {
     this.guardMenu(() => this.tapRecBack());
   }
 
-  @subscribe(onStoreMore, {execution: ExecuteOn.Everywhere})
-  handleStoreMore(): void {
-    this.guardMenu(() => this.tapStoreMore());
+  @subscribe(onStoreTabUp, {execution: ExecuteOn.Everywhere})
+  handleStoreTabUp(): void {
+    this.guardMenu(() => this.tapStoreTab(STORE_TAB_UPGRADES));
+  }
+
+  @subscribe(onStoreTabAv, {execution: ExecuteOn.Everywhere})
+  handleStoreTabAv(): void {
+    this.guardMenu(() => this.tapStoreTab(STORE_TAB_AVATARS));
   }
 
   @subscribe(onStoreBack, {execution: ExecuteOn.Everywhere})
